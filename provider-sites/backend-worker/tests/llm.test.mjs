@@ -164,3 +164,11 @@ test("worker routes /llm/v1/models behind the backend key", async () => {
   const r = await callWorker(worker, env(), "GET", "/llm/v1/models");
   assert.equal(r.json.data[0].id, MODEL);
 });
+
+test("one IP's refused requests never use up the site's daily quota (narrowest limit first)", async () => {
+  const e = env({ LLM_IP_10MIN: "2", LLM_SITE_DAY: "5" });
+  const now = () => Date.UTC(2026, 11, 4, 9, 0, 0);
+  for (let i = 0; i < 10; i++) await handleChat(chatRequest({}, "203.0.113.50"), e, { fetchImpl: upstreamOk(), now });
+  const other = await handleChat(chatRequest({}, "198.51.100.77"), e, { fetchImpl: upstreamOk(), now });
+  assert.equal(other.status, 200, "another visitor was locked out by one IP's refused requests");
+});

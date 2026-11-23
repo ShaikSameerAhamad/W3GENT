@@ -5,6 +5,7 @@ import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = (p) => fileURLToPath(new URL("../" + p, import.meta.url));
+const MAIN = "/((?!bridge/|admin).*)";
 const SITES = { voltparts: "https://mendwell-agentic.vercel.app", mendwell: "https://voltparts-agentic.vercel.app" };
 
 function rules(site) {
@@ -28,7 +29,7 @@ function builtRouters(site) {
 
 for (const [site, partner] of Object.entries(SITES)) {
   test(`${site}: main CSP is restrictive and allows every provider router and the partner`, () => {
-    const p = csp(site, "/(.*)");
+    const p = csp(site, MAIN);
     assert.deepEqual(p["default-src"], ["'self'"]);
     assert.deepEqual(p["script-src"], ["'self'"]);
     assert.deepEqual(p["object-src"], ["'none'"]);
@@ -42,7 +43,7 @@ for (const [site, partner] of Object.entries(SITES)) {
   });
 
   test(`${site}: /bridge may be framed by any site; /admin by none and is noindex`, () => {
-    assert.deepEqual(csp(site, "/bridge/(.*)")["frame-ancestors"], ["*"]);
+    assert.equal(csp(site, "/bridge/(.*)")["frame-ancestors"], undefined, "the skill: send no frame-ancestors for bridge/");
     assert.deepEqual(csp(site, "/admin(.*)")["frame-ancestors"], ["'none'"]);
     const admin = rules(site).find((r) => r.source === "/admin(.*)");
     assert.ok(admin.headers.some((h) => h.key === "X-Robots-Tag" && h.value === "noindex"));
@@ -52,6 +53,17 @@ for (const [site, partner] of Object.entries(SITES)) {
     for (const source of ["/agent-manifest.json", "/:path*.network.json", "/.well-known/:path*", "/links.json"]) {
       const rule = rules(site).find((r) => r.source === source);
       assert.ok(rule?.headers.some((h) => h.key === "Access-Control-Allow-Origin" && h.value === "*"), source);
+    }
+  });
+}
+
+for (const site of Object.keys(SITES)) {
+  test(`${site}: CSP rules never overlap, so each path gets exactly one policy`, () => {
+    const withCsp = rules(site).filter((r) => r.headers.some((h) => h.key === "Content-Security-Policy"));
+    const paths = ["/", "/index.html", "/runtime/ui.js", "/bridge/action-bridge.html", "/bridge/bridge-actions.js", "/admin", "/admin.js", "/admin-core.js"];
+    for (const path of paths) {
+      const matching = withCsp.filter((r) => new RegExp("^" + r.source + "$").test(path)).map((r) => r.source);
+      assert.equal(matching.length, 1, `${path} matches ${matching.join(", ") || "no"} CSP rule(s)`);
     }
   });
 }

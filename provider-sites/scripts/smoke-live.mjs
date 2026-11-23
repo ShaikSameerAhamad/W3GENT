@@ -69,13 +69,15 @@ for (const s of SITES) {
     expect(r.status === 200, `HTTP ${r.status}`);
     expect(JSON.stringify(r.json?.data?.map((m) => m.id)) === JSON.stringify([FREE_MODEL]), r.text.slice(0, 120));
   });
-  for (const [path, ancestors] of [["/", "'self'"], ["/bridge/action-bridge.html", "*"], ["/admin", "'none'"]]) {
-    await check(`${s.name} CSP on ${path} (frame-ancestors ${ancestors})`, async () => {
+  for (const [path, ancestors] of [["/", "'self'"], ["/bridge/action-bridge.html", undefined], ["/admin", "'none'"]]) {
+    await check(`${s.name} CSP on ${path} (frame-ancestors ${ancestors ?? "absent"})`, async () => {
       const r = await get(`${s.origin}${path}`);
       expect(r.status === 200, `HTTP ${r.status}`);
+      // Two matching header rules arrive joined by ", " and browsers enforce both: exactly one policy.
+      expect(!String(r.headers.get("content-security-policy") || "").includes(","), "more than one CSP was sent");
       const p = cspOf(r.headers);
       expect(p["script-src"]?.join(" ") === "'self'", "script-src is not 'self'");
-      expect(p["frame-ancestors"]?.join(" ") === ancestors, `frame-ancestors is ${p["frame-ancestors"]?.join(" ")}`);
+      expect(p["frame-ancestors"]?.join(" ") === ancestors, `frame-ancestors is ${p["frame-ancestors"]?.join(" ") ?? "absent"}`);
       expect(p["connect-src"]?.includes(s.partner), "connect-src lacks the partner");
     });
   }

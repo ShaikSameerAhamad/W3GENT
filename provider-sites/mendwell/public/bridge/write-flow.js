@@ -12,8 +12,12 @@ export async function getJson(fetchImpl, url) {
   return (await fetchImpl(url, { cache: "no-store" })).json();
 }
 
+// How long the window stays on the receipt before the result goes back (the calling runtime
+// closes the window then). Well inside the runtime's 3-minute limit for the whole action.
+export const HOLD_MS = 15000;
+
 // post(details, key) → server JSON; success(r) → {result, doneLines, receiptUrl}.
-export function runWindow({ spec, render, fetchImpl, post, success, cancelReason }) {
+export function runWindow({ spec, render, fetchImpl, post, success, cancelReason, holdMs = HOLD_MS, storage = globalThis.localStorage }) {
   return new Promise((resolve) => {
     const key = crypto.randomUUID();
     let busy = false;
@@ -37,8 +41,13 @@ export function runWindow({ spec, render, fetchImpl, post, success, cancelReason
         if (!r || !r.ok) return { ok: false, errors: { request: r?.reason || "The site refused this request." } };
         settled = true;
         const done = success(r);
-        resolve(done.result);
-        return { ok: true, reference: r.reference, doneLines: done.doneLines, receiptUrl: done.receiptUrl };
+        // Keep the receipt, with its proof, on this site, as the page's own booking flow does.
+        try { storage?.setItem("demo-receipt-" + r.reference, JSON.stringify(r)); } catch {}
+        // Answer the caller only once the visitor has seen the receipt: closing it, or the hold, ends it.
+        let answered = false;
+        const close = () => { if (!answered) { answered = true; clearTimeout(timer); resolve(done.result); } };
+        const timer = setTimeout(close, holdMs);
+        return { ok: true, reference: r.reference, doneLines: done.doneLines, receiptUrl: done.receiptUrl, close };
       },
       onCancel() {
         if (settled) return;

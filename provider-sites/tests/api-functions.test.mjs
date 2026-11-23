@@ -1,6 +1,6 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import llm from "../shared/api/llm.js";
+import llm, { createLlmHandler } from "../shared/api/llm.js";
 import admin from "../shared/api/admin.js";
 import index from "../voltparts/api/index.js";
 import { fakeReq, FakeRes, stubFetch, streamOf } from "./fake-http.mjs";
@@ -48,11 +48,20 @@ test("llm POST forwards x-demo-auth and x-client-ip and streams 3 chunks in orde
   assert.ok(res.writableEnded);
 });
 
-test("llm stream aborted by the backend ends the response without throwing", async () => {
+test("llm stream broken by the backend destroys the response, so the chat shows an error", async () => {
   stub = stubFetch(() => new Response(streamOf(["data: a\n\n", "data: b\n\n"], { failAfter: 1 }), { headers: { "content-type": "text/event-stream" } }));
   const res = await post(llm, { path: "chat/completions" }, chatBody);
   assert.deepEqual(res.chunks.map(String), ["data: a\n\n"]);
-  assert.ok(res.writableEnded);
+  assert.equal(res.destroyed, true, "a cut-off stream must not end cleanly");
+  assert.equal(res.writableEnded, false);
+});
+
+test("llm stream that stalls past the deadline is destroyed", async () => {
+  const stalled = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode("data: a\n\n")); } });
+  stub = stubFetch(() => new Response(stalled, { headers: { "content-type": "text/event-stream" } }));
+  const res = await post(createLlmHandler({ deadlineMs: 30 }), { path: "chat/completions" }, chatBody);
+  assert.equal(res.destroyed, true);
+  assert.equal(res.writableEnded, false);
 });
 
 test("llm passes backend errors through with their status", async () => {

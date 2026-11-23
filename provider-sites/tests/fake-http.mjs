@@ -22,6 +22,7 @@ export class FakeRes extends EventEmitter {
   status(code) { this.statusCode = code; return this; }
   flushHeaders() { this.headersSent = true; }
   write(chunk) { this.headersSent = true; this.chunks.push(Buffer.from(chunk)); return true; }
+  destroy() { this.destroyed = true; this.emit("close"); return this; }
   end(chunk) { if (chunk !== undefined) this.write(chunk); this.writableEnded = true; this.emit("finish"); return this; }
   send(body) { return this.end(typeof body === "string" ? body : JSON.stringify(body)); }
   json(obj) { this.setHeader("content-type", "application/json; charset=utf-8"); return this.end(JSON.stringify(obj)); }
