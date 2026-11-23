@@ -11,6 +11,11 @@ workers_dev = true
 [env.voltparts.vars]
 MODE = "a"
 PARTNER = "https://mendwell-agentic.vercel.app"
+FREE_LLM_ENABLED = "true"
+FREE_MODELS = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+LLM_IP_10MIN = "40"
+LLM_IP_DAY = "300"
+LLM_SITE_DAY = "3000"
 [[env.voltparts.d1_databases]]
 binding = "DB"
 database_name = "w3gent_voltparts"
@@ -23,6 +28,11 @@ workers_dev = true
 [env.mendwell.vars]
 MODE = "b"
 PARTNER = "https://voltparts-agentic.vercel.app"
+FREE_LLM_ENABLED = "true"
+FREE_MODELS = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+LLM_IP_10MIN = "40"
+LLM_IP_DAY = "300"
+LLM_SITE_DAY = "3000"
 [[env.mendwell.d1_databases]]
 binding = "DB"
 database_name = "w3gent_mendwell"

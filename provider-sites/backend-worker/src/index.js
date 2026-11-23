@@ -1,6 +1,7 @@
 import { json, err } from "./http.js";
 import { DEVICES, SERVICES, findDevice, asPart, validContact, proof, id, dates, allowedTimes, qPart, qRepair, slots } from "./catalog.js";
 import { safeEqual } from "./crypto.js";
+import { handleChat, handleModels } from "./llm.js";
 
 // True when the request carries the backend key from the Vercel proxy.
 // BACKEND_SECRET is the legacy plain-text binding, accepted only until the rollout removes it.
@@ -18,6 +19,8 @@ try{
  if(method==="GET"&&p==="/health")return json({ok:true,service:mode==="a"?"voltparts":"mendwell",database:"D1",demo:true});
  const publicAvailability=mode==="a"&&p==="/api/public/availability.json"&&method==="GET";
  if(!publicAvailability&&!(await backendAuthorized(request,env)))return err("Unauthorized backend request.",403);
+ if(p==="/llm/v1/models"&&method==="GET")return handleModels(env);
+ if(p==="/llm/v1/chat/completions"&&method==="POST")return handleChat(request,env);
  if(publicAvailability){const [parts,meta]=await Promise.all([db.prepare("SELECT sku,stock,price,device_id,category,revision FROM parts ORDER BY sku").all(),db.prepare("SELECT value FROM meta WHERE key='inventory_revision'").first()]);return json({ok:true,currency:"INR",demo:true,revision:Number(meta.value),updatedAt:new Date().toISOString(),items:parts.results.map(x=>({sku:x.sku,stock:x.stock,price:x.price,deviceId:x.device_id,category:x.category,revision:x.revision}))},200,true)}
  if(method==="GET"&&mode==="a"){
   if(p==="/api/catalog"||p==="/api/parts"||p==="/api/compatibility"){let rows=(await db.prepare("SELECT * FROM parts ORDER BY sku").all()).results.map(asPart);
