@@ -1,0 +1,30 @@
+# One code base, two Workers. Deploy with: npx wrangler deploy --env voltparts|mendwell
+# Secrets (never in this file): BACKEND_KEY, NVIDIA_API_KEY, ADMIN_PASSWORD, ADMIN_SESSION_KEY.
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+# Keeps dashboard-only vars (the legacy plain-text BACKEND_SECRET) until the rollout removes them.
+keep_vars = true
+
+[env.voltparts]
+name = "w3gent-voltparts-api"
+workers_dev = true
+[env.voltparts.vars]
+MODE = "a"
+PARTNER = "https://mendwell-agentic.vercel.app"
+[[env.voltparts.d1_databases]]
+binding = "DB"
+database_name = "w3gent_voltparts"
+database_id = "ab1b14dc-069a-4a51-be47-9f2df34539f9"
+migrations_dir = "migrations"
+
+[env.mendwell]
+name = "w3gent-mendwell-api"
+workers_dev = true
+[env.mendwell.vars]
+MODE = "b"
+PARTNER = "https://voltparts-agentic.vercel.app"
+[[env.mendwell.d1_databases]]
+binding = "DB"
+database_name = "w3gent_mendwell"
+database_id = "34a2d7e9-7a0c-484a-9c9f-1145b1e3a3e6"
+migrations_dir = "migrations"
