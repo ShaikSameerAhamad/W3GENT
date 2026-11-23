@@ -2,6 +2,7 @@ import { json, err } from "./http.js";
 import { DEVICES, SERVICES, findDevice, asPart, validContact, proof, id, dates, allowedTimes, qPart, qRepair, slots } from "./catalog.js";
 import { safeEqual } from "./crypto.js";
 import { handleChat, handleModels } from "./llm.js";
+import { handleAdmin } from "./admin.js";
 
 // True when the request carries the backend key from the Vercel proxy.
 // BACKEND_SECRET is the legacy plain-text binding, accepted only until the rollout removes it.
@@ -19,6 +20,7 @@ try{
  if(method==="GET"&&p==="/health")return json({ok:true,service:mode==="a"?"voltparts":"mendwell",database:"D1",demo:true});
  const publicAvailability=mode==="a"&&p==="/api/public/availability.json"&&method==="GET";
  if(!publicAvailability&&!(await backendAuthorized(request,env)))return err("Unauthorized backend request.",403);
+ if(p.startsWith("/admin/"))return handleAdmin(request,env);
  if(p==="/llm/v1/models"&&method==="GET")return handleModels(env);
  if(p==="/llm/v1/chat/completions"&&method==="POST")return handleChat(request,env);
  if(publicAvailability){const [parts,meta]=await Promise.all([db.prepare("SELECT sku,stock,price,device_id,category,revision FROM parts ORDER BY sku").all(),db.prepare("SELECT value FROM meta WHERE key='inventory_revision'").first()]);return json({ok:true,currency:"INR",demo:true,revision:Number(meta.value),updatedAt:new Date().toISOString(),items:parts.results.map(x=>({sku:x.sku,stock:x.stock,price:x.price,deviceId:x.device_id,category:x.category,revision:x.revision}))},200,true)}
@@ -64,7 +66,7 @@ try{
   const estimate=qRepair(x.serviceId,x.device);if(!estimate.ok)return json(estimate);
   if(!dates().includes(x.date)||!allowedTimes.includes(x.time))return err("Choose an available date and listed appointment time.");
   const at=x.date+"T"+x.time+":00",rid=id("MW"),token=proof(),now=new Date().toISOString();
-  try{await db.prepare("INSERT INTO appointments(id,proof,service_id,device_id,slot_at,customer_name,customer_email,idempotency,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(rid,token,x.serviceId,estimate.device.id,at,x.contactName.trim(),x.contactEmail.trim(),x.idempotencyKey,now).run();return json({ok:true,reference:rid,proof:token,status:"confirmed",serviceId:x.serviceId,serviceName:estimate.service.name,deviceId:estimate.device.id,slotAt:at,labor:estimate.service.labor,currency:"INR",partsIncluded:false,demo:true})}catch(e){if(String(e).includes("UNIQUE"))return err("The requested slot is booked or this request was already processed.");throw e}
+  try{const ins=await db.prepare("INSERT INTO appointments(id,proof,service_id,device_id,slot_at,customer_name,customer_email,idempotency,created_at) SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM blocked_slots WHERE slot_at=?)").bind(rid,token,x.serviceId,estimate.device.id,at,x.contactName.trim(),x.contactEmail.trim(),x.idempotencyKey,now,at).run();if(ins.meta.changes!==1)return err("That slot isn't available.");return json({ok:true,reference:rid,proof:token,status:"confirmed",serviceId:x.serviceId,serviceName:estimate.service.name,deviceId:estimate.device.id,slotAt:at,labor:estimate.service.labor,currency:"INR",partsIncluded:false,demo:true})}catch(e){if(String(e).includes("UNIQUE"))return err("The requested slot is booked or this request was already processed.");throw e}
  }
  return err("Unknown API endpoint.",404);
 }catch(e){console.error(e);return err("Internal API error.",500)}
