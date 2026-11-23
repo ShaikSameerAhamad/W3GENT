@@ -4,8 +4,8 @@
 
 | | Deployment / version |
 |---|---|
-| VoltParts site | `dpl_7ZTyiHkVhYj7E1gzmgLnxsLqsVdX` |
-| Mendwell site | `dpl_FymFsNGrrWi2bsGAvSxoWcnf9VP9` |
+| VoltParts site | `dpl_5ea9twYtw11n4sLUFvjRioXhQdv9` |
+| Mendwell site | `dpl_G1PkayGi61sGuwM7HyAuiEZwdU4w` |
 | NVIDIA relay | `dpl_BRozDRXiZdv2FS8GQq1psk38K85R` |
 | Worker `w3gent-voltparts-api` | `8c126425-4225-4fea-9c73-6dc4efeedad0` |
 | Worker `w3gent-mendwell-api` | `b4433785-a461-4835-892a-4ebd4ed6ed7c` |
@@ -43,7 +43,16 @@ Replaced: sites `dpl_7pwwRZiJ8GeKo8E2uoJ86gq2cgLx` / `dpl_3vNWkn64rdsReGiVnwZg5n
   - The CSP blocks only Vercel's preview toolbar, which is not on production.
 - **Admin page:** renders its sign-in form on production; unauthenticated API calls return 401.
 
+- **Cross-site booking on production (owner-approved test data):**
+  - In VoltParts' chat: "book a battery replacement for my Google Pixel 7a at Mendwell on 2026-11-24 at 14:00".
+  - The consent card named Mendwell Repair and its host, and showed the request with no personal details. No request went to Mendwell before Allow.
+  - After Allow, Mendwell's manifest, network, links and bridge loaded, and its agent called the shared .
+  - Mendwell's own window showed the summary (labor ₹549). The test details were typed there, then "Book appointment" → receipt **MW-B66C1B52**, with a link, kept on screen until Close.
+  - D1 has the row (battery, PXL7A, 2026-11-24T14:00:00, test email, 64-character proof). The slot now shows as unavailable.
+  - VoltParts' chat has the reference but neither the name nor the email.
+- **Bug found by that test and fixed:** a confirmed booking also showed the old "not booked yet" hand-off card. flow.js now skips the card when the reply has a Mendwell reference. Redeployed; all 26 smoke checks pass.
+
 ## Waiting on the owner
 
 - **Admin sign-in and a stock change.** This needs the owner's password.
-- **A cross-site booking on production**, VoltParts chat → Mendwell window → receipt. This enters a name and email and creates a real appointment.
+- **Test appointment MW-B66C1B52 (2026-11-24 14:00)** is real test data and is left in place, because there is no cancel feature.
