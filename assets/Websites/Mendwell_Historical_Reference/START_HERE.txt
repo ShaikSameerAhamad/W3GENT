@@ -1,0 +1,22 @@
+W3GENT: VoltParts + Mendwell (Open Agentic Web provider websites)
+
+This is a REAL SOURCE PROJECT, not a screenshot.
+
+1. Install Node.js v22+ and Git on your Windows computer.
+2. Extract the complete ZIP.
+3. Double-click OPEN_BOTH_WINDOWS.bat. On the first run, internet access is needed to fetch Cognizant's unmodified runtime from an exact pinned GitHub revision.
+4. The script opens two separate browser tabs:
+     VoltParts: http://127.0.0.1:4101
+     Mendwell:  http://localhost:4102
+5. On either website, click the AI button in the bottom-right. Open Settings to enter your LLM provider key or connect with OpenRouter. There are no included API keys.
+6. Click Expand to use the agent full screen. Agent activity and Settings are separate tabs.
+
+To verify automatically:
+  npm test                  -> 30 locally passing business/API/structure tests
+  npm run validate:official -> official HOCON/manifest check (after setup)
+  npm run test:official     -> unmodified Cognizant runtime integration tests
+  node scripts/validate-partners.mjs -> partner checks, while both servers are running
+
+IMPORTANT: Official runtime, live cross-site AI calls and live model responses have NOT been verified in this offline build environment. Do not present them as certified until these commands and a live browser test pass. Neither site is publicly hosted yet.
+
+See README.md and docs/ACCEPTANCE.md for details.
