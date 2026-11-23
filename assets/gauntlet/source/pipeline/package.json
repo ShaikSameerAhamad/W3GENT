@@ -1,0 +1,12 @@
+{
+  "name": "w3gent-gauntlet-pipeline",
+  "private": true,
+  "type": "module",
+  "description": "Node side of the W3GENT gauntlet build (glTF-Transform optimisation + stone verification).",
+  "dependencies": {
+    "@gltf-transform/core": "4.1.1",
+    "@gltf-transform/extensions": "4.1.1",
+    "@gltf-transform/functions": "4.1.1",
+    "meshoptimizer": "0.22.0"
+  }
+}

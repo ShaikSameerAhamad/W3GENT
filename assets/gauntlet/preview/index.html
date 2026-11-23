@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W3GENT Gauntlet</title>
+<style>
+  :root { --bg: #060709; }
+  html, body { margin: 0; background: var(--bg); overscroll-behavior: none; }
+  #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: pan-y; }
+  #scroll { height: 700vh; }           /* scroll distance that scrubs the PowerUp animation 0 -> 1 */
+  #fade { position: fixed; inset: 0; background: var(--bg); transition: opacity .8s ease; pointer-events: none; }
+  #fade.gone { opacity: 0; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="stage" aria-label="W3GENT gauntlet: scroll to power up, drag to rotate"></canvas>
+<div id="scroll"></div>
+<div id="fade"></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

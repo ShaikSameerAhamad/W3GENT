@@ -1,0 +1,120 @@
+{
+  "schema": "https://schemas.w3gent.dev/capabilities/v1.json",
+  "version": "w3gent.capabilities/v1",
+  "provider": {
+    "name": "Fixture Workshops",
+    "origin": "https://workshops.example",
+    "network_url": "https://workshops.example/workshops_assistant"
+  },
+  "capabilities": [
+    {
+      "id": "get_workshop_availability",
+      "name": "Read workshop availability",
+      "description": "Read public persistent workshop seat availability with timestamp.",
+      "version": "1.0.0",
+      "effect": "read",
+      "action_name": "get_workshop_availability",
+      "executor": {
+        "kind": "provider_bridge",
+        "bridge_url": "https://workshops.example/bridge/action-bridge.html"
+      },
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workshop_id"
+        ],
+        "properties": {
+          "workshop_id": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workshop_id",
+          "available_seats",
+          "price_minor",
+          "currency",
+          "observed_at"
+        ],
+        "properties": {
+          "workshop_id": {
+            "type": "string"
+          },
+          "available_seats": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "price_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "allowed_caller_origins": [
+        "https://w3gent.example"
+      ],
+      "watch": {
+        "public": true,
+        "feed_url": "https://workshops.example/public/availability.json",
+        "min_poll_interval_seconds": 300,
+        "safe_fields": [
+          "workshop_id",
+          "available_seats",
+          "price_minor",
+          "currency",
+          "observed_at"
+        ],
+        "followup_action": "register_workshop"
+      }
+    },
+    {
+      "id": "register_workshop",
+      "name": "Register workshop seats",
+      "description": "Open provider-origin confirmation to register seats in the provider database.",
+      "version": "1.0.0",
+      "effect": "irreversible",
+      "action_name": "register_workshop",
+      "executor": {
+        "kind": "provider_window",
+        "launch_url": "https://workshops.example/registration"
+      },
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "workshop_id",
+          "seats"
+        ],
+        "properties": {
+          "workshop_id": {
+            "type": "string"
+          },
+          "seats": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          }
+        }
+      },
+      "allowed_caller_origins": [
+        "https://w3gent.example"
+      ],
+      "confirmation": "provider_origin_required",
+      "idempotency": "provider_supported"
+    }
+  ]
+}

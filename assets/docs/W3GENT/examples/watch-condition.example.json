@@ -1,0 +1,15 @@
+{
+  "mode": "all",
+  "children": [
+    {
+      "field": "available_seats",
+      "op": "gte",
+      "value": 2
+    },
+    {
+      "field": "price_minor",
+      "op": "lte",
+      "value": 50000
+    }
+  ]
+}

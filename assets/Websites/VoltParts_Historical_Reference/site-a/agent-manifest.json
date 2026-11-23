@@ -1,0 +1,83 @@
+{
+  "brand": "VoltParts Parts Agent",
+  "networks": [
+    {
+      "name": "parts_supply",
+      "front_man": "parts_assistant",
+      "hocon": "./parts_supply.network.json",
+      "description": "Find exact compatible replacement parts, live supplier stock, current prices and reserve demo inventory after approval.",
+      "tags": [
+        "agentified-website",
+        "provider",
+        "w3gent-demo"
+      ],
+      "sample_queries": [
+        "Which replacement screen fits the Google Pixel 7a and is it available?",
+        "What compatible batteries do you have for the Samsung Galaxy S22?",
+        "Reserve one BAT-PXL7A-01 replacement battery for me.",
+        "Can you find a repair appointment for my Pixel 7a screen?",
+        "Can you charge my credit card and ship a real replacement part?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:4102"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Only the declared independent partner is available; the visitor must approve a cross-site call."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "parts_supply",
+    "front_man": "parts_assistant",
+    "available": false,
+    "reason": "The published static browser runtime uses registered website actions and origin-checked action bridges. No public MCP facade is offered."
+  },
+  "theme": {
+    "primary": "#245b4b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "parts_supply",
+        "front_man": "parts_assistant",
+        "aliases": [
+          "parts_supply",
+          "parts_assistant"
+        ],
+        "url": "parts_supply"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_parts_catalog",
+      "find_compatible_parts",
+      "get_part_availability",
+      "reserve_part"
+    ]
+  }
+}
