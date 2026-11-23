@@ -17,84 +17,134 @@ export function validDetails(details) {
 
 function el(tag, text = "", className = "") {
   const node = document.createElement(tag);
-  node.textContent = text;
+  if (text) node.textContent = text;
   if (className) node.className = className;
   return node;
 }
 
-// spec: {siteName, title, intro, lines[], confirmLabel}; handlers: {onConfirm(details), onCancel()}.
+function stylesheet(href) {
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = new URL(href, import.meta.url).href;
+  document.head.append(link);
+}
+
+// "Label: value" lines become a label/value list, like the page's own booking dialog.
+function summaryList(lines) {
+  const box = el("div", "", "ww-summary");
+  const list = el("dl");
+  const notes = [];
+  for (const line of lines) {
+    const at = line.indexOf(": ");
+    if (at < 0) {
+      notes.push(el("p", line, "ww-summary-note"));
+      continue;
+    }
+    const row = el("div", "", "ww-row");
+    row.append(el("dt", line.slice(0, at)), el("dd", line.slice(at + 2)));
+    list.append(row);
+  }
+  box.append(list, ...notes);
+  return box;
+}
+
+// spec: {siteName, theme, requestedBy, title, intro, lines[], confirmLabel, privacyNote, doneTitle};
+// handlers: {onConfirm(details), onCancel()}.
 export function renderForm(spec, handlers) {
   document.title = `${spec.title} · ${spec.siteName}`;
-  const sheet = document.createElement("link");
-  sheet.rel = "stylesheet";
-  sheet.href = new URL("../styles.css", import.meta.url).href;
-  document.head.append(sheet);
-  const header = el("header", "", "write-head");
-  header.append(el("strong", spec.siteName, "brand"));
-  const main = el("main", "", "write-window");
-  const intro = el("section", "", "intro");
-  intro.append(el("h1", spec.title), el("p", spec.intro));
-  const summary = el("section", "", "panel");
-  summary.setAttribute("aria-label", "What you are confirming");
-  for (const line of spec.lines) summary.append(el("p", line));
-  const form = el("form", "", "panel");
+  document.documentElement.lang = "en";
+  if (spec.theme) document.body.classList.add(spec.theme);
+  document.body.classList.add("ww-body");
+  stylesheet("../styles.css");
+  stylesheet("./write-window.css");
+
+  const header = el("header", "", "ww-head");
+  const brand = el("span", "", "ww-brand");
+  brand.append(el("i", spec.siteName.slice(0, 1)), document.createTextNode(spec.siteName));
+  header.append(brand, el("span", `Requested by ${spec.requestedBy || "another site"}`, "ww-origin"));
+
+  const main = el("main", "", "ww-card");
+  main.setAttribute("aria-labelledby", "ww-title");
+  const title = el("h1", spec.title);
+  title.id = "ww-title";
+
+  const form = el("form", "", "ww-form");
   form.noValidate = true;
-  const requestError = el("p", "", "field-error");
+  const requestError = el("p", "", "ww-error ww-request-error");
   requestError.setAttribute("role", "alert");
   requestError.hidden = true;
-  const fieldset = el("fieldset");
-  fieldset.append(el("legend", "Your details"));
   const messages = {};
+  const fields = el("div", "", "ww-fields");
   for (const f of FIELDS) {
-    const wrap = el("div", "", "field");
-    const label = el("label", f.label);
-    label.htmlFor = "write-" + f.name;
+    const label = el("label", "", "ww-field");
     const input = document.createElement("input");
-    Object.assign(input, { id: "write-" + f.name, name: f.name, type: f.type, autocomplete: f.autocomplete, maxLength: f.maxLength, required: true });
-    messages[f.name] = el("p", "", "field-error");
+    Object.assign(input, { id: "ww-" + f.name, name: f.name, type: f.type, autocomplete: f.autocomplete, maxLength: f.maxLength, required: true });
+    messages[f.name] = el("span", "", "ww-error");
+    messages[f.name].id = `ww-${f.name}-error`;
     messages[f.name].hidden = true;
-    wrap.append(label, input, messages[f.name]);
-    fieldset.append(wrap);
+    input.setAttribute("aria-describedby", messages[f.name].id);
+    label.append(el("span", f.label), input, messages[f.name]);
+    fields.append(label);
   }
-  const confirm = el("button", spec.confirmLabel);
+  const confirm = el("button", spec.confirmLabel, "ww-primary");
   confirm.type = "submit";
-  const cancel = el("button", "Cancel", "secondary");
+  const cancel = el("button", "Cancel", "ww-secondary");
   cancel.type = "button";
-  const actions = el("div", "", "actions");
-  actions.append(confirm, cancel);
-  form.append(requestError, fieldset, actions);
-  main.append(intro, summary, form);
+  const actions = el("div", "", "ww-actions");
+  actions.append(cancel, confirm);
+  form.append(fields, el("p", spec.privacyNote || "", "ww-note"), requestError, actions);
+
+  main.append(title, el("p", spec.intro, "ww-intro"), summaryList(spec.lines), form);
   document.body.append(header, main);
   form.elements.contactName.focus();
 
   const showErrors = (errors) => {
     requestError.textContent = errors.request || "";
     requestError.hidden = !errors.request;
+    let first = null;
     for (const f of FIELDS) {
-      messages[f.name].textContent = errors[f.name] || "";
-      messages[f.name].hidden = !errors[f.name];
-      form.elements[f.name].setAttribute("aria-invalid", errors[f.name] ? "true" : "false");
+      const text = errors[f.name] || "";
+      messages[f.name].textContent = text;
+      messages[f.name].hidden = !text;
+      form.elements[f.name].setAttribute("aria-invalid", text ? "true" : "false");
+      if (text && !first) first = form.elements[f.name];
     }
+    first?.focus();
   };
-  const finish = (heading, lines, link, onClose) => {
-    const box = el("section", "", "panel confirmation");
-    box.append(el("h2", heading));
-    for (const line of lines) box.append(el("p", line));
-    if (link) {
-      const a = el("a", "View your receipt");
-      a.href = link;
-      a.target = "_blank";
-      a.rel = "noopener";
-      box.append(a);
-    }
-    if (onClose) {
-      const close = el("button", "Close");
-      close.type = "button";
-      close.addEventListener("click", onClose);
-      window.addEventListener("pagehide", onClose, { once: true });
-      box.append(el("p", "Save the receipt link if you want to check it later. This window closes in a few seconds."), close);
-    }
+
+  const finish = (heading, lines, extra) => {
+    const box = el("section", "", "ww-done");
+    box.setAttribute("role", "status");
+    const h = el("h1", heading);
+    h.id = "ww-title";
+    h.tabIndex = -1;
+    box.append(h, ...(extra?.before || []), ...lines.map((line) => el("p", line, "ww-intro")), ...(extra?.after || []));
     main.replaceChildren(box);
+    h.focus();
+  };
+
+  const receipt = (r) => {
+    const stub = el("div", "", "ww-stub");
+    stub.append(el("span", "Reference", "ww-stub-label"), el("strong", r.reference, "ww-stub-code"));
+    const link = el("a", "View receipt", "ww-secondary ww-link");
+    link.href = r.receiptUrl;
+    link.target = "_blank";
+    link.rel = "noopener";
+    const close = el("button", "Close", "ww-primary");
+    close.type = "button";
+    close.addEventListener("click", r.close);
+    window.addEventListener("pagehide", r.close, { once: true });
+    const countdown = el("p", "", "ww-note");
+    let left = Math.max(1, Math.round((r.holdMs ?? 15000) / 1000));
+    const tick = () => {
+      countdown.textContent = `This window closes in ${left} second${left === 1 ? "" : "s"}. The chat on ${spec.requestedBy || "the other site"} shows the same reference.`;
+      left = Math.max(0, left - 1);
+    };
+    tick();
+    setInterval(tick, 1000);
+    const buttons = el("div", "", "ww-actions");
+    buttons.append(link, close);
+    return { before: [stub], after: [countdown, buttons] };
   };
 
   form.addEventListener("submit", async (event) => {
@@ -104,14 +154,16 @@ export function renderForm(spec, handlers) {
     showErrors(errors);
     if (Object.keys(errors).length) return;
     confirm.disabled = cancel.disabled = true;
+    confirm.setAttribute("aria-busy", "true");
     const r = await handlers.onConfirm(details);
-    if (r.ok) return finish("Done", r.doneLines, r.receiptUrl, r.close);
+    confirm.removeAttribute("aria-busy");
+    if (r.ok) return finish(spec.doneTitle || "Done", r.doneLines, receipt(r));
     if (r.final) return finish("We could not confirm this", [r.message]);
     confirm.disabled = cancel.disabled = false;
     showErrors(r.errors || {});
   });
   cancel.addEventListener("click", () => {
     handlers.onCancel();
-    finish("Cancelled", ["Nothing was done. This window closes now, and the chat carries on."]);
+    finish("Nothing was booked", ["You cancelled, so nothing was saved. This window closes now and the chat carries on."]);
   });
 }

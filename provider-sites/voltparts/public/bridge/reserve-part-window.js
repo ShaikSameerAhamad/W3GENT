@@ -41,7 +41,11 @@ export const ReservePart = {
       spec: {
         siteName: "VoltParts",
         title: "Reserve your part",
-        intro: `The assistant on ${caller} asked VoltParts to reserve this for you. Type your details here, not in the chat. The chat gets the reference, not your details.`,
+        theme: "parts",
+        requestedBy: caller,
+        intro: `The assistant on ${caller} asked VoltParts to reserve this part for you. Check it, then add your details here. The chat only receives the reservation reference.`,
+        privacyNote: "Your name and email stay with VoltParts. No payment is taken.",
+        doneTitle: "Part reserved",
         lines: [`Part: ${quote.name}`, `SKU: ${quote.sku}`, `Quantity: ${quote.quantity}`, `Total: ${money(quote.total)}`, "No payment is collected."],
         confirmLabel: "Reserve part",
       },
@@ -59,7 +63,7 @@ export const ReservePart = {
           summary: `Reserved ${r.quantity} × ${quote.name} (${r.sku}), total ${money(r.total)}. No payment collected.`,
           note: "Done. The visitor confirmed and typed their details in VoltParts' window.",
         },
-        doneLines: [`Your reference is ${r.reference}.`, `${r.quantity} × ${quote.name} reserved, total ${money(r.total)}. No payment is collected.`, `This window closes now. The chat on ${caller} shows the reference too.`],
+        doneLines: [`${r.quantity} × ${quote.name}, total ${money(r.total)}. No payment is collected.`],
         receiptUrl: `/api/reservations/verify?reference=${encodeURIComponent(r.reference)}&proof=${encodeURIComponent(r.proof)}`,
       }),
     });

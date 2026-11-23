@@ -49,7 +49,11 @@ export const BookAppointment = {
       spec: {
         siteName: "Mendwell",
         title: "Book your repair",
-        intro: `The assistant on ${caller} asked Mendwell to book this for you. Type your details here, not in the chat. The chat gets the reference, not your details.`,
+        theme: "repair",
+        requestedBy: caller,
+        intro: `The assistant on ${caller} asked Mendwell to book this repair for you. Check it, then add your details here. The chat only receives the booking reference.`,
+        privacyNote: "Your name and email stay with Mendwell. No payment is taken.",
+        doneTitle: "Appointment booked",
         lines: [`Service: ${est.service.name}`, `Device: ${est.device.name}`, `Date: ${args.date}`, `Time: ${args.time} IST`, `Labor: ${money(est.estimatedLabor)}`, "Parts are not included."],
         confirmLabel: "Book appointment",
       },
@@ -67,7 +71,7 @@ export const BookAppointment = {
           summary: `Booked ${est.service.name} for ${est.device.name} on ${when}. Labor ${money(est.estimatedLabor)}; parts not included.`,
           note: "Done. The visitor confirmed and typed their details in Mendwell's window.",
         },
-        doneLines: [`Your reference is ${r.reference}.`, `${est.service.name} for ${est.device.name} on ${when}.`, `This window closes now. The chat on ${caller} shows the reference too.`],
+        doneLines: [`${est.service.name} for ${est.device.name} on ${when}.`],
         receiptUrl: `/api/appointments/verify?reference=${encodeURIComponent(r.reference)}&proof=${encodeURIComponent(r.proof)}`,
       }),
     });
