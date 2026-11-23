@@ -6,6 +6,6 @@
   "scripts": {
     "sync": "node scripts/sync-shared.mjs",
     "check:drift": "node --test tests/shared-drift.test.mjs",
-    "test": "node --test tests/ backend-worker/tests/"
+    "test": "node --test \"tests/*.test.mjs\" \"backend-worker/tests/*.test.mjs\""
   }
 }
