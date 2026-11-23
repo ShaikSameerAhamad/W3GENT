@@ -44,7 +44,7 @@ function maskEmail(email) {
 
 async function login(request, env, now) {
   const t = now();
-  const ip = await hashId(env.BACKEND_KEY ?? env.BACKEND_SECRET ?? "", request.headers.get("x-client-ip") || "unknown");
+  const ip = await hashId(env.BACKEND_KEY ?? "", request.headers.get("x-client-ip") || "unknown");
   await purgeOld(env.DB, t);
   const allowed = await hit(env.DB, "login15m:" + Math.floor(t / LOGIN_WINDOW_MS), ip, LOGIN_LIMIT, utcDay(t));
   if (!allowed.ok) return err("Too many attempts. Try again in 15 minutes.", 429);

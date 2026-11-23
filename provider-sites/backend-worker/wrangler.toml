@@ -2,8 +2,8 @@
 # Secrets (never in this file): BACKEND_KEY, NVIDIA_API_KEY, ADMIN_PASSWORD, ADMIN_SESSION_KEY.
 main = "src/index.js"
 compatibility_date = "2026-10-01"
-# Keeps dashboard-only vars (the legacy plain-text BACKEND_SECRET) until the rollout removes them.
-keep_vars = true
+# Dashboard-only vars are dropped on deploy: every var lives here, every secret is a Worker secret.
+keep_vars = false
 
 [env.voltparts]
 name = "w3gent-voltparts-api"

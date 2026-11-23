@@ -4,14 +4,10 @@ import { safeEqual } from "./crypto.js";
 import { handleChat, handleModels } from "./llm.js";
 import { handleAdmin } from "./admin.js";
 
-// True when the request carries the backend key from the Vercel proxy.
-// BACKEND_SECRET is the legacy plain-text binding, accepted only until the rollout removes it.
+// True when the request carries the backend key (a Worker secret) from the Vercel proxy.
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
-  if (!given) return false;
-  if (env.BACKEND_KEY && (await safeEqual(given, env.BACKEND_KEY))) return true;
-  if (env.BACKEND_SECRET && (await safeEqual(given, env.BACKEND_SECRET))) return true;
-  return false;
+  return !!(given && env.BACKEND_KEY && (await safeEqual(given, env.BACKEND_KEY)));
 }
 
 export default {async fetch(request,env){

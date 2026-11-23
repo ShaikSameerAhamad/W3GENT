@@ -89,11 +89,9 @@ test("date outside the 10 days is refused", async () => {
   assert.equal(r.json.validDates.length, 10);
 });
 
-test("accepts BACKEND_KEY and legacy BACKEND_SECRET", async () => {
+test("accepts only BACKEND_KEY; the retired BACKEND_SECRET no longer opens the API", async () => {
   const modern = await callWorker(worker, voltEnv(), "GET", "/api/catalog");
   assert.equal(modern.status, 200);
-  const legacy = await callWorker(worker, voltEnv({ BACKEND_KEY: undefined, BACKEND_SECRET: "legacy-secret-value" }), "GET", "/api/catalog", { auth: "legacy-secret-value" });
-  assert.equal(legacy.status, 200);
-  const legacyWithNew = await callWorker(worker, voltEnv({ BACKEND_SECRET: "legacy-secret-value" }), "GET", "/api/catalog", { auth: KEY });
-  assert.equal(legacyWithNew.status, 200);
+  const legacy = await callWorker(worker, voltEnv({ BACKEND_SECRET: "legacy-secret-value" }), "GET", "/api/catalog", { auth: "legacy-secret-value" });
+  assert.equal(legacy.status, 403);
 });
