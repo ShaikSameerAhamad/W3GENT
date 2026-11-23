@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, IBM_Plex_Mono } from "next/font/google";
+import { headers } from "next/headers";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
@@ -15,7 +16,10 @@ export const viewport: Viewport = {
   themeColor: "#0a0d11",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+// Reading the request headers makes every page render per request, so Next can put the
+// middleware's CSP nonce on its scripts (a prerendered page would carry no nonce).
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  await headers();
   return (
     <html lang="en" className={`${geist.variable} ${plexMono.variable}`}>
       <head>
