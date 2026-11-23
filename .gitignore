@@ -39,3 +39,10 @@ __pycache__/
 
 # stray empty folder left by a locked move (safe to delete manually)
 /gauntlet/
+
+# written by build_network.mjs from the manifest on every build
+web/public/agent-mcp.json
+web/public/.well-known/nsdeploy.json
+web/public/.well-known/nsdeploy-agent.json
+web/public/bridge/action-bridge.html
+web/public/bridge/agent-manifest.json

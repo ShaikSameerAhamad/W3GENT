@@ -1,0 +1,71 @@
+{
+  "brand": "W3GENT",
+  "networks": [
+    {
+      "name": "w3gent",
+      "front_man": "front_coordinator",
+      "hocon": "./w3gent.network.json",
+      "description": "W3GENT, the agentic web engine: helps you discover, verify, reuse and watch capabilities of agentic websites",
+      "tags": [
+        "w3gent",
+        "platform"
+      ],
+      "sample_queries": [
+        "What is in my workspace?",
+        "What has happened in my workspace so far?",
+        "What can W3GENT do for me today?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "{{ORIGIN}}/api/llm/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed"
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "w3gent",
+    "front_man": "front_coordinator",
+    "available": false
+  },
+  "theme": {
+    "primary": "#E94A23"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "w3gent",
+        "front_man": "front_coordinator",
+        "aliases": [
+          "w3gent",
+          "front_coordinator"
+        ],
+        "url": "w3gent"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_workspace_state",
+      "list_activity"
+    ]
+  }
+}
