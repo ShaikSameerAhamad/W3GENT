@@ -1,35 +1,87 @@
-# Provider sites — production source snapshot
+# Provider sites: VoltParts and Mendwell
 
-This is the source of the two live provider websites. W3GENT uses them as separately hosted test partners. They are not part of W3GENT itself.
+These are two independent agentic websites that conform to Cognizant's Open Agentic Web MVP spec (profile 0.3; 0.2 differs only in typos). W3GENT connects to them as partner sites.
 
-| Site | Live URL | Vercel project | Production deployment |
-|---|---|---|---|
-| VoltParts (parts supplier) | https://voltparts-agentic.vercel.app | `prj_FtfQpBvCimc6zMFFMi2FSJMcffPv` | `dpl_7pwwRZiJ8GeKo8E2uoJ86gq2cgLx` |
-| Mendwell (repair service) | https://mendwell-agentic.vercel.app | `prj_oIbhh8ZqKwQUpcfi3a9keK4pohpc` | `dpl_3vNWkn64rdsReGiVnwZg5n6MLeVK` |
+| Site | Live | Vercel project | Worker | D1 database |
+|---|---|---|---|---|
+| VoltParts (parts supplier) | https://voltparts-agentic.vercel.app | `voltparts-agentic` | `w3gent-voltparts-api` (MODE `a`) | `w3gent_voltparts` |
+| Mendwell (repair service) | https://mendwell-agentic.vercel.app | `mendwell-agentic` | `w3gent-mendwell-api` (MODE `b`) | `w3gent_mendwell` |
 
-Recovered on 23 Nov 2026 through the Vercel API (`/v7/deployments/{id}/files/{uid}`). All 40 files match Vercel's checksums; see `recovery-manifest.json`. The old folders in `assets/Websites/*_Historical_Reference` are earlier, outdated versions. Never deploy them over these sites.
+NVIDIA bring-your-own-key relay: https://w3gent-nvidia-router.vercel.app/api (source in `../nvidia-relay`).
+
+## What each site offers
+
+- **The agent network**: `agent-manifest.json`, `<network>.network.json` and `links.json`, published with CORS `*`. Each runs in the visitor's browser on Cognizant's runtime, pinned at `e34299792cb85f6eb27fed896fdedf65880b458b`.
+- **Free demo AI**: works without a key. The page calls its own `/api/llm/v1`, and the Worker adds the owner's NVIDIA key (model `nvidia/nemotron-3.5-super-vl-120b-a12b`). Visitors can still pick their own provider in Settings, including NVIDIA through the relay.
+- **Shared reads**: partner sites (and W3GENT) can call each site's read actions (catalog, stock, services, slots).
+- **Shared booking**: VoltParts' `reserve_part` and Mendwell's `book_appointment` open in the provider's own window. The visitor types their details there and the receipt is saved there; the calling chat gets only the reference. Allowed callers are listed in `public/bridge/callers.js`.
+- **Owner admin** at `/admin` (password):
+  - VoltParts: change stock, logged as `stock_events.source='admin'`.
+  - Mendwell: see appointments and block or unblock slots.
+- **Watch source**: `https://voltparts-agentic.vercel.app/api/public/availability.json` (stock per SKU, with a revision; CORS `*`).
 
 ## Layout
 
 ```
 provider-sites/
-├─ voltparts/        Vercel project root (build: node build.mjs, output: public, Node 24.x)
-├─ mendwell/         Vercel project root (same build)
-└─ backend-worker/   Cloudflare Worker code shared by w3gent-voltparts-api (MODE=a) and w3gent-mendwell-api (MODE=b)
-   ├─ index.js       Exact deployed code (sha256 d09df40f…b139b6)
-   ├─ schema.sql     D1 table definitions (no data)
-   └─ workers.json   Binding names (secret values not stored)
+├─ shared/        files both sites use; node scripts/sync-shared.mjs copies them into each site (a test fails on drift)
+├─ voltparts/     Vercel project root: public/, api/, build.mjs, patch-*.mjs, vercel.json
+├─ mendwell/      Vercel project root
+├─ backend-worker/ the Cloudflare Worker: src/, migrations/, wrangler.toml, tests/
+├─ scripts/       build-local, sync-shared, smoke-live, rotate-backend-key, ensure-build
+└─ tests/         site, API, patch, bridge, header and conformance tests (including Cognizant's linking harness)
 ```
 
-## How it works
+## Build and test
 
-- `build.mjs` downloads Cognizant's `agentic-web` at the fixed commit `e34299792cb85f6eb27fed896fdedf65880b458b`. It copies `skills/agentify-website/runtime` and the CRUSE `runner.js`/`cruse.js` from the pizza example into `public/runtime/`, patches the approval and chat-UI hooks, and builds and checks `<network>.network.json`.
-- `patch-followup.mjs` adds the `W3Flow` UX changes (`flow.js`, `ux.js`, `ux.css`).
-- `api/index.js` is a serverless proxy with a fixed list of allowed routes. It forwards requests to the Worker at `BACKEND_URL` with the `x-demo-auth: BACKEND_AUTH` header. It rejects writes from other origins.
-- Vercel environment variables (encrypted): `BACKEND_URL`, `BACKEND_AUTH`.
+```shell
+npm run build      # builds both sites as Vercel does, into .build/ (needs git and network)
+npm test           # 121 tests: Worker, functions, patches, bridge writes, CSP, conformance
+node scripts/smoke-live.mjs [voltparts origin] [mendwell origin]   # 26 live checks, no writes
+```
 
-## Known issues (not fixed)
+The Vercel build chain (in `package.json` and `vercel.json`) is `node build.mjs && node patch-runtime.mjs && node patch-followup.mjs && node patch-foundation.mjs && node test-flow.mjs`. Every patch fails the build if its anchor is missing.
 
-- On both Workers, `BACKEND_SECRET` is a **plain-text** binding rather than an encrypted secret, and both share the same value.
-- There's no owner/admin endpoint for changing stock or availability.
-- Both manifests use a closed peer policy that only allows each other.
+## Deploy
+
+Order matters: migrations first, then the Workers, then the sites.
+
+```shell
+cd backend-worker
+npx wrangler d1 time-travel info DB --env voltparts        # note the bookmark (restore point)
+npx wrangler d1 migrations apply DB --remote --env voltparts
+npx wrangler deploy --env voltparts                        # then the same for --env mendwell
+cd ../voltparts && npx vercel deploy                       # preview; check it, then: npx vercel promote <url>
+```
+
+## Secrets (never in files)
+
+| Secret | Where | Set by |
+|---|---|---|
+| `NVIDIA_API_KEY` | Worker, each env | owner: `npx wrangler secret put NVIDIA_API_KEY --env voltparts` (and `mendwell`) |
+| `ADMIN_PASSWORD` | Worker, each env | owner: `npx wrangler secret put ADMIN_PASSWORD --env …` |
+| `ADMIN_SESSION_KEY` | Worker, each env | `node scripts/rotate-backend-key.mjs <site> --session-key` (rotating it signs admins out) |
+| `BACKEND_KEY` / `BACKEND_AUTH` | Worker secret + Vercel env (same value) | `node scripts/rotate-backend-key.mjs <site>`, then redeploy the site |
+
+## Free AI limits and off-switch
+
+- Per IP: 40 model calls per 10 minutes and 300 per day. Per site: 3,000 per day. `max_tokens` ≤ 1,024. Each limit is set in `wrangler.toml`.
+- The narrowest limit is checked first, so one noisy IP cannot use up the site's daily quota.
+- To turn it off after the hackathon, use either:
+  - `FREE_LLM_ENABLED = "false"` in `wrangler.toml` and redeploy, or
+  - `npx wrangler secret delete NVIDIA_API_KEY --env <site>`
+
+  Visitors then see "The free demo AI is turned off. Add your own key in AI model settings."
+
+## Rollback
+
+- **Sites:** `npx vercel rollback <deployment>`. Deployments made before 23 Nov 2026 used the retired plain-text secret, so roll back only to a deployment from this release or later.
+- **Workers:** `npx wrangler rollback --env <site>`.
+- **Data:** `npx wrangler d1 time-travel restore DB --env <site> --bookmark <bookmark>`. The bookmarks taken before the foundation migrations are in `RELEASE.md`.
+- The migrations only add things, so older Worker code still runs on the new schema.
+
+## Known limits
+
+- The runtime closes a shared-booking window when it returns the result. The window shows the receipt for 15 s, or until the visitor clicks **Close**.
+- When no visitor model is set, partner sites calling these networks inherit the NVIDIA model name from the network files.
+- `runtime/sandbox-worker.js` has no dedicated CSP rule. These networks use no coded tools.
