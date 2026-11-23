@@ -1,0 +1,27 @@
+import { createD1 } from "./d1-stub.mjs";
+import { fileURLToPath } from "node:url";
+
+const here = (p) => fileURLToPath(new URL(p, import.meta.url));
+export const KEY = "test-backend-key-0123456789";
+// Three valid workspace secrets (43 base64url characters each).
+export const S1 = "A".repeat(43);
+export const S2 = "B".repeat(42) + "_";
+export const S3 = "c-".repeat(21) + "z";
+
+export function env(overrides = {}) {
+  const DB = createD1([here("../migrations/0001_foundation.sql")]);
+  return { DB, BACKEND_KEY: KEY, ...overrides };
+}
+
+export async function callWorker(worker, env, method, path, { body, headers = {}, auth = KEY, secret } = {}) {
+  const init = { method, headers: { ...(auth ? { "x-demo-auth": auth } : {}), ...(secret ? { "x-workspace-secret": secret } : {}), ...headers } };
+  if (body !== undefined) {
+    init.body = typeof body === "string" ? body : JSON.stringify(body);
+    init.headers["content-type"] = "application/json";
+  }
+  const response = await worker.fetch(new Request("https://worker.test" + path, init), env);
+  const text = await response.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch {}
+  return { status: response.status, json, text, headers: response.headers };
+}

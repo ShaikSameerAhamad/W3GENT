@@ -1,0 +1,54 @@
+// w3gent-api: W3GENT's backend. Reached only through the site's own /api proxy,
+// which adds the backend key and the browser's workspace secret.
+import { json, err } from "./http.js";
+import { safeEqual } from "./crypto.js";
+import { validSecret, ensureWorkspace, resolveWorkspace } from "./workspace.js";
+import { recordActivity, listActivity, clampLimit } from "./activity.js";
+
+export async function backendAuthorized(request, env) {
+  const given = request.headers.get("x-demo-auth");
+  return !!(given && env.BACKEND_KEY && (await safeEqual(given, env.BACKEND_KEY)));
+}
+
+const noWorkspace = () => err("workspace_cookie_missing", 401);
+
+async function workspaceRoute(request, env, path, now) {
+  const secret = request.headers.get("x-workspace-secret");
+  if (!validSecret(secret)) return noWorkspace();
+  const db = env.DB;
+  if (request.method === "POST" && path === "/workspace/ensure") {
+    const ws = await ensureWorkspace(db, secret, now);
+    if (ws.created) await recordActivity(db, ws.id, "workspace.created", {}, now);
+    return json({ ok: true, workspaceId: ws.id, created: ws.created });
+  }
+  const ws = await resolveWorkspace(db, secret, now);
+  if (!ws) return noWorkspace();
+  if (request.method === "GET" && path === "/workspace/state") {
+    const row = await db.prepare("SELECT COUNT(*) AS n FROM activity WHERE workspace_id=?").bind(ws.id).first();
+    return json({ ok: true, workspace: ws, counts: { activity: Number(row.n) } });
+  }
+  if (request.method === "GET" && path === "/activity") {
+    const limit = clampLimit(new URL(request.url).searchParams.get("limit"));
+    return json({ ok: true, items: await listActivity(db, ws.id, limit) });
+  }
+  return null;
+}
+
+export default {
+  async fetch(request, env) {
+    try {
+      const path = new URL(request.url).pathname;
+      if (request.method === "GET" && path === "/health") return json({ ok: true, service: "w3gent-api" });
+      if (!(await backendAuthorized(request, env))) return err("Unauthorized backend request.", 403);
+      const now = new Date().toISOString();
+      if (path.startsWith("/workspace/") || path === "/activity") {
+        const res = await workspaceRoute(request, env, path, now);
+        if (res) return res;
+      }
+      return err("Unknown API endpoint.", 404);
+    } catch (e) {
+      console.error(e);
+      return err("Internal API error.", 500);
+    }
+  },
+};
