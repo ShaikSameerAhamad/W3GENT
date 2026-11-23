@@ -47,7 +47,7 @@ export function runWindow({ spec, render, fetchImpl, post, success, cancelReason
         let answered = false;
         const close = () => { if (!answered) { answered = true; clearTimeout(timer); resolve(done.result); } };
         const timer = setTimeout(close, holdMs);
-        return { ok: true, reference: r.reference, doneLines: done.doneLines, receiptUrl: done.receiptUrl, close };
+        return { ok: true, reference: r.reference, doneLines: done.doneLines, receiptUrl: done.receiptUrl, holdMs, close };
       },
       onCancel() {
         if (settled) return;

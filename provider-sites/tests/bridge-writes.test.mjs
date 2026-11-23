@@ -234,3 +234,23 @@ test("the receipt view closes by itself before the runtime's 3-minute limit", as
   await seen.forms[0].handlers.onConfirm(details);
   assert.equal((await pending).ok, true);
 });
+
+test("each window is themed as its own site, and the receipt knows how long it stays open", async () => {
+  const f = routes({ "/api/quote": quoteOk, "/api/reservations": reserved });
+  const { seen, render } = fakeRender();
+  ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, { callerOrigin: "https://mendwell-agentic.vercel.app" }, opts(f, render, { holdMs: 15000 }));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(seen.forms[0].spec.theme, "parts");
+  assert.equal(seen.forms[0].spec.requestedBy, "mendwell-agentic.vercel.app");
+  const shown = await seen.forms[0].handlers.onConfirm(details);
+  assert.equal(shown.holdMs, 15000);
+  shown.close();
+  const slots = { ok: true, slots: [{ time: "14:00", available: true }] };
+  const estimate = { ok: true, service: { id: "battery", name: "Battery replacement" }, device: { id: "PXL7A", name: "Google Pixel 7a" }, estimatedLabor: 549 };
+  const g = routes({ "/api/slots": slots, "/api/estimate": estimate });
+  const m = fakeRender();
+  BookAppointment.start({ serviceId: "battery", device: "Google Pixel 7a", date: "2026-12-01", time: "14:00" }, { callerOrigin: "https://voltparts-agentic.vercel.app" }, opts(g, m.render));
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(m.seen.forms[0].spec.theme, "repair");
+  assert.equal(m.seen.forms[0].spec.requestedBy, "voltparts-agentic.vercel.app");
+});
