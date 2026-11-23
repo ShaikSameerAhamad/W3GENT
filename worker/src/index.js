@@ -4,6 +4,7 @@ import { json, err } from "./http.js";
 import { safeEqual } from "./crypto.js";
 import { validSecret, ensureWorkspace, resolveWorkspace } from "./workspace.js";
 import { recordActivity, listActivity, clampLimit } from "./activity.js";
+import { handleChat, handleModels } from "./llm.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -40,6 +41,8 @@ export default {
       const path = new URL(request.url).pathname;
       if (request.method === "GET" && path === "/health") return json({ ok: true, service: "w3gent-api" });
       if (!(await backendAuthorized(request, env))) return err("Unauthorized backend request.", 403);
+      if (path === "/llm/v1/models" && request.method === "GET") return handleModels(env);
+      if (path === "/llm/v1/chat/completions" && request.method === "POST") return handleChat(request, env);
       const now = new Date().toISOString();
       if (path.startsWith("/workspace/") || path === "/activity") {
         const res = await workspaceRoute(request, env, path, now);
