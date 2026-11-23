@@ -52,7 +52,7 @@ Replaced: sites `dpl_7pwwRZiJ8GeKo8E2uoJ86gq2cgLx` / `dpl_3vNWkn64rdsReGiVnwZg5n
   - VoltParts' chat has the reference but neither the name nor the email.
 - **Bug found by that test and fixed:** a confirmed booking also showed the old "not booked yet" hand-off card. flow.js now skips the card when the reply has a Mendwell reference. Redeployed; all 26 smoke checks pass.
 
-## Waiting on the owner
+## Owner checks and follow-ups
 
 - **Admin sign-in and a stock change:** done by the owner on 23 Nov.
 - **Test appointment MW-B66C1B52 (2026-11-24 14:00)** is real test data and is left in place, because there is no cancel feature.
