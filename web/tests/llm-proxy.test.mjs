@@ -53,6 +53,7 @@ test("deadline gives 504 before headers", async () => {
 
 test("client IP is forwarded", async () => {
   const calls = [];
-  await proxyLlm(chat({ "x-forwarded-for": "203.0.113.5, 10.0.0.1" }), "chat/completions", { env: ENV, fetchImpl: upstream(calls) });
+  const r = await proxyLlm(chat({ "x-forwarded-for": "203.0.113.5, 10.0.0.1" }), "chat/completions", { env: ENV, fetchImpl: upstream(calls) });
+  await r.text();
   assert.equal(calls[0].init.headers["x-client-ip"], "203.0.113.5");
 });
