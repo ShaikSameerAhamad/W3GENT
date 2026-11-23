@@ -87,3 +87,16 @@ test("selectTopRouter: no key → free router; key + relay override → relay; k
   assert.equal(runtime.engine.selectTopRouter(manifest, "https://w3gent-nvidia-router.vercel.app/api", "nvapi-abc").baseUrl, "https://w3gent-nvidia-router.vercel.app/api");
   assert.equal(runtime.engine.selectTopRouter(manifest, "", "otk_abc").baseUrl, "https://api.otari.ai/api/v1");
 });
+
+test("isOwnFreeRouter is exported for the UI and matches only this site's /api/llm/", () => {
+  assert.equal(runtime.llm.isOwnFreeRouter(SITE + "/api/llm/v1"), true);
+  assert.equal(runtime.llm.isOwnFreeRouter("https://api.otari.ai/api/v1"), false);
+  assert.equal(runtime.llm.isOwnFreeRouter(SITE + "/api/other"), false);
+});
+
+test("the chat UI's two key checks let the free router through", () => {
+  const ui = readFileSync(join(dir, "ui.js"), "utf8");
+  assert.match(ui, /import \{ isOwnFreeRouter \} from "\.\/llm\.js";/);
+  assert.ok(ui.includes('const needsByok = !engine.mockLLM && (!engine.byokKey || engine.byokKey === "demo") && !isOwnFreeRouter(engine.userRouter?.baseUrl);'), "mount-time setup gate not patched");
+  assert.ok(ui.includes('if (requireActiveKey && !engine.mockLLM && (!engine.byokKey || engine.byokKey === "demo") && !isOwnFreeRouter(engine.userRouter?.baseUrl)) {'), "send-time key gate not patched");
+});

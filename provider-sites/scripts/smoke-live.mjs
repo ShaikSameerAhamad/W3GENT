@@ -10,8 +10,9 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const VOLT = (process.argv[2] || "https://voltparts-agentic.vercel.app").replace(/\/$/, "");
 const MEND = (process.argv[3] || "https://mendwell-agentic.vercel.app").replace(/\/$/, "");
 const SITES = [
-  { name: "VoltParts", origin: VOLT, network: "parts_supply", write: "ReservePart.definition", partner: MEND },
-  { name: "Mendwell", origin: MEND, network: "repair_service", write: "BookAppointment.definition", partner: VOLT },
+  // partner = the production partner origin the CSP allows, also when checking preview URLs.
+  { name: "VoltParts", origin: VOLT, network: "parts_supply", write: "ReservePart.definition", partner: "https://mendwell-agentic.vercel.app" },
+  { name: "Mendwell", origin: MEND, network: "repair_service", write: "BookAppointment.definition", partner: "https://voltparts-agentic.vercel.app" },
 ];
 const FREE_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 const SECRET = /nvapi-[A-Za-z0-9_-]{8,}|otk_[A-Za-z0-9_]{8,}|BACKEND_(SECRET|KEY|AUTH)\s*[:=]\s*["']?[A-Za-z0-9]{8,}/;

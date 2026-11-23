@@ -24,7 +24,9 @@ if (!PROJECTS[site]) {
 const shell = process.platform === "win32";
 
 function run(cmd, args, input, cwd) {
-  const r = spawnSync(cmd, args, { input, cwd, encoding: "utf8", shell, stdio: ["pipe", "pipe", "pipe"] });
+  // Through cmd.exe on Windows, quote arguments with shell characters such as "&" in URLs.
+  const quoted = shell ? args.map((a) => (/[&|<>^ ]/.test(a) ? `"${a}"` : a)) : args;
+  const r = spawnSync(cmd, quoted, { input, cwd, encoding: "utf8", shell, stdio: ["pipe", "pipe", "pipe"] });
   if (r.status !== 0) {
     // stderr from wrangler/vercel never contains the piped value, but keep it short.
     console.error(`${cmd} ${args.slice(0, 3).join(" ")} failed: ${(r.stderr || r.stdout || "").split("\n").slice(-4).join(" ")}`);
