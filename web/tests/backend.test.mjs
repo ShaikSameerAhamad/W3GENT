@@ -35,15 +35,30 @@ test("POST requires same origin", async () => {
   assert.equal(f.calls.length, 0);
 });
 
-test("ensure mints a cookie when missing", async () => {
-  const f = fakeFetch({ ok: true, workspaceId: "ws_0123456789abcdef", created: true });
+test("ensure without a cookie sets one and writes nothing", async () => {
+  const f = fakeFetch();
   const r = await proxyApi(req("POST", "workspace/ensure", { headers: { origin: ORIGIN } }), "workspace/ensure", { env: ENV, fetchImpl: f.impl });
   assert.equal(r.status, 200);
-  const sent = f.calls[0].init.headers["x-workspace-secret"];
-  assert.match(sent, /^[A-Za-z0-9_-]{43}$/);
+  assert.deepEqual(await r.json(), { ok: true, pending: true });
+  assert.equal(f.calls.length, 0, "no backend write until the browser proves it keeps the cookie");
   const cookie = r.headers.get("set-cookie");
-  assert.ok(cookie.startsWith(WORKSPACE_COOKIE + "=" + sent));
+  assert.match(cookie, new RegExp("^" + WORKSPACE_COOKIE + "=[A-Za-z0-9_-]{43};"));
   for (const part of ["HttpOnly", "Secure", "SameSite=Lax"]) assert.ok(cookie.includes(part), part);
+});
+
+test("ensure with a cookie creates the workspace and forwards the client IP", async () => {
+  const f = fakeFetch({ ok: true, workspaceId: "ws_0123456789abcdef", created: true });
+  const headers = { origin: ORIGIN, cookie: `${WORKSPACE_COOKIE}=${SECRET}`, "x-forwarded-for": "203.0.113.5, 10.0.0.1" };
+  const r = await proxyApi(req("POST", "workspace/ensure", { headers }), "workspace/ensure", { env: ENV, fetchImpl: f.impl });
+  assert.equal(r.status, 200);
+  assert.equal(f.calls[0].init.headers["x-workspace-secret"], SECRET);
+  assert.equal(f.calls[0].init.headers["x-client-ip"], "203.0.113.5");
+});
+
+test("a hanging backend becomes backend_unavailable", { timeout: 3000 }, async () => {
+  const r = await proxyApi(req("GET", "workspace/state", { headers: { cookie: `${WORKSPACE_COOKIE}=${SECRET}` } }), "workspace/state", { env: ENV, fetchImpl: (url, init) => new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("timeout", "TimeoutError")))), timeoutMs: 50 });
+  assert.equal(r.status, 503);
+  assert.equal((await r.json()).reason, "backend_unavailable");
 });
 
 test("state without cookie is 401", async () => {

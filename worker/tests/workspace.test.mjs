@@ -64,3 +64,16 @@ test("forget deletes the workspace and its activity", async () => {
   const after = await callWorker(worker, e, "GET", "/workspace/state", { secret: S1 });
   assert.equal(after.status, 401);
 });
+
+test("new workspaces per IP per day are limited, existing ones still resolve", async () => {
+  const e = env({ WS_NEW_IP_DAY: "2" });
+  const ip = { "x-client-ip": "203.0.113.9" };
+  const s = (n) => String(n).padStart(43, "x");
+  assert.equal((await callWorker(worker, e, "POST", "/workspace/ensure", { secret: s(1), headers: ip })).status, 200);
+  assert.equal((await callWorker(worker, e, "POST", "/workspace/ensure", { secret: s(2), headers: ip })).status, 200);
+  const third = await callWorker(worker, e, "POST", "/workspace/ensure", { secret: s(3), headers: ip });
+  assert.equal(third.status, 429);
+  assert.equal(third.json.reason, "workspace_limit");
+  assert.equal((await callWorker(worker, e, "POST", "/workspace/ensure", { secret: s(1), headers: ip })).status, 200, "an existing workspace is never refused");
+  assert.equal((await callWorker(worker, e, "POST", "/workspace/ensure", { secret: s(4), headers: { "x-client-ip": "198.51.100.1" } })).status, 200, "another IP is unaffected");
+});

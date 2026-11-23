@@ -108,3 +108,16 @@ test("activity lists workspace.created", async ({ page }) => {
   await page.goto("/app/activity");
   await expect(page.getByText("workspace.created")).toBeVisible({ timeout: 30_000 });
 });
+
+test("an activity load failure is shown, not an empty list", async ({ page }) => {
+  await page.route("**/api/activity?**", (route) => route.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"reason":"backend_unavailable"}' }));
+  await page.goto("/app/activity");
+  await expect(page.getByText("Activity couldn't be loaded")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Nothing has happened in this workspace yet")).toHaveCount(0);
+});
+
+test("the new-workspace limit has a readable message", async ({ page }) => {
+  await page.route("**/api/workspace/ensure", (route) => route.fulfill({ status: 429, contentType: "application/json", body: '{"ok":false,"reason":"workspace_limit"}' }));
+  await page.goto("/app");
+  await expect(page.getByText("Too many new workspaces")).toBeVisible({ timeout: 30_000 });
+});

@@ -1,16 +1,11 @@
 // Same-origin free demo AI: /api/llm/v1/models and /api/llm/v1/chat/completions.
 // The page calls this with no key; the Worker adds the owner's key and enforces the limits.
-import { backendConfig, reply, sameOrigin, MAX_BODY_BYTES } from "./backend.js";
+import { backendConfig, reply, sameOrigin, clientIp, MAX_BODY_BYTES } from "./backend.js";
 
 // Ends before Vercel's 60 s maxDuration, so a stalled stream fails on our terms.
 const DEADLINE_MS = 57000;
 const SLOW = "The free demo AI took too long. Try again.";
 const DOWN = "The free demo AI is not available right now.";
-
-function clientIp(request) {
-  const forwarded = String(request.headers.get("x-forwarded-for") || "").split(",")[0].trim();
-  return forwarded || String(request.headers.get("x-real-ip") || "");
-}
 
 function relayHeaders(upstream, fallbackType) {
   return {

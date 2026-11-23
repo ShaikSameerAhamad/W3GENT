@@ -4,7 +4,7 @@ import { readFileSync, existsSync, mkdtempSync, writeFileSync, mkdirSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { WEB, haveOffline, buildTemp, tempWeb } from "./build-helper.mjs";
+import { WEB, haveOffline, buildTemp, tempWeb, skipReason } from "./build-helper.mjs";
 
 const lf = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 
@@ -19,7 +19,7 @@ test("renderManifest substitutes origin", async () => {
   assert.throws(() => renderManifest("{not json", "http://x"));
 });
 
-test("build produces a patched runtime and network", { skip: !haveOffline && "no local copy of the pinned runtime" }, async () => {
+test("build produces a patched runtime and network", { skip: skipReason(haveOffline) }, async () => {
   const dir = await buildTemp();
   assert.ok(readFileSync(join(dir, "public", "runtime", "llm.js"), "utf8").includes("isOwnFreeRouter"));
   JSON.parse(readFileSync(join(dir, "public", "w3gent.network.json"), "utf8"));
@@ -36,4 +36,12 @@ test("wrong pin fails", async () => {
   git("add", ".");
   git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "x");
   assert.throws(() => buildAgent({ webRoot: tempWeb(), offlineDir: fake, quiet: true }), /Official runtime mismatch/);
+});
+
+test("in CI the agent build never skips; it fetches the pinned runtime instead", async () => {
+  const { skipReason, offlineDirFor } = await import("./build-helper.mjs");
+  assert.equal(skipReason(false, { CI: "true" }), false);
+  assert.equal(offlineDirFor(false), undefined, "without a local copy, buildAgent clones the pin itself");
+  assert.equal(typeof skipReason(false, {}), "string", "locally it may still skip with a reason");
+  assert.equal(skipReason(true, {}), false);
 });
