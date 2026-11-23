@@ -4,8 +4,8 @@
 
 | | Deployment / version |
 |---|---|
-| VoltParts site | `dpl_5ea9twYtw11n4sLUFvjRioXhQdv9` |
-| Mendwell site | `dpl_G1PkayGi61sGuwM7HyAuiEZwdU4w` |
+| VoltParts site | `dpl_bq3KSybA418KUx9EHVWdFr1Jd4Cq` |
+| Mendwell site | `dpl_AbzLJaJWs1hZqvHwtprNoKDmehXq` |
 | NVIDIA relay | `dpl_BRozDRXiZdv2FS8GQq1psk38K85R` |
 | Worker `w3gent-voltparts-api` | `8c126425-4225-4fea-9c73-6dc4efeedad0` |
 | Worker `w3gent-mendwell-api` | `b4433785-a461-4835-892a-4ebd4ed6ed7c` |
@@ -54,5 +54,6 @@ Replaced: sites `dpl_7pwwRZiJ8GeKo8E2uoJ86gq2cgLx` / `dpl_3vNWkn64rdsReGiVnwZg5n
 
 ## Waiting on the owner
 
-- **Admin sign-in and a stock change.** This needs the owner's password.
+- **Admin sign-in and a stock change:** done by the owner on 23 Nov.
 - **Test appointment MW-B66C1B52 (2026-11-24 14:00)** is real test data and is left in place, because there is no cancel feature.
+- **Booking window restyled** in each site's design: summary rows, labelled fields with inline errors, and the receipt reference in a ticket stub with a close countdown. Checked at 520 px and 360 px, including the error state and reduced motion.
