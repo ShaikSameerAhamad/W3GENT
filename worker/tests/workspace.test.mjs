@@ -52,3 +52,15 @@ test("stores only the hash", async () => {
   assert.ok(!JSON.stringify(rows).includes(S1));
   assert.equal(rows[0].secret_hash, await hashSecret(S1));
 });
+
+test("forget deletes the workspace and its activity", async () => {
+  const e = env();
+  const one = await callWorker(worker, e, "POST", "/workspace/ensure", { secret: S1 });
+  const r = await callWorker(worker, e, "POST", "/workspace/forget", { secret: S1 });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.ok, true);
+  assert.equal(Number(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM workspaces").get().n), 0);
+  assert.equal(Number(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM activity WHERE workspace_id=?").get(one.json.workspaceId).n), 0);
+  const after = await callWorker(worker, e, "GET", "/workspace/state", { secret: S1 });
+  assert.equal(after.status, 401);
+});

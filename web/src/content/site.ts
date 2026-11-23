@@ -4,7 +4,7 @@
  * Links: the handoff allows only real destinations. Until they exist, Launch Studio points to STUDIO_URL
  * (placeholder '#') and the nav/footer show no other links.
  */
-export const STUDIO_URL = "#"; // TODO: set the real Studio URL before launch
+export const STUDIO_URL = "/app";
 export const CTA_LABEL = "Launch Studio"; // the only CTA wording, everywhere
 
 export const hero = {

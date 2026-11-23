@@ -1,0 +1,95 @@
+import { test, expect } from "@playwright/test";
+
+const ROUTER_LOG = "http://127.0.0.1:8789/log";
+const TEST_BACKEND_KEY = "e2e-backend-key-not-a-secret-0001";
+
+async function ask(page: import("@playwright/test").Page, text: string) {
+  // The runtime's chat input is <input id="ns-input"> with no type attribute.
+  const box = page.locator('[data-ns-slot="chat"]').getByPlaceholder(/Type a request/);
+  await box.waitFor({ timeout: 30_000 });
+  await box.fill(text);
+  await box.press("Enter");
+}
+
+test("public agent files are served with CORS", async ({ request }) => {
+  for (const path of ["/agent-manifest.json", "/w3gent.network.json", "/links.json"]) {
+    const r = await request.get(path);
+    expect(r.status(), path).toBe(200);
+    expect(r.headers()["access-control-allow-origin"], path).toBe("*");
+  }
+});
+
+test("Launch Studio opens the app", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Launch Studio" }).first().click();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+});
+
+test("landing renders with no CSP violations", async ({ page }) => {
+  const problems: string[] = [];
+  await page.addInitScript(() => {
+    document.addEventListener("securitypolicyviolation", (e) => {
+      (window as unknown as { __csp: string[] }).__csp ??= [];
+      (window as unknown as { __csp: string[] }).__csp.push(e.violatedDirective + " " + e.blockedURI);
+    });
+  });
+  page.on("console", (m) => {
+    if (m.type() === "error") problems.push(m.text());
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.mouse.wheel(0, 4000);
+  await page.waitForTimeout(4000);
+  const csp = await page.evaluate(() => (window as unknown as { __csp?: string[] }).__csp ?? []);
+  expect(csp).toEqual([]);
+  expect(problems.filter((p) => /Content Security Policy|Couldn't load/.test(p))).toEqual([]);
+});
+
+test("agent delegates and reads real workspace state", async ({ page, request }) => {
+  await page.goto("/app");
+  const id = page.getByTestId("workspace-id");
+  await expect(id).toHaveText(/^ws_[0-9a-f]{16}$/, { timeout: 30_000 });
+  const workspaceId = (await id.textContent())!.trim();
+  await ask(page, "What is in my workspace?");
+  await expect(page.locator('[data-ns-slot="chat"]')).toContainText(workspaceId, { timeout: 60_000 });
+  const activity = page.locator('[data-ns-slot="agents"]');
+  await expect(activity).toContainText("network_specialist");
+  await expect(activity).toContainText("get_workspace_state");
+  const cookie = (await page.context().cookies()).find((c) => c.name === "w3g_ws")!.value;
+  const log = JSON.stringify(await (await request.get(ROUTER_LOG)).json());
+  expect(log).not.toContain(cookie);
+  expect(log).not.toContain(TEST_BACKEND_KEY);
+});
+
+test("no cookie shows the cookie message", async ({ page }) => {
+  await page.route("**/api/workspace/ensure", async (route) => {
+    const response = await route.fetch();
+    // route.fetch() shares the context's cookie jar, so drop what it stored to simulate blocked cookies.
+    await page.context().clearCookies();
+    const headers = { ...response.headers() };
+    delete headers["set-cookie"];
+    await route.fulfill({ response, headers });
+  });
+  await page.goto("/app");
+  await expect(page.getByText("needs a first-party cookie")).toBeVisible({ timeout: 30_000 });
+});
+
+test("backend down keeps public files", async ({ request, page }) => {
+  const base = "http://localhost:3101";
+  expect((await request.get(base + "/agent-manifest.json")).status()).toBe(200);
+  expect((await request.get(base + "/runtime/index.js")).status()).toBe(200);
+  await page.goto(base + "/app");
+  await expect(page.getByText("Backend unavailable")).toBeVisible({ timeout: 30_000 });
+});
+
+test("quota reason reaches the chat", async ({ page }) => {
+  await page.goto("/app");
+  await ask(page, "quota-test please");
+  await expect(page.locator('[data-ns-slot="chat"]')).toContainText("free demo AI", { timeout: 60_000 });
+});
+
+test("activity lists workspace.created", async ({ page }) => {
+  await page.goto("/app/activity");
+  await expect(page.getByText("workspace.created")).toBeVisible({ timeout: 30_000 });
+});
