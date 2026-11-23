@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node agent/build-agent.mjs && next dev",
+    "build": "node agent/build-agent.mjs && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test \"tests/*.test.mjs\""
+    "test": "node --test \"tests/*.test.mjs\"",
+    "build:agent": "node agent/build-agent.mjs"
   },
   "dependencies": {
     "gsap": "3.13.0",
