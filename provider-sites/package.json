@@ -2,10 +2,14 @@
   "name": "w3gent-provider-sites",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "sync": "node scripts/sync-shared.mjs",
     "check:drift": "node --test tests/shared-drift.test.mjs",
-    "test": "node --test \"tests/*.test.mjs\" \"backend-worker/tests/*.test.mjs\""
+    "test": "node --test \"tests/*.test.mjs\" \"backend-worker/tests/*.test.mjs\"",
+    "pretest": "node scripts/ensure-build.mjs",
+    "build": "node scripts/build-local.mjs voltparts && node scripts/build-local.mjs mendwell"
   }
 }
