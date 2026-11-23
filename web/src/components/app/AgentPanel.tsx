@@ -70,6 +70,12 @@ export default function AgentPanel() {
             "--ns-accent": "#e94a23",
             "--ns-primary": "#e94a23",
             "--ns-border": "#30343c",
+            // Dark surfaces for the runtime's own bubbles and panels, so its text stays readable.
+            "--ns-msgbg": "#0a0d11",
+            "--ns-panelbg": "#0a0d11",
+            "--ns-muted": "#9fa3ab",
+            "--ns-user-bg": "#e94a23",
+            "--ns-user-fg": "#0a0d11",
             "--ns-font": "var(--font-geist), system-ui, sans-serif",
           } as React.CSSProperties
         }
