@@ -1,0 +1,6 @@
+{
+  "note": "Both Workers run worker/index.js unchanged (sha256 d09df40f9ddbda111e58b5946620948a06ebf348710d8317afbdae67c7b139b6). Secret values deliberately not recorded.",
+  "compatibility_date": "2026-10-01",
+  "w3gent-voltparts-api": { "bindings": { "DB": "d1:w3gent_voltparts", "MODE": "a", "PARTNER": "https://mendwell-agentic.vercel.app", "BACKEND_SECRET": "<plain_text binding — value redacted>" } },
+  "w3gent-mendwell-api": { "bindings": { "DB": "d1:w3gent_mendwell", "MODE": "b", "PARTNER": "https://voltparts-agentic.vercel.app", "BACKEND_SECRET": "<plain_text binding — value redacted>" } }
+}

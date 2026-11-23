@@ -1,0 +1,11 @@
+{
+  "name": "voltparts-agentic",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs && node patch-runtime.mjs && node patch-followup.mjs && node test-flow.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

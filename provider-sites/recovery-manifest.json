@@ -1,0 +1,224 @@
+{
+  "team": "team_41gjjuf4TJ3X86fsz3FZdYJI",
+  "deployments": {
+    "voltparts": "dpl_7pwwRZiJ8GeKo8E2uoJ86gq2cgLx",
+    "mendwell": "dpl_3vNWkn64rdsReGiVnwZg5n6MLeVK"
+  },
+  "fetchedAt": "2026-11-23T08:39:48.670Z",
+  "report": {
+    "voltparts": [
+      {
+        "path": "src/src/api/index.js",
+        "bytes": 1859,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/build.mjs",
+        "bytes": 3807,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/package.json",
+        "bytes": 96,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/patch-followup.mjs",
+        "bytes": 1046,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/patch-runtime.mjs",
+        "bytes": 4751,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/agent-manifest.json",
+        "bytes": 2418,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/agent.css",
+        "bytes": 213,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/app.js",
+        "bytes": 6858,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/bridge/bridge-actions.js",
+        "bytes": 1348,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/flow.js",
+        "bytes": 8009,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/index.html",
+        "bytes": 5498,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/links.json",
+        "bytes": 44,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/official-boot.js",
+        "bytes": 626,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/parts_supply.hocon",
+        "bytes": 5862,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/site-actions.js",
+        "bytes": 5625,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/styles.css",
+        "bytes": 6426,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/ux.css",
+        "bytes": 2547,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/ux.js",
+        "bytes": 4498,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/test-flow.mjs",
+        "bytes": 2379,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/vercel.json",
+        "bytes": 783,
+        "uidMatches": true
+      },
+      {
+        "path": "out/api/index",
+        "type": "lambda",
+        "skipped": true
+      }
+    ],
+    "mendwell": [
+      {
+        "path": "src/src/api/index.js",
+        "bytes": 1820,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/build.mjs",
+        "bytes": 3807,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/package.json",
+        "bytes": 95,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/patch-followup.mjs",
+        "bytes": 1046,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/patch-runtime.mjs",
+        "bytes": 4751,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/agent-manifest.json",
+        "bytes": 2643,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/agent.css",
+        "bytes": 213,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/app.js",
+        "bytes": 6858,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/bridge/bridge-actions.js",
+        "bytes": 1183,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/flow.js",
+        "bytes": 8009,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/index.html",
+        "bytes": 5278,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/links.json",
+        "bytes": 46,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/official-boot.js",
+        "bytes": 624,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/repair_service.hocon",
+        "bytes": 6315,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/site-actions.js",
+        "bytes": 5625,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/styles.css",
+        "bytes": 6426,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/ux.css",
+        "bytes": 2547,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/public/ux.js",
+        "bytes": 4498,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/test-flow.mjs",
+        "bytes": 2379,
+        "uidMatches": true
+      },
+      {
+        "path": "src/src/vercel.json",
+        "bytes": 783,
+        "uidMatches": true
+      },
+      {
+        "path": "out/api/index",
+        "type": "lambda",
+        "skipped": true
+      }
+    ]
+  }
+}

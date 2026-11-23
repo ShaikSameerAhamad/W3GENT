@@ -1,0 +1,102 @@
+{
+  "brand": "VoltParts Agent",
+  "networks": [
+    {
+      "name": "parts_supply",
+      "front_man": "parts_assistant",
+      "hocon": "./parts_supply.network.json",
+      "description": "Verified compatible demo parts and supplier inventory",
+      "tags": [
+        "agentified",
+        "provider",
+        "w3gent"
+      ],
+      "sample_queries": [
+        "Which Pixel 7a battery fits?",
+        "Is the Pixel 7a display in stock?",
+        "Ask Mendwell about repair appointment availability."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://mendwell-agentic.vercel.app"
+  ],
+  "peer_policy": {
+    "mode": "closed"
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "parts_supply",
+    "front_man": "parts_assistant",
+    "available": false
+  },
+  "theme": {
+    "primary": "#245b4b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "parts_supply",
+        "front_man": "parts_assistant",
+        "aliases": [
+          "parts_supply",
+          "parts_assistant"
+        ],
+        "url": "parts_supply"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_parts_catalog",
+      "find_compatible_parts",
+      "get_part_availability",
+      "reserve_part",
+      "get_booking_dates"
+    ]
+  },
+  "welcome": {
+    "message": "Choose a starting point, or ask in your own words.",
+    "widget": {
+      "kind": "choice",
+      "title": "How can I help?",
+      "description": "What would you like to do?",
+      "options": [
+        {
+          "title": "Find a part",
+          "value": "find_part",
+          "subtitle": "Check compatible replacements"
+        },
+        {
+          "title": "Check live stock",
+          "value": "check_stock",
+          "subtitle": "See price and availability"
+        },
+        {
+          "title": "Book a repair",
+          "value": "repair_booking",
+          "subtitle": "Connect with Mendwell"
+        }
+      ]
+    }
+  }
+}

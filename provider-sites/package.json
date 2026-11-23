@@ -1,0 +1,11 @@
+{
+  "name": "w3gent-provider-sites",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "sync": "node scripts/sync-shared.mjs",
+    "check:drift": "node --test tests/shared-drift.test.mjs",
+    "test": "node --test tests/ backend-worker/tests/"
+  }
+}
