@@ -1,0 +1,84 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { proxyApi, WORKSPACE_COOKIE } from "../src/server/backend.js";
+
+const ORIGIN = "https://w3gent.example";
+const ENV = { BACKEND_URL: "https://backend.test", BACKEND_AUTH: "backend-secret-value" };
+const SECRET = "Q".repeat(43);
+
+function fakeFetch(reply = { ok: true }) {
+  const calls = [];
+  const impl = async (url, init) => {
+    calls.push({ url: String(url), init });
+    return new Response(JSON.stringify(reply), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  return { calls, impl };
+}
+
+function req(method, path, { headers = {}, body } = {}) {
+  return new Request(ORIGIN + "/api/" + path, { method, headers, body });
+}
+
+test("unknown routes are 404 and never forwarded", async () => {
+  const f = fakeFetch();
+  for (const [method, path] of [["GET", "admin"], ["GET", "../llm"], ["POST", "workspace/state"]]) {
+    const r = await proxyApi(req(method, path, { headers: { origin: ORIGIN } }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 404, method + " " + path);
+  }
+  assert.equal(f.calls.length, 0);
+});
+
+test("POST requires same origin", async () => {
+  const f = fakeFetch();
+  const r = await proxyApi(req("POST", "workspace/ensure", { headers: { origin: "https://evil.example" } }), "workspace/ensure", { env: ENV, fetchImpl: f.impl });
+  assert.equal(r.status, 403);
+  assert.equal(f.calls.length, 0);
+});
+
+test("ensure mints a cookie when missing", async () => {
+  const f = fakeFetch({ ok: true, workspaceId: "ws_0123456789abcdef", created: true });
+  const r = await proxyApi(req("POST", "workspace/ensure", { headers: { origin: ORIGIN } }), "workspace/ensure", { env: ENV, fetchImpl: f.impl });
+  assert.equal(r.status, 200);
+  const sent = f.calls[0].init.headers["x-workspace-secret"];
+  assert.match(sent, /^[A-Za-z0-9_-]{43}$/);
+  const cookie = r.headers.get("set-cookie");
+  assert.ok(cookie.startsWith(WORKSPACE_COOKIE + "=" + sent));
+  for (const part of ["HttpOnly", "Secure", "SameSite=Lax"]) assert.ok(cookie.includes(part), part);
+});
+
+test("state without cookie is 401", async () => {
+  const f = fakeFetch();
+  const r = await proxyApi(req("GET", "workspace/state"), "workspace/state", { env: ENV, fetchImpl: f.impl });
+  assert.equal(r.status, 401);
+  assert.equal((await r.json()).reason, "workspace_cookie_missing");
+  assert.equal(f.calls.length, 0);
+});
+
+test("client-sent backend headers are stripped", async () => {
+  const f = fakeFetch();
+  const headers = { cookie: `${WORKSPACE_COOKIE}=${SECRET}`, "x-demo-auth": "evil", "x-workspace-secret": "evil" };
+  await proxyApi(req("GET", "workspace/state", { headers }), "workspace/state", { env: ENV, fetchImpl: f.impl });
+  const sent = f.calls[0].init.headers;
+  assert.equal(sent["x-demo-auth"], ENV.BACKEND_AUTH);
+  assert.equal(sent["x-workspace-secret"], SECRET);
+  assert.ok(!JSON.stringify(sent).includes("evil"));
+});
+
+test("body over 256 KB is 413", async () => {
+  const f = fakeFetch();
+  const body = JSON.stringify({ x: "y".repeat(262145) });
+  const r = await proxyApi(req("POST", "workspace/ensure", { headers: { origin: ORIGIN, "content-type": "application/json" }, body }), "workspace/ensure", { env: ENV, fetchImpl: f.impl });
+  assert.equal(r.status, 413);
+  assert.equal(f.calls.length, 0);
+});
+
+test("backend unset is 503 with reason \"backend_unavailable\"", async () => {
+  const r = await proxyApi(req("GET", "workspace/state", { headers: { cookie: `${WORKSPACE_COOKIE}=${SECRET}` } }), "workspace/state", { env: {}, fetchImpl: fakeFetch().impl });
+  assert.equal(r.status, 503);
+  assert.equal((await r.json()).reason, "backend_unavailable");
+});
+
+test("responses are no-store", async () => {
+  const r = await proxyApi(req("GET", "workspace/state", { headers: { cookie: `${WORKSPACE_COOKIE}=${SECRET}` } }), "workspace/state", { env: ENV, fetchImpl: fakeFetch().impl });
+  assert.equal(r.headers.get("cache-control"), "no-store");
+});
