@@ -1,0 +1,15 @@
+# W3GENT backend. Deploy with: npx wrangler deploy
+# Secrets (never in this file): BACKEND_KEY, NVIDIA_API_KEY.
+name = "w3gent-api"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+# Dashboard-only vars are dropped on deploy: every var lives here, every secret is a Worker secret.
+keep_vars = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "w3gent"
+# Filled in by `npx wrangler d1 create w3gent` during the deploy task.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
