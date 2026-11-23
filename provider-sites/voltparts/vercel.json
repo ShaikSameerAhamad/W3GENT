@@ -4,6 +4,18 @@
   "outputDirectory": "public",
   "rewrites": [
     {
+      "source": "/api/llm/v1/:path*",
+      "destination": "/api/llm.js?path=:path*"
+    },
+    {
+      "source": "/api/admin/:route*",
+      "destination": "/api/admin.js?route=:route*"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
       "source": "/api/:route*",
       "destination": "/api/index.js?route=:route*"
     }
@@ -66,5 +78,10 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/llm.js": {
+      "maxDuration": 60
+    }
+  }
 }
