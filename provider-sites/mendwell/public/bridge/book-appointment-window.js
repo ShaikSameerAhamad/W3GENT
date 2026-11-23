@@ -31,7 +31,7 @@ export const BookAppointment = {
     };
   },
 
-  async start(args, context, { fetchImpl = (...a) => fetch(...a), render = renderForm } = {}) {
+  async start(args, context, { fetchImpl = (...a) => fetch(...a), render = renderForm, holdMs, storage } = {}) {
     const q = (s) => encodeURIComponent(s);
     const slots = await getJson(fetchImpl, `/api/slots?serviceId=${q(args.serviceId)}&date=${q(args.date)}`);
     if (!slots.ok) return { ok: false, reason: slots.reason || "Mendwell cannot book that date." };
@@ -43,6 +43,8 @@ export const BookAppointment = {
     return runWindow({
       fetchImpl,
       render,
+      holdMs,
+      storage,
       cancelReason: "The visitor cancelled in Mendwell's window. Nothing was booked.",
       spec: {
         siteName: "Mendwell",

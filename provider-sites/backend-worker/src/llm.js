@@ -52,10 +52,12 @@ export async function handleChat(request, env, { fetchImpl = fetch, now = Date.n
   const day = utcDay(t);
   const ip = await hashId(env.BACKEND_KEY ?? env.BACKEND_SECRET ?? "", request.headers.get("x-client-ip") || "unknown");
   await purgeOld(env.DB, t);
+  // Narrowest first: a request refused for its own IP never counts against the site-wide quota,
+  // so one noisy client cannot lock every other visitor out for the day.
   const checks = [
-    ["siteday:" + day, env.MODE || "site", Number(env.LLM_SITE_DAY)],
-    ["ipday:" + day, ip, Number(env.LLM_IP_DAY)],
     ["ip10m:" + Math.floor(t / 600000), ip, Number(env.LLM_IP_10MIN)],
+    ["ipday:" + day, ip, Number(env.LLM_IP_DAY)],
+    ["siteday:" + day, env.MODE || "site", Number(env.LLM_SITE_DAY)],
   ];
   for (const [bucket, key, limit] of checks) {
     if (!(await hit(env.DB, bucket, key, limit, day)).ok) return fail(429, BUSY);

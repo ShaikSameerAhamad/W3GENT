@@ -28,13 +28,15 @@ export const ReservePart = {
     };
   },
 
-  async start(args, context, { fetchImpl = (...a) => fetch(...a), render = renderForm } = {}) {
+  async start(args, context, { fetchImpl = (...a) => fetch(...a), render = renderForm, holdMs, storage } = {}) {
     const quote = await getJson(fetchImpl, `/api/quote?sku=${encodeURIComponent(args.sku)}&quantity=${args.quantity}`);
     if (!quote.ok) return { ok: false, reason: quote.reason || "VoltParts cannot reserve this part." };
     const caller = hostOf(context?.callerOrigin);
     return runWindow({
       fetchImpl,
       render,
+      holdMs,
+      storage,
       cancelReason: "The visitor cancelled in VoltParts' window. Nothing was reserved.",
       spec: {
         siteName: "VoltParts",

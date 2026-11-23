@@ -76,7 +76,7 @@ export function renderForm(spec, handlers) {
       form.elements[f.name].setAttribute("aria-invalid", errors[f.name] ? "true" : "false");
     }
   };
-  const finish = (heading, lines, link) => {
+  const finish = (heading, lines, link, onClose) => {
     const box = el("section", "", "panel confirmation");
     box.append(el("h2", heading));
     for (const line of lines) box.append(el("p", line));
@@ -86,6 +86,13 @@ export function renderForm(spec, handlers) {
       a.target = "_blank";
       a.rel = "noopener";
       box.append(a);
+    }
+    if (onClose) {
+      const close = el("button", "Close");
+      close.type = "button";
+      close.addEventListener("click", onClose);
+      window.addEventListener("pagehide", onClose, { once: true });
+      box.append(el("p", "Save the receipt link if you want to check it later. This window closes in a few seconds."), close);
     }
     main.replaceChildren(box);
   };
@@ -98,7 +105,7 @@ export function renderForm(spec, handlers) {
     if (Object.keys(errors).length) return;
     confirm.disabled = cancel.disabled = true;
     const r = await handlers.onConfirm(details);
-    if (r.ok) return finish("Done", r.doneLines, r.receiptUrl);
+    if (r.ok) return finish("Done", r.doneLines, r.receiptUrl, r.close);
     if (r.final) return finish("We could not confirm this", [r.message]);
     confirm.disabled = cancel.disabled = false;
     showErrors(r.errors || {});

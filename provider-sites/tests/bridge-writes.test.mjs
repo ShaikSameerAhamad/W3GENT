@@ -95,7 +95,7 @@ test("registerActions is synchronous and makes no request, so every caller's bri
 test("a quote refusal returns the reason and renders no form", async () => {
   const f = routes({ "/api/quote": { ok: false, reason: "Only 0 available. No reservation was made.", available: 0 } });
   const { seen, render } = fakeRender();
-  const r = await ReservePart.start({ sku: "SCR-PXL7A-01", quantity: 1 }, { callerOrigin: "https://mendwell-agentic.vercel.app" }, { fetchImpl: f.impl, render });
+  const r = await ReservePart.start({ sku: "SCR-PXL7A-01", quantity: 1 }, { callerOrigin: "https://mendwell-agentic.vercel.app" }, opts(f, render));
   assert.deepEqual(r, { ok: false, reason: "Only 0 available. No reservation was made." });
   assert.equal(seen.forms.length, 0);
 });
@@ -103,7 +103,7 @@ test("a quote refusal returns the reason and renders no form", async () => {
 test("the form shows the part, quantity, total and that no payment is collected", async () => {
   const f = routes({ "/api/quote": quoteOk });
   const { seen, render } = fakeRender();
-  ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, { callerOrigin: "https://mendwell-agentic.vercel.app" }, { fetchImpl: f.impl, render });
+  ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, { callerOrigin: "https://mendwell-agentic.vercel.app" }, opts(f, render));
   await new Promise((r) => setTimeout(r, 0));
   const spec = seen.forms[0].spec;
   assert.equal(spec.confirmLabel, "Reserve part");
@@ -114,7 +114,7 @@ test("the form shows the part, quantity, total and that no payment is collected"
 test("Cancel resolves ok:false and posts nothing", async () => {
   const f = routes({ "/api/quote": quoteOk });
   const { seen, render } = fakeRender();
-  const pending = ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, {}, { fetchImpl: f.impl, render });
+  const pending = ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, {}, opts(f, render));
   await new Promise((r) => setTimeout(r, 0));
   seen.forms[0].handlers.onCancel();
   const r = await pending;
@@ -127,7 +127,7 @@ test("submit posts once with the quote revision; a double submit posts once", as
   let release;
   const f = routes({ "/api/quote": quoteOk, "/api/reservations": () => new Promise((r) => { release = () => r(reserved); }) });
   const { seen, render } = fakeRender();
-  const pending = ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, {}, { fetchImpl: f.impl, render });
+  const pending = ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, {}, opts(f, render));
   await new Promise((r) => setTimeout(r, 0));
   const { onConfirm } = seen.forms[0].handlers;
   const first = onConfirm(details);
@@ -150,7 +150,7 @@ test("submit posts once with the quote revision; a double submit posts once", as
 test("result has no contact details or proof", async () => {
   const f = routes({ "/api/quote": quoteOk, "/api/reservations": reserved });
   const { seen, render } = fakeRender();
-  const pending = ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, {}, { fetchImpl: f.impl, render });
+  const pending = ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, {}, opts(f, render));
   await new Promise((r) => setTimeout(r, 0));
   await seen.forms[0].handlers.onConfirm(details);
   const text = JSON.stringify(await pending);
@@ -161,7 +161,7 @@ test("a server refusal keeps the form open with the reason; the retry reuses the
   let n = 0;
   const f = routes({ "/api/quote": quoteOk, "/api/reservations": () => (++n === 1 ? { ok: false, reason: "Enter a valid name and email in the supplier-owned form." } : reserved) });
   const { seen, render } = fakeRender();
-  const pending = ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, {}, { fetchImpl: f.impl, render });
+  const pending = ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, {}, opts(f, render));
   await new Promise((r) => setTimeout(r, 0));
   const first = await seen.forms[0].handlers.onConfirm(details);
   assert.equal(first.ok, false);
@@ -175,7 +175,7 @@ test("a server refusal keeps the form open with the reason; the retry reuses the
 test("a network failure after sending reports an unknown outcome and never retries", async () => {
   const f = routes({ "/api/quote": quoteOk, "/api/reservations": new Error("socket hang up") });
   const { seen, render } = fakeRender();
-  const pending = ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, {}, { fetchImpl: f.impl, render });
+  const pending = ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, {}, opts(f, render));
   await new Promise((r) => setTimeout(r, 0));
   await seen.forms[0].handlers.onConfirm(details);
   const r = await pending;
@@ -189,10 +189,10 @@ test("Mendwell: an unavailable slot is refused before any form; a booking return
   const booked = { ok: true, reference: "MW-9F8E7D6C", proof: "mwproof456", status: "confirmed", serviceId: "battery", slotAt: "2026-12-01T14:00:00" };
   const f = routes({ "/api/slots": slots, "/api/estimate": estimate, "/api/appointments": booked });
   const { seen, render } = fakeRender();
-  const refused = await BookAppointment.start({ serviceId: "battery", device: "Google Pixel 7a", date: "2026-12-01", time: "11:00" }, {}, { fetchImpl: f.impl, render });
+  const refused = await BookAppointment.start({ serviceId: "battery", device: "Google Pixel 7a", date: "2026-12-01", time: "11:00" }, {}, opts(f, render));
   assert.deepEqual(refused, { ok: false, reason: "That time is no longer available. Ask Mendwell for open slots." });
   assert.equal(seen.forms.length, 0);
-  const pending = BookAppointment.start({ serviceId: "battery", device: "Google Pixel 7a", date: "2026-12-01", time: "14:00" }, {}, { fetchImpl: f.impl, render });
+  const pending = BookAppointment.start({ serviceId: "battery", device: "Google Pixel 7a", date: "2026-12-01", time: "14:00" }, {}, opts(f, render));
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(seen.forms[0].spec.confirmLabel, "Book appointment");
   assert.deepEqual(seen.forms[0].spec.lines, ["Service: Battery replacement", "Device: Google Pixel 7a", "Date: 2026-12-01", "Time: 14:00 IST", "Labor: ₹549", "Parts are not included."]);
@@ -201,4 +201,36 @@ test("Mendwell: an unavailable slot is refused before any form; a booking return
   assert.equal(r.reference, "MW-9F8E7D6C");
   assert.equal(r.status, "confirmed");
   for (const secret of ["Asha", "asha@example.com", "mwproof456"]) assert.ok(!JSON.stringify(r).includes(secret));
+});
+
+function memStorage() {
+  const map = new Map();
+  return { map, setItem: (k, v) => map.set(k, String(v)), getItem: (k) => map.get(k) ?? null };
+}
+function opts(f, render, extra = {}) {
+  return { fetchImpl: f.impl, render, holdMs: 0, storage: memStorage(), ...extra };
+}
+
+test("after a booking the window stays on the receipt until the visitor closes it, and saves it", async () => {
+  const f = routes({ "/api/quote": quoteOk, "/api/reservations": reserved });
+  const { seen, render } = fakeRender();
+  const storage = memStorage();
+  let settled = false;
+  const pending = ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, {}, opts(f, render, { holdMs: 60000, storage })).then((r) => { settled = true; return r; });
+  await new Promise((r) => setTimeout(r, 0));
+  const shown = await seen.forms[0].handlers.onConfirm(details);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(settled, false, "the result came back before the visitor saw the receipt, so the runtime would close the window");
+  assert.equal(JSON.parse(storage.getItem("demo-receipt-VP-1A2B3C4D")).proof, "secretproof123");
+  shown.close();
+  assert.equal((await pending).reference, "VP-1A2B3C4D");
+});
+
+test("the receipt view closes by itself before the runtime's 3-minute limit", async () => {
+  const f = routes({ "/api/quote": quoteOk, "/api/reservations": reserved });
+  const { seen, render } = fakeRender();
+  const pending = ReservePart.start({ sku: "BAT-PXL7A-01", quantity: 1 }, {}, opts(f, render, { holdMs: 20 }));
+  await new Promise((r) => setTimeout(r, 0));
+  await seen.forms[0].handlers.onConfirm(details);
+  assert.equal((await pending).ok, true);
 });

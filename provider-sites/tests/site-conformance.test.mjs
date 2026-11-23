@@ -94,3 +94,53 @@ for (const site of Object.keys(SITES)) {
     assert.ok(!calls.some((u) => u.includes("/chat/completions")), "a model call was made");
   });
 }
+
+// MVP §6 check 7, the last two cases: a composition cycle and an over-budget request each stop
+// with a visible error. Plus §3.2: only the exactly named peer network may run.
+const { dispatchToolCall } = await load("runner.js");
+const PEER = { url: "https://mendwell-agentic.vercel.app/repair_service", key: "https://mendwell-agentic.vercel.app::repair_service", label: "Mendwell Repair" };
+
+function servePeer() {
+  const calls = [];
+  const manifest = JSON.parse(readFileSync(pub("mendwell", "agent-manifest.json"), "utf8"));
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    if (new URL(String(url)).pathname === "/agent-manifest.json") return Response.json(manifest);
+    return new Response("not found", { status: 404 });
+  };
+  return calls;
+}
+
+function voltEngine() {
+  const engine = new Engine({ originUrl: SITES.voltparts.origin });
+  engine.top = { base: SITES.voltparts.origin, manifest: JSON.parse(readFileSync(pub("voltparts", "agent-manifest.json"), "utf8")) };
+  return engine;
+}
+
+function composition(overrides = {}) {
+  return { remoteCalls: 0, peerCalls: new Map(), maxRemoteCalls: 4, maxCallsPerPeer: 1, agentCalls: 0, maxAgentCalls: 24, deadline: Date.now() + 90000, ...overrides };
+}
+
+test("a composition cycle is stopped with a visible message and contacts no one", async () => {
+  const calls = servePeer();
+  const engine = voltEngine();
+  await assert.rejects(engine.resolveRemote(PEER.url, [PEER.key]), (e) => e.code === "COMPOSITION_CYCLE");
+  const ctx = { trace: new TraceBus(), baseOrigin: SITES.voltparts.origin + "/", displayOrigin: "voltparts-agentic.vercel.app", composition: composition(), requestConsent: async () => "allow", resolveRemote: (ref, chain, span) => engine.resolveRemote(ref, chain, span) };
+  const result = await dispatchToolCall(ctx, { kind: "remote", url: PEER.url, label: PEER.label }, { request: "Battery price?" }, null, [PEER.key]);
+  assert.match(String(result), /^Skipped Mendwell Repair: that network is already in this request's call chain/);
+  assert.deepEqual(calls, [], "a cycle contacted the peer");
+});
+
+test("an over-budget request (a 25th agent call) is stopped with a visible message", async () => {
+  const context = await siteContext("voltparts", async () => true);
+  const model = new ScriptedModel([{ tool: "compatibility_analyst", arguments: { request: "Pixel 7a battery?" } }, { text: "Done." }]);
+  const ctx = { ...context(model), composition: composition({ agentCalls: 23 }) }; // the front agent takes the 24th
+  await runAgent(ctx, ctx.frontMan, "Which battery fits?", null, []);
+  const toolMessages = model.calls[1].messages.filter((m) => m.role === "tool").map((m) => String(m.content));
+  assert.ok(toolMessages.some((c) => c.includes("Skipped compatibility_analyst: the per-query limit of 24 agent invocations was reached")), toolMessages.join(" | "));
+});
+
+test("only the exactly named peer network may run", async () => {
+  servePeer();
+  await assert.rejects(voltEngine().resolveRemote("https://mendwell-agentic.vercel.app/repair_servic", []), /No published network named 'repair_servic'/);
+});
