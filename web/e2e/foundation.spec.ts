@@ -53,6 +53,21 @@ test("agent delegates and reads real workspace state", async ({ page, request })
   const workspaceId = (await id.textContent())!.trim();
   await ask(page, "What is in my workspace?");
   await expect(page.locator('[data-ns-slot="chat"]')).toContainText(workspaceId, { timeout: 60_000 });
+  // Answers must be readable: dark bubble behind the light text (WCAG AA needs 4.5:1).
+  const contrast = await page.locator(".ns-msg.bot").last().evaluate((el) => {
+    const rgb = (c: string) => (c.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number);
+    const lum = (c: string) => {
+      const [r, g, b] = rgb(c).map((v) => {
+        const x = v / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const s = getComputedStyle(el);
+    const [a, b] = [lum(s.color), lum(s.backgroundColor)].sort((x, y) => y - x);
+    return (a + 0.05) / (b + 0.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
   const activity = page.locator('[data-ns-slot="agents"]');
   await expect(activity).toContainText("network_specialist");
   await expect(activity).toContainText("get_workspace_state");
