@@ -53,7 +53,7 @@ test("bridge registers reserve_part as an irreversible window write for exact pa
   assert.deepEqual(write.callerOrigins, VOLT_CALLERS);
   assert.deepEqual(VOLT_CALLERS, ["https://mendwell-agentic.vercel.app"]);
   assert.ok(!write.callerOrigins.includes("*"));
-  assert.deepEqual(write.inputSchema.properties.sku.enum, ["BAT-PXL7A-01", "SCR-PXL7A-01"]);
+  assert.equal(write.inputSchema.properties.sku.enum, undefined, "no live-catalog enum: registration must not need the network");
   assert.deepEqual(write.inputSchema.required, ["sku", "quantity"]);
   assert.ok(!JSON.stringify(write.inputSchema).match(/email|name|phone/i));
 });
@@ -65,7 +65,6 @@ test("bridge registers book_appointment the same way on Mendwell", async () => {
   assert.equal(write.confirmsInWindow, true);
   assert.deepEqual(write.callerOrigins, MEND_CALLERS);
   assert.deepEqual(MEND_CALLERS, ["https://voltparts-agentic.vercel.app"]);
-  assert.deepEqual(write.inputSchema.properties.serviceId.enum, ["screen", "battery"]);
   assert.deepEqual(write.inputSchema.properties.time.enum, ["09:30", "11:00", "14:00", "16:30"]);
 });
 
@@ -81,10 +80,16 @@ test("reads keep callerOrigins ['*'] and every bridge action is in agentTools", 
   }
 });
 
-test("bridge still registers when the catalog cannot be read (no enum, server validates)", async () => {
-  const defs = await registered(voltBridge, { "/api/catalog": new Error("offline") });
-  const write = defs.find((d) => d.name === "reserve_part");
-  assert.equal(write.inputSchema.properties.sku.enum, undefined);
+test("registerActions is synchronous and makes no request, so every caller's bridge sees the write", () => {
+  for (const bridge of [voltBridge, mendBridge]) {
+    const f = routes({});
+    globalThis.fetch = f.impl;
+    const defs = [];
+    const returned = bridge({ register: (d) => defs.push(d) });
+    assert.ok(!(returned instanceof Promise), "registerActions returned a promise");
+    assert.ok(defs.some((d) => d.effect === "irreversible"), "the write was not registered synchronously");
+    assert.equal(f.calls.length, 0);
+  }
 });
 
 test("a quote refusal returns the reason and renders no form", async () => {
