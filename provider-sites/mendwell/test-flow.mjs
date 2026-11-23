@@ -1,0 +1,20 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const code=fs.readFileSync(new URL('./public/flow.js',import.meta.url),'utf8');
+function sandbox(type,href='https://voltparts-agentic.vercel.app/'){const elements={};const banner=[];
+ const doc={body:{dataset:{type}},querySelector:s=>elements[s]||null,createElement:()=>({className:'',textContent:'',append(){}})};
+ const win={W3VerifiedData:{devices:[{id:'SGS22',name:'Samsung Galaxy S22'},{id:'PXL7A',name:'Google Pixel 7a'}],services:[{id:'battery',name:'Battery replacement'}],parts:[]}};
+ const ctx={window:win,document:doc,location:{href},Intl,URL,URLSearchParams,Date,console};vm.runInNewContext(code,ctx,{timeout:2000});return{doc,win,flow:win.W3Flow,elements,banner};}
+const a=sandbox('parts');assert.equal(a.flow.ambiguous('Samsung').components[0].kind,'choice');
+assert.equal(a.flow.ambiguous('Samsung Galaxy S22'),null);
+a.flow.learn('Samsung');assert.equal(new URL(a.flow.link()).searchParams.has('device'),false);
+a.flow.learn('Samsung Galaxy S22');assert.equal(new URL(a.flow.link()).searchParams.get('device'),'SGS22');
+a.flow.learn('Battery replacement');assert.equal(new URL(a.flow.link()).searchParams.get('service'),'battery');
+const tomorrow=a.flow.dates()[0];a.flow.learn('Book a battery replacement at 11:00 on '+tomorrow);
+const link=new URL(a.flow.link());assert.equal(link.searchParams.get('time'),'11:00');assert.equal(link.searchParams.get('date'),tomorrow);
+assert.equal(a.flow.offer('Mendwell booking available').components[0].kind,'html');assert.equal(a.flow.offer('Mendwell booking available'),null);
+const b=sandbox('repair',link.href);for(const [n,values] of [['device',['PXL7A','SGS22']],['service',['screen','battery']],['date',[tomorrow]],['time',[]]])b.elements['#'+n]={value:'',options:values.map(value=>({value}))};
+let prepended=0;b.elements['#action']={prepend(){prepended++;}};
+await b.flow.applyMendwell(async()=>{b.elements['#time'].options=[{value:'11:00'}]},()=>{});
+assert.equal(b.elements['#device'].value,'SGS22');assert.equal(b.elements['#service'].value,'battery');
+assert.equal(b.elements['#date'].value,tomorrow);assert.equal(b.elements['#time'].value,'11:00');assert.equal(prepended,1);
+console.log('CRUSE handoff smoke tests passed: ambiguous models, exact-model memory, service/date/time, link safety, prefilling without writes');
