@@ -17,4 +17,5 @@ let prepended=0;b.elements['#action']={prepend(){prepended++;}};
 await b.flow.applyMendwell(async()=>{b.elements['#time'].options=[{value:'11:00'}]},()=>{});
 assert.equal(b.elements['#device'].value,'SGS22');assert.equal(b.elements['#service'].value,'battery');
 assert.equal(b.elements['#date'].value,tomorrow);assert.equal(b.elements['#time'].value,'11:00');assert.equal(prepended,1);
+const c=sandbox('parts');c.flow.learn('Book a battery replacement for my Google Pixel 7a at Mendwell on '+tomorrow+' at 14:00');assert.equal(c.flow.offer('Booking confirmed! Booking Reference: MW-B66C1B52. Battery replacement at Mendwell.'),null,'a confirmed Mendwell booking must not get the not-booked-yet hand-off');assert.equal(c.flow.offer('Mendwell can book this repair for you.')?.components[0].kind,'html');
 console.log('CRUSE handoff smoke tests passed: ambiguous models, exact-model memory, service/date/time, link safety, prefilling without writes');
