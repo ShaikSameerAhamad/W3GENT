@@ -82,3 +82,11 @@ test("responses are no-store", async () => {
   const r = await proxyApi(req("GET", "workspace/state", { headers: { cookie: `${WORKSPACE_COOKIE}=${SECRET}` } }), "workspace/state", { env: ENV, fetchImpl: fakeFetch().impl });
   assert.equal(r.headers.get("cache-control"), "no-store");
 });
+
+test("forget clears the cookie", async () => {
+  const f = fakeFetch({ ok: true });
+  const r = await proxyApi(req("POST", "workspace/forget", { headers: { origin: ORIGIN, cookie: `${WORKSPACE_COOKIE}=${SECRET}` } }), "workspace/forget", { env: ENV, fetchImpl: f.impl });
+  assert.equal(r.status, 200);
+  assert.equal(f.calls[0].url, "https://backend.test/workspace/forget");
+  assert.match(r.headers.get("set-cookie"), /^w3g_ws=; .*Max-Age=0/);
+});

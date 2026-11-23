@@ -28,6 +28,13 @@ async function workspaceRoute(request, env, path, now) {
     const row = await db.prepare("SELECT COUNT(*) AS n FROM activity WHERE workspace_id=?").bind(ws.id).first();
     return json({ ok: true, workspace: ws, counts: { activity: Number(row.n) } });
   }
+  if (request.method === "POST" && path === "/workspace/forget") {
+    await db.batch([
+      db.prepare("DELETE FROM activity WHERE workspace_id=?").bind(ws.id),
+      db.prepare("DELETE FROM workspaces WHERE id=?").bind(ws.id),
+    ]);
+    return json({ ok: true });
+  }
   if (request.method === "GET" && path === "/activity") {
     const limit = clampLimit(new URL(request.url).searchParams.get("limit"));
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });

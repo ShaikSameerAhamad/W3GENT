@@ -8,6 +8,7 @@ export const ALLOWED_ROUTES = [
   { method: "POST", path: "workspace/ensure" },
   { method: "GET", path: "workspace/state" },
   { method: "GET", path: "activity" },
+  { method: "POST", path: "workspace/forget" },
 ];
 
 const SECRET_RE = /^[A-Za-z0-9_-]{43}$/;
@@ -102,6 +103,7 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
   } catch {
     return reply({ ok: false, reason: "backend_unavailable" }, 503);
   }
+  if (routePath === "workspace/forget" && upstream.ok) setCookie = clearedWorkspaceCookie();
   const extra = setCookie ? { "set-cookie": setCookie } : {};
   return new Response(await upstream.text(), {
     status: upstream.status,
