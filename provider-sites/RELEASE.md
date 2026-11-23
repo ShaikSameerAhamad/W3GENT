@@ -46,7 +46,7 @@ Replaced: sites `dpl_7pwwRZiJ8GeKo8E2uoJ86gq2cgLx` / `dpl_3vNWkn64rdsReGiVnwZg5n
 - **Cross-site booking on production (owner-approved test data):**
   - In VoltParts' chat: "book a battery replacement for my Google Pixel 7a at Mendwell on 2026-11-24 at 14:00".
   - The consent card named Mendwell Repair and its host, and showed the request with no personal details. No request went to Mendwell before Allow.
-  - After Allow, Mendwell's manifest, network, links and bridge loaded, and its agent called the shared .
+  - After Allow, Mendwell's manifest, network, links and bridge loaded, and its agent called the shared `book_appointment`.
   - Mendwell's own window showed the summary (labor ₹549). The test details were typed there, then "Book appointment" → receipt **MW-B66C1B52**, with a link, kept on screen until Close.
   - D1 has the row (battery, PXL7A, 2026-11-24T14:00:00, test email, 64-character proof). The slot now shows as unavailable.
   - VoltParts' chat has the reference but neither the name nor the email.
