@@ -20,7 +20,7 @@ export const NVIDIA_PROVIDER = {
 const KEY_CHECK = 'if (!this.mock && (!this.apiKey || this.apiKey === "demo")) {';
 const CLASS = "export class LlmClient";
 const OWN_ROUTER = `// W3GENT foundation patch: the site's own /api/llm/ endpoint holds the owner's key server-side.
-function isOwnFreeRouter(url) {
+export function isOwnFreeRouter(url) {
   try {
     if (typeof location === "undefined") return false;
     const target = new URL(url, location.href);
@@ -32,6 +32,11 @@ function isOwnFreeRouter(url) {
 
 `;
 const PROVIDERS = "export const API_KEY_PROVIDERS = [";
+// The chat UI checks for a key twice: when the panel mounts and before a send.
+const UI_IMPORT = 'import { ChatMessageType } from "./kernel.js";';
+const MOUNT_GATE = 'const needsByok = !engine.mockLLM && (!engine.byokKey || engine.byokKey === "demo");';
+const SEND_GATE = 'if (requireActiveKey && !engine.mockLLM && (!engine.byokKey || engine.byokKey === "demo")) {';
+const FREE = " && !isOwnFreeRouter(engine.userRouter?.baseUrl)";
 
 function edit(file, transform) {
   const before = fs.readFileSync(file, "utf8");
@@ -51,9 +56,16 @@ export function applyFoundation(runtimeDir) {
   need(llmText, KEY_CHECK, llm);
   need(llmText, CLASS, llm);
   need(uiText, PROVIDERS, ui);
+  need(uiText, UI_IMPORT, ui);
+  need(uiText, MOUNT_GATE, ui);
+  need(uiText, SEND_GATE, ui);
   if (uiText.includes(NVIDIA_PROVIDER.router)) throw Error("Foundation patch already applied to ui.js");
   edit(llm, (s) => s.replace(KEY_CHECK, 'if (!this.mock && (!this.apiKey || this.apiKey === "demo") && !isOwnFreeRouter(this.baseUrl)) {').replace(CLASS, OWN_ROUTER + CLASS));
-  edit(ui, (s) => s.replace(PROVIDERS, PROVIDERS + "\n  " + JSON.stringify(NVIDIA_PROVIDER) + ","));
+  edit(ui, (s) => s
+    .replace(PROVIDERS, PROVIDERS + "\n  " + JSON.stringify(NVIDIA_PROVIDER) + ",")
+    .replace(UI_IMPORT, UI_IMPORT + '\nimport { isOwnFreeRouter } from "./llm.js";')
+    .replace(MOUNT_GATE, MOUNT_GATE.slice(0, -1) + FREE + ";")
+    .replace(SEND_GATE, SEND_GATE.slice(0, -3) + FREE + ") {"));
   for (const file of [llm, ui]) {
     const check = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
     if (check.status !== 0) throw Error("Syntax check " + file + ": " + check.stderr);
