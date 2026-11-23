@@ -5,3 +5,5 @@ body{--fix:#235b49;--ink:#18352c;--line:#dae6df}body.repair{--fix:#286079;--ink:
 [data-nsdeploy-ui] .ns-w-choice{border:1px solid #d9e6de;border-radius:11px;background:white;padding:12px;text-align:left}
 [data-nsdeploy-ui] .ns-w-choice:hover{border-color:#245b4b;background:#f1f8f3}
 [data-nsdeploy-ui] .ns-w-btn{border-radius:11px}
+.free-ai-note{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#eef7f2;border:1px solid #cfe5d8;color:#2c4a3e;font-size:12.5px;line-height:1.4}
+.free-ai-note[hidden]{display:none}
