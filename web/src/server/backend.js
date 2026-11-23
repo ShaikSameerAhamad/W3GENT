@@ -1,0 +1,115 @@
+// Same-origin bridge from the browser to the w3gent-api Worker.
+// The browser never sees the backend key; the workspace is chosen only by the httpOnly cookie.
+export const WORKSPACE_COOKIE = "w3g_ws";
+export const MAX_BODY_BYTES = 262144;
+const COOKIE_MAX_AGE = 34560000; // 400 days, the browser maximum
+
+export const ALLOWED_ROUTES = [
+  { method: "POST", path: "workspace/ensure" },
+  { method: "GET", path: "workspace/state" },
+  { method: "GET", path: "activity" },
+];
+
+const SECRET_RE = /^[A-Za-z0-9_-]{43}$/;
+
+export function backendConfig(env = process.env) {
+  const base = env.BACKEND_URL;
+  const auth = env.BACKEND_AUTH;
+  return base && auth ? { base, auth } : null;
+}
+
+export function readWorkspaceSecret(request) {
+  const header = request.headers.get("cookie") || "";
+  for (const part of header.split(";")) {
+    const i = part.indexOf("=");
+    if (i < 0) continue;
+    if (part.slice(0, i).trim() !== WORKSPACE_COOKIE) continue;
+    const value = part.slice(i + 1).trim();
+    return SECRET_RE.test(value) ? value : null;
+  }
+  return null;
+}
+
+export function newWorkspaceSecret() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  let s = "";
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+
+export function workspaceCookie(secret) {
+  return `${WORKSPACE_COOKIE}=${secret}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${COOKIE_MAX_AGE}`;
+}
+
+export function clearedWorkspaceCookie() {
+  return `${WORKSPACE_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+}
+
+export function reply(obj, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      ...extraHeaders,
+    },
+  });
+}
+
+export function sameOrigin(request) {
+  return request.headers.get("origin") === new URL(request.url).origin;
+}
+
+async function readBody(request) {
+  if (Number(request.headers.get("content-length") || 0) > MAX_BODY_BYTES) return { tooLarge: true };
+  const text = await request.text();
+  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return { tooLarge: true };
+  return { text };
+}
+
+export async function proxyApi(request, routePath, { env = process.env, fetchImpl = fetch } = {}) {
+  const method = request.method;
+  const route = ALLOWED_ROUTES.find((r) => r.method === method && r.path === routePath);
+  if (!route) return reply({ ok: false, reason: "not_found" }, 404);
+  if (method !== "GET" && !sameOrigin(request)) return reply({ ok: false, reason: "cross_origin_refused" }, 403);
+  const target = backendConfig(env);
+  if (!target) return reply({ ok: false, reason: "backend_unavailable" }, 503);
+
+  let body;
+  if (method !== "GET") {
+    const read = await readBody(request);
+    if (read.tooLarge) return reply({ ok: false, reason: "body_too_large" }, 413);
+    body = read.text || undefined;
+  }
+
+  let secret = readWorkspaceSecret(request);
+  let setCookie;
+  if (!secret) {
+    if (routePath !== "workspace/ensure") return reply({ ok: false, reason: "workspace_cookie_missing" }, 401);
+    secret = newWorkspaceSecret();
+    setCookie = workspaceCookie(secret);
+  }
+
+  const url = new URL("/" + routePath, target.base);
+  url.search = new URL(request.url).search;
+  const headers = { "x-demo-auth": target.auth, "x-workspace-secret": secret };
+  if (body !== undefined) headers["content-type"] = "application/json";
+
+  let upstream;
+  try {
+    upstream = await fetchImpl(url, { method, headers, body });
+  } catch {
+    return reply({ ok: false, reason: "backend_unavailable" }, 503);
+  }
+  const extra = setCookie ? { "set-cookie": setCookie } : {};
+  return new Response(await upstream.text(), {
+    status: upstream.status,
+    headers: {
+      "content-type": upstream.headers.get("content-type") || "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      ...extra,
+    },
+  });
+}
