@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 
-export type WorkspaceStatus = "loading" | "ready" | "no_cookie" | "backend_unavailable";
+export type WorkspaceStatus = "loading" | "ready" | "no_cookie" | "backend_unavailable" | "limited";
 export type Workspace = { id: string; createdAt: string };
 export type WorkspaceView = {
   status: WorkspaceStatus;
@@ -17,8 +17,17 @@ export function useWorkspace(): WorkspaceView {
 
   const refresh = useCallback(async () => {
     try {
-      const ensured = await fetch("/api/workspace/ensure", { method: "POST", cache: "no-store" });
+      // The first ensure only sets the cookie; the second, sent with it, creates the workspace.
+      // Still "pending" after the second call means this browser didn't keep the cookie.
+      const ensure = async () => {
+        const r = await fetch("/api/workspace/ensure", { method: "POST", cache: "no-store" });
+        return { status: r.status, body: await r.json().catch(() => null) };
+      };
+      let ensured = await ensure();
+      if (ensured.body?.pending) ensured = await ensure();
+      if (ensured.status === 429) return setState({ status: "limited" });
       if (ensured.status >= 500) return setState({ status: "backend_unavailable" });
+      if (ensured.body?.pending) return setState({ status: "no_cookie" });
       const r = await fetch("/api/workspace/state", { cache: "no-store" });
       if (r.status === 401) return setState({ status: "no_cookie" });
       if (!r.ok) return setState({ status: "backend_unavailable" });
@@ -40,4 +49,5 @@ export const STATUS_MESSAGES: Record<Exclude<WorkspaceStatus, "ready">, string> 
   loading: "Loading your workspace…",
   no_cookie: "W3GENT needs a first-party cookie to keep your workspace. Allow cookies for this site, then reload.",
   backend_unavailable: "Backend unavailable — W3GENT's public agent files still work, but your workspace can't be loaded right now.",
+  limited: "Too many new workspaces were created from your network today. Try again tomorrow, or use the browser where you already have one.",
 };

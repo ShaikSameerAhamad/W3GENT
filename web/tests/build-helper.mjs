@@ -8,6 +8,16 @@ export const WEB = fileURLToPath(new URL("..", import.meta.url));
 export const OFFLINE = fileURLToPath(new URL("../../provider-sites/.build/voltparts/.official", import.meta.url));
 export const haveOffline = existsSync(join(OFFLINE, "skills", "agentify-website", "runtime"));
 
+// Locally, a missing copy of the pinned runtime may skip the build tests. In CI they must run:
+// buildAgent then clones the pin itself, so the conformance checks can never pass by skipping.
+export function skipReason(have, env = process.env) {
+  return have || env.CI ? false : "no local copy of the pinned runtime (set CI=1 to fetch it)";
+}
+
+export function offlineDirFor(have) {
+  return have ? OFFLINE : undefined;
+}
+
 export function tempWeb() {
   const dir = mkdtempSync(join(tmpdir(), "w3gent-web-"));
   cpSync(join(WEB, "agent", "agent-manifest.template.json"), join(dir, "agent", "agent-manifest.template.json"));
@@ -20,6 +30,6 @@ export function tempWeb() {
 export async function buildTemp(origin = "https://w3gent.vercel.app") {
   const { buildAgent } = await import("../agent/build-agent.mjs");
   const dir = tempWeb();
-  buildAgent({ webRoot: dir, origin, offlineDir: OFFLINE, quiet: true });
+  buildAgent({ webRoot: dir, origin, offlineDir: offlineDirFor(haveOffline), quiet: true });
   return dir;
 }

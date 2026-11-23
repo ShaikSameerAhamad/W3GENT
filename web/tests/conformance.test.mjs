@@ -2,15 +2,15 @@ import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { haveOffline, buildTemp } from "./build-helper.mjs";
+import { haveOffline, buildTemp, skipReason } from "./build-helper.mjs";
 
 const ORIGIN = "https://w3gent.example";
 let dir;
 const read = (f) => readFileSync(join(dir, "public", f), "utf8");
-const skip = !haveOffline && "no local copy of the pinned runtime";
+const skip = skipReason(haveOffline);
 
 before(async () => {
-  if (haveOffline) dir = await buildTemp(ORIGIN);
+  if (!skip) dir = await buildTemp(ORIGIN);
 });
 
 test("manifest names an exact network and front agent", { skip }, () => {

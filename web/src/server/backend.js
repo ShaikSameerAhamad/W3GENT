@@ -3,6 +3,8 @@
 export const WORKSPACE_COOKIE = "w3g_ws";
 export const MAX_BODY_BYTES = 262144;
 const COOKIE_MAX_AGE = 34560000; // 400 days, the browser maximum
+// A hung Worker or D1 query shows "Backend unavailable" quickly instead of waiting for the platform limit.
+const BACKEND_TIMEOUT_MS = 8000;
 
 export const ALLOWED_ROUTES = [
   { method: "POST", path: "workspace/ensure" },
@@ -58,6 +60,11 @@ export function reply(obj, status = 200, extraHeaders = {}) {
   });
 }
 
+export function clientIp(request) {
+  const forwarded = String(request.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+  return forwarded || String(request.headers.get("x-real-ip") || "");
+}
+
 export function sameOrigin(request) {
   return request.headers.get("origin") === new URL(request.url).origin;
 }
@@ -69,7 +76,7 @@ async function readBody(request) {
   return { text };
 }
 
-export async function proxyApi(request, routePath, { env = process.env, fetchImpl = fetch } = {}) {
+export async function proxyApi(request, routePath, { env = process.env, fetchImpl = fetch, timeoutMs = BACKEND_TIMEOUT_MS } = {}) {
   const method = request.method;
   const route = ALLOWED_ROUTES.find((r) => r.method === method && r.path === routePath);
   if (!route) return reply({ ok: false, reason: "not_found" }, 404);
@@ -84,22 +91,23 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
     body = read.text || undefined;
   }
 
-  let secret = readWorkspaceSecret(request);
-  let setCookie;
+  const secret = readWorkspaceSecret(request);
   if (!secret) {
     if (routePath !== "workspace/ensure") return reply({ ok: false, reason: "workspace_cookie_missing" }, 401);
-    secret = newWorkspaceSecret();
-    setCookie = workspaceCookie(secret);
+    // Set the cookie first and write nothing: the workspace is created on the next ensure that
+    // comes back with it. Browsers that block cookies (and cookieless scripts) never create rows.
+    return reply({ ok: true, pending: true }, 200, { "set-cookie": workspaceCookie(newWorkspaceSecret()) });
   }
+  let setCookie;
 
   const url = new URL("/" + routePath, target.base);
   url.search = new URL(request.url).search;
-  const headers = { "x-demo-auth": target.auth, "x-workspace-secret": secret };
+  const headers = { "x-demo-auth": target.auth, "x-workspace-secret": secret, "x-client-ip": clientIp(request) };
   if (body !== undefined) headers["content-type"] = "application/json";
 
   let upstream;
   try {
-    upstream = await fetchImpl(url, { method, headers, body });
+    upstream = await fetchImpl(url, { method, headers, body, signal: AbortSignal.timeout(timeoutMs) });
   } catch {
     return reply({ ok: false, reason: "backend_unavailable" }, 503);
   }

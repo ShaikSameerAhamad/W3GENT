@@ -5,6 +5,8 @@ import { safeEqual } from "./crypto.js";
 import { validSecret, ensureWorkspace, resolveWorkspace } from "./workspace.js";
 import { recordActivity, listActivity, clampLimit } from "./activity.js";
 import { handleChat, handleModels } from "./llm.js";
+import { hit, utcDay } from "./limits.js";
+import { hashId } from "./crypto.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -18,6 +20,12 @@ async function workspaceRoute(request, env, path, now) {
   if (!validSecret(secret)) return noWorkspace();
   const db = env.DB;
   if (request.method === "POST" && path === "/workspace/ensure") {
+    // Only brand-new workspaces count against the per-IP daily limit; existing ones always resolve.
+    if (!(await resolveWorkspace(db, secret, now))) {
+      const day = utcDay(Date.parse(now));
+      const ip = await hashId(env.BACKEND_KEY ?? "", request.headers.get("x-client-ip") || "unknown");
+      if (!(await hit(db, "wsnew:" + day, ip, Number(env.WS_NEW_IP_DAY || 50), day)).ok) return err("workspace_limit", 429);
+    }
     const ws = await ensureWorkspace(db, secret, now);
     if (ws.created) await recordActivity(db, ws.id, "workspace.created", {}, now);
     return json({ ok: true, workspaceId: ws.id, created: ws.created });

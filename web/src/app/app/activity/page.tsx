@@ -7,12 +7,16 @@ type Item = { id: number; kind: string; detail: Record<string, unknown>; at: str
 export default function Activity() {
   const ws = useWorkspace();
   const [items, setItems] = useState<Item[] | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (ws.status !== "ready") return;
     fetch("/api/activity?limit=100", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setItems(d?.items ?? []))
-      .catch(() => setItems([]));
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("activity " + r.status))))
+      .then((d) => {
+        if (!Array.isArray(d?.items)) throw new Error("bad activity");
+        setItems(d.items);
+      })
+      .catch(() => setFailed(true));
   }, [ws.status]);
   return (
     <div className="space-y-6">
@@ -20,6 +24,10 @@ export default function Activity() {
       {ws.status !== "ready" ? (
         <p role="status" className="rounded-lg border border-divider bg-surface p-4 text-sm text-muted">
           {STATUS_MESSAGES[ws.status]}
+        </p>
+      ) : failed ? (
+        <p role="alert" className="rounded-lg border border-divider bg-surface p-4 text-sm text-muted">
+          Activity couldn&apos;t be loaded right now. Try again in a moment.
         </p>
       ) : items === null ? (
         <p role="status" className="text-sm text-muted">Loading activity…</p>
