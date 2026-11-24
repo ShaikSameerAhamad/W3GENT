@@ -183,3 +183,41 @@ test("a pasted manifest address imports its site", async ({ page }) => {
   await importSite(page, "http://127.0.0.1:8790/agent-manifest.json");
   await expect(page.getByText("Imported fixture_good")).toBeVisible();
 });
+
+test("a site owner proves control and the trust card says so", async ({ page }) => {
+  const outcome = await (async () => {
+    await importSite(page, site(8801, "fixture_verified"));
+    await page.getByRole("link", { name: /^Open / }).click();
+    const card = page.getByTestId("trust-card");
+    await expect(page.getByTestId("owner-badge")).toHaveText("not verified");
+    await expect(card).toContainText("from its files");
+    await expect(card).toContainText("http://127.0.0.1:8790/fixture_good");
+    await expect(page.getByTestId("tested-models")).toContainText("fixture-model");
+    await card.getByText("Prove you run this site").click();
+    await card.getByRole("button", { name: "Get a code" }).click();
+    const code = (await page.getByTestId("verify-code").textContent())!.trim();
+    expect(code).toMatch(/^w3gent-verify=[0-9a-f]{32}$/);
+    await expect(page.getByTestId("verify-url")).toHaveText("http://127.0.0.1:8801/.well-known/w3gent-verify.txt");
+    await card.getByRole("button", { name: "Check now" }).click();
+    await expect(card).toContainText("No verification file at that address yet.");
+    await page.request.put("http://127.0.0.1:8801/.well-known/w3gent-verify.txt", { data: code + "\n" });
+    await card.getByRole("button", { name: "Check now" }).click();
+    await expect(page.getByTestId("owner-badge")).toHaveText("verified owner");
+    await expect(page.getByTestId("owner-status")).toContainText("verified owner (this workspace");
+    await expect(page.getByTestId("check-run")).toHaveText("not run yet");
+    await page.getByRole("button", { name: "Run live test" }).click();
+    const result = page.getByTestId("live-test-outcome");
+    const deadline = Date.now() + 75_000;
+    while (Date.now() < deadline && !(await result.isVisible())) {
+      const dialog = page.getByRole("dialog");
+      const allow = dialog.getByRole("button", { name: /^(Allow|Run anyway)$/ });
+      if (await allow.isVisible()) await allow.click();
+      await page.waitForTimeout(250);
+    }
+    return result;
+  })();
+  await expect(outcome).toContainText("Live test passed");
+  await expect(page.getByTestId("check-second_origin")).toHaveText("passed");
+  await expect(page.getByTestId("check-key_isolation")).toHaveText("the caller's job");
+  await expect(page.getByTestId("check-failures")).toHaveText("not observable from outside");
+});

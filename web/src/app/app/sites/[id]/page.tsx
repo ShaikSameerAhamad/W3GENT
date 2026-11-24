@@ -9,11 +9,14 @@ import { reasonSentence } from "@/components/app/importSite";
 import { runLiveTest, createBrowserEngine } from "@/lib/agentic/live-test.js";
 import { preflightLiveTest } from "@/lib/agentic/preflight.js";
 import { inspectSite, loadRuntimeModules } from "@/lib/agentic/inspect.js";
+import { conformanceReport } from "@/lib/agentic/conformance.js";
+import TrustCard, { type Verification } from "@/components/app/TrustCard";
+import ConformanceReport from "@/components/app/ConformanceReport";
 
 import type { Snapshot } from "@/lib/agentic/snapshot.js";
 type Site = SiteRef & { status: string; source: string; manifestHash: string; networkHash: string; fetchedAt: string; snapshot: Snapshot };
 type TestRun = { id: string; outcome: "passed" | "failed"; reason: string | null; steps: Step[]; startedAt: string; endedAt: string };
-type Detail = { site: Site; tests: TestRun[]; connections: Connection[] };
+type Detail = { site: Site; tests: TestRun[]; connections: Connection[]; verification: Verification | null };
 type Live = { running: boolean; steps: Step[]; saveError?: boolean; result?: { outcome: string; reason: string | null; reply: string | null } };
 
 export default function SiteDetail() {
@@ -24,6 +27,8 @@ export default function SiteDetail() {
   const [sites, setSites] = useState<SiteRef[]>([]);
   const [live, setLive] = useState<Live>({ running: false, steps: [] });
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -74,6 +79,17 @@ export default function SiteDetail() {
     await load();
   }
 
+  // Ownership proof: get this workspace's code, then ask W3GENT's server to read the site's file.
+  async function verify(site: Site, step: "verify" | "verify/check") {
+    setVerifyBusy(true);
+    setVerifyError(null);
+    const r = await fetch(`/api/sites/${site.id}/${step}`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
+    const data = await r?.json().catch(() => null);
+    if (!r?.ok) setVerifyError(reasonSentence(data?.reason || "backend_unavailable"));
+    setVerifyBusy(false);
+    await load();
+  }
+
   async function remove(site: Site) {
     setConfirmRemove(false);
     await fetch(`/api/sites/${site.id}`, { method: "DELETE" });
@@ -83,8 +99,11 @@ export default function SiteDetail() {
   if (detail === null) return <p role="status" className="text-sm text-muted">Loading site…</p>;
   if (detail === "missing") return <p className="text-sm text-muted">This site isn&apos;t in your workspace.</p>;
   if (detail === "error") return <p role="alert" className="text-sm text-muted">This site couldn&apos;t be loaded right now. Try again in a moment.</p>;
-  const { site, tests, connections } = detail;
+  const { site, tests, connections, verification } = detail;
   const s = site.snapshot;
+  // The report follows the latest finished test: the one just run, else the newest saved one.
+  const latest = live.result && !live.running ? { outcome: live.result.outcome, reason: live.result.reason, steps: live.steps } : tests[0] || null;
+  const report = conformanceReport({ origin: site.origin, snapshot: s, test: latest });
 
   return (
     <div className="space-y-6">
@@ -93,7 +112,8 @@ export default function SiteDetail() {
         <h1 className="break-all font-mono text-2xl font-semibold tracking-tight">{site.networkName}</h1>
         <p className="text-sm text-muted">{s.description}</p>
         <p className="text-sm">
-          Status: <span data-testid="site-status" className="font-medium">{site.status}</span>
+          Status: <span data-testid="site-status" className="font-medium">{site.status}</span> ·{" "}
+          <span data-testid="owner-badge">{verification?.status === "verified" ? "verified owner" : "not verified"}</span>
         </p>
       </header>
 
@@ -106,21 +126,19 @@ export default function SiteDetail() {
           <span className="text-muted">Read</span>
           <p>{new Date(site.fetchedAt).toLocaleString()} · observed by this browser</p>
         </div>
-        <div>
-          <span className="text-muted">Manifest / network</span>
-          <p className="font-mono">
-            {site.manifestHash.slice(0, 12)} / {site.networkHash.slice(0, 12)}
-          </p>
-        </div>
-        <div>
-          <span className="text-muted">Partner policy</span>
-          <p>
-            {s.peerPolicy}
-            {s.allowedPeers.length ? ` · allows ${s.allowedPeers.join(", ")}` : ""}
-            {s.bridge ? " · shares actions through a bridge" : ""}
-          </p>
-        </div>
       </section>
+
+      <TrustCard
+        snapshot={s}
+        verification={verification}
+        fetchedAt={site.fetchedAt}
+        hashes={{ manifest: site.manifestHash, network: site.networkHash }}
+        busy={verifyBusy}
+        onVerify={() => void verify(site, "verify")}
+        onCheck={() => void verify(site, "verify/check")}
+      />
+      {verifyError ? <p role="alert" className="text-sm text-vermilion">{verifyError}</p> : null}
+
 
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">Agents</h2>
@@ -168,6 +186,8 @@ export default function SiteDetail() {
           </details>
         ) : null}
       </section>
+
+      <ConformanceReport report={report} />
 
       <ConnectionPanel site={site} sites={sites} connections={connections} onChanged={() => void load()} />
 
