@@ -7,6 +7,7 @@ import { recordActivity, listActivity, clampLimit } from "./activity.js";
 import { handleChat, handleModels } from "./llm.js";
 import { hit, utcDay } from "./limits.js";
 import { hashId } from "./crypto.js";
+import { sitesRoute, siteCounts, forgetSites } from "./sites.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -34,10 +35,11 @@ async function workspaceRoute(request, env, path, now) {
   if (!ws) return noWorkspace();
   if (request.method === "GET" && path === "/workspace/state") {
     const row = await db.prepare("SELECT COUNT(*) AS n FROM activity WHERE workspace_id=?").bind(ws.id).first();
-    return json({ ok: true, workspace: ws, counts: { activity: Number(row.n) } });
+    return json({ ok: true, workspace: ws, counts: { activity: Number(row.n), ...(await siteCounts(db, ws)) } });
   }
   if (request.method === "POST" && path === "/workspace/forget") {
     await db.batch([
+      ...(await forgetSites(db, ws)),
       db.prepare("DELETE FROM activity WHERE workspace_id=?").bind(ws.id),
       db.prepare("DELETE FROM workspaces WHERE id=?").bind(ws.id),
     ]);
@@ -47,7 +49,7 @@ async function workspaceRoute(request, env, path, now) {
     const limit = clampLimit(new URL(request.url).searchParams.get("limit"));
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });
   }
-  return null;
+  return sitesRoute(db, ws, request, path, now);
 }
 
 export default {
@@ -59,7 +61,7 @@ export default {
       if (path === "/llm/v1/models" && request.method === "GET") return handleModels(env);
       if (path === "/llm/v1/chat/completions" && request.method === "POST") return handleChat(request, env);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity") {
+      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/sites") || path.startsWith("/connections")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }

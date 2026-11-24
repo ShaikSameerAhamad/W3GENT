@@ -1,0 +1,140 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.js";
+import { env, callWorker, S1, S2 } from "./helpers.mjs";
+
+const VOLT = "https://voltparts-agentic.vercel.app/parts_supply";
+const MEND = "https://mendwell-agentic.vercel.app/repair_service";
+const snapshot = { name: "parts_supply", frontMan: "parts_assistant", agents: [], edges: [] };
+const body = (over = {}) => ({ networkUrl: VOLT, source: "url", manifestHash: "a".repeat(64), networkHash: "b".repeat(64), snapshot, ...over });
+
+async function ready(e, secret = S1) {
+  await callWorker(worker, e, "POST", "/workspace/ensure", { secret });
+}
+const call = (e, method, path, opts = {}) => callWorker(worker, e, method, path, { secret: S1, ...opts });
+
+test("import creates a declared site record", async () => {
+  const e = env();
+  await ready(e);
+  const r = await call(e, "POST", "/sites", { body: body() });
+  assert.equal(r.status, 200);
+  const s = r.json.site;
+  assert.match(s.id, /^site_[0-9a-f]{12}$/);
+  assert.equal(s.status, "declared");
+  assert.equal(s.origin, "https://voltparts-agentic.vercel.app");
+  assert.equal(s.networkName, "parts_supply");
+  assert.deepEqual(s.snapshot, snapshot);
+});
+
+test("importing the same site again updates it and keeps its tests", async () => {
+  const e = env();
+  await ready(e);
+  const first = (await call(e, "POST", "/sites", { body: body() })).json.site;
+  await call(e, "POST", `/sites/${first.id}/tests`, { body: { outcome: "passed", steps: [], startedAt: "2026-11-24T00:00:00.000Z", endedAt: "2026-11-24T00:00:01.000Z" } });
+  const again = (await call(e, "POST", "/sites", { body: body({ networkHash: "c".repeat(64) }) })).json.site;
+  assert.equal(again.id, first.id);
+  assert.equal(again.networkHash, "c".repeat(64));
+  const list = (await call(e, "GET", "/sites")).json.sites;
+  assert.equal(list.length, 1);
+  const detail = (await call(e, "GET", `/sites/${first.id}`)).json;
+  assert.equal(detail.tests.length, 1);
+});
+
+test("invalid bodies are refused", async () => {
+  const e = env();
+  await ready(e);
+  for (const bad of [body({ networkUrl: "ftp://x/y" }), body({ snapshot: undefined }), body({ source: "other" }), body({ networkUrl: "https://example.com/" })]) {
+    const r = await call(e, "POST", "/sites", { body: bad });
+    assert.equal(r.status, 400, JSON.stringify(bad).slice(0, 80));
+    assert.equal(r.json.reason, "invalid_site");
+  }
+});
+
+test("snapshots over 64 KB are refused", async () => {
+  const e = env();
+  await ready(e);
+  const r = await call(e, "POST", "/sites", { body: body({ snapshot: { blob: "x".repeat(70000) } }) });
+  assert.equal(r.status, 413);
+  assert.equal(r.json.reason, "snapshot_too_large");
+});
+
+test("a passing test marks the site tested, a failing one failed", async () => {
+  const e = env();
+  await ready(e);
+  const site = (await call(e, "POST", "/sites", { body: body() })).json.site;
+  const t = { steps: [], startedAt: "2026-11-24T00:00:00.000Z", endedAt: "2026-11-24T00:00:01.000Z" };
+  const pass = await call(e, "POST", `/sites/${site.id}/tests`, { body: { ...t, outcome: "passed" } });
+  assert.match(pass.json.test.id, /^test_[0-9a-f]{12}$/);
+  assert.equal((await call(e, "GET", `/sites/${site.id}`)).json.site.status, "tested");
+  await call(e, "POST", `/sites/${site.id}/tests`, { body: { ...t, outcome: "failed", reason: "blocked_by_cors" } });
+  const after = (await call(e, "GET", `/sites/${site.id}`)).json;
+  assert.equal(after.site.status, "failed");
+  assert.equal(after.tests[0].reason, "blocked_by_cors");
+});
+
+test("steps are sanitized", async () => {
+  const e = env();
+  await ready(e);
+  const site = (await call(e, "POST", "/sites", { body: body() })).json.site;
+  const step = { kind: "remote_call", phase: "fail", requestPayload: { secret: 1 }, error: "x".repeat(400), apiKey: "k", prompt: "p", network: "parts_supply" };
+  await call(e, "POST", `/sites/${site.id}/tests`, { body: { outcome: "failed", reason: "unknown", steps: [step], startedAt: "2026-11-24T00:00:00.000Z", endedAt: "2026-11-24T00:00:01.000Z" } });
+  const stored = (await call(e, "GET", `/sites/${site.id}`)).json.tests[0].steps[0];
+  const allowed = ["kind", "phase", "origin", "peerOrigin", "network", "agent", "tool", "ms", "ok", "error", "note"];
+  for (const k of Object.keys(stored)) assert.ok(allowed.includes(k), "unexpected key " + k);
+  assert.equal(stored.error.length, 300);
+  assert.equal(stored.network, "parts_supply");
+});
+
+test("connections need two different sites of this workspace", async () => {
+  const e = env();
+  await ready(e);
+  await ready(e, S2);
+  const a = (await call(e, "POST", "/sites", { body: body() })).json.site;
+  const b = (await call(e, "POST", "/sites", { body: body({ networkUrl: MEND }) })).json.site;
+  const other = (await call(e, "POST", "/sites", { body: body(), secret: S2 })).json.site;
+  assert.equal((await call(e, "POST", "/connections", { body: { fromSiteId: a.id, toSiteId: a.id } })).status, 400);
+  const foreign = await call(e, "POST", "/connections", { body: { fromSiteId: a.id, toSiteId: other.id } });
+  assert.equal(foreign.status, 400);
+  assert.equal(foreign.json.reason, "invalid_connection");
+  const one = (await call(e, "POST", "/connections", { body: { fromSiteId: a.id, toSiteId: b.id } })).json.connection;
+  const two = (await call(e, "POST", "/connections", { body: { fromSiteId: a.id, toSiteId: b.id } })).json.connection;
+  assert.match(one.id, /^conn_[0-9a-f]{12}$/);
+  assert.equal(two.id, one.id);
+  assert.equal((await call(e, "GET", "/connections")).json.connections.length, 1);
+});
+
+test("removing a site removes its tests and connections", async () => {
+  const e = env();
+  await ready(e);
+  const a = (await call(e, "POST", "/sites", { body: body() })).json.site;
+  const b = (await call(e, "POST", "/sites", { body: body({ networkUrl: MEND }) })).json.site;
+  await call(e, "POST", `/sites/${a.id}/tests`, { body: { outcome: "passed", steps: [], startedAt: "2026-11-24T00:00:00.000Z", endedAt: "2026-11-24T00:00:01.000Z" } });
+  await call(e, "POST", "/connections", { body: { fromSiteId: a.id, toSiteId: b.id } });
+  assert.equal((await call(e, "DELETE", `/sites/${a.id}`)).status, 200);
+  const counts = (await call(e, "GET", "/workspace/state")).json.counts;
+  assert.equal(counts.sites, 1);
+  assert.equal(counts.tests, 0);
+  assert.equal(counts.connections, 0);
+});
+
+test("records are isolated per workspace", async () => {
+  const e = env();
+  await ready(e);
+  await ready(e, S2);
+  const a = (await call(e, "POST", "/sites", { body: body() })).json.site;
+  const b = (await call(e, "POST", "/sites", { body: body({ networkUrl: MEND }) })).json.site;
+  const conn = (await call(e, "POST", "/connections", { body: { fromSiteId: a.id, toSiteId: b.id } })).json.connection;
+  assert.equal((await call(e, "GET", `/sites/${a.id}`, { secret: S2 })).status, 404);
+  assert.equal((await call(e, "DELETE", `/sites/${a.id}`, { secret: S2 })).status, 404);
+  assert.equal((await call(e, "DELETE", `/connections/${conn.id}`, { secret: S2 })).status, 404);
+  assert.equal((await call(e, "GET", "/sites", { secret: S2 })).json.sites.length, 0);
+});
+
+test("forget also removes sites, tests and connections", async () => {
+  const e = env();
+  await ready(e);
+  const a = (await call(e, "POST", "/sites", { body: body() })).json.site;
+  await call(e, "POST", `/sites/${a.id}/tests`, { body: { outcome: "passed", steps: [], startedAt: "2026-11-24T00:00:00.000Z", endedAt: "2026-11-24T00:00:01.000Z" } });
+  await call(e, "POST", "/workspace/forget");
+  for (const t of ["sites", "tests", "connections"]) assert.equal(Number(e.DB.raw.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n), 0, t);
+});
