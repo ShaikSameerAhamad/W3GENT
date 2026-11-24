@@ -65,7 +65,14 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
       });
       // Every further hop (a partner the tested site calls) goes through W3GENT's consent card.
       // Without a hook the runtime would allow it silently.
-      engine.onConsent = async (info) => (!done && ask && (await ask(info.peerOrigin, "let a site in this live test run its agents in your browser")) && !done ? "allow" : "decline");
+      // The card names the partner, its host and what it will be asked (the runtime gives a host, no scheme).
+      engine.onConsent = async (info) => {
+        if (done || !ask) return "decline";
+        const label = info.peerLabel && info.peerLabel !== info.peerOrigin ? `${String(info.peerLabel).slice(0, 80)} (${info.peerOrigin})` : info.peerOrigin;
+        const asking = info.requestText ? ` It will be asked: "${String(info.requestText).slice(0, 200)}"` : "";
+        const ok = await ask(info.peerOrigin, `let ${label} run its agents in your browser for this live test.${asking}`);
+        return ok && !done ? "allow" : "decline";
+      };
       await engine.loadTop();
       engine.runtimeAllowedPeers.add(new URL(networkUrl).origin);
       const session = await engine.resolveRemote(networkUrl, [], null);

@@ -10,6 +10,7 @@ import { runLiveTest, createBrowserEngine } from "@/lib/agentic/live-test.js";
 import { preflightLiveTest } from "@/lib/agentic/preflight.js";
 import { inspectSite, loadRuntimeModules } from "@/lib/agentic/inspect.js";
 import { conformanceReport } from "@/lib/agentic/conformance.js";
+import { modelFit, activeModel } from "@/lib/agentic/model-fit.js";
 import TrustCard, { type Verification } from "@/components/app/TrustCard";
 import ConformanceReport from "@/components/app/ConformanceReport";
 
@@ -17,6 +18,8 @@ import type { Snapshot } from "@/lib/agentic/snapshot.js";
 type Site = SiteRef & { status: string; source: string; manifestHash: string; networkHash: string; fetchedAt: string; snapshot: Snapshot };
 type TestRun = { id: string; outcome: "passed" | "failed"; reason: string | null; steps: Step[]; startedAt: string; endedAt: string };
 type Detail = { site: Site; tests: TestRun[]; connections: Connection[]; verification: Verification | null };
+type ModelAsk = { tested: string[]; active: string; resolve: (ok: boolean) => void };
+
 type Live = { running: boolean; steps: Step[]; saveError?: boolean; result?: { outcome: string; reason: string | null; reply: string | null } };
 
 export default function SiteDetail() {
@@ -28,6 +31,7 @@ export default function SiteDetail() {
   const [live, setLive] = useState<Live>({ running: false, steps: [] });
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [verifyBusy, setVerifyBusy] = useState(false);
+  const [modelAsk, setModelAsk] = useState<ModelAsk | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [share, setShare] = useState<{ testId: string; link: string | null; error?: string } | null>(null);
 
@@ -52,6 +56,13 @@ export default function SiteDetail() {
   }, [load]);
 
   async function runTest(site: Site) {
+    // A site that says which models it was tested with gets a warning first on any other model.
+    const active = await activeModel();
+    const fit = modelFit(site.snapshot.modelPolicy, active);
+    if (fit.fit === "outside" && !(await new Promise<boolean>((resolve) => setModelAsk({ tested: fit.tested, active, resolve })))) {
+      setLive({ running: false, steps: [], result: { outcome: "failed", reason: "model_declined", reply: null } });
+      return;
+    }
     if (!(await ask(site.origin, "run its agents in your browser for a live test"))) {
       setLive({ running: false, steps: [], result: { outcome: "failed", reason: "consent_denied", reply: null } });
       return;
@@ -117,6 +128,26 @@ export default function SiteDetail() {
   return (
     <div className="space-y-6">
       {dialog}
+      {modelAsk ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="model-title" className="w-full max-w-md space-y-4 rounded-xl border border-divider bg-surface p-5 text-sm">
+            <h2 id="model-title" className="text-base font-semibold">
+              Different model
+            </h2>
+            <p>
+              This site says it was tested with {modelAsk.tested.join(", ")}. You&apos;re using {modelAsk.active}. Results may differ.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button type="button" autoFocus onClick={() => (modelAsk.resolve(false), setModelAsk(null))} className="rounded-md border border-divider px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-vermilion">
+                Cancel
+              </button>
+              <button type="button" onClick={() => (modelAsk.resolve(true), setModelAsk(null))} className="rounded-md bg-vermilion px-3 py-2 font-medium text-charcoal outline-none focus-visible:ring-2 focus-visible:ring-ivory">
+                Run anyway
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <header className="space-y-1">
         <h1 className="break-all font-mono text-2xl font-semibold tracking-tight">{site.networkName}</h1>
         <p className="text-sm text-muted">{s.description}</p>

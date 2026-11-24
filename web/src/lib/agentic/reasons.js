@@ -23,6 +23,8 @@ export function reasonSentence(reason, detail, networkName) {
       return "The site took too long to answer.";
     case "policy_refused":
       return "Stopped: " + (detail || "it tried to reach a site that isn't allowed.");
+    case "model_declined":
+      return "You chose not to run it on this model.";
     case "changes_declined":
       return "Nothing was changed. W3GENT keeps the version you reviewed before.";
     case "private_context_leak":

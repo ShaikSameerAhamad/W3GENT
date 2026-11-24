@@ -252,3 +252,24 @@ test("removing a site in the browser really removes it", async ({ page }) => {
   const api = await page.request.get("/api/sites");
   expect(((await api.json()).sites as { networkName: string }[]).some((s) => s.networkName === "fixture_nested")).toBe(false);
 });
+
+test("a site tested on other models warns before running", async ({ page }) => {
+  await importSite(page, site(8801, "fixture_verified"));
+  await page.getByRole("link", { name: /^Open / }).click();
+  await page.getByRole("button", { name: "Run live test" }).click();
+  const warn = page.getByRole("dialog");
+  await expect(warn).toContainText("This site says it was tested with fixture-model. You're using nvidia/nemotron-3.5-super-vl-120b-a12b. Results may differ.");
+  await warn.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByTestId("live-test-outcome")).toContainText("You chose not to run it on this model.");
+  await page.getByRole("button", { name: "Run live test" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Run anyway" }).click();
+  const outcome = page.getByTestId("live-test-outcome");
+  const deadline = Date.now() + 75_000;
+  const finished = async () => (await outcome.isVisible()) && /Live test (passed|failed)/.test((await outcome.textContent()) || "") && !/You chose/.test((await outcome.textContent()) || "");
+  while (Date.now() < deadline && !(await finished())) {
+    const allow = page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true });
+    if (await allow.isVisible()) await allow.click();
+    await page.waitForTimeout(250);
+  }
+  await expect(outcome).toContainText("Live test passed");
+});

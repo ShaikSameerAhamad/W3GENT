@@ -68,7 +68,8 @@ export function useConsent() {
           </p>
         ) : (
           <p>
-            W3GENT will contact <span className="break-all font-mono text-vermilion">{pending.origin}</span> to {pending.purpose}.
+            W3GENT will contact <span className="break-all font-mono text-vermilion">{pending.origin}</span> to {pending.purpose}
+            {/[.!?"]$/.test(pending.purpose) ? "" : "."}
           </p>
         )}
         <p className="text-muted">Nothing is sent until you allow it. W3GENT sends no cookies or keys to that site.</p>
