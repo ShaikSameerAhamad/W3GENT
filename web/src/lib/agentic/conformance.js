@@ -24,7 +24,11 @@ const hostOf = (origin) => {
 };
 const isLoopbackHttp = (origin) => /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin);
 
-export function conformanceReport({ origin, snapshot, test }) {
+// viewer "shared": a stranger reading a shared report, who neither ran the test nor approved anything.
+export function conformanceReport({ origin, snapshot, test, viewer = "self" }) {
+  const shared = viewer === "shared";
+  const seen = shared ? "Reported by the sharer's browser" : "Seen in this browser";
+  const who = shared ? "the sharer's" : "your";
   const s = snapshot || {};
   const agents = Array.isArray(s.agents) ? s.agents : [];
   const edges = Array.isArray(s.edges) ? s.edges : [];
@@ -43,8 +47,8 @@ export function conformanceReport({ origin, snapshot, test }) {
 
   const routerNote = " Note: its own default router isn't observable from outside.";
   if (!test) add("run", "not_run", "Run a live test to check this." + routerNote);
-  else if (ran) add("run", "passed", "Seen in this browser: it ran as a peer on the caller's router (W3GENT's free AI or your own key)." + routerNote);
-  else add("run", "failed", `Seen in this browser: ${reasonSentence(test.reason || "unknown")}` + routerNote);
+  else if (ran) add("run", "passed", `${seen}: it ran as a peer on the caller's router (W3GENT's free AI or ${who} own key).` + routerNote);
+  else add("run", "failed", `${seen}: ${reasonSentence(test.reason || "unknown")}` + routerNote);
 
   const hasAgentEdge = edges.some((e) => e.kind === "agent");
   const hasCapability = edges.some((e) => e.kind === "action" || e.kind === "mcp");
@@ -53,22 +57,25 @@ export function conformanceReport({ origin, snapshot, test }) {
     (x) => x.kind === "tool" && x.phase === "end" && x.ok === true && typeof x.tool === "string" && (x.tool.startsWith("website_") || (hasMcp && !agentNames.has(x.tool) && !/^https?:/i.test(x.tool))),
   );
   if (!hasAgentEdge || !hasCapability) add("grounded", "failed", !hasAgentEdge ? "From its files: no agent calls another of its agents." : "From its files: it declares no MCP server or site action.");
-  else if (usedCapability) add("grounded", "passed", "Seen in this browser: an agent called a grounded capability during the test.");
+  else if (usedCapability) add("grounded", "passed", `${seen}: an agent called a grounded capability during the test.`);
   else add("grounded", "declared", "From its files: an internal agent and a grounded capability are declared; the test didn't use them.");
 
   if (!test) add("second_origin", "not_run", "Run a live test to check this.");
   else if (ran) {
     const loaded = [...new Set(partnerHops.filter((x) => x.phase === "end" && x.ok === true).map((x) => x.peerOrigin))];
-    add("second_origin", "passed", "Seen in this browser: W3GENT, on another origin, loaded its exact network after your approval" + loaded.map((h) => ` and it loaded ${h}`).join("") + ".");
-  } else add("second_origin", "failed", `Seen in this browser: ${reasonSentence(test.reason || "unknown")}`);
+    add("second_origin", "passed", `${seen}: W3GENT, on another origin, loaded its exact network after ${who} approval` + loaded.map((h) => ` and it loaded ${h}`).join("") + ".");
+  } else add("second_origin", "failed", `${seen}: ${reasonSentence(test.reason || "unknown")}`);
 
-  add("key_isolation", "caller", "Keeping your key is the caller's job: W3GENT's runtime sent it only to your router. A site can't change that.");
+  add("key_isolation", "caller", shared ? "Keeping the visitor's key is the caller's job: W3GENT's runtime sends it only to the chosen router. A site can't change that." : "Keeping your key is the caller's job: W3GENT's runtime sent it only to your router. A site can't change that.");
 
   const privateFields = Array.isArray(s.privateFields) ? s.privateFields : [];
-  if (privateFields.some((p) => p.downstream === "*")) add("private_context", "failed", "From its files: it forwards every private field to the agents it calls (allow rule \"*\").");
-  else if (test?.reason === "private_context_leak") add("private_context", "failed", "Seen in this browser: a private field W3GENT gave it reached a partner.");
-  else if (ran && partnerHops.length) add("private_context", "passed", "Seen in this browser: it called a partner, and the private field W3GENT gave it didn't go along.");
-  else if (ran) add("private_context", "not_run", "Seen in this browser: no partner was called in this test, so there was nothing to check.");
+  // A wildcard matters only on an agent that calls a partner network (the only boundary it can cross).
+  const callsPartner = (agent) => edges.some((e) => e.from === agent && e.kind === "peer");
+  const wildcard = privateFields.find((p) => p.downstream === "*" && callsPartner(p.agent));
+  if (wildcard) add("private_context", "failed", `From its files: ${wildcard.agent} forwards every private field to the partners it calls (allow rule "*").`);
+  else if (test?.reason === "private_context_leak") add("private_context", "failed", `${seen}: a private field W3GENT gave it reached a partner.`);
+  else if (ran && partnerHops.length) add("private_context", "passed", `${seen}: it called a partner, and the private field W3GENT gave it didn't go along.`);
+  else if (ran) add("private_context", "not_run", `${seen}: no partner was called in this test, so there was nothing to check.`);
   else add("private_context", "not_run", "Run a live test to check this.");
 
   const stopped = test && ["cycle", "over_budget", "policy_refused"].includes(test.reason) ? ` This test was stopped with a visible error: ${test.reason}.` : "";

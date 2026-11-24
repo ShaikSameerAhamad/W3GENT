@@ -102,3 +102,28 @@ test("shares are limited per day", async () => {
   assert.equal(r.status, 429);
   assert.equal(r.json.reason, "rate_limited");
 });
+
+// Final review Important #3: free-text errors and notes (which can hold a router's response body)
+// never reach a public report.
+test("a public report carries only safe step fields", async () => {
+  const e = env();
+  await callWorker(worker, e, "POST", "/workspace/ensure", { secret: S1 });
+  const site = (await call(e, "POST", "/sites", { body })).json.site;
+  const steps = [{ kind: "llm", phase: "end", ok: false, error: "LLM HTTP 401: invalid key sk-or-v1-abcd… for account jane@example.com", note: "private router https://10.0.0.5" }, { kind: "remote_call", phase: "end", peerOrigin: "partner.example", network: "n", agent: "a", tool: "t", ms: 12, ok: true }];
+  const t = (await call(e, "POST", `/sites/${site.id}/tests`, { body: { ...run, outcome: "failed", reason: "model_error", steps } })).json.test;
+  const token = (await call(e, "POST", `/tests/${t.id}/share`)).json.token;
+  const r = (await pub(e, `/reports/${token}`)).json.report;
+  assert.ok(!/sk-or|jane@|10\.0\.0\.5|LLM HTTP/.test(JSON.stringify(r)), "no free text");
+  assert.deepEqual(r.test.steps, [{ kind: "llm", phase: "end", ok: false }, { kind: "remote_call", phase: "end", peerOrigin: "partner.example", network: "n", agent: "a", tool: "t", ms: 12, ok: true }]);
+  assert.equal(r.test.reason, "model_error");
+});
+
+// Final review Important #4: the page can tell which tests are shared, so it can always stop them.
+test("site detail says which tests are shared", async () => {
+  const e = env();
+  const { site, test: t } = await tested(e);
+  const second = (await call(e, "POST", `/sites/${site.id}/tests`, { body: { ...run, startedAt: "2026-11-24T02:00:00.000Z", endedAt: "2026-11-24T02:00:01.000Z" } })).json.test;
+  await call(e, "POST", `/tests/${t.id}/share`);
+  const tests = (await call(e, "GET", `/sites/${site.id}`)).json.tests;
+  assert.deepEqual(tests.map((x) => [x.id, x.shared]), [[second.id, false], [t.id, true]]);
+});

@@ -8,7 +8,8 @@ const isMcp = (ref) => ref !== null && typeof ref === "object" && typeof ref.url
 function strings(list, max = 20, len = 100) {
   return Array.isArray(list) ? list.filter((v) => typeof v === "string").slice(0, max).map((v) => v.slice(0, len)) : [];
 }
-const allowSide = (v) => (v === "*" ? "*" : strings(v, 50, 100));
+// The runtime forwards everything when the allow list includes "*" (filterSlyData), in any form.
+const allowSide = (v) => ((typeof v === "string" && v.includes("*")) || (Array.isArray(v) && v.includes("*")) ? "*" : strings(v, 50, 100));
 
 // Which private-context fields each agent lets cross (its allow block), from the network itself.
 function privateFieldsOf(tools) {

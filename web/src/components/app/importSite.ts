@@ -2,7 +2,7 @@
 // store what was observed. A denial or a parse failure sends nothing anywhere.
 import { parseSiteInput } from "@/lib/agentic/url.js";
 import { inspectSite, loadRuntimeModules } from "@/lib/agentic/inspect.js";
-import { diffSnapshots, type ChangeItem } from "@/lib/agentic/diff.js";
+import { changeDecision, type ChangeItem } from "@/lib/agentic/diff.js";
 
 export type ImportResult =
   | { ok: true; site: { id: string; networkName: string; origin: string }; cosmetic?: boolean }
@@ -11,7 +11,7 @@ export type ImportResult =
 type Ask = (origin: string, purpose: string, extra?: { redirectFrom?: string }) => Promise<boolean>;
 
 type Review = (items: ChangeItem[]) => Promise<boolean>;
-type Known = { networkUrl: string; networkHash: string; snapshot: Parameters<typeof diffSnapshots>[0] };
+type Known = { networkUrl: string; manifestHash: string; networkHash: string; snapshot: Parameters<typeof changeDecision>[1]["snapshot"] };
 
 // A site already in this workspace whose network changed is shown to the user (what changed) before
 // it is saved again. A change nothing W3GENT reads notices (whitespace, key order) saves silently.
@@ -25,11 +25,9 @@ export async function importSite(input: string, { ask, source, networkName, revi
   let cosmetic = false;
   const known = await fetch("/api/sites").then((x) => (x.ok ? x.json() : null)).catch(() => null);
   const before: Known | undefined = known?.sites?.find((x: Known) => x.networkUrl === found.networkUrl);
-  if (before && before.networkHash !== found.networkHash) {
-    const { items } = diffSnapshots(before.snapshot, found.snapshot);
-    if (!items.length) cosmetic = true;
-    else if (review && !(await review(items))) return { ok: false, reason: "changes_declined" };
-  }
+  const decision = changeDecision(before, found);
+  if (decision.kind === "cosmetic") cosmetic = true;
+  if (decision.kind === "review" && review && !(await review(decision.items))) return { ok: false, reason: "changes_declined" };
   const r = await fetch("/api/sites", {
     method: "POST",
     headers: { "content-type": "application/json" },

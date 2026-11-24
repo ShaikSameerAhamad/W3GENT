@@ -34,10 +34,12 @@ export function diffSnapshots(before, after) {
   sets("allowed_peer", before?.allowedPeers, after?.allowedPeers, items);
   if ((before?.peerPolicy ?? "closed") !== (after?.peerPolicy ?? "closed")) items.push({ kind: "peer_policy", change: "changed", name: String(after?.peerPolicy ?? "closed") });
 
+  // A field the earlier snapshot never recorded (saved before W3GENT read it) is not a change.
+  const recorded = (key) => before && key in before;
   const fieldsOf = (snap) => new Map(list(snap?.privateFields).map((p) => [p.agent, p]));
   const pa = fieldsOf(before);
   const pb = fieldsOf(after);
-  for (const agent of new Set([...pa.keys(), ...pb.keys()])) {
+  for (const agent of recorded("privateFields") ? new Set([...pa.keys(), ...pb.keys()]) : []) {
     for (const side of ["downstream", "upstream"]) {
       const a = pa.get(agent)?.[side];
       const b = pb.get(agent)?.[side];
@@ -47,10 +49,19 @@ export function diffSnapshots(before, after) {
     }
   }
 
-  if (Boolean(before?.codedTools) !== Boolean(after?.codedTools)) items.push({ kind: "coded_tools", change: "changed", name: String(Boolean(after?.codedTools)) });
-  if (!same(before?.modelPolicy ?? null, after?.modelPolicy ?? null)) items.push({ kind: "model_policy", change: "changed", name: "model_policy" });
+  if (recorded("codedTools") && Boolean(before?.codedTools) !== Boolean(after?.codedTools)) items.push({ kind: "coded_tools", change: "changed", name: String(Boolean(after?.codedTools)) });
+  if (recorded("modelPolicy") && !same(before?.modelPolicy ?? null, after?.modelPolicy ?? null)) items.push({ kind: "model_policy", change: "changed", name: "model_policy" });
 
   const order = (i) => KINDS.indexOf(i.kind);
   items.sort((x, y) => order(x) - order(y) || x.name.localeCompare(y.name));
   return { items };
+}
+
+// What re-importing a site needs: nothing new, a silent save, or the user's review. Either file
+// changing counts (actions, peer policy and allowed peers live in the manifest).
+export function changeDecision(before, found) {
+  if (!before) return { kind: "new" };
+  if (before.manifestHash === found.manifestHash && before.networkHash === found.networkHash) return { kind: "same" };
+  const { items } = diffSnapshots(before.snapshot, found.snapshot);
+  return items.length ? { kind: "review", items } : { kind: "cosmetic" };
 }

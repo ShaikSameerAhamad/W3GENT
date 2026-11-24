@@ -16,11 +16,11 @@ import ConformanceReport from "@/components/app/ConformanceReport";
 
 import type { Snapshot } from "@/lib/agentic/snapshot.js";
 type Site = SiteRef & { status: string; source: string; manifestHash: string; networkHash: string; fetchedAt: string; snapshot: Snapshot };
-type TestRun = { id: string; outcome: "passed" | "failed"; reason: string | null; steps: Step[]; startedAt: string; endedAt: string };
+type TestRun = { id: string; outcome: "passed" | "failed"; reason: string | null; steps: Step[]; startedAt: string; endedAt: string; shared?: boolean };
 type Detail = { site: Site; tests: TestRun[]; connections: Connection[]; verification: Verification | null };
 type ModelAsk = { tested: string[]; active: string; resolve: (ok: boolean) => void };
 
-type Live = { running: boolean; steps: Step[]; saveError?: boolean; result?: { outcome: string; reason: string | null; reply: string | null } };
+type Live = { running: boolean; steps: Step[]; saveError?: boolean; result?: { outcome: string; reason: string | null; reply: string | null; ran?: boolean } };
 
 export default function SiteDetail() {
   const { id } = useParams<{ id: string }>();
@@ -81,7 +81,7 @@ export default function SiteDetail() {
       ask,
       onStep: (s: Step) => setLive((l) => ({ ...l, steps: [...l.steps, s] })),
     });
-    setLive({ running: false, steps: result.steps, result });
+    setLive({ running: false, steps: result.steps, result: { ...result, ran: true } });
     const saved = await fetch(`/api/sites/${site.id}/tests`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -108,6 +108,7 @@ export default function SiteDetail() {
     const data = await r?.json().catch(() => null);
     if (!r?.ok) return setShare({ testId, link: null, error: reasonSentence(data?.reason || "backend_unavailable") });
     setShare({ testId, link: stop ? null : `${location.origin}/report/${data.token}` });
+    await load();
   }
 
   async function remove(site: Site) {
@@ -122,7 +123,8 @@ export default function SiteDetail() {
   const { site, tests, connections, verification } = detail;
   const s = site.snapshot;
   // The report follows the latest finished test: the one just run, else the newest saved one.
-  const latest = live.result && !live.running ? { outcome: live.result.outcome, reason: live.result.reason, steps: live.steps } : tests[0] || null;
+  // A declined or blocked run never started, so it doesn't replace the last saved test.
+  const latest = live.result?.ran && !live.running ? { outcome: live.result.outcome, reason: live.result.reason, steps: live.steps } : tests[0] || null;
   const report = conformanceReport({ origin: site.origin, snapshot: s, test: latest });
 
   return (
@@ -212,44 +214,47 @@ export default function SiteDetail() {
           </div>
         ) : null}
         <TestTrace steps={live.steps} />
-        {tests.length ? (
-          <details className="text-xs">
-            <summary className="cursor-pointer text-muted">Earlier tests ({tests.length})</summary>
-            <ul className="mt-2 space-y-1">
-              {tests.map((t) => (
-                <li key={t.id} className="font-mono">
-                  {new Date(t.endedAt).toLocaleString()} · {t.outcome}
-                  {t.reason ? ` (${t.reason})` : ""}
-                </li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
       </section>
 
       <ConformanceReport report={report} />
-      {tests[0] && !live.running ? (
+      {tests.length ? (
         <section className="space-y-2 text-sm">
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => void shareReport(tests[0].id)} className="rounded-md border border-divider px-3 py-1.5 hover:border-vermilion">
-              {share?.link && share.testId === tests[0].id ? "Make a new link" : "Share report"}
-            </button>
-            {share?.link && share.testId === tests[0].id ? (
-              <button type="button" onClick={() => void shareReport(tests[0].id, true)} className="rounded-md border border-divider px-3 py-1.5 hover:border-vermilion">
-                Stop sharing
-              </button>
-            ) : null}
-          </div>
-          {share?.link && share.testId === tests[0].id ? (
-            <p className="space-y-1">
-              <span className="text-muted">Anyone with this link can read this test&apos;s report (no workspace data):</span>{" "}
-              <a data-testid="share-link" href={share.link} className="break-all font-mono text-xs text-vermilion underline underline-offset-4">
-                {share.link}
-              </a>
-            </p>
-          ) : null}
-          {share?.error ? <p role="alert" className="text-vermilion">{share.error}</p> : null}
-          {share && !share.link && !share.error ? <p role="status" className="text-muted">Sharing stopped. The old link no longer works.</p> : null}
+          <h2 className="font-semibold">Saved tests</h2>
+          <ul className="space-y-2">
+            {tests.map((t) => {
+              const isShared = Boolean(t.shared);
+              const link = share?.testId === t.id ? share.link : null;
+              return (
+                <li key={t.id} data-testid="saved-test" className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs">
+                      {new Date(t.endedAt).toLocaleString()} · {t.outcome}
+                      {t.reason ? ` (${t.reason})` : ""}
+                      {isShared ? " · shared" : ""}
+                    </span>
+                    <button type="button" disabled={live.running} onClick={() => void shareReport(t.id)} className="rounded-md border border-divider px-2 py-1 text-xs hover:border-vermilion">
+                      {isShared ? "Make a new link" : "Share report"}
+                    </button>
+                    {isShared ? (
+                      <button type="button" onClick={() => void shareReport(t.id, true)} className="rounded-md border border-divider px-2 py-1 text-xs hover:border-vermilion">
+                        Stop sharing
+                      </button>
+                    ) : null}
+                  </div>
+                  {link ? (
+                    <p>
+                      <span className="text-muted">Anyone with this link can read this test&apos;s report (no workspace data):</span>{" "}
+                      <a data-testid="share-link" href={link} className="break-all font-mono text-xs text-vermilion underline underline-offset-4">
+                        {link}
+                      </a>
+                    </p>
+                  ) : null}
+                  {share?.testId === t.id && share.error ? <p role="alert" className="text-vermilion">{share.error}</p> : null}
+                  {share?.testId === t.id && !share.link && !share.error ? <p role="status" className="text-muted">Sharing stopped. The old link no longer works.</p> : null}
+                </li>
+              );
+            })}
+          </ul>
         </section>
       ) : null}
 

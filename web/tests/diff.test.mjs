@@ -76,7 +76,7 @@ test("a snapshot from before Plan 3 (no trust fields) compares without errors", 
   delete old.codedTools;
   delete old.modelPolicy;
   const items = diffSnapshots(old, base()).items;
-  assert.deepEqual(items, [{ kind: "private_field", change: "added", name: "front: downstream" }]);
+  assert.deepEqual(items, [], "fields the old snapshot never recorded are not changes (final review minor)");
 });
 
 // Deferred Plan 2 minor #13: a pasted manifest address means its site.

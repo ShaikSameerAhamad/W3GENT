@@ -90,10 +90,10 @@ async function importSite(db, ws, request, now, env) {
   const snapshot = JSON.stringify(b.snapshot);
   if (bytes(snapshot) > MAX_SNAPSHOT) return err("snapshot_too_large", 413);
   if (await overDailyLimit(db, ws, env, "sites", now)) return err("rate_limited", 429);
-  const existing = await db.prepare("SELECT id, network_hash FROM sites WHERE workspace_id=? AND network_url=?").bind(ws.id, parsed.networkUrl).first();
+  const existing = await db.prepare("SELECT id, network_hash, manifest_hash FROM sites WHERE workspace_id=? AND network_url=?").bind(ws.id, parsed.networkUrl).first();
   if (existing) {
     // A changed network hasn't been tested yet: its old test result no longer applies.
-    const changed = existing.network_hash !== b.networkHash;
+    const changed = existing.network_hash !== b.networkHash || existing.manifest_hash !== b.manifestHash;
     await db
       .prepare(`UPDATE sites SET source=?, manifest_hash=?, network_hash=?, snapshot=?, fetched_at=?${changed ? ", status='declared'" : ""} WHERE id=?`)
       .bind(b.source, b.manifestHash, b.networkHash, snapshot, now, existing.id)
@@ -107,7 +107,7 @@ async function importSite(db, ws, request, now, env) {
       .prepare(
         "INSERT INTO sites(id, workspace_id, network_url, origin, network_name, source, status, manifest_hash, network_hash, snapshot, fetched_at, last_test_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL) " +
           "ON CONFLICT(workspace_id, network_url) DO UPDATE SET source=excluded.source, manifest_hash=excluded.manifest_hash, network_hash=excluded.network_hash, snapshot=excluded.snapshot, fetched_at=excluded.fetched_at, " +
-          "status=CASE WHEN sites.network_hash=excluded.network_hash THEN sites.status ELSE 'declared' END",
+          "status=CASE WHEN sites.network_hash=excluded.network_hash AND sites.manifest_hash=excluded.manifest_hash THEN sites.status ELSE 'declared' END",
       )
       .bind(id("site_"), ws.id, parsed.networkUrl, parsed.origin, parsed.networkName, b.source, "declared", b.manifestHash, b.networkHash, snapshot, now)
       .run();
@@ -149,9 +149,12 @@ async function addTest(db, ws, siteId, request, now, env) {
 async function siteDetail(db, ws, siteId) {
   const site = await getSite(db, ws, siteId);
   if (!site) return err("not_found", 404);
-  const tests = await db.prepare("SELECT * FROM tests WHERE site_id=? AND workspace_id=? ORDER BY ended_at DESC, rowid DESC LIMIT 10").bind(siteId, ws.id).all();
+  const tests = await db
+    .prepare("SELECT t.*, EXISTS(SELECT 1 FROM report_shares r WHERE r.test_id=t.id AND r.workspace_id=t.workspace_id) AS shared FROM tests t WHERE t.site_id=? AND t.workspace_id=? ORDER BY t.ended_at DESC, t.rowid DESC LIMIT 10")
+    .bind(siteId, ws.id)
+    .all();
   const conns = await db.prepare("SELECT * FROM connections WHERE workspace_id=? AND (from_site_id=? OR to_site_id=?) ORDER BY created_at DESC").bind(ws.id, siteId, siteId).all();
-  return json({ ok: true, site: toSite(site), tests: tests.results.map(toTest), connections: conns.results.map(toConn), verification: await verificationFor(db, ws, siteId) });
+  return json({ ok: true, site: toSite(site), tests: tests.results.map((r) => ({ ...toTest(r), shared: Boolean(r.shared) })), connections: conns.results.map(toConn), verification: await verificationFor(db, ws, siteId) });
 }
 
 async function removeSite(db, ws, siteId, now) {

@@ -164,6 +164,7 @@ test("a network file on another origin is read only after that origin is allowed
 });
 
 test("a changed site is reviewed before it is saved", async ({ page }) => {
+  await page.request.get("http://127.0.0.1:8800/__reset");
   const CHANGING = site(8800, "fixture_changing");
   await importSite(page, CHANGING);
   await expect(page.getByText("Imported fixture_changing")).toBeVisible();
@@ -234,6 +235,12 @@ test("a shared report opens in a fresh browser and stops when sharing stops", as
   await expect(other.getByTestId("conformance-report").locator("[data-check]")).toHaveCount(7);
   await expect(other.getByText("fixture_good").first()).toBeVisible();
   await expect(other.getByTestId("check-second_origin")).toHaveText("passed");
+  // Final review #5: a stranger is never told they saw or approved anything.
+  await expect(other.getByTestId("conformance-report")).not.toContainText("Seen in this browser");
+  await expect(other.getByTestId("conformance-report")).toContainText("Reported by the sharer's browser");
+  await expect(other.getByText("W3GENT's server checked only the owner verification")).toBeVisible();
+  // Final review #4: after a reload the page still knows the test is shared and can stop it.
+  await page.reload();
   await page.getByRole("button", { name: "Stop sharing" }).click();
   await expect(page.getByText("Sharing stopped. The old link no longer works.")).toBeVisible();
   await other.reload();
@@ -261,6 +268,9 @@ test("a site tested on other models warns before running", async ({ page }) => {
   await expect(warn).toContainText("This site says it was tested with fixture-model. You're using nvidia/nemotron-3.5-super-vl-120b-a12b. Results may differ.");
   await warn.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByTestId("live-test-outcome")).toContainText("You chose not to run it on this model.");
+  // Final review #2: a run that never started doesn't turn the report into failures.
+  await expect(page.getByTestId("check-run")).toHaveText("not run yet");
+  await expect(page.getByTestId("check-second_origin")).toHaveText("not run yet");
   await page.getByRole("button", { name: "Run live test" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Run anyway" }).click();
   const outcome = page.getByTestId("live-test-outcome");
@@ -272,4 +282,16 @@ test("a site tested on other models warns before running", async ({ page }) => {
     await page.waitForTimeout(250);
   }
   await expect(outcome).toContainText("Live test passed");
+});
+
+// Final review #6 (Review Focus 5): files that changed in nothing W3GENT reads save without review.
+test("a cosmetic change saves without a review and says so", async ({ page }) => {
+  await page.request.get("http://127.0.0.1:8800/__reset");
+  await importSite(page, site(8800, "fixture_changing"));
+  await expect(page.getByText("Imported fixture_changing")).toBeVisible();
+  await page.request.get("http://127.0.0.1:8800/__cosmetic");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(page.getByText("Its files changed, but nothing W3GENT reads did.")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.request.get("http://127.0.0.1:8800/__reset");
 });

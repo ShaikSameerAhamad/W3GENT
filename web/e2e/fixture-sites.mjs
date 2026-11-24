@@ -1,7 +1,8 @@
 // Fixture agentic sites for browser tests only: each folder in fixtures/sites is served on its own
 // loopback port (its own origin). All send CORS * except "nocors". GET /__log on a port returns
 // the requests that site received, so tests can prove what a partner did or didn't get.
-// Test-only controls: GET /__flip on "changing" switches it to its second network version, and
+// Test-only controls: GET /__flip on "changing" switches it to its second network version,
+// /__cosmetic serves the first one reformatted (same content), /__reset goes back to the first; and
 // PUT /.well-known/w3gent-verify.txt on "verified" stores the body as that file.
 import http from "node:http";
 import { readFileSync, existsSync } from "node:fs";
@@ -12,7 +13,7 @@ const root = fileURLToPath(new URL("./fixtures/sites/", import.meta.url));
 
 for (const [name, port] of Object.entries(SITES)) {
   const log = [];
-  let flipped = false;
+  let version = "v1"; // "v1", "v2" or "cosmetic" (v1 reformatted)
   let verifyText = null;
   http
     .createServer((req, res) => {
@@ -22,14 +23,16 @@ for (const [name, port] of Object.entries(SITES)) {
       }
       log.push({ path: req.url, method: req.method, headers: req.headers });
       const cors = name === "nocors" ? {} : { "access-control-allow-origin": "*" };
-      if (name === "changing" && req.url === "/__flip") {
-        flipped = true;
+      if (name === "changing" && ["/__flip", "/__cosmetic", "/__reset"].includes(req.url)) {
+        version = req.url === "/__flip" ? "v2" : req.url === "/__cosmetic" ? "cosmetic" : "v1";
+        verifyText = null;
         res.writeHead(200, cors);
-        return res.end("flipped");
+        return res.end(version);
       }
       if (name === "changing" && req.url === "/fixture_changing.network.json") {
         res.writeHead(200, { "content-type": "application/json", ...cors });
-        return res.end(readFileSync(root + "changing/" + (flipped ? "v2" : "v1") + ".network.json"));
+        const file = readFileSync(root + "changing/" + (version === "v2" ? "v2" : "v1") + ".network.json", "utf8");
+        return res.end(version === "cosmetic" ? JSON.stringify(JSON.parse(file)) : file);
       }
       if (name === "verified" && req.url === "/.well-known/w3gent-verify.txt") {
         if (req.method === "PUT") {

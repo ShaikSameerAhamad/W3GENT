@@ -81,7 +81,7 @@ test("key_isolation is always the caller's job", () => {
 
 test("private_context", () => {
   assert.equal(check("private_context", {}).status, "not_run");
-  const wild = check("private_context", { snapshot: snap({ privateFields: [{ agent: "front", downstream: "*", upstream: [] }] }), test: passed([selfHop, partnerHop]) });
+  const wild = check("private_context", { snapshot: snap({ edges: [...snap().edges, { from: "front", to: "https://partner.example/n", kind: "peer" }], privateFields: [{ agent: "front", downstream: "*", upstream: [] }] }), test: passed([selfHop, partnerHop]) });
   assert.equal(wild.status, "failed");
   assert.match(wild.evidence, /forwards every private field/);
   assert.equal(check("private_context", { test: failed("private_context_leak") }).status, "failed");

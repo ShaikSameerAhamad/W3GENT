@@ -8,6 +8,9 @@ import { base64url } from "./crypto.js";
 import { recordActivity } from "./activity.js";
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+// Public steps keep structure only: free text (errors, notes) can hold a router's response body.
+const PUBLIC_STEP_KEYS = ["kind", "phase", "peerOrigin", "network", "agent", "tool", "ms", "ok"];
+const publicStep = (step) => Object.fromEntries(PUBLIC_STEP_KEYS.filter((k) => step && k in step).map((k) => [k, step[k]]));
 
 async function tokenHash(token) {
   const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token)));
@@ -53,7 +56,7 @@ export async function reportRoute(db, token) {
       networkName: row.network_name,
       origin: row.origin,
       snapshot: JSON.parse(row.snapshot),
-      test: { outcome: row.outcome, reason: row.reason, steps: JSON.parse(row.steps), startedAt: row.started_at, endedAt: row.ended_at },
+      test: { outcome: row.outcome, reason: row.reason, steps: JSON.parse(row.steps).map(publicStep), startedAt: row.started_at, endedAt: row.ended_at },
       verification: row.v_status ? { status: row.v_status, verifiedAt: row.v_verified_at } : null,
     },
   });

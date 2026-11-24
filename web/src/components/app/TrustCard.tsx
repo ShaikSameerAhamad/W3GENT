@@ -17,11 +17,11 @@ const REASONS: Record<string, string> = {
 type Source = "files" | "browser" | "server";
 const SOURCE_LABEL: Record<Source, string> = { files: "from its files", browser: "seen in this browser", server: "checked by W3GENT's server" };
 
-function Fact({ label, source, children }: { label: string; source: Source; children: React.ReactNode }) {
+function Fact({ label, source, shared, children }: { label: string; source: Source; shared?: boolean; children: React.ReactNode }) {
   return (
     <div className="space-y-0.5">
       <p className="text-muted">
-        {label} <span className="rounded border border-divider px-1 font-mono text-[10px] uppercase tracking-wide">{SOURCE_LABEL[source]}</span>
+        {label} <span className="rounded border border-divider px-1 font-mono text-[10px] uppercase tracking-wide">{shared && source === "browser" ? "reported by the sharer's browser" : SOURCE_LABEL[source]}</span>
       </p>
       <div className="break-all">{children}</div>
     </div>
@@ -91,6 +91,8 @@ export default function TrustCard({
       <div className="grid gap-3 sm:grid-cols-2">
         <Fact label="What it can do" source="files">
           <p>Actions: {list(s.actions?.map((a) => "website_" + a), "none")}</p>
+          {s.actions?.length ? <p className="text-muted">Whether each action reads, writes or can&apos;t be undone isn&apos;t in its public files; the runtime shows it in the confirmation card before any write.</p> : null}
+          {s.bridge ? <p>Shares actions with other sites through a bridge.</p> : null}
           <p>MCP servers: {list(s.mcps, "none")}</p>
           <p>Coded tools: {s.codedTools ? "yes (runs publisher code in a sandbox)" : "none"}</p>
         </Fact>
@@ -129,7 +131,7 @@ export default function TrustCard({
             {card.description ? <p className="text-muted">{card.description}</p> : null}
           </Fact>
         ) : null}
-        <Fact label="Where its files came from" source="browser">
+        <Fact label="Where its files came from" source="browser" shared={shared}>
           {s.sources ? (
             <>
               <p className="font-mono">{s.sources.files.manifest}</p>
