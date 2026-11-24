@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useConsent } from "@/components/app/useConsent";
+import { useChangeReview } from "@/components/app/ChangeReview";
 import { importSite, reasonSentence, type ImportResult } from "@/components/app/importSite";
 import { useWorkspace, STATUS_MESSAGES } from "@/components/app/useWorkspace";
 
@@ -13,6 +14,7 @@ function Outcome({ result, onChoose }: { result: ImportResult & { input?: string
     return (
       <p role="status" className="text-sm">
         Imported {result.site.networkName}.{" "}
+        {result.cosmetic ? "Its files changed, but nothing W3GENT reads did. " : null}
         <Link className="text-vermilion underline underline-offset-4" href={`/app/sites/${result.site.id}`}>
           Open {result.site.networkName}
         </Link>
@@ -47,6 +49,7 @@ export default function Discover() {
   // Imports are saved to this browser's workspace, so it must exist (cookie set, row created) first.
   const ws = useWorkspace();
   const { ask, dialog } = useConsent();
+  const { review, dialog: changeDialog } = useChangeReview();
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<(ImportResult & { input?: string; source?: "url" | "directory" | "nanda" }) | null>(null);
@@ -65,7 +68,7 @@ export default function Discover() {
     setBusy(true);
     setResult(null);
     try {
-      const r = await importSite(input, { ask, source, networkName });
+      const r = await importSite(input, { ask, source, networkName, review });
       setResult({ ...r, source, input: networkName ? input.replace(/\/+$/, "") + "/" + networkName : input });
     } catch (e) {
       setResult({ ok: false, reason: "unknown", detail: String((e as Error)?.message || e).slice(0, 200), input });
@@ -97,6 +100,7 @@ export default function Discover() {
   return (
     <div className="space-y-8">
       {dialog}
+      {changeDialog}
       <h1 className="text-2xl font-semibold tracking-tight">Discover</h1>
       {ws.status !== "ready" ? (
         <p role="status" className="rounded-lg border border-divider bg-surface p-4 text-sm text-muted">{STATUS_MESSAGES[ws.status]}</p>

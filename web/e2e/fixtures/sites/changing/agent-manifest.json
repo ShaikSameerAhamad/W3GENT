@@ -1,0 +1,19 @@
+{
+  "brand": "Fixture changing",
+  "networks": [
+    {
+      "name": "fixture_changing",
+      "front_man": "fixture_front",
+      "hocon": "./fixture_changing.network.json",
+      "description": "A site whose network changes when /__flip is called"
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:9/never",
+    "mock": false
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed"
+  }
+}

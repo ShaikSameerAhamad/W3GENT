@@ -15,6 +15,11 @@ export function parseSiteInput(input) {
   if (u.search || u.hash || u.username || u.password) return { ok: false, reason: "invalid_url" };
   const segments = u.pathname.split("/").filter(Boolean);
   const last = segments[segments.length - 1] || "";
+  // A pasted manifest address means its site: the manifest sits at the site base.
+  if (last === "agent-manifest.json") {
+    const rest = segments.slice(0, -1);
+    return { ok: true, origin: u.origin, base: u.origin + (rest.length ? "/" + rest.join("/") : ""), networkName: null, networkUrl: null };
+  }
   if (/\.(network\.json|hocon|json)$/i.test(last)) return { ok: false, reason: "invalid_url", detail: "Paste the site address or its network URL." };
   if (!segments.length) return { ok: true, origin: u.origin, base: u.origin, networkName: null, networkUrl: null };
   // A trailing slash means the whole path is the site (e.g. https://user.github.io/site/), as in the runtime.

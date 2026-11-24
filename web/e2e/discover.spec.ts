@@ -162,3 +162,24 @@ test("a network file on another origin is read only after that origin is allowed
   await page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true }).click();
   await expect(page.getByText("Imported fixture_split")).toBeVisible();
 });
+
+test("a changed site is reviewed before it is saved", async ({ page }) => {
+  const CHANGING = site(8800, "fixture_changing");
+  await importSite(page, CHANGING);
+  await expect(page.getByText("Imported fixture_changing")).toBeVisible();
+  await page.request.get("http://127.0.0.1:8800/__flip");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("This site changed");
+  await expect(dialog).toContainText("Added partner http://127.0.0.1:8790/fixture_good");
+  await dialog.getByRole("button", { name: "Keep the old version" }).click();
+  await expect(page.getByText("Nothing was changed. W3GENT keeps the version you reviewed before.")).toBeVisible();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save the new version" }).click();
+  await expect(page.getByText("Imported fixture_changing")).toBeVisible();
+});
+
+test("a pasted manifest address imports its site", async ({ page }) => {
+  await importSite(page, "http://127.0.0.1:8790/agent-manifest.json");
+  await expect(page.getByText("Imported fixture_good")).toBeVisible();
+});
