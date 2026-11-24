@@ -8,6 +8,7 @@ import { handleChat, handleModels } from "./llm.js";
 import { hit, utcDay } from "./limits.js";
 import { hashId } from "./crypto.js";
 import { sitesRoute, siteCounts, forgetSites } from "./sites.js";
+import { directoryRoute, nandaSearchRoute } from "./discovery.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -60,6 +61,8 @@ export default {
       if (!(await backendAuthorized(request, env))) return err("Unauthorized backend request.", 403);
       if (path === "/llm/v1/models" && request.method === "GET") return handleModels(env);
       if (path === "/llm/v1/chat/completions" && request.method === "POST") return handleChat(request, env);
+      if (path === "/directory" && request.method === "GET") return directoryRoute();
+      if (path === "/nanda/search" && request.method === "GET") return nandaSearchRoute(request);
       const now = new Date().toISOString();
       if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/sites") || path.startsWith("/connections")) {
         const res = await workspaceRoute(request, env, path, now);
