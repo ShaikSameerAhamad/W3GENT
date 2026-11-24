@@ -121,3 +121,26 @@ test("the new-workspace limit has a readable message", async ({ page }) => {
   await page.goto("/app");
   await expect(page.getByText("Too many new workspaces")).toBeVisible({ timeout: 30_000 });
 });
+
+// Plan 4 Task 7: Otari is offered as the bring-your-own-key router, and the agent searches the open index.
+test("the AI model settings offer Otari", async ({ page }) => {
+  await page.goto("/app");
+  await page.getByRole("tab", { name: "AI model settings" }).click();
+  const group = page.getByRole("group").filter({ hasText: "AI model settings" });
+  await group.locator("summary").first().click();
+  // A hosted Otari key (otk_…) is recognised and switches the router to Otari. The value is a fake
+  // test string typed into this local page; nothing is saved or sent.
+  await page.locator("#ns-key").fill("otk_e2e_fake_not_a_key");
+  await expect(page.getByText("Otari key detected. Recommended settings are ready.")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("#ns-router")).toHaveValue("https://api.otari.ai/api/v1");
+  await page.locator("#ns-key").fill("");
+});
+
+test("the agent finds a site in the open index", async ({ page }) => {
+  const entries = [1, 2].map((i) => ({ name: `Index site ${i}`, url: `https://index${i}.example`, networkUrls: [`https://index${i}.example/net`], description: "A test site", sources: ["directory"], ownerVerified: false, verifiedAt: null, filesCheckedAt: null, filesCheck: null, nanda: { listed: false, domainVerified: false } }));
+  await page.route("**/api/index", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ version: 1, license: "CC0-1.0", entries }) }));
+  await page.goto("/app");
+  await expect(page.getByTestId("workspace-id")).toHaveText(/^ws_[0-9a-f]{16}$/, { timeout: 30_000 });
+  await ask(page, "index-test: which agentic sites are there?");
+  await expect(page.locator('[data-ns-slot="chat"]')).toContainText("Index site", { timeout: 60_000 });
+});

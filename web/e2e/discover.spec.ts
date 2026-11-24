@@ -389,3 +389,13 @@ test("compare asks two sites and shows both answers; a declined one is marked", 
   const kinds = (await (await page.request.get("/api/activity")).json()).items.map((i: { kind: string }) => i.kind);
   expect(kinds).toContain("compare.run");
 });
+
+// Plan 4 Task 7: a site that's also in NANDA Index says so on its trust card.
+test("the trust card shows a NANDA Index flag from the open index", async ({ page }) => {
+  await page.route("**/api/index", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ version: 1, license: "CC0-1.0", entries: [{ name: "Good", url: "http://127.0.0.1:8790", networkUrls: [GOOD], description: "", sources: ["directory"], ownerVerified: false, verifiedAt: null, filesCheckedAt: null, filesCheck: null, nanda: { listed: true, domainVerified: true } }] }) }),
+  );
+  await importSite(page, GOOD);
+  await page.getByRole("link", { name: /^Open / }).click();
+  await expect(page.getByTestId("nanda-flag")).toHaveText("Also in NANDA Index (domain verified by NANDA)");
+});

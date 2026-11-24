@@ -78,3 +78,13 @@ test("every site action schema passes the runtime's own checkSchema", { skip }, 
   assert.ok(registered.length >= 8);
   for (const a of registered) assert.doesNotThrow(() => actions.checkSchema(a.inputSchema), a.name);
 });
+
+// Plan 4 Task 7: the agent can search the open index; Otari stays the bring-your-own-key router.
+test("the manifest offers search_index and keeps Otari as its BYOK router", { skip }, () => {
+  const manifest = JSON.parse(read("agent-manifest.json"));
+  assert.ok(manifest.actions.agentTools.includes("search_index"));
+  assert.equal(manifest.llm_router.byok_router, "https://api.otari.ai/api/v1");
+  const network = JSON.parse(read("w3gent.network.json"));
+  const specialist = network.tools.find((t) => t.name === "network_specialist");
+  assert.match(specialist.instructions, /website_search_index/);
+});

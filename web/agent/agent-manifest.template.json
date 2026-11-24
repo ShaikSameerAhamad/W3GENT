@@ -74,7 +74,8 @@
       "list_connections",
       "prepare_connection",
       "save_connection",
-      "get_partner_links"
+      "get_partner_links",
+      "search_index"
     ]
   }
 }

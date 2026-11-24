@@ -25,7 +25,7 @@ function head(dir) {
 }
 
 // Plain browser modules W3GENT's public files import (served from /w3gent/), copied from src/.
-const BROWSER_MODULES = ["export.js"];
+const BROWSER_MODULES = ["export.js", "order.js"];
 const SRC_AGENTIC = fileURLToPath(new URL("../src/lib/agentic/", import.meta.url));
 
 export function copyBrowserModules(webRoot) {
