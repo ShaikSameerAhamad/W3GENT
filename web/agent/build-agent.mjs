@@ -24,6 +24,16 @@ function head(dir) {
   return spawnSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8" }).stdout.trim();
 }
 
+// Plain browser modules W3GENT's public files import (served from /w3gent/), copied from src/.
+const BROWSER_MODULES = ["export.js"];
+const SRC_AGENTIC = fileURLToPath(new URL("../src/lib/agentic/", import.meta.url));
+
+export function copyBrowserModules(webRoot) {
+  const out = path.join(webRoot, "public", "w3gent");
+  fs.mkdirSync(out, { recursive: true });
+  for (const f of BROWSER_MODULES) fs.copyFileSync(path.join(SRC_AGENTIC, f), path.join(out, f));
+}
+
 export function renderManifest(templateText, origin) {
   const text = templateText.replaceAll("{{ORIGIN}}", origin.replace(/\/$/, ""));
   JSON.parse(text);
@@ -73,13 +83,15 @@ export function buildAgent({ webRoot, origin = process.env.W3GENT_ORIGIN || "htt
   normalizeLineEndings(runtime);
   applyFoundation(runtime);
 
+  copyBrowserModules(webRoot);
   const template = fs.readFileSync(path.join(webRoot, "agent", "agent-manifest.template.json"), "utf8");
   fs.writeFileSync(path.join(pub, "agent-manifest.json"), renderManifest(template, origin));
 
   const builder = path.join(skill, "scripts", "build_network.mjs");
   const args = [builder, path.join(pub, "w3gent.hocon"), "--manifest", path.join(pub, "agent-manifest.json")];
-  run(process.execPath, args, webRoot, quiet);
-  run(process.execPath, [...args, "--check"], webRoot, quiet);
+  const first = run(process.execPath, args, webRoot, quiet);
+  const check = run(process.execPath, [...args, "--check"], webRoot, quiet);
+  return { log: `${first.stdout || ""}${first.stderr || ""}${check.stdout || ""}${check.stderr || ""}` };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

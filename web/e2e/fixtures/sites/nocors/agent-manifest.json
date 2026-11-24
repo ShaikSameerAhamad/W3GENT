@@ -1,0 +1,19 @@
+{
+  "brand": "Fixture nocors",
+  "networks": [
+    {
+      "name": "fixture_nocors",
+      "front_man": "fixture_front",
+      "hocon": "./fixture_nocors.network.json",
+      "description": "Fixture site nocors"
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:9/never",
+    "mock": false
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed"
+  }
+}

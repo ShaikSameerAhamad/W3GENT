@@ -46,3 +46,32 @@ test("providers allowed for frames and fetch", () => {
     assert.ok(directive("connect-src").includes(origin), "connect-src " + origin);
   }
 });
+
+const connectOf = (csp) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("connect-src ")).split(" ");
+
+test("W3GENT can read any https agentic site the user approves", () => {
+  assert.ok(connectOf(buildCsp("abc")).includes("https:"));
+});
+
+test("loopback http is allowed only on a local host", () => {
+  const prod = connectOf(buildCsp("abc"));
+  assert.ok(!prod.some((s) => s.startsWith("http://")), "production CSP must not allow plain http");
+  const local = connectOf(buildCsp("abc", { localHost: true }));
+  for (const s of ["http://127.0.0.1:*", "http://localhost:*"]) assert.ok(local.includes(s), s);
+});
+
+test("the middleware knows a local host", async () => {
+  const { isLocalHost } = await import("../src/server/security-headers.js");
+  assert.equal(isLocalHost("localhost:3100"), true);
+  assert.equal(isLocalHost("127.0.0.1:3000"), true);
+  assert.equal(isLocalHost("w3gent.vercel.app"), false);
+  assert.equal(isLocalHost("localhost.evil.example"), false);
+});
+
+const frameOf = (csp) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("frame-src ")).split(" ");
+
+test("partner bridge pages of any approved https site may load in a frame", () => {
+  assert.ok(frameOf(buildCsp("abc")).includes("https:"));
+  assert.ok(!frameOf(buildCsp("abc")).some((s) => s.startsWith("http://")));
+  assert.ok(frameOf(buildCsp("abc", { localHost: true })).includes("http://127.0.0.1:*"));
+});

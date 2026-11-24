@@ -6,12 +6,27 @@ const COOKIE_MAX_AGE = 34560000; // 400 days, the browser maximum
 // A hung Worker or D1 query shows "Backend unavailable" quickly instead of waiting for the platform limit.
 const BACKEND_TIMEOUT_MS = 8000;
 
+// Exact paths or anchored patterns; anything else is a 404 and never reaches the Worker.
+// "public" routes need no workspace cookie and send no workspace secret.
+const SITE = "site_[0-9a-f]{12}";
 export const ALLOWED_ROUTES = [
   { method: "POST", path: "workspace/ensure" },
   { method: "GET", path: "workspace/state" },
   { method: "GET", path: "activity" },
   { method: "POST", path: "workspace/forget" },
+  { method: "GET", path: "sites" },
+  { method: "POST", path: "sites" },
+  { method: "GET", pattern: new RegExp(`^sites/${SITE}$`) },
+  { method: "DELETE", pattern: new RegExp(`^sites/${SITE}$`) },
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/tests$`) },
+  { method: "GET", path: "connections" },
+  { method: "POST", path: "connections" },
+  { method: "DELETE", pattern: /^connections\/conn_[0-9a-f]{12}$/ },
+  { method: "GET", path: "directory", public: true },
+  { method: "GET", path: "nanda/search", public: true },
 ];
+
+const matches = (r, method, routePath) => r.method === method && (r.path ? r.path === routePath : r.pattern.test(routePath));
 
 const SECRET_RE = /^[A-Za-z0-9_-]{43}$/;
 
@@ -78,7 +93,7 @@ async function readBody(request) {
 
 export async function proxyApi(request, routePath, { env = process.env, fetchImpl = fetch, timeoutMs = BACKEND_TIMEOUT_MS } = {}) {
   const method = request.method;
-  const route = ALLOWED_ROUTES.find((r) => r.method === method && r.path === routePath);
+  const route = ALLOWED_ROUTES.find((r) => matches(r, method, routePath));
   if (!route) return reply({ ok: false, reason: "not_found" }, 404);
   if (method !== "GET" && !sameOrigin(request)) return reply({ ok: false, reason: "cross_origin_refused" }, 403);
   const target = backendConfig(env);
@@ -92,7 +107,7 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
   }
 
   const secret = readWorkspaceSecret(request);
-  if (!secret) {
+  if (!secret && !route.public) {
     if (routePath !== "workspace/ensure") return reply({ ok: false, reason: "workspace_cookie_missing" }, 401);
     // Set the cookie first and write nothing: the workspace is created on the next ensure that
     // comes back with it. Browsers that block cookies (and cookieless scripts) never create rows.
@@ -102,7 +117,8 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
 
   const url = new URL("/" + routePath, target.base);
   url.search = new URL(request.url).search;
-  const headers = { "x-demo-auth": target.auth, "x-workspace-secret": secret, "x-client-ip": clientIp(request) };
+  const headers = { "x-demo-auth": target.auth, "x-client-ip": clientIp(request) };
+  if (!route.public) headers["x-workspace-secret"] = secret;
   if (body !== undefined) headers["content-type"] = "application/json";
 
   let upstream;

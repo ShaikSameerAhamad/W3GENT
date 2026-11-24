@@ -1,0 +1,199 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import SiteGraph from "@/components/app/SiteGraph";
+import TestTrace, { type Step } from "@/components/app/TestTrace";
+import ConnectionPanel, { type Connection, type SiteRef } from "@/components/app/ConnectionPanel";
+import { useConsent } from "@/components/app/useConsent";
+import { reasonSentence } from "@/components/app/importSite";
+import { runLiveTest, createBrowserEngine } from "@/lib/agentic/live-test.js";
+import { preflightLiveTest } from "@/lib/agentic/preflight.js";
+import { inspectSite, loadRuntimeModules } from "@/lib/agentic/inspect.js";
+
+import type { Snapshot } from "@/lib/agentic/snapshot.js";
+type Site = SiteRef & { status: string; source: string; manifestHash: string; networkHash: string; fetchedAt: string; snapshot: Snapshot };
+type TestRun = { id: string; outcome: "passed" | "failed"; reason: string | null; steps: Step[]; startedAt: string; endedAt: string };
+type Detail = { site: Site; tests: TestRun[]; connections: Connection[] };
+type Live = { running: boolean; steps: Step[]; saveError?: boolean; result?: { outcome: string; reason: string | null; reply: string | null } };
+
+export default function SiteDetail() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { ask, dialog } = useConsent();
+  const [detail, setDetail] = useState<Detail | null | "missing" | "error">(null);
+  const [sites, setSites] = useState<SiteRef[]>([]);
+  const [live, setLive] = useState<Live>({ running: false, steps: [] });
+  const [confirmRemove, setConfirmRemove] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const [d, list] = await Promise.all([fetch(`/api/sites/${id}`, { cache: "no-store" }), fetch("/api/sites", { cache: "no-store" })]);
+      if (d.status === 404) return setDetail("missing");
+      if (!d.ok) return setDetail("error");
+      setDetail(await d.json());
+      if (list.ok) setSites(((await list.json()).sites as SiteRef[]) || []);
+    } catch {
+      setDetail("error");
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void (async () => {
+      // Make sure the workspace cookie exists before reading records.
+      await fetch("/api/workspace/ensure", { method: "POST" }).catch(() => null);
+      await load();
+    })();
+  }, [load]);
+
+  async function runTest(site: Site) {
+    if (!(await ask(site.origin, "run its agents in your browser for a live test"))) {
+      setLive({ running: false, steps: [], result: { outcome: "failed", reason: "consent_denied", reply: null } });
+      return;
+    }
+    setLive({ running: true, steps: [] });
+    // The site must still serve the network that was imported before it runs (redirects and other origins ask first).
+    const runtime = await loadRuntimeModules();
+    const base = site.networkUrl.slice(0, site.networkUrl.lastIndexOf("/"));
+    const pre = await preflightLiveTest({ base, networkName: site.networkName, networkHash: site.networkHash }, { inspect: (input) => inspectSite(input, { runtime, ask }) });
+    if (!pre.ok) {
+      setLive({ running: false, steps: [], result: { outcome: "failed", reason: pre.reason, reply: null } });
+      return;
+    }
+    const result = await runLiveTest(site.networkUrl, {
+      createEngine: createBrowserEngine,
+      ask,
+      onStep: (s: Step) => setLive((l) => ({ ...l, steps: [...l.steps, s] })),
+    });
+    setLive({ running: false, steps: result.steps, result });
+    const saved = await fetch(`/api/sites/${site.id}/tests`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ outcome: result.outcome, reason: result.reason, steps: result.steps, startedAt: result.startedAt, endedAt: result.endedAt }),
+    }).catch(() => null);
+    if (!saved?.ok) setLive((l) => ({ ...l, saveError: true }));
+    await load();
+  }
+
+  async function remove(site: Site) {
+    setConfirmRemove(false);
+    await fetch(`/api/sites/${site.id}`, { method: "DELETE" });
+    router.push("/app/sites");
+  }
+
+  if (detail === null) return <p role="status" className="text-sm text-muted">Loading site…</p>;
+  if (detail === "missing") return <p className="text-sm text-muted">This site isn&apos;t in your workspace.</p>;
+  if (detail === "error") return <p role="alert" className="text-sm text-muted">This site couldn&apos;t be loaded right now. Try again in a moment.</p>;
+  const { site, tests, connections } = detail;
+  const s = site.snapshot;
+
+  return (
+    <div className="space-y-6">
+      {dialog}
+      <header className="space-y-1">
+        <h1 className="break-all font-mono text-2xl font-semibold tracking-tight">{site.networkName}</h1>
+        <p className="text-sm text-muted">{s.description}</p>
+        <p className="text-sm">
+          Status: <span data-testid="site-status" className="font-medium">{site.status}</span>
+        </p>
+      </header>
+
+      <section className="grid gap-2 rounded-lg border border-divider bg-surface p-4 text-xs sm:grid-cols-2">
+        <div>
+          <span className="text-muted">Network URL</span>
+          <p className="break-all font-mono">{site.networkUrl}</p>
+        </div>
+        <div>
+          <span className="text-muted">Read</span>
+          <p>{new Date(site.fetchedAt).toLocaleString()} · observed by this browser</p>
+        </div>
+        <div>
+          <span className="text-muted">Manifest / network</span>
+          <p className="font-mono">
+            {site.manifestHash.slice(0, 12)} / {site.networkHash.slice(0, 12)}
+          </p>
+        </div>
+        <div>
+          <span className="text-muted">Partner policy</span>
+          <p>
+            {s.peerPolicy}
+            {s.allowedPeers.length ? ` · allows ${s.allowedPeers.join(", ")}` : ""}
+            {s.bridge ? " · shares actions through a bridge" : ""}
+          </p>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-sm font-semibold">Agents</h2>
+        <ul className="space-y-1 text-sm">
+          {s.agents.map((a) => (
+            <li key={a.name}>
+              <span className="font-mono">{a.name}</span> <span className="text-muted">— {a.description}</span>
+            </li>
+          ))}
+        </ul>
+        <SiteGraph snapshot={s} />
+      </section>
+
+      <section className="space-y-3 rounded-lg border border-divider bg-surface p-4 text-sm">
+        <h2 className="font-semibold">Live test</h2>
+        <p className="text-muted">Runs this site&apos;s agents once in your browser with a short question, on your active AI model. W3GENT asks before contacting each site involved.</p>
+        <button type="button" disabled={live.running} onClick={() => void runTest(site)} className="rounded-md bg-vermilion px-3 py-1.5 font-medium text-charcoal outline-none focus-visible:ring-2 focus-visible:ring-ivory disabled:opacity-50">
+          {live.running ? "Running…" : "Run live test"}
+        </button>
+        {live.result ? (
+          <div data-testid="live-test-outcome" role="status" className="space-y-1">
+            {live.result.outcome === "passed" ? (
+              <p>Live test passed.</p>
+            ) : (
+              <p>
+                Live test failed: {reasonSentence(live.result.reason || "unknown")} <span className="font-mono text-xs text-muted">({live.result.reason})</span>
+              </p>
+            )}
+            {live.result.reply ? <p className="text-muted">Its answer: {live.result.reply}</p> : null}
+            {live.saveError ? <p role="alert" className="text-vermilion">This result couldn&apos;t be saved to your workspace, so the site&apos;s status didn&apos;t change.</p> : null}
+          </div>
+        ) : null}
+        <TestTrace steps={live.steps} />
+        {tests.length ? (
+          <details className="text-xs">
+            <summary className="cursor-pointer text-muted">Earlier tests ({tests.length})</summary>
+            <ul className="mt-2 space-y-1">
+              {tests.map((t) => (
+                <li key={t.id} className="font-mono">
+                  {new Date(t.endedAt).toLocaleString()} · {t.outcome}
+                  {t.reason ? ` (${t.reason})` : ""}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </section>
+
+      <ConnectionPanel site={site} sites={sites} connections={connections} onChanged={() => void load()} />
+
+      <section className="text-sm">
+        <button type="button" onClick={() => setConfirmRemove(true)} className="rounded-md border border-divider px-3 py-1.5 text-muted hover:border-vermilion hover:text-ivory">
+          Remove site
+        </button>
+        {confirmRemove ? (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+            <div role="dialog" aria-modal="true" aria-labelledby="rm-site" className="w-full max-w-md space-y-4 rounded-xl border border-divider bg-surface p-5">
+              <h3 id="rm-site" className="font-semibold">
+                Remove {site.networkName}?
+              </h3>
+              <p className="text-muted">This removes it from your workspace with its tests and connections. The site itself is unchanged.</p>
+              <div className="flex justify-end gap-2">
+                <button type="button" autoFocus onClick={() => setConfirmRemove(false)} className="rounded-md border border-divider px-3 py-2">
+                  Cancel
+                </button>
+                <button type="button" onClick={() => void remove(site)} className="rounded-md bg-vermilion px-3 py-2 font-medium text-charcoal">
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </section>
+    </div>
+  );
+}

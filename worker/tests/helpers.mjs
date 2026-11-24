@@ -9,7 +9,7 @@ export const S2 = "B".repeat(42) + "_";
 export const S3 = "c-".repeat(21) + "z";
 
 export function env(overrides = {}) {
-  const DB = createD1([here("../migrations/0001_foundation.sql")]);
+  const DB = createD1([here("../migrations/0001_foundation.sql"), here("../migrations/0002_sites.sql")]);
   return { DB, BACKEND_KEY: KEY, ...overrides };
 }
 

@@ -1,0 +1,164 @@
+import { test, expect, type Page } from "@playwright/test";
+
+const site = (port: number, name: string) => `http://127.0.0.1:${port}/${name}`;
+const GOOD = site(8790, "fixture_good");
+type Logged = { path: string; headers: Record<string, string> };
+const logOf = async (page: Page, port: number): Promise<Logged[]> => (await page.request.get(`http://127.0.0.1:${port}/__log`)).json();
+
+async function importSite(page: Page, address: string, decision: "Allow" | "Don't allow" = "Allow") {
+  await page.goto("/app/discover");
+  await page.getByLabel("Site address").fill(address);
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  if (/^http:\/\/example\.com/.test(address)) return;
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(new URL(address).origin);
+  await dialog.getByRole("button", { name: decision, exact: true }).click();
+  // Wait for the import to finish (saved, refused or failed) before the caller navigates away.
+  await page.locator('[role="status"]:has-text("Imported"), [role="alert"]').first().waitFor();
+}
+
+async function liveTest(page: Page, address: string) {
+  await importSite(page, address);
+  await page.getByRole("link", { name: /^Open / }).click();
+  await page.getByRole("button", { name: "Run live test" }).click();
+  // Allow every origin W3GENT asks about during the run (the tested site, then any partner it calls).
+  const outcome = page.getByTestId("live-test-outcome");
+  const deadline = Date.now() + 75_000;
+  while (Date.now() < deadline && !(await outcome.isVisible())) {
+    const allow = page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true });
+    if (await allow.isVisible()) await allow.click();
+    await page.waitForTimeout(250);
+  }
+  return outcome;
+}
+
+test("import a site by address after consent", async ({ page }) => {
+  await importSite(page, GOOD);
+  await expect(page.getByText("Imported fixture_good")).toBeVisible();
+  await page.goto("/app/sites");
+  await expect(page.getByRole("row", { name: /fixture_good/ })).toContainText("declared");
+});
+
+test("denied consent sends nothing", async ({ page }) => {
+  await importSite(page, site(8795, "fixture_loop"), "Don't allow");
+  await expect(page.getByText("Nothing was sent.")).toBeVisible();
+  expect(await logOf(page, 8795)).toEqual([]);
+});
+
+test("each import failure is distinct", async ({ page }) => {
+  await importSite(page, site(8791, "fixture_nocors"));
+  await expect(page.getByText("doesn't allow other sites to read them")).toBeVisible();
+  await importSite(page, site(8792, "fixture_malformed"));
+  await expect(page.getByText("The network file isn't valid")).toBeVisible();
+  await importSite(page, site(8790, "fixture_goood"));
+  await expect(page.getByText("This site has no network named fixture_goood")).toBeVisible();
+  await expect(page.getByText("fixture_good", { exact: true })).toBeVisible();
+  await importSite(page, "http://example.com/x");
+  await expect(page.getByText("Only HTTPS addresses")).toBeVisible();
+});
+
+test("live test passes with a step trace", async ({ page }) => {
+  const outcome = await liveTest(page, GOOD);
+  await expect(outcome).toContainText("Live test passed");
+  await expect(page.getByText("Fixture site reply.")).toBeVisible();
+  await expect(page.getByTestId("test-trace")).toContainText("fixture_front");
+  await expect(page.getByTestId("site-status")).toHaveText("tested");
+});
+
+test("partners never receive the cookie or a key", async ({ page }) => {
+  await page.goto("/app");
+  await page.evaluate(() => {
+    const updatedAt = new Date().toISOString();
+    const profile = { id: "e2e", name: "e2e", key: "sk-e2e-isolation-key-0001", router: "http://localhost:3100/api/llm/v1", model: "nvidia/nemotron-3.5-super-vl-120b-a12b", updatedAt };
+    localStorage.setItem("nsweb-byok-profiles-v1", JSON.stringify({ version: 1, selectedId: "e2e", updatedAt, profiles: [profile] }));
+  });
+  const before = (await logOf(page, 8790)).length;
+  const outcome = await liveTest(page, GOOD);
+  await expect(outcome).toContainText("Live test passed");
+  const received = (await logOf(page, 8790)).slice(before);
+  expect(received.length).toBeGreaterThan(0);
+  for (const r of received) {
+    expect(r.headers.cookie).toBeUndefined();
+    expect(r.headers.authorization).toBeUndefined();
+    expect(JSON.stringify(r)).not.toContain("sk-e2e-isolation-key-0001");
+  }
+});
+
+test("a composition cycle fails visibly", async ({ page }) => {
+  const outcome = await liveTest(page, site(8793, "fixture_cycle_a"));
+  await expect(outcome).toContainText("cycle");
+  await expect(page.getByTestId("site-status")).toHaveText("failed");
+});
+
+test("an over-budget run fails visibly", async ({ page }) => {
+  const outcome = await liveTest(page, site(8795, "fixture_loop"));
+  await expect(outcome).toContainText("over_budget");
+});
+
+test("a denied origin fails visibly", async ({ page }) => {
+  const outcome = await liveTest(page, site(8796, "fixture_outbound"));
+  await expect(outcome).toContainText("policy_refused");
+  expect(await logOf(page, 8797)).toEqual([]);
+});
+
+test("connections export the partner settings", async ({ page }) => {
+  await importSite(page, GOOD);
+  await expect(page.getByText("Imported fixture_good")).toBeVisible();
+  await importSite(page, site(8794, "fixture_cycle_b"));
+  await expect(page.getByText("Imported fixture_cycle_b")).toBeVisible();
+  await page.goto("/app/sites");
+  await page.getByRole("row", { name: /fixture_good/ }).getByRole("link").first().click();
+  await page.getByLabel("Connect to").selectOption({ label: "fixture_cycle_b" });
+  await page.getByRole("button", { name: "Prepare connection" }).click();
+  await expect(page.getByTestId("connection-export")).toContainText("allowed_peers");
+  await expect(page.getByTestId("connection-export")).toContainText("http://127.0.0.1:8794");
+  await page.getByRole("button", { name: "Save connection" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByTestId("saved-connections")).toContainText("fixture_cycle_b");
+  await page.goto("/app");
+  await expect(page.getByTestId("count-connections")).toHaveText("1");
+});
+
+test("names render as text", async ({ page }) => {
+  await importSite(page, GOOD);
+  await page.getByRole("link", { name: /^Open / }).click();
+  await expect(page.getByText("<img src=x onerror=alert(1)>", { exact: false }).first()).toBeVisible();
+  expect(await page.locator('img[src="x"]').count()).toBe(0);
+});
+
+test("directory and NANDA failures are honest", async ({ page }) => {
+  await page.route("**/api/directory", (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"reason":"directory_unavailable"}' }));
+  await page.route("**/api/nanda/search**", (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"reason":"nanda_unavailable"}' }));
+  await page.goto("/app/discover");
+  await expect(page.getByText("The official directory couldn't be loaded right now.")).toBeVisible();
+  await page.getByLabel("Search NANDA Index").fill("travel");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByText("NANDA Index search is unavailable right now.")).toBeVisible();
+});
+
+test("a site hosted under a path imports from its address with a trailing slash", async ({ page }) => {
+  await importSite(page, "http://127.0.0.1:8798/sub/");
+  await expect(page.getByText("Imported fixture_nested")).toBeVisible();
+  const log = await logOf(page, 8798);
+  expect(log.some((r) => r.path === "/sub/agent-manifest.json")).toBe(true);
+  expect(log.some((r) => r.path === "/agent-manifest.json")).toBe(false);
+});
+
+test("a network file on another origin is read only after that origin is allowed too", async ({ page }) => {
+  const fileFetches = async () => (await logOf(page, 8790)).filter((r) => r.path === "/fixture_good.network.json").length;
+  const before = await fileFetches();
+  await page.goto("/app/discover");
+  await page.getByLabel("Site address").fill(site(8799, "fixture_split"));
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("http://127.0.0.1:8799");
+  await dialog.getByRole("button", { name: "Allow", exact: true }).click();
+  await expect(dialog).toContainText("http://127.0.0.1:8790");
+  await expect(dialog).toContainText("network file");
+  await dialog.getByRole("button", { name: "Don't allow", exact: true }).click();
+  await expect(page.getByText("Nothing was sent there.", { exact: false })).toBeVisible();
+  expect(await fileFetches()).toBe(before);
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true }).click();
+  await expect(page.getByText("Imported fixture_split")).toBeVisible();
+});

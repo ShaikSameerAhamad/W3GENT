@@ -6,7 +6,7 @@ export type Workspace = { id: string; createdAt: string };
 export type WorkspaceView = {
   status: WorkspaceStatus;
   workspace?: Workspace;
-  counts?: { activity: number };
+  counts?: { activity: number; sites?: number; tests?: number; connections?: number };
   refresh: () => Promise<void>;
 };
 

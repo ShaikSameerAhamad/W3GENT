@@ -105,3 +105,42 @@ test("forget clears the cookie", async () => {
   assert.equal(f.calls[0].url, "https://backend.test/workspace/forget");
   assert.match(r.headers.get("set-cookie"), /^w3g_ws=; .*Max-Age=0/);
 });
+
+test("site ids must match the pattern", async () => {
+  const f = fakeFetch({ ok: true });
+  const cookie = { cookie: `${WORKSPACE_COOKIE}=${SECRET}` };
+  const ok = await proxyApi(req("GET", "sites/site_0123456789ab", { headers: cookie }), "sites/site_0123456789ab", { env: ENV, fetchImpl: f.impl });
+  assert.equal(ok.status, 200);
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.calls[0].url, "https://backend.test/sites/site_0123456789ab");
+  for (const [method, path] of [["GET", "sites/../workspace/state"], ["GET", "sites/site_XYZ"], ["DELETE", "sites"], ["POST", "sites/site_0123456789ab"]]) {
+    const r = await proxyApi(req(method, path, { headers: { ...cookie, origin: ORIGIN } }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 404, method + " " + path);
+  }
+  assert.equal(f.calls.length, 1);
+});
+
+test("site, test and connection routes are forwarded", async () => {
+  const f = fakeFetch({ ok: true });
+  const headers = { cookie: `${WORKSPACE_COOKIE}=${SECRET}`, origin: ORIGIN, "content-type": "application/json" };
+  for (const [method, path] of [["GET", "sites"], ["POST", "sites"], ["DELETE", "sites/site_0123456789ab"], ["POST", "sites/site_0123456789ab/tests"], ["GET", "connections"], ["POST", "connections"], ["DELETE", "connections/conn_0123456789ab"]]) {
+    const body = method === "POST" ? "{}" : undefined;
+    const r = await proxyApi(req(method, path, { headers, body }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 200, method + " " + path);
+  }
+  assert.equal(f.calls.length, 7);
+});
+
+test("directory needs no cookie and sends no workspace secret", async () => {
+  const f = fakeFetch({ ok: true, entries: [] });
+  const r = await proxyApi(req("GET", "directory"), "directory", { env: ENV, fetchImpl: f.impl });
+  assert.equal(r.status, 200);
+  assert.equal(f.calls[0].init.headers["x-workspace-secret"], undefined);
+  assert.equal(f.calls[0].init.headers["x-demo-auth"], ENV.BACKEND_AUTH);
+});
+
+test("query strings pass through", async () => {
+  const f = fakeFetch({ ok: true, results: [] });
+  await proxyApi(new Request(ORIGIN + "/api/nanda/search?q=travel"), "nanda/search", { env: ENV, fetchImpl: f.impl });
+  assert.ok(f.calls[0].url.endsWith("/nanda/search?q=travel"));
+});

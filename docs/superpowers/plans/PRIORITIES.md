@@ -1,0 +1,77 @@
+# W3GENT priority checklist
+
+The single list of everything agreed but not yet built. **Read this before writing or starting any plan.** An item leaves this list only when its evidence is in `docs/evidence/`. Owner's instruction (24 Nov 2026): build the initiative's priorities first and skip nothing.
+
+Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and the Plan 1 and Plan 2 ledgers.
+
+## Done
+
+- [x] Spec 0.3: a network file on another origin, or a redirect, is read only after consent (commit `4846b13`, live 24 Nov).
+- [x] Spec 0.3 / MVP §6: the live test fails as `private_context_leak` if a private field reaches a partner (commit `4846b13`, live 24 Nov).
+
+## Plan 3: Trust (plan written: `2026-11-24-w3gent-03-trust.md`)
+
+- [ ] Trust card per site:
+  - verified owner, using `/.well-known/w3gent-verify.txt`, checked by a safe server fetch;
+  - reads, actions, MCP servers and coded tools;
+  - peers it may contact (`allowed_peers`, peer links);
+  - private fields it lets cross (allow rules);
+  - where its files came from, its hashes, when it was last checked (Tasks 1, 3, 4).
+- [ ] Re-consent on change: show what changed before a changed site is saved again (Task 2).
+- [ ] Per-site MVP §6 conformance report with honest "not observable" states (Task 4).
+- [ ] Shareable, revocable read-only report link (Task 5).
+- [ ] Model compatibility: read `model_policy` and warn before testing on another model (Tasks 1, 6).
+- [ ] Show an imported site's A2A Agent Card as its own claim (Task 1). W3GENT doesn't publish its own card until it serves A2A (ruling, design §7.13).
+
+## Plan 4: Open discovery (plan not yet written)
+
+- [ ] One open index: official directory + NANDA Index + sites people list.
+- [ ] Anyone can list a site; it's shown publicly once its owner is verified and W3GENT's checks pass.
+- [ ] Neutral, published ordering: no paid placement, rules in Docs, "why it's here" on every result, ties random per visitor.
+- [ ] Open export: public `index.json` (CORS, CC0 data).
+- [ ] Compare: one question to several sites (each after consent), answers side by side with sources.
+- [ ] List your business: readiness checklist for a pasted site, then list it.
+- [ ] Otari as a router choice in AI model settings. VoltParts already uses `byok_router: https://api.otari.ai/api/v1`. Check its CORS, and if needed forward only the visitor's own key (spec §4 caller-site BYOK proxy).
+- [ ] NANDA: register W3GENT and listed sites if the NANDA Index API allows writes; otherwise publish a guide. First step: find the registration API.
+
+## Later plans (unchanged scope)
+
+- [ ] Plan 5 Reuse: share links, embeds, revocation, provider declarations.
+- [ ] Plan 6 Watches: background watch → push → recheck → provider's own approval → receipt. Tell the story as "agents need not be chatbots".
+- [ ] Plan 7 Called by others: Mendwell calls W3GENT to start a watch.
+- [ ] Plan 8 Hardening and submission. Includes:
+  - propose the `model_policy` format in the spec §7 discussion;
+  - add W3GENT to `docs/agentic_websites.md` (the owner sends the PR);
+  - Otari feedback for the Devpost form.
+- [ ] After all hackathon gates: agentify workspace (owner wants it started if time allows).
+
+## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
+
+Plan 2:
+- [ ] Stream-limit the 512 KB cap instead of checking after the full read.
+- [ ] A deeply nested manifest should report `manifest_invalid`, not unknown.
+- [ ] Concurrent imports of the same site can 500; use `ON CONFLICT DO UPDATE`.
+- [ ] The live-test hop consent should show the scheme, the purpose and the request text.
+- [ ] Scope the `https:` connect/frame CSP to `/app/*`; keep `/` and the bridge tight.
+- [ ] `list_sites` / `inspect_site` agent tools should return summaries, not full snapshots and steps.
+- [ ] Accept a pasted `…/agent-manifest.json`; `/directory` should report `fetchedAt` when cached.
+
+Plan 1:
+- [ ] M1 chat errors show raw JSON; align the proxy `{ok,reason}` and Worker `{error:{message}}` shapes.
+- [ ] M2 the "free demo AI not available" text should hint at bring-your-own-key.
+- [ ] M4 clearing an already-deleted workspace returns 401 and keeps the cookie.
+- [ ] M6 every read writes `last_seen` (a D1 write per read).
+- [ ] M7 a body that breaks mid-read in the `/api` proxy becomes 500 instead of `backend_unavailable`.
+- [ ] M8 the CORS-scope unit test is narrower than production (harmless).
+- [ ] M10 use the `__Host-` cookie prefix.
+- [ ] M11 Docs page links to the spec files.
+- [ ] M12 agent panel tabs: `aria-controls` and arrow keys.
+- [ ] M13 the build doesn't check `web/.official` for local edits.
+- [ ] M14 stray escapes in the middleware matcher (harmless).
+
+## Waiting on the owner
+
+- [ ] Push `feat/w3gent-discover` and open its PR (PR #1 is still open).
+- [ ] Delete the local `backup/pre-email-rewrite/*` branches when happy.
+- [ ] Make the repo public before submission.
+- [ ] Demo story (after W3GENT is built).

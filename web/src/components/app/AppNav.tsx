@@ -2,9 +2,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// Only sections that work today. Discover, Sites, Capabilities and Watches join when they are built.
+// Only sections that work today. Capabilities and Watches join when they are built.
 const ITEMS = [
   { href: "/app", label: "Overview" },
+  { href: "/app/discover", label: "Discover" },
+  { href: "/app/sites", label: "Sites" },
   { href: "/app/activity", label: "Activity" },
   { href: "/app/settings", label: "Settings" },
   { href: "/app/docs", label: "Docs" },
@@ -15,7 +17,7 @@ export default function AppNav() {
   return (
     <nav aria-label="W3GENT" className="flex flex-wrap gap-1 lg:flex-col">
       {ITEMS.map((item) => {
-        const current = path === item.href;
+        const current = item.href === "/app" ? path === "/app" : path === item.href || path.startsWith(item.href + "/");
         return (
           <Link
             key={item.href}

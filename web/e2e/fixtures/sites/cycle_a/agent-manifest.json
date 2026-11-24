@@ -1,0 +1,21 @@
+{
+  "brand": "Fixture cycle_a",
+  "networks": [
+    {
+      "name": "fixture_cycle_a",
+      "front_man": "cycle_front_a",
+      "hocon": "./fixture_cycle_a.network.json",
+      "description": "Fixture site cycle_a"
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:9/never",
+    "mock": false
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:8794"
+  ],
+  "peer_policy": {
+    "mode": "closed"
+  }
+}
