@@ -57,3 +57,4 @@ Final: minor (deferred): a crafted snapshot (non-string agentCard.name, non-arra
 Final: minor (deferred): the race path records site.added for an existing row.
 Final: minor (deferred): same-host partners aren't counted as partner hops (conservative not_run).
 Final: minor (deferred): no noindex on /report/[token].
+Task 7: complete (commits cf643b2..58f190c, tests: bash -c 'cd web && node scripts/smoke-live.mjs' → all checks passed)

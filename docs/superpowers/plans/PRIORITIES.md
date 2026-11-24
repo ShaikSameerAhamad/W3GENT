@@ -57,6 +57,7 @@ Plan 3 (final review, 24 Nov):
 - [ ] The race path records `site.added` for an existing row.
 - [ ] Same-host partners (two sites on one host) aren't counted as partner hops.
 - [ ] `noindex` on `/report/[token]`.
+- [ ] Report copy before any test: `grounded` says "the test didn't use them" and `key_isolation` says "sent it only to your router" even when no test has run.
 
 Plan 2:
 - [x] Stream-limit the 512 KB cap (Plan 3 Task 1).
