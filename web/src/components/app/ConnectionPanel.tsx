@@ -34,7 +34,9 @@ function ExportBlock({ from, to }: { from: SiteRef; to: SiteRef }) {
 // Choose another imported site, see the settings to paste, then save the connection after confirming.
 export default function ConnectionPanel({ site, sites, connections, onChanged }: { site: SiteRef; sites: SiteRef[]; connections: Connection[]; onChanged: () => void }) {
   const others = sites.filter((s) => s.id !== site.id);
-  const [toId, setToId] = useState(others[0]?.id ?? "");
+  // The site list can arrive after the first render, so fall back to the first other site.
+  const [chosen, setChosen] = useState("");
+  const toId = others.some((s) => s.id === chosen) ? chosen : (others[0]?.id ?? "");
   const [prepared, setPrepared] = useState<SiteRef | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
@@ -66,7 +68,7 @@ export default function ConnectionPanel({ site, sites, connections, onChanged }:
         <div className="flex flex-wrap items-end gap-2">
           <label className="space-y-1">
             <span className="block text-xs text-muted">Connect to</span>
-            <select aria-label="Connect to" value={toId} onChange={(e) => setToId(e.target.value)} className="rounded-md border border-divider bg-charcoal px-2 py-1.5 font-mono outline-none focus-visible:ring-2 focus-visible:ring-vermilion">
+            <select aria-label="Connect to" value={toId} onChange={(e) => setChosen(e.target.value)} className="rounded-md border border-divider bg-charcoal px-2 py-1.5 font-mono outline-none focus-visible:ring-2 focus-visible:ring-vermilion">
               {others.map((s) => (
                 <option key={s.id} value={s.id} label={s.networkName}>
                   {s.networkName}

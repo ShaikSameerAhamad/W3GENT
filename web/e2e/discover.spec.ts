@@ -103,7 +103,9 @@ test("a denied origin fails visibly", async ({ page }) => {
 
 test("connections export the partner settings", async ({ page }) => {
   await importSite(page, GOOD);
+  await expect(page.getByText("Imported fixture_good")).toBeVisible();
   await importSite(page, site(8794, "fixture_cycle_b"));
+  await expect(page.getByText("Imported fixture_cycle_b")).toBeVisible();
   await page.goto("/app/sites");
   await page.getByRole("row", { name: /fixture_good/ }).getByRole("link").first().click();
   await page.getByLabel("Connect to").selectOption({ label: "fixture_cycle_b" });
