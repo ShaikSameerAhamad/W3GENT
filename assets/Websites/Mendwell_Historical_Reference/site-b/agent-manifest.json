@@ -1,0 +1,83 @@
+{
+  "brand": "Mendwell Repair Agent",
+  "networks": [
+    {
+      "name": "repair_service",
+      "front_man": "repair_assistant",
+      "hocon": "./repair_service.network.json",
+      "description": "Understand supported repairs, calculate labor-only estimates, find open appointment slots and book a demo visit after approval.",
+      "tags": [
+        "agentified-website",
+        "provider",
+        "w3gent-demo"
+      ],
+      "sample_queries": [
+        "How much is screen replacement labor for a Google Pixel 7a?",
+        "What appointment slots are open tomorrow for a battery replacement?",
+        "Ask VoltParts whether a Google Pixel 7a display is in stock.",
+        "Book a diagnostic visit for my iPhone 13 on a valid upcoming date.",
+        "Can you guarantee genuine manufacturer parts and complete my repair today?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:4101"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Only the declared independent partner is available; the visitor must approve a cross-site call."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "repair_service",
+    "front_man": "repair_assistant",
+    "available": false,
+    "reason": "The published static browser runtime uses registered website actions and origin-checked action bridges. No public MCP facade is offered."
+  },
+  "theme": {
+    "primary": "#2b4a5d"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "repair_service",
+        "front_man": "repair_assistant",
+        "aliases": [
+          "repair_service",
+          "repair_assistant"
+        ],
+        "url": "repair_service"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "list_repair_services",
+      "get_labor_quote",
+      "get_open_slots",
+      "book_appointment"
+    ]
+  }
+}

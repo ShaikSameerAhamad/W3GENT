@@ -1,0 +1,48 @@
+# dependencies / builds
+node_modules/
+**/node_modules/
+web/.next/
+web/out/
+*.tsbuildinfo
+next-env.d.ts
+
+# generated at build time from the pinned runtime and templates
+web/.official/
+web/public/runtime/
+web/public/w3gent.network.json
+web/public/agent-manifest.json
+web/test-results/
+web/playwright-report/
+
+# provider-site build scratch
+provider-sites/.build/
+
+# env / local / secrets
+.env*
+!.env.example
+worker/.dev.vars
+worker/.wrangler/
+.vercel
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+
+# large 3D source binaries (the served GLB lives in web/public/models/)
+*.blend
+*.zip
+assets/gauntlet/deliverables/
+assets/gauntlet/source/original/
+assets/gauntlet/preview/models/
+
+# generated python caches
+__pycache__/
+
+# stray empty folder left by a locked move (safe to delete manually)
+/gauntlet/
+
+# written by build_network.mjs from the manifest on every build
+web/public/agent-mcp.json
+web/public/.well-known/nsdeploy.json
+web/public/.well-known/nsdeploy-agent.json
+web/public/bridge/action-bridge.html
+web/public/bridge/agent-manifest.json

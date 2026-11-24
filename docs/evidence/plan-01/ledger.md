@@ -1,0 +1,58 @@
+# SDD ledger — plan: C:/W3GENT/docs/superpowers/plans/2026-11-23-w3gent-01-foundation.md
+Spec: docs/superpowers/specs/2026-11-23-w3gent-design.md (read).
+Setup: Ruling: no separate git worktree; work on branch feat/w3gent-foundation in C:/W3GENT — the landing page (web/) and assets are untracked and exist only in this checkout until Task 1 commits them — cost if wrong: unrelated untracked files could be staged; mitigated by explicit git add paths.
+Pre-flight:
+- T4 proxy ALLOWED_ROUTES vs T2/T3 Worker routes: paths workspace/ensure, workspace/state, activity, llm/v1/* match. OK.
+- T5 manifest agentTools vs T6 registerActions: both get_workspace_state, list_activity; T6 test pins it. OK.
+- T8 consumes T4 proxy (adds workspace/forget to both proxy and Worker) and T5 runtime boot. OK.
+- T7 CSP vs T8 e2e on http://localhost:3100: connect-src 'self' covers same-origin API; Secure cookie accepted on localhost. OK.
+- T9 consumes T2 wrangler.toml (database_id). OK.
+Task 1: complete (commits 290d24f..f96a444, tests: node --test tests/repo.test.mjs → ℹ duration_ms 72.9669)
+Task 2: complete (commits f96a444..fac661b, tests: npm --prefix worker test → ℹ duration_ms 139.2433)
+Task 3: Ruling: free-AI errors keep the providers' OpenAI-style shape {error:{message}} instead of the plan's {ok:false, reason} — the runtime shows error.message to visitors, and the provider tests pin that wording — cost if wrong: later code expecting `reason` from /llm must read error.message.
+Task 3: Ruling: the plan's 4 extra tests reduced to 2 new ones (LLM_UPSTREAM, chat routed without workspace) — max_tokens cap, readable quota reason and off switch were already pinned by ported provider tests — cost if wrong: none.
+Task 3: complete (commits fac661b..422cc8c, tests: npm --prefix worker test → ℹ duration_ms 1119.3124)
+Task 4: Ruling: web/package.json gets "type":"module" so node:test can import the plain-JS server modules as ESM — Next build verified passing with it — cost if wrong: a CommonJS-only config file added later would need a .cjs name.
+Task 4: complete (commits 422cc8c..7fcfa2c, tests: npm --prefix web test → ℹ duration_ms 57177.8495)
+Task 5: Ruling: manifest gets actions.bridge "./bridge/action-bridge.html" — Cognizant's build_network.mjs fails without it (callers wait 10 s then fall back to a popup) and writes the bridge page itself — cost if wrong: none; no W3GENT action is shared yet (the bridge shares only actions with callerOrigins).
+Task 5: Ruling: allowed_peers starts empty (closed policy) instead of listing VoltParts/Mendwell — no W3GENT agent calls a peer in Plan 1 and the official build warns on unused peers; Plan 2 adds them with the agents that call them — cost if wrong: Plan 2 must remember to add both origins.
+Task 5: Ruling: buildAgent uses offlineDir in place (verifying its HEAD) instead of copying it, and reuses web/.official when already at the pin — faster tests and dev builds — cost if wrong: none.
+Task 5: Ruling: build_network.mjs also writes agent-mcp.json, .well-known/nsdeploy*.json and bridge/*; these are gitignored as build output like the network JSON — cost if wrong: none.
+Task 5: complete (commits 572a17e..3586afb, tests: npm --prefix web test → ℹ duration_ms 5605.1131)
+Task 6: complete (commits 3586afb..472fd55, tests: npm --prefix web test → ℹ duration_ms 5498.2665)
+Task 7: Ruling: connect-src also allows blob: and data: — the landing's three.js GLTFLoader fetches textures embedded in its GLB as blob: URLs, seen blocked in a real browser; test "the 3D loaders may fetch blob: and data: textures" RED→GREEN — cost if wrong: slightly wider connect-src (same-origin blobs only).
+Task 7: Ruling: /bridge/* gets its own strict CSP without frame-ancestors (other agent sites frame it), matching the providers — cost if wrong: none.
+Task 7: Ruling: the layout calls headers() to render pages per request (a prerendered page can't carry the per-request nonce); the landing route changes from static to dynamic — cost if wrong: slightly slower first byte; CDN caching of HTML is lost.
+Task 7: complete (commits 472fd55..071c192, tests: npm --prefix web test → ℹ duration_ms 5544.4005)
+Task 8: Ruling: two test bugs fixed before GREEN — (1) the runtime's chat input has no type attribute, so the selector is getByPlaceholder("Type a request…"); (2) Playwright's route.fetch() stores Set-Cookie in the context jar, so the blocked-cookie test clears cookies after the fetch — cost if wrong: none (product code unchanged).
+Task 8: Ruling: the app's three-column layout starts at lg (1024 px) instead of md; at 800 px it was visibly cramped in a real browser — cost if wrong: none.
+Task 8: Ruling: the agent panel uses the runtime's composed-slot mode (header/chat/agents/settings) with tabs, so the runtime's own AI model settings panel is the BYOK UI — cost if wrong: none.
+Task 8: complete (commits 071c192..eb11721, tests: npm --prefix web run e2e →   8 passed (1.2m))
+Task 9: Ruling: BACKEND_KEY/BACKEND_AUTH generated by web/scripts/set-backend-key.mjs, which pipes one random value into the Worker secret and the Vercel env without printing it (the providers' pattern), instead of the owner copying a printed key — nobody ever sees it — cost if wrong: none; rerun the script to rotate.
+Task 9: Ruling: Vercel promoted the new project's first deploy straight to w3gent.vercel.app, and the project had no framework preset (served /app and /api as 404); set framework=nextjs via the API and redeployed with --prod after the smoke checks were defined — cost if wrong: one short window where w3gent.vercel.app served only static files.
+Task 9: found in production browser check — runtime bot bubbles rendered light grey (#f1f3f5) under ivory text (contrast 1.03:1); fixed by theming --ns-msgbg/--ns-panelbg/--ns-muted/--ns-user-*; e2e contrast assertion (>= 4.5) RED→GREEN, browser suite 8/8.
+Task 9: complete (commits eb11721..48508fb, tests: node web/scripts/smoke-live.mjs → all checks passed)
+Final review: fresh reviewer (opus), package review-f96a444..3fb97eb.diff. Verdict: ready with fixes; 0 critical, 4 important, 14 minor.
+Final: re-graded M3 (Activity showed "Nothing has happened" when the load failed) to Important — a false state breaks the spec's no-fake-states anti-goal; re-graded M9 (production BACKEND_AUTH also on Vercel's development target, so `vercel env pull` would write it locally) to Important — secret hygiene.
+Final: fixed I1 (unlimited workspace creation; cookie-blocked browsers wrote a row per page view) — ensure without a cookie now only sets it (no write); creation happens on the next ensure with the cookie, and new workspaces are limited per IP per day (WS_NEW_IP_DAY=50, 429 "workspace_limit" with a readable message) — tests "ensure without a cookie sets one and writes nothing", "ensure with a cookie creates the workspace and forwards the client IP", "new workspaces per IP per day are limited, existing ones still resolve", e2e "the new-workspace limit has a readable message" RED→GREEN; also removes the two-tab duplicate (M5). Suite: unit 69/69, e2e 10/10.
+Final: fixed I2 (no timeout on the /api proxy) — 8 s AbortSignal.timeout, mapped to 503 backend_unavailable — test "a hanging backend becomes backend_unavailable" RED→GREEN (tightened so it truly hangs without the fix), suite 69/69.
+Final: fixed I3 (conformance and build tests skipped silently in CI) — they skip only locally without a copy; with CI set, buildAgent clones the pin itself (proven by a clone build) — test "in CI the agent build never skips; it fetches the pinned runtime instead" RED→GREEN, suite 69/69.
+Final: fixed I4 (Task 9 unfinished) — production browser check, evidence in docs/evidence/plan-01, TRACK_H_STATUS gates, Task 9 ledger line.
+Final: fixed M3 — Activity shows "Activity couldn't be loaded" on failure — e2e "an activity load failure is shown, not an empty list" RED→GREEN, e2e 10/10.
+Final: fixed M9 — set-backend-key.mjs targets production and preview only, uses the Worker's own wrangler and vercel@66; the live BACKEND_AUTH's development target was removed via the API (no rotation needed: no local file ever held it) — test "the production backend key never goes to the development target" RED→GREEN, suite 69/69.
+Final: minor (deferred): M1 chat errors show the raw JSON body (runtime renders the whole body); proxy errors use {ok,reason} while the Worker uses {error:{message}}.
+Final: minor (deferred): M2 the proxy's "free demo AI is not available" text lacks the bring-your-own-key hint.
+Final: minor (deferred): M4 clearing a workspace already deleted elsewhere returns 401 and keeps the cookie until the next visit recreates it.
+Final: minor (deferred): M6 every read updates last_seen (a D1 write per read).
+Final: minor (deferred): M7 a body that breaks mid-read in the /api proxy becomes a 500 instead of backend_unavailable.
+Final: minor (deferred): M8 Vercel adds CORS * to every static file; the unit test pins a narrower scope than production has (harmless: public files).
+Final: minor (deferred): M10 a __Host- cookie prefix would harden against cookie injection.
+Final: minor (deferred): M11 the Docs page has no links to the spec files.
+Final: minor (deferred): M12 the agent panel tabs lack aria-controls and arrow-key navigation.
+Final: minor (deferred): M13 the build reuses web/.official without checking it for local edits.
+Final: minor (deferred): M14 stray escapes in the middleware matcher pattern (harmless).
+Final: Ruling: free AI's same-origin check trusts the Origin header and the 3000/day site quota can be burned by ~10 IPs — the plan's and providers' own limits; flagged as a judge-day risk for Plan 6 — cost if wrong: judges may find the free AI busy.
+Final: Ruling: no per-workspace AI limit — per-IP is stronger since workspaces are free to create — cost if wrong: none.
+Final: Ruling: style-src 'unsafe-inline', per-request landing render, connect-src blob:/data:, empty allowed_peers — all earlier explicit rulings or plan text; stand — cost if wrong: as recorded.
+Final: Ruling: browsers other than Chromium untested (CSP strict-dynamic with import()), all-storage-blocked runtime, stream-cut wording, 400-day cookie expiry — out of Plan 1 scope; Firefox/WebKit runs go to Plan 6 hardening — cost if wrong: a non-Chromium judge could hit an untested path.
+Final: Ruling: smoke-live.mjs creates one empty production workspace per run (now pending-cookie only: it writes nothing) — cost if wrong: none.

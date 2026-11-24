@@ -1,0 +1,21 @@
+import {Supplier} from './business.js';
+const $=s=>document.querySelector(s);const currency=v=>'₹'+Number(v).toLocaleString('en-IN');
+const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.id);toast.id=setTimeout(()=>el.classList.remove('show'),4600)};
+const state={catalog:[],devices:[],filters:{device:'',category:'',search:''}};
+const art=part=>part.kind==='Battery'?'/media/battery.svg':part.kind==='Connector'?'/media/connector.svg':'/media/display.svg';
+const node=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=String(text);return el;};
+function card(part){
+ const article=node('article','product-card');const visual=node('div','product-art');visual.dataset.visual=part.visual;const img=document.createElement('img');img.src=art(part);img.alt=`Stylized ${part.kind.toLowerCase()} component`;img.loading='lazy';const badge=node('span','product-badge'+(part.stock?'':' out'),part.stock?`${part.stock} in stock`:'Out of stock');visual.append(img,badge);
+ const body=node('div','product-body');body.append(node('div','sku',part.sku),node('h3','',part.name),node('p','',part.deviceName));const end=node('div','product-end');const price=node('div','price',currency(part.price));const button=node('button','button button-dark',part.stock?'Reserve ↗':'Unavailable');button.type='button';button.disabled=part.stock===0;button.addEventListener('click',async()=>{button.disabled=true;try{const r=await Supplier.reserve({sku:part.sku});if(!r.ok)toast(r.reason)}catch(e){toast('We could not confirm the result. Check your receipt before retrying.')}finally{button.disabled=false;refresh()}});end.append(price,button);body.append(end);article.append(visual,body);return article;
+}
+function render(){let parts=state.catalog.filter(p=>(!state.filters.device||p.deviceId===state.filters.device)&&(!state.filters.category||p.category===state.filters.category)&&(!state.filters.search||[p.name,p.deviceName,p.sku].some(x=>x.toLowerCase().includes(state.filters.search.toLowerCase()))));$('#parts-grid').replaceChildren(...(parts.length?parts.map(card):[node('div','loading-state','No parts match these filters.')])) ;$('#count-mark').textContent=`${parts.length} ${parts.length===1?'part':'parts'}`;$('#hero-stock').textContent=state.catalog.find(p=>p.sku==='SCR-PXL7A-01')?.stock?`Pixel 7a display: ${state.catalog.find(p=>p.sku==='SCR-PXL7A-01').stock} in stock`:'Pixel 7a display: currently unavailable';}
+async function refresh(){try{const data=await Supplier.catalog();state.catalog=data.parts;state.devices=data.devices;render()}catch(e){toast('Could not load current supplier inventory.');}}
+async function init(){try{const data=await Supplier.catalog();state.catalog=data.parts;state.devices=data.devices;for(const d of data.devices){for(const id of ['#filter-device','#check-device']){const opt=new Option(d.name,d.id);$(id).append(opt)}}render()}catch(e){$('#parts-grid').textContent='Could not load inventory. Please refresh.'}
+ for(const [id,key]of [['#filter-device','device'],['#filter-category','category'],['#filter-search','search']])$(id).addEventListener(id==='#filter-search'?'input':'change',e=>{state.filters[key]=e.target.value;render()});
+ $('#clear-filters').addEventListener('click',()=>{state.filters={device:'',category:'',search:''};$('#filter-device').value='';$('#filter-category').value='';$('#filter-search').value='';render()});
+ $('#check-fit').addEventListener('click',async()=>{const v=$('#check-device').value;const r=$('#check-result');if(!v){r.textContent='Choose a device to see its matching parts.';return}const result=await Supplier.compatibility(v);r.textContent=result.ok?`${result.parts.length} explicitly matched parts. ${result.parts.filter(p=>p.stock>0).length} currently available. See the catalogue for individual SKUs.`:result.reason;if(result.ok){$('#filter-device').value=v;state.filters.device=v;render()}});
+ document.addEventListener('business-changed',refresh);
+ // Public inventory may change in another tab or by the seeded admin scenario.
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+}
+await init();

@@ -1,0 +1,17 @@
+import { defineConfig } from "@playwright/test";
+
+// Local stack for browser tests: stub model, local Worker + D1, built site on :3100,
+// and a second site on :3101 whose backend is unreachable (for the "backend down" case).
+export default defineConfig({
+  testDir: ".",
+  timeout: 90_000,
+  workers: 1,
+  reporter: [["list"]],
+  use: { baseURL: "http://localhost:3100", browserName: "chromium" },
+  webServer: [
+    { command: "node e2e/stub-router.mjs", url: "http://127.0.0.1:8789/health", cwd: "..", reuseExistingServer: false },
+    { command: "node e2e/start-worker.mjs", url: "http://127.0.0.1:8788/health", cwd: "..", timeout: 180_000, reuseExistingServer: false },
+    { command: "node e2e/start-web.mjs 3100 http://127.0.0.1:8788", url: "http://localhost:3100/agent-manifest.json", cwd: "..", timeout: 600_000, reuseExistingServer: false },
+    { command: "node e2e/start-web.mjs 3101 http://127.0.0.1:9 --no-build", url: "http://localhost:3101/agent-manifest.json", cwd: "..", timeout: 120_000, reuseExistingServer: false },
+  ],
+});

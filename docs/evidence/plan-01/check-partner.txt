@@ -1,0 +1,30 @@
+Partner network: https://w3gent.vercel.app/w3gent
+Caller origin: any site. Pass --origin <this site's origin> to check yours.
+Read: https://w3gent.vercel.app/agent-manifest.json (200)
+Read: https://w3gent.vercel.app/w3gent.network.json (200)
+Read: https://w3gent.vercel.app/links.json (200)
+Read: https://w3gent.vercel.app/bridge/action-bridge.html (200)
+Read: https://w3gent.vercel.app/runtime/action-bridge.js (200)
+Read: https://w3gent.vercel.app/bridge/agent-manifest.json (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge shares no actions, so it gets none of the partner's website_* tools and answers only from its instructions.
+Its front agent's instructions start: "You are W3GENT's front agent. W3GENT is the agentic web engine: one place to discover agentic websites, verify they work together, reuse capabilities they allow, and watch for changes that lead to an approved action. Hand every request to exactly one specialist: network_specialist for the workspace,…"
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - front_coordinator (front agent): model nvidia/nemotron-3.5-super-vl-120b-a12b, max_steps 12
+      nothing beyond the partner's own agents
+  - network_specialist: model nvidia/nemotron-3.5-super-vl-120b-a12b, max_steps 12
+      nothing beyond the partner's own agents
+  - capability_specialist: model nvidia/nemotron-3.5-super-vl-120b-a12b, max_steps 12
+      nothing beyond the partner's own agents
+  - watch_specialist: model nvidia/nemotron-3.5-super-vl-120b-a12b, max_steps 12
+      nothing beyond the partner's own agents
+  links.json: none
+
+A site that calls this network adds:
+  allowed_peers in agent-manifest.json: "https://w3gent.vercel.app"
+  tools of the calling agent: "https://w3gent.vercel.app/w3gent"
+  link_labels in the .hocon: "https://w3gent.vercel.app/w3gent": "W3GENT" (suggested; write your own)
+  Tool name the model sees: w3gent
+
+OK: https://w3gent.vercel.app/w3gent can be called from other sites.

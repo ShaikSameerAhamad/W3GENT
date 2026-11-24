@@ -1,0 +1,15 @@
+W3GENT — The Agentic Web Engine
+Copyright 2026 Sameer Ahamad S
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes third-party software:
+
+1. Open Agentic Web browser runtime
+   Source: https://github.com/cognizant-ai-labs/agentic-web
+   Path: skills/agentify-website/runtime/ (and examples/pizza_restaurant_agentified/runtime/runner.js, cruse.js)
+   Commit: e34299792cb85f6eb27fed896fdedf65880b458b
+   License: Apache License 2.0 (its LICENSE.txt is kept with the copied files)
+   It is a copy of nsdeploy (https://github.com/cognizant-ai-lab/nsdeploy, Apache License 2.0).
+   W3GENT copies these files at build time and changes them only through the
+   documented patch scripts in web/agent/patches/ and provider-sites/*/patch-*.mjs.

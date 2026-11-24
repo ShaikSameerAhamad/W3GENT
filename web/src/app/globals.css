@@ -1,0 +1,270 @@
+@import "tailwindcss";
+
+/* W3GENT design tokens (Master Design Handoff v2, page 04) */
+@theme {
+  --color-charcoal: #0a0d11;
+  --color-surface: #151920;
+  --color-ivory: #fff5e4;
+  --color-vermilion: #e94a23;
+  --color-muted: #9fa3ab;
+  --color-divider: #30343c;
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --text-display: clamp(2.75rem, 6.2vw, 5.75rem);
+  --text-display--line-height: 0.98;
+  --text-display--letter-spacing: -0.035em;
+  --text-title: clamp(2.25rem, 4.6vw, 4.25rem);
+  --text-title--line-height: 1.02;
+  --text-title--letter-spacing: -0.03em;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  background: var(--color-charcoal);
+}
+
+body {
+  background: var(--color-charcoal);
+  color: var(--color-ivory);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-vermilion);
+  color: var(--color-ivory);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-vermilion);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* film grain over the whole page: gives the dark surfaces a printed, premium texture instead of flat fills */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.03; /* plain alpha (no blend mode): stays cheap to composite over the WebGL scenes */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+@layer components {
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-vermilion);
+  }
+  /* glossy pill badge used for eyebrows */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-radius: 999px;
+    padding: 0.45rem 0.95rem 0.45rem 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 245, 228, 0.85);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.02));
+    background-color: rgba(17, 21, 28, 0.7);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 8px 30px -12px rgba(0, 0, 0, 0.8);
+  }
+  .badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--color-vermilion);
+    box-shadow: 0 0 0 3px rgba(233, 74, 35, 0.18), 0 0 12px rgba(233, 74, 35, 0.9);
+  }
+  .microcopy {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  /* glossy primary button: lit top edge, deep base, warm glow, sheen sweep on hover */
+  .btn-primary {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    border-radius: 999px;
+    color: #fff8ef;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    background: linear-gradient(180deg, #ff7448 0%, #ec4f27 48%, #c83c19 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 -3px 8px rgba(110, 20, 0, 0.35),
+      0 0 0 1px rgba(255, 120, 80, 0.35),
+      0 10px 34px -10px rgba(233, 74, 35, 0.75);
+    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.3s ease, filter 0.3s ease;
+  }
+  .btn-primary::before {
+    content: "";
+    position: absolute;
+    inset: 1px 1px 50% 1px;
+    border-radius: 999px 999px 40% 40%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0));
+    z-index: -1;
+    pointer-events: none;
+  }
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -60%;
+    width: 45%;
+    transform: skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+    transition: left 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    pointer-events: none;
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    filter: saturate(1.08) brightness(1.04);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 -3px 8px rgba(110, 20, 0, 0.35),
+      0 0 0 1px rgba(255, 140, 100, 0.5),
+      0 18px 50px -12px rgba(233, 74, 35, 0.9);
+  }
+  .btn-primary:hover::after {
+    left: 120%;
+  }
+  .btn-primary:active {
+    transform: translateY(1px);
+  }
+
+  /* glass surface with a lit gradient border */
+  .glass {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012) 40%),
+      rgba(17, 21, 28, 0.86);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      0 30px 80px -40px rgba(0, 0, 0, 0.9);
+    /* no backdrop-filter: blurring live WebGL behind sticky/pinned UI costs a full GPU pass every frame */
+  }
+  .glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(150deg, rgba(255, 245, 228, 0.28), rgba(255, 245, 228, 0.05) 35%, rgba(255, 245, 228, 0.03) 65%, rgba(233, 74, 35, 0.4));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* polished type */
+  .text-sheen {
+    background: linear-gradient(180deg, #fffaf1 0%, #f3e7d4 55%, #b9ad9b 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .text-sheen-vermilion {
+    background: linear-gradient(180deg, #ff8a5e 0%, #ee5228 50%, #b8371a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .text-sheen-muted {
+    background: linear-gradient(180deg, #b9b2a6 0%, #6f6a63 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hairline {
+    border-color: var(--color-divider);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@keyframes cue {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(260%); }
+}
+
+@keyframes flow {
+  from { stroke-dashoffset: 426; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* ---------- branded scrollbar ---------- */
+/* Chromium / Safari (note: setting scrollbar-color in Chromium would disable these, so it is Firefox-only below) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #07090c;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  border: 3px solid #07090c;
+  background: linear-gradient(180deg, #ff7a4d 0%, #e94a23 50%, #b8371a 100%);
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+  background: linear-gradient(180deg, #ff9068 0%, #f0552c 50%, #c83c19 100%);
+}
+::-webkit-scrollbar-corner {
+  background: #07090c;
+}
+@supports (-moz-appearance: none) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: #e94a23 #07090c;
+  }
+}
+
+/* page is locked while the intro loader is up */
+html.is-loading,
+html.is-loading body {
+  overflow: hidden;
+}
