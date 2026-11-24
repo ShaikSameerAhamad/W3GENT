@@ -221,3 +221,34 @@ test("a site owner proves control and the trust card says so", async ({ page }) 
   await expect(page.getByTestId("check-key_isolation")).toHaveText("the caller's job");
   await expect(page.getByTestId("check-failures")).toHaveText("not observable from outside");
 });
+
+test("a shared report opens in a fresh browser and stops when sharing stops", async ({ page, browser }) => {
+  const outcome = await liveTest(page, GOOD);
+  await expect(outcome).toContainText("Live test passed");
+  await page.getByRole("button", { name: "Share report" }).click();
+  const link = (await page.getByTestId("share-link").textContent())!.trim();
+  expect(link).toMatch(/\/report\/[A-Za-z0-9_-]{43}$/);
+  const stranger = await browser.newContext();
+  const other = await stranger.newPage();
+  await other.goto(link);
+  await expect(other.getByTestId("conformance-report").locator("[data-check]")).toHaveCount(7);
+  await expect(other.getByText("fixture_good").first()).toBeVisible();
+  await expect(other.getByTestId("check-second_origin")).toHaveText("passed");
+  await page.getByRole("button", { name: "Stop sharing" }).click();
+  await expect(page.getByText("Sharing stopped. The old link no longer works.")).toBeVisible();
+  await other.reload();
+  await expect(other.getByText("This report link no longer works.")).toBeVisible();
+  await stranger.close();
+});
+
+// Found in Plan 3 Task 5: the /api route exported only GET and POST, so every DELETE failed with 405.
+test("removing a site in the browser really removes it", async ({ page }) => {
+  await importSite(page, site(8798, "sub/fixture_nested").replace("/sub/fixture_nested", "/sub/"));
+  await page.getByRole("link", { name: /^Open / }).click();
+  await page.getByRole("button", { name: "Remove site" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
+  await page.waitForURL("**/app/sites");
+  await expect(page.getByRole("row", { name: /fixture_nested/ })).toHaveCount(0);
+  const api = await page.request.get("/api/sites");
+  expect(((await api.json()).sites as { networkName: string }[]).some((s) => s.networkName === "fixture_nested")).toBe(false);
+});
