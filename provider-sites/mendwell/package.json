@@ -1,0 +1,11 @@
+{
+  "name": "mendwell-agentic",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs && node patch-runtime.mjs && node patch-followup.mjs && node patch-foundation.mjs && node test-flow.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

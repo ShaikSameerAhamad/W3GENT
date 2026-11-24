@@ -1,0 +1,174 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import { handleChat, handleModels } from "../src/llm.js";
+import worker from "../src/index.js";
+import { createD1 } from "./d1-stub.mjs";
+import { callWorker, KEY } from "./helpers.mjs";
+
+const MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
+const BUSY = "The free demo AI is busy or at its limit. Try again later, or add your own key in AI model settings.";
+const OFF = "The free demo AI is turned off. Add your own key in AI model settings.";
+const here = (p) => fileURLToPath(new URL(p, import.meta.url));
+
+function env(overrides = {}) {
+  return {
+    DB: createD1([here("../migrations/0001_baseline.sql"), here("../migrations/0002_foundation.sql")]),
+    MODE: "a",
+    BACKEND_KEY: KEY,
+    NVIDIA_API_KEY: "nvapi-test-owner-key-xyz",
+    FREE_LLM_ENABLED: "true",
+    FREE_MODELS: MODEL,
+    LLM_IP_10MIN: "40",
+    LLM_IP_DAY: "300",
+    LLM_SITE_DAY: "3000",
+    ...overrides,
+  };
+}
+
+function chatRequest(body = {}, ip = "203.0.113.7") {
+  const headers = { "content-type": "application/json" };
+  if (ip) headers["x-client-ip"] = ip;
+  return new Request("https://worker.test/llm/v1/chat/completions", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ model: MODEL, stream: true, messages: [{ role: "user", content: "hi" }], ...body }),
+  });
+}
+
+function upstreamOk(record) {
+  return async (url, init) => {
+    record?.push({ url, init, body: JSON.parse(init.body) });
+    return new Response("data: {\"x\":1}\n\ndata: [DONE]\n\n", { status: 200, headers: { "content-type": "text/event-stream" } });
+  };
+}
+
+async function body(response) {
+  return JSON.parse(await response.text());
+}
+
+test("models lists only the free model", async () => {
+  const r = handleModels(env());
+  assert.deepEqual(await body(r), { object: "list", data: [{ id: MODEL, object: "model", owned_by: "nvidia" }] });
+});
+
+test("off switch: FREE_LLM_ENABLED false or no key → 503 off message", async () => {
+  for (const e of [env({ FREE_LLM_ENABLED: "false" }), env({ NVIDIA_API_KEY: undefined })]) {
+    const calls = [];
+    const r = await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(calls) });
+    assert.equal(r.status, 503);
+    assert.equal((await body(r)).error.message, OFF);
+    assert.equal(calls.length, 0);
+  }
+});
+
+test("unknown model → 400, upstream never called", async () => {
+  const calls = [];
+  const r = await handleChat(chatRequest({ model: "openai/gpt-4o" }), env(), { fetchImpl: upstreamOk(calls) });
+  assert.equal(r.status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test("max_tokens capped at 1024, default 1024, n forced to 1", async () => {
+  const calls = [];
+  const e = env();
+  await handleChat(chatRequest({ max_tokens: 5000, n: 3 }), e, { fetchImpl: upstreamOk(calls) });
+  await handleChat(chatRequest({}), e, { fetchImpl: upstreamOk(calls) });
+  await handleChat(chatRequest({ max_tokens: 200 }), e, { fetchImpl: upstreamOk(calls) });
+  assert.equal(calls[0].body.max_tokens, 1024);
+  assert.equal(calls[0].body.n, 1);
+  assert.equal(calls[1].body.max_tokens, 1024);
+  assert.equal(calls[2].body.max_tokens, 200);
+  assert.equal(calls[0].url, "https://integrate.api.nvidia.com/v1/chat/completions");
+});
+
+test("upstream gets Bearer NVIDIA_API_KEY, and the key never appears in the response", async () => {
+  const calls = [];
+  const r = await handleChat(chatRequest(), env(), { fetchImpl: upstreamOk(calls) });
+  assert.equal(calls[0].init.headers.Authorization, "Bearer nvapi-test-owner-key-xyz");
+  const text = await r.text();
+  assert.ok(!text.includes("nvapi-test-owner-key-xyz"));
+  for (const [, v] of r.headers) assert.ok(!v.includes("nvapi-test-owner-key-xyz"));
+});
+
+test("41st call from one IP within 10 min → 429", async () => {
+  const e = env();
+  const now = () => Date.UTC(2026, 11, 1, 10, 0, 0);
+  for (let i = 0; i < 40; i++) assert.equal((await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(), now })).status, 200);
+  const r = await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(), now });
+  assert.equal(r.status, 429);
+  assert.equal((await body(r)).error.message, BUSY);
+});
+
+test("301st call from one IP in a day → 429", async () => {
+  const e = env({ LLM_IP_10MIN: "1000" });
+  let t = Date.UTC(2026, 11, 1, 0, 0, 0);
+  const now = () => t;
+  for (let i = 0; i < 300; i++) {
+    t += 1000;
+    assert.equal((await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(), now })).status, 200);
+  }
+  assert.equal((await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(), now })).status, 429);
+});
+
+test("3001st site call in a day → 429 across different IPs", async () => {
+  const e = env({ LLM_SITE_DAY: "3000" });
+  const now = () => Date.UTC(2026, 11, 2, 9, 0, 0);
+  for (let i = 0; i < 3000; i++) {
+    const r = await handleChat(chatRequest({}, `198.51.${Math.floor(i / 200)}.${i % 200}`), e, { fetchImpl: upstreamOk(), now });
+    assert.equal(r.status, 200);
+  }
+  assert.equal((await handleChat(chatRequest({}, "192.0.2.1"), e, { fetchImpl: upstreamOk(), now })).status, 429);
+});
+
+test("missing x-client-ip uses the shared unknown bucket and is still limited", async () => {
+  const e = env({ LLM_IP_10MIN: "2" });
+  const now = () => Date.UTC(2026, 11, 3, 9, 0, 0);
+  assert.equal((await handleChat(chatRequest({}, null), e, { fetchImpl: upstreamOk(), now })).status, 200);
+  assert.equal((await handleChat(chatRequest({}, null), e, { fetchImpl: upstreamOk(), now })).status, 200);
+  assert.equal((await handleChat(chatRequest({}, null), e, { fetchImpl: upstreamOk(), now })).status, 429);
+});
+
+test("more than 120 messages → 400, no upstream call, no count", async () => {
+  const e = env({ LLM_IP_10MIN: "1" });
+  const calls = [];
+  const many = Array.from({ length: 121 }, () => ({ role: "user", content: "x" }));
+  const r = await handleChat(chatRequest({ messages: many }), e, { fetchImpl: upstreamOk(calls) });
+  assert.equal(r.status, 400);
+  assert.equal(calls.length, 0);
+  assert.equal((await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(calls) })).status, 200, "the refused call was not counted");
+});
+
+test("upstream timeout → 504 with a clear message", async () => {
+  const hang = (url, init) => new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+  const r = await handleChat(chatRequest(), env(), { fetchImpl: hang, timeoutMs: 20 });
+  assert.equal(r.status, 504);
+  assert.deepEqual(await body(r), { error: { message: "The free demo AI took too long. Try again." } });
+});
+
+test("upstream 429 maps to the busy message", async () => {
+  const limited = async () => new Response("{}", { status: 429 });
+  const r = await handleChat(chatRequest(), env(), { fetchImpl: limited });
+  assert.equal(r.status, 429);
+  assert.equal((await body(r)).error.message, BUSY);
+});
+
+test("the stream body is passed through unchanged", async () => {
+  const r = await handleChat(chatRequest(), env(), { fetchImpl: upstreamOk() });
+  assert.equal(r.headers.get("content-type"), "text/event-stream");
+  assert.equal(await r.text(), "data: {\"x\":1}\n\ndata: [DONE]\n\n");
+});
+
+test("worker routes /llm/v1/models behind the backend key", async () => {
+  assert.equal((await callWorker(worker, env(), "GET", "/llm/v1/models", { auth: null })).status, 403);
+  const r = await callWorker(worker, env(), "GET", "/llm/v1/models");
+  assert.equal(r.json.data[0].id, MODEL);
+});
+
+test("one IP's refused requests never use up the site's daily quota (narrowest limit first)", async () => {
+  const e = env({ LLM_IP_10MIN: "2", LLM_SITE_DAY: "5" });
+  const now = () => Date.UTC(2026, 11, 4, 9, 0, 0);
+  for (let i = 0; i < 10; i++) await handleChat(chatRequest({}, "203.0.113.50"), e, { fetchImpl: upstreamOk(), now });
+  const other = await handleChat(chatRequest({}, "198.51.100.77"), e, { fetchImpl: upstreamOk(), now });
+  assert.equal(other.status, 200, "another visitor was locked out by one IP's refused requests");
+});

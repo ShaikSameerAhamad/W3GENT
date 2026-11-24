@@ -1,0 +1,107 @@
+{
+  "brand": "Mendwell Repair Agent",
+  "networks": [
+    {
+      "name": "repair_service",
+      "front_man": "repair_assistant",
+      "hocon": "./repair_service.network.json",
+      "description": "Live repair service estimates and technician appointments",
+      "tags": [
+        "agentified",
+        "provider",
+        "w3gent"
+      ],
+      "sample_queries": [
+        "How much does repair labor cost for an iPhone 13?",
+        "Show technician availability tomorrow.",
+        "Ask VoltParts for stock of a Pixel 7a screen."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://mendwell-agentic.vercel.app/api/llm/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://voltparts-agentic.vercel.app"
+  ],
+  "peer_policy": {
+    "mode": "closed"
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "repair_service",
+    "front_man": "repair_assistant",
+    "available": false
+  },
+  "theme": {
+    "primary": "#286079"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "repair_service",
+        "front_man": "repair_assistant",
+        "aliases": [
+          "repair_service",
+          "repair_assistant"
+        ],
+        "url": "repair_service"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "list_repair_services",
+      "get_labor_quote",
+      "get_open_slots",
+      "book_appointment",
+      "get_booking_dates"
+    ]
+  },
+  "welcome": {
+    "message": "Choose a starting point, or ask in your own words.",
+    "widget": {
+      "kind": "choice",
+      "title": "What do you need help with?",
+      "description": "Choose a service to get started.",
+      "options": [
+        {
+          "title": "Get a repair price",
+          "value": "repair_quote",
+          "subtitle": "Check live labor costs"
+        },
+        {
+          "title": "Find appointment slots",
+          "value": "availability",
+          "subtitle": "Choose a date and time"
+        },
+        {
+          "title": "Book a technician",
+          "value": "repair_booking",
+          "subtitle": "Schedule a confirmed visit"
+        },
+        {
+          "title": "Find a replacement part",
+          "value": "parts",
+          "subtitle": "Check VoltParts with permission"
+        }
+      ]
+    }
+  }
+}

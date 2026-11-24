@@ -1,0 +1,15 @@
+# build outputs created by build.mjs
+*/.official/
+*/public/runtime/
+*/public/*.network.json
+.vercel
+
+# local tooling
+node_modules/
+.wrangler/
+.dev.vars
+*/public/agent-mcp.json
+*/public/.well-known/
+*/public/bridge/action-bridge.html
+*/public/bridge/agent-manifest.json
+.build/
