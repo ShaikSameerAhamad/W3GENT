@@ -346,7 +346,7 @@ W3GENT must serve them without becoming the gatekeeper it warns about.
 - **What changed:** re-importing a changed site shows exactly what changed before it can be tested again: agents, partners, actions, allow rules or peers added or removed. Spec §7 suggests this ("re-consent when published artifacts change").
 - **Conformance report per site:** the seven MVP §6 checks, each one `passed`, `failed` (with evidence) or `not observable from outside`. The last is said plainly and never shown as passed. Each test gets a shareable, read-only report page.
 - **Model compatibility:** a manifest or network may declare required or tested models or capabilities (spec 0.3 §3.2 step 3). The trust card shows any such declaration, and the live test warns before running on a model outside it.
-- **A2A Agent Card:** W3GENT publishes `/.well-known/agent-card.json`. When an imported site publishes one, it is shown, read only, as identity information.
+- **A2A Agent Card:** when an imported site publishes one at its origin, it is shown, read only, as the site's own claim about itself. W3GENT doesn't publish a card of its own until it serves A2A: a card with no A2A endpoint behind it would mislead A2A clients. *(Builder ruling, 24 Nov.)*
 
 **Open discovery (the plan after):**
 - **One open index** of agentic sites from the official directory, NANDA Index and sites people list. Anyone can list a site. It's shown publicly once its owner verifies it and W3GENT's checks pass.
