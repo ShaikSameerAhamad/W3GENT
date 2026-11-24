@@ -187,6 +187,8 @@ All states are explicit: `not tested`, `working`, `needs approval`, `denied`, `f
 
 **Import:** consent card (origin + purpose) → browser fetch of the manifest with `credentials: "omit"` → exact network-name match → network fetch → `validateNetwork` from the pinned `kernel.js` → snapshot stored (public data only) → graph.
 
+*(Amended 24 Nov for spec 0.3.)* The manifest's network file may be an absolute URL on another origin (§3.2 step 6). That origin gets its own consent card before it is contacted. A redirect is never followed silently: the browser hides its destination until it is followed, so the card says so, and the answer is never remembered (§5: a cross-origin redirect is a new destination). Where each file actually came from is recorded with the import.
+
 Each failure is distinct and visible:
 - `blocked_by_cors` (from the browser fetch error; a server-side fetch must never turn it green);
 - `manifest_invalid`;
@@ -196,6 +198,8 @@ Each failure is distinct and visible:
 - `https_required`.
 
 **Live test:** after consent, load the site as a peer in W3GENT's runtime and send a short probe question through `network_specialist`. Then, if the site shares reads, call one read through its bridge. Record each step (origin, consent, manifest fetch, network load, agent delegation, tool call, elapsed time, outcome) to the trace. Test runs count against the free-AI quota.
+
+*(Amended 24 Nov.)* The live test hands the tested site a private-context field (`w3gent_private_probe`, with a random value) that no allow rule can name in advance. If any hop the tested site makes carries that field, the test fails as `private_context_leak`. This covers the MVP §6 check that private context is absent at the peer unless a named field is explicitly allowed.
 
 **Export:** given "my site X should call site Y", generate:
 - X's `links.json` entry;
@@ -321,6 +325,42 @@ The demo story itself is chosen after the product is built (owner's decision).
    - It is tested both ways with `check_partner.mjs` and in a browser.
 4. Deploy in the providers' documented order (migrations → Workers → sites, preview → promote), with smoke tests before and after. No record changes.
 
+### 7.13 Open and trusted: the initiative's priorities (amendment, 24 Nov)
+
+The owner shared the initiative's own text (worldwideagenticweb.org and spec 0.3, 18 Nov 2026) and asked for these to be built first. Its themes are:
+- discovery that no single platform controls;
+- businesses of every size represented;
+- consumers comparing beyond one ecosystem;
+- safety through identity, authorization and accountability.
+
+W3GENT must serve them without becoming the gatekeeper it warns about.
+
+**Trust (next plan):**
+- **Trust card** on every site record. Every line comes from the site's own public files or from W3GENT's own observation, labeled as which:
+  - who operates it: `verified owner` (via the one-time code at `/.well-known/w3gent-verify.txt`, moved here from 7.7) or `not verified`;
+  - what it can do: reads, writes, irreversible actions, MCP servers, coded tools;
+  - whom it may contact: `allowed_peers` and peer links;
+  - which private fields it lets cross (`allow` rules);
+  - where its files came from;
+  - its content hashes, and when it was last checked.
+- **What changed:** re-importing a changed site shows exactly what changed before it can be tested again: agents, partners, actions, allow rules or peers added or removed. Spec §7 suggests this ("re-consent when published artifacts change").
+- **Conformance report per site:** the seven MVP §6 checks, each one `passed`, `failed` (with evidence) or `not observable from outside`. The last is said plainly and never shown as passed. Each test gets a shareable, read-only report page.
+- **Model compatibility:** a manifest or network may declare required or tested models or capabilities (spec 0.3 §3.2 step 3). The trust card shows any such declaration, and the live test warns before running on a model outside it.
+- **A2A Agent Card:** W3GENT publishes `/.well-known/agent-card.json`. When an imported site publishes one, it is shown, read only, as identity information.
+
+**Open discovery (the plan after):**
+- **One open index** of agentic sites from the official directory, NANDA Index and sites people list. Anyone can list a site. It's shown publicly once its owner verifies it and W3GENT's checks pass.
+- **Neutral, published ordering:** no paid placement, ever.
+  - The ordering rules are public in Docs.
+  - Each result says why it's there: its source, whether it's verified, and its last test.
+  - Ties are random per visitor, so no site is always first.
+- **Open export:** the index is a public `index.json` (CORS, CC0 data), so other agents and directories can use it without W3GENT.
+- **Compare:** one question sent to several sites, each after consent, with the answers shown side by side with their sources.
+- **List your business:** paste a site, get a readiness checklist (what's missing for it to be an agentic site), and list it once it's ready. This is the light end of agentification; §3 keeps full agentification as future work.
+- **Partner resources:**
+  - Mozilla's Otari as a router choice in AI model settings. It's OpenAI-compatible. If Otari doesn't allow browser CORS, W3GENT forwards only the visitor's own key, following spec §4's caller-site BYOK proxy rule.
+  - Registering sites in NANDA Index if its API allows that; otherwise a guide.
+
 ## 8. Decided by the owner (23 Nov)
 
 - Keep the whole product scope and present W3GENT as one whole; the hackathon is a milestone.
@@ -332,6 +372,7 @@ The demo story itself is chosen after the product is built (owner's decision).
 - Demo story decided after W3GENT is built.
 - Delegated to me, decided for the open agentic web: providers control reuse through their own public declaration, with optional verified ownership for management (7.7); Mendwell calls W3GENT to set watches (7.12).
 - Also after W3GENT is live: add W3GENT to the official `docs/agentic_websites.md` list by pull request (owner sends it).
+- 24 Nov: build the initiative's priorities (7.13) first: trust next, then open discovery, before reuse and watches.
 
 ## 9. Left to the builder
 
