@@ -11,5 +11,12 @@ export type Snapshot = {
   edges: Edge[];
   peers: string[];
   mcps: string[];
+  privateFields: { agent: string; downstream: string[] | "*"; upstream: string[] | "*" }[];
+  codedTools: boolean;
+  modelHints: string[];
+  modelPolicy: { testedModels: string[]; requiredCapabilities: string[] } | null;
+  sources?: { files: { manifest: string; network: string }; origins: string[] };
+  agentCard?: AgentCard | null;
 };
+export type AgentCard = { name: string; description: string; organization: string; url: string; version: string };
 export function buildSnapshot(manifest: unknown, network: unknown, networkName?: string): Snapshot;
