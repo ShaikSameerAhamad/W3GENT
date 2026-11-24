@@ -8,6 +8,7 @@ import { handleChat, handleModels } from "./llm.js";
 import { hit, utcDay } from "./limits.js";
 import { hashId } from "./crypto.js";
 import { sitesRoute, siteCounts, forgetSites } from "./sites.js";
+import { trustRoute } from "./trust.js";
 import { directoryRoute, nandaSearchRoute } from "./discovery.js";
 
 export async function backendAuthorized(request, env) {
@@ -50,7 +51,7 @@ async function workspaceRoute(request, env, path, now) {
     const limit = clampLimit(new URL(request.url).searchParams.get("limit"));
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });
   }
-  return sitesRoute(db, ws, request, path, now, env);
+  return (await trustRoute(db, ws, request, path, now, env)) ?? sitesRoute(db, ws, request, path, now, env);
 }
 
 export default {

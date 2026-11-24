@@ -131,6 +131,20 @@ test("site, test and connection routes are forwarded", async () => {
   assert.equal(f.calls.length, 7);
 });
 
+test("verification routes are forwarded, and only for a well-formed site id", async () => {
+  const f = fakeFetch({ ok: true });
+  const headers = { cookie: `${WORKSPACE_COOKIE}=${SECRET}`, origin: ORIGIN, "content-type": "application/json" };
+  for (const path of ["sites/site_0123456789ab/verify", "sites/site_0123456789ab/verify/check"]) {
+    const r = await proxyApi(req("POST", path, { headers, body: "{}" }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 200, path);
+  }
+  for (const [method, path] of [["GET", "sites/site_0123456789ab/verify"], ["POST", "sites/site_XYZ/verify"], ["POST", "sites/site_0123456789ab/verify/other"]]) {
+    const r = await proxyApi(req(method, path, { headers, body: method === "POST" ? "{}" : undefined }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 404, method + " " + path);
+  }
+  assert.equal(f.calls.length, 2);
+});
+
 test("directory needs no cookie and sends no workspace secret", async () => {
   const f = fakeFetch({ ok: true, entries: [] });
   const r = await proxyApi(req("GET", "directory"), "directory", { env: ENV, fetchImpl: f.impl });
