@@ -27,9 +27,9 @@ export function tempWeb() {
   return dir;
 }
 
-export async function buildTemp(origin = "https://w3gent.vercel.app") {
+export async function buildTemp(origin = "https://w3gent.vercel.app", { withLog = false } = {}) {
   const { buildAgent } = await import("../agent/build-agent.mjs");
   const dir = tempWeb();
-  buildAgent({ webRoot: dir, origin, offlineDir: offlineDirFor(haveOffline), quiet: true });
-  return dir;
+  const { log } = buildAgent({ webRoot: dir, origin, offlineDir: offlineDirFor(haveOffline), quiet: true });
+  return withLog ? { dir, log } : dir;
 }

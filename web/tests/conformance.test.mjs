@@ -3,14 +3,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { haveOffline, buildTemp, skipReason } from "./build-helper.mjs";
+import { pathToFileURL } from "node:url";
 
 const ORIGIN = "https://w3gent.example";
 let dir;
+let buildLog = "";
 const read = (f) => readFileSync(join(dir, "public", f), "utf8");
 const skip = skipReason(haveOffline);
 
 before(async () => {
-  if (!skip) dir = await buildTemp(ORIGIN);
+  if (!skip) ({ dir, log: buildLog } = await buildTemp(ORIGIN, { withLog: true }));
 });
 
 test("manifest names an exact network and front agent", { skip }, () => {
@@ -40,4 +42,30 @@ test("router is the own free endpoint", { skip }, () => {
   const url = JSON.parse(read("agent-manifest.json")).llm_router.base_url;
   assert.ok(url.startsWith(ORIGIN));
   assert.ok(url.endsWith("/api/llm/v1"));
+});
+
+const PROVIDERS = ["https://voltparts-agentic.vercel.app", "https://mendwell-agentic.vercel.app"];
+const PROVIDER_NETWORKS = ["https://voltparts-agentic.vercel.app/parts_supply", "https://mendwell-agentic.vercel.app/repair_service"];
+
+test("provider peers are allowed and referenced", { skip }, () => {
+  const manifest = JSON.parse(read("agent-manifest.json"));
+  const network = JSON.parse(read("w3gent.network.json"));
+  assert.deepEqual(manifest.allowed_peers, PROVIDERS);
+  const specialist = network.tools.find((t) => t.name === "network_specialist");
+  for (const url of PROVIDER_NETWORKS) assert.ok(specialist.tools.includes(url), url);
+  assert.equal(network.link_labels["https://voltparts-agentic.vercel.app/parts_supply"], "VoltParts");
+  assert.equal(network.link_labels["https://mendwell-agentic.vercel.app/repair_service"], "Mendwell");
+});
+
+test("the build has no warnings", { skip }, () => {
+  assert.doesNotMatch(buildLog, /WARNING:/);
+});
+
+test("no agent passes private context downstream", { skip }, async () => {
+  const kernel = await import(pathToFileURL(join(dir, "public", "runtime", "kernel.js")).href);
+  const network = JSON.parse(read("w3gent.network.json"));
+  for (const spec of network.tools) {
+    const allowed = kernel.allowedDownstreamSly(spec);
+    assert.ok(allowed == null || (Array.isArray(allowed) ? allowed.length === 0 : Object.keys(allowed).length === 0), spec.name);
+  }
 });

@@ -12,8 +12,8 @@
       ],
       "sample_queries": [
         "What is in my workspace?",
-        "What has happened in my workspace so far?",
-        "What can W3GENT do for me today?"
+        "List my sites and their status",
+        "Ask VoltParts which Pixel 7a battery fits"
       ]
     }
   ],
@@ -22,7 +22,10 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://voltparts-agentic.vercel.app",
+    "https://mendwell-agentic.vercel.app"
+  ],
   "peer_policy": {
     "mode": "closed"
   },
@@ -65,7 +68,13 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_workspace_state",
-      "list_activity"
+      "list_activity",
+      "list_sites",
+      "inspect_site",
+      "list_connections",
+      "prepare_connection",
+      "save_connection",
+      "get_partner_links"
     ]
   }
 }
