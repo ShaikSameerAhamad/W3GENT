@@ -8,7 +8,7 @@ import { useWorkspace, STATUS_MESSAGES } from "@/components/app/useWorkspace";
 type Entry = { name: string; url: string; description: string; team: string; agentUrl: string | null };
 type NandaResult = { orgId: string; name: string; domain: string | null; identifier: string; domainVerified: boolean };
 
-function Outcome({ result, onChoose }: { result: ImportResult & { input?: string }; onChoose: (network: string) => void }) {
+function Outcome({ result, onChoose }: { result: ImportResult & { input?: string; source?: string }; onChoose: (network: string) => void }) {
   if (result.ok) {
     return (
       <p role="status" className="text-sm">
@@ -49,7 +49,7 @@ export default function Discover() {
   const { ask, dialog } = useConsent();
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<(ImportResult & { input?: string }) | null>(null);
+  const [result, setResult] = useState<(ImportResult & { input?: string; source?: "url" | "directory" | "nanda" }) | null>(null);
   const [directory, setDirectory] = useState<Entry[] | null | "error">(null);
   const [query, setQuery] = useState("");
   const [nanda, setNanda] = useState<NandaResult[] | null | "error" | "loading">(null);
@@ -66,7 +66,7 @@ export default function Discover() {
     setResult(null);
     try {
       const r = await importSite(input, { ask, source, networkName });
-      setResult({ ...r, input: networkName ? input.replace(/\/+$/, "") + "/" + networkName : input });
+      setResult({ ...r, source, input: networkName ? input.replace(/\/+$/, "") + "/" + networkName : input });
     } catch (e) {
       setResult({ ok: false, reason: "unknown", detail: String((e as Error)?.message || e).slice(0, 200), input });
     } finally {
@@ -127,7 +127,7 @@ export default function Discover() {
           </button>
         </form>
         <p className="text-xs text-muted">W3GENT asks before it contacts the site, then reads its public agent files in this browser.</p>
-        {result ? <Outcome result={result} onChoose={(n) => void run(base(result.input || address), "url", n)} /> : null}
+        {result ? <Outcome result={result} onChoose={(n) => void run(result.ok ? address : result.base ? result.base + "/" : base(result.input || address), result.source || "url", n)} /> : null}
       </section>
 
       <section className="space-y-3">

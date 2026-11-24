@@ -50,7 +50,7 @@ async function workspaceRoute(request, env, path, now) {
     const limit = clampLimit(new URL(request.url).searchParams.get("limit"));
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });
   }
-  return sitesRoute(db, ws, request, path, now);
+  return sitesRoute(db, ws, request, path, now, env);
 }
 
 export default {

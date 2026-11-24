@@ -110,11 +110,20 @@ test("each run uses a fresh engine", async () => {
 });
 
 test("further hops ask W3GENT's consent card, and a denial is passed to the runtime", async () => {
-  const engine = fakeEngine();
+  let engine;
+  let decision;
   const asked = [];
-  await runLiveTest(URL_GOOD, { createEngine: async () => engine, ask: async (origin, purpose) => (asked.push([origin, purpose]), false) });
-  assert.equal(typeof engine.onConsent, "function");
-  const decision = await engine.onConsent({ peerOrigin: "https://other.example", purpose: "x" });
+  await runLiveTest(URL_GOOD, {
+    createEngine: async () =>
+      (engine = fakeEngine({
+        invoke: async () => {
+          // A partner hop during the run goes through the engine's consent hook.
+          decision = await engine.onConsent({ peerOrigin: "https://other.example", purpose: "x" });
+          return { text: "done" };
+        },
+      })),
+    ask: async (origin, purpose) => (asked.push([origin, purpose]), false),
+  });
   assert.equal(decision, "decline");
   assert.deepEqual(asked, [["https://other.example", "let a site in this live test run its agents in your browser"]]);
 });
@@ -135,4 +144,20 @@ test("a cycle the runtime stopped by skipping a tool fails as cycle", async () =
   assert.equal(r.outcome, "failed");
   assert.equal(r.reason, "cycle");
   assert.ok(r.steps.some((s) => s.kind === "composition_skip"), "the skip is in the trace");
+});
+
+test("after the deadline the run can no longer ask consent or add steps", async () => {
+  let engine;
+  const seen = [];
+  const r = await runLiveTest(URL_GOOD, {
+    createEngine: async () => (engine = fakeEngine({ invoke: () => new Promise(() => {}) })),
+    deadlineMs: 50,
+    ask: async () => true,
+    onStep: (s) => seen.push(s),
+  });
+  assert.equal(r.reason, "timeout");
+  assert.equal(await engine.onConsent({ peerOrigin: "late.example" }), "decline");
+  engine.trace.dispatchEvent(new CustomEvent("event", { detail: { kind: "agent", phase: "start", agent: "late" } }));
+  assert.equal(seen.filter((s) => s.agent === "late").length, 0);
+  assert.equal(r.steps.filter((s) => s.agent === "late").length, 0);
 });

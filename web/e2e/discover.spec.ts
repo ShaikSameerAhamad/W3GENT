@@ -135,3 +135,11 @@ test("directory and NANDA failures are honest", async ({ page }) => {
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByText("NANDA Index search is unavailable right now.")).toBeVisible();
 });
+
+test("a site hosted under a path imports from its address with a trailing slash", async ({ page }) => {
+  await importSite(page, "http://127.0.0.1:8798/sub/");
+  await expect(page.getByText("Imported fixture_nested")).toBeVisible();
+  const log = await logOf(page, 8798);
+  expect(log.some((r) => r.path === "/sub/agent-manifest.json")).toBe(true);
+  expect(log.some((r) => r.path === "/agent-manifest.json")).toBe(false);
+});

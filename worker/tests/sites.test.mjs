@@ -138,3 +138,46 @@ test("forget also removes sites, tests and connections", async () => {
   await call(e, "POST", "/workspace/forget");
   for (const t of ["sites", "tests", "connections"]) assert.equal(Number(e.DB.raw.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n), 0, t);
 });
+
+test("re-importing a changed network resets the status to declared", async () => {
+  const e = env();
+  await ready(e);
+  const s = (await call(e, "POST", "/sites", { body: body() })).json.site;
+  await call(e, "POST", `/sites/${s.id}/tests`, { body: { outcome: "passed", steps: [], startedAt: "2026-11-24T00:00:00.000Z", endedAt: "2026-11-24T00:00:01.000Z" } });
+  const same = (await call(e, "POST", "/sites", { body: body() })).json.site;
+  assert.equal(same.status, "tested", "same network keeps its tested status");
+  const changed = (await call(e, "POST", "/sites", { body: body({ networkHash: "d".repeat(64) }) })).json.site;
+  assert.equal(changed.status, "declared");
+  assert.equal((await call(e, "GET", `/sites/${s.id}`)).json.tests.length, 1, "tests are kept");
+});
+
+test("site, test and connection writes are limited per workspace per day", async () => {
+  const e = env({ WS_SITE_WRITES_DAY: "2", WS_TEST_WRITES_DAY: "2", WS_CONNECTION_WRITES_DAY: "1" });
+  await ready(e);
+  const a = (await call(e, "POST", "/sites", { body: body() })).json.site;
+  const b = (await call(e, "POST", "/sites", { body: body({ networkUrl: MEND }) })).json.site;
+  const third = await call(e, "POST", "/sites", { body: body({ networkUrl: "https://third.example/net" }) });
+  assert.equal(third.status, 429);
+  assert.equal(third.json.reason, "rate_limited");
+  const t = { outcome: "passed", steps: [], startedAt: "2026-11-24T00:00:00.000Z", endedAt: "2026-11-24T00:00:01.000Z" };
+  assert.equal((await call(e, "POST", `/sites/${a.id}/tests`, { body: t })).status, 200);
+  assert.equal((await call(e, "POST", `/sites/${a.id}/tests`, { body: t })).status, 200);
+  assert.equal((await call(e, "POST", `/sites/${a.id}/tests`, { body: t })).status, 429);
+  assert.equal((await call(e, "POST", "/connections", { body: { fromSiteId: a.id, toSiteId: b.id } })).status, 200);
+  assert.equal((await call(e, "POST", "/connections", { body: { fromSiteId: b.id, toSiteId: a.id } })).status, 429);
+});
+
+test("a workspace holds at most the site cap, and only the latest tests per site are kept", async () => {
+  const e = env({ WS_MAX_SITES: "2", WS_TESTS_KEPT: "3" });
+  await ready(e);
+  const a = (await call(e, "POST", "/sites", { body: body() })).json.site;
+  await call(e, "POST", "/sites", { body: body({ networkUrl: MEND }) });
+  const over = await call(e, "POST", "/sites", { body: body({ networkUrl: "https://third.example/net" }) });
+  assert.equal(over.status, 409);
+  assert.equal(over.json.reason, "too_many_sites");
+  assert.equal((await call(e, "POST", "/sites", { body: body({ networkHash: "e".repeat(64) }) })).status, 200, "updating an existing site is fine");
+  for (let i = 0; i < 5; i++) {
+    await call(e, "POST", `/sites/${a.id}/tests`, { body: { outcome: "passed", steps: [], startedAt: `2026-11-24T00:00:0${i}.000Z`, endedAt: `2026-11-24T00:00:0${i}.500Z` } });
+  }
+  assert.equal(Number(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM tests WHERE site_id=?").get(a.id).n), 3);
+});

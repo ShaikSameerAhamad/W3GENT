@@ -57,6 +57,14 @@ export function reasonSentence(reason: string, detail?: string, networkName?: st
       return "Stopped: the run used up its step limit without an answer.";
     case "model_error":
       return "The AI model didn't answer. Try again, or set your own key in AI model settings.";
+    case "network_changed":
+      return "The site's network changed since you imported it. Import it again to review the change, then test it.";
+    case "rate_limited":
+      return "This workspace reached today's limit for this. Try again tomorrow.";
+    case "too_many_sites":
+      return "This workspace holds the maximum number of sites. Remove one first.";
+    case "snapshot_too_large":
+      return "This site's description is too large for W3GENT to store.";
     case "backend_unavailable":
       return "W3GENT couldn't save this right now. Try again in a moment.";
     default:

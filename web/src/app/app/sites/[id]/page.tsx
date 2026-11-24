@@ -7,12 +7,14 @@ import ConnectionPanel, { type Connection, type SiteRef } from "@/components/app
 import { useConsent } from "@/components/app/useConsent";
 import { reasonSentence } from "@/components/app/importSite";
 import { runLiveTest, createBrowserEngine } from "@/lib/agentic/live-test.js";
+import { preflightLiveTest } from "@/lib/agentic/preflight.js";
+import { inspectSite, loadRuntimeModules } from "@/lib/agentic/inspect.js";
 
 import type { Snapshot } from "@/lib/agentic/snapshot.js";
 type Site = SiteRef & { status: string; source: string; manifestHash: string; networkHash: string; fetchedAt: string; snapshot: Snapshot };
 type TestRun = { id: string; outcome: "passed" | "failed"; reason: string | null; steps: Step[]; startedAt: string; endedAt: string };
 type Detail = { site: Site; tests: TestRun[]; connections: Connection[] };
-type Live = { running: boolean; steps: Step[]; result?: { outcome: string; reason: string | null; reply: string | null } };
+type Live = { running: boolean; steps: Step[]; saveError?: boolean; result?: { outcome: string; reason: string | null; reply: string | null } };
 
 export default function SiteDetail() {
   const { id } = useParams<{ id: string }>();
@@ -49,17 +51,26 @@ export default function SiteDetail() {
       return;
     }
     setLive({ running: true, steps: [] });
+    // The site must still serve the network that was imported, with no redirect, before it runs.
+    const runtime = await loadRuntimeModules();
+    const base = site.networkUrl.slice(0, site.networkUrl.lastIndexOf("/"));
+    const pre = await preflightLiveTest({ base, networkName: site.networkName, networkHash: site.networkHash }, { inspect: (input) => inspectSite(input, { runtime }) });
+    if (!pre.ok) {
+      setLive({ running: false, steps: [], result: { outcome: "failed", reason: pre.reason, reply: null } });
+      return;
+    }
     const result = await runLiveTest(site.networkUrl, {
       createEngine: createBrowserEngine,
       ask,
       onStep: (s: Step) => setLive((l) => ({ ...l, steps: [...l.steps, s] })),
     });
     setLive({ running: false, steps: result.steps, result });
-    await fetch(`/api/sites/${site.id}/tests`, {
+    const saved = await fetch(`/api/sites/${site.id}/tests`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ outcome: result.outcome, reason: result.reason, steps: result.steps, startedAt: result.startedAt, endedAt: result.endedAt }),
-    });
+    }).catch(() => null);
+    if (!saved?.ok) setLive((l) => ({ ...l, saveError: true }));
     await load();
   }
 
@@ -139,6 +150,7 @@ export default function SiteDetail() {
               </p>
             )}
             {live.result.reply ? <p className="text-muted">Its answer: {live.result.reply}</p> : null}
+            {live.saveError ? <p role="alert" className="text-vermilion">This result couldn&apos;t be saved to your workspace, so the site&apos;s status didn&apos;t change.</p> : null}
           </div>
         ) : null}
         <TestTrace steps={live.steps} />

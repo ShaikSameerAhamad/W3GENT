@@ -33,7 +33,13 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
   const startedAt = new Date().toISOString();
   const steps = [];
   let toolEnds = 0;
-  const finish = (outcome, reason, reply = null) => ({ outcome, reason, reply, steps, startedAt, endedAt: new Date().toISOString() });
+  // Once a result is final (answer, failure or deadline), a run still going in the background
+  // may not ask for consent, add steps or reach the page any more.
+  let done = false;
+  const finish = (outcome, reason, reply = null) => {
+    done = true;
+    return { outcome, reason, reply, steps: steps.slice(), startedAt, endedAt: new Date().toISOString() };
+  };
 
   let timer;
   const deadline = new Promise((resolve) => {
@@ -44,7 +50,7 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
       const engine = await createEngine();
       engine.trace.addEventListener("event", (e) => {
         const d = e.detail || {};
-        if (d.phase === "update" || !d.kind) return;
+        if (done || d.phase === "update" || !d.kind) return;
         if (d.kind === "tool" && d.phase === "end") toolEnds++;
         const step = toStep(d);
         if (steps.length < 200) steps.push(step);
@@ -52,7 +58,7 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
       });
       // Every further hop (a partner the tested site calls) goes through W3GENT's consent card.
       // Without a hook the runtime would allow it silently.
-      engine.onConsent = async (info) => ((await (ask ? ask(info.peerOrigin, "let a site in this live test run its agents in your browser") : false)) ? "allow" : "decline");
+      engine.onConsent = async (info) => (!done && ask && (await ask(info.peerOrigin, "let a site in this live test run its agents in your browser")) && !done ? "allow" : "decline");
       await engine.loadTop();
       engine.runtimeAllowedPeers.add(new URL(networkUrl).origin);
       const session = await engine.resolveRemote(networkUrl, [], null);

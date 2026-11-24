@@ -128,3 +128,28 @@ test("snapshot is built from declared data only", { skip }, async () => {
   assert.deepEqual(s.peers, ["https://mendwell-agentic.vercel.app/repair_service"]);
   assert.deepEqual(buildSnapshot(JSON.parse(VOLT_MANIFEST), JSON.parse(VOLT_NETWORK)), s);
 });
+
+test("a site hosted under a path keeps its path as the base", () => {
+  const p = parseSiteInput("https://sainath998.github.io/plainly-agent/");
+  assert.equal(p.ok, true);
+  assert.equal(p.base, "https://sainath998.github.io/plainly-agent");
+  assert.equal(p.networkName, null);
+  const deep = parseSiteInput("https://x.github.io/a/b");
+  assert.equal(deep.base, "https://x.github.io/a");
+  assert.equal(deep.networkName, "b");
+});
+
+test("a redirect is refused without following it", { skip }, async () => {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push(init);
+    const r = new Response(null, { status: 200 });
+    Object.defineProperty(r, "type", { value: "opaqueredirect" });
+    Object.defineProperty(r, "status", { value: 0 });
+    return r;
+  };
+  const r = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { fetchImpl, runtime });
+  assert.equal(r.reason, "policy_refused");
+  assert.match(r.detail, /redirects/);
+  assert.equal(calls[0].redirect, "manual");
+});

@@ -25,7 +25,9 @@ async function getText(url, expectedOrigin, { fetchImpl, timeoutMs, maxBytes }, 
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);
   try {
-    const res = await fetchImpl(url, { credentials: "omit", cache: "no-store", redirect: "follow", signal: abort.signal });
+    // Redirects are never followed: following one would contact a place the user didn't approve.
+    const res = await fetchImpl(url, { credentials: "omit", cache: "no-store", redirect: "manual", signal: abort.signal });
+    if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) return fail("policy_refused", "it redirects to another address; paste the address it redirects to");
     const finalOrigin = res.url ? new URL(res.url).origin : expectedOrigin;
     if (finalOrigin !== expectedOrigin) return fail("policy_refused", `redirected to ${finalOrigin}, which you didn't approve`);
     if (res.status === 404) return fail(invalidReason === "manifest_invalid" ? "manifest_not_found" : "network_not_found", `${url} returned 404`);

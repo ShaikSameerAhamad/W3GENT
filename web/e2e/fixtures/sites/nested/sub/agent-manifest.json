@@ -1,0 +1,19 @@
+{
+  "brand": "Fixture nested",
+  "networks": [
+    {
+      "name": "fixture_nested",
+      "front_man": "nested_front",
+      "hocon": "./fixture_nested.network.json",
+      "description": "A site hosted under a path"
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:9/never",
+    "mock": false
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed"
+  }
+}
