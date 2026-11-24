@@ -22,11 +22,20 @@ export function isPublicAgentPath(pathname) {
   return PUBLIC_AGENT_PATHS.some((re) => re.test(pathname));
 }
 
-// blob: and data: let the landing's three.js loaders read textures embedded in its GLB models.
-const connect = ["'self'", "blob:", "data:", ...ROUTER_ORIGINS, ...PROVIDER_ORIGINS].join(" ");
+// connect-src:
+// - https: W3GENT reads the public agent files of any site the user approves on its consent card
+//   (importing, live tests and partner calls all run in this browser);
+// - blob: and data: let the landing's three.js loaders read textures embedded in its GLB models;
+// - loopback http only when W3GENT itself is served from this computer (local development, tests).
+const LOOPBACK_HTTP = ["http://127.0.0.1:*", "http://localhost:*"];
 const frames = ["'self'", ...PROVIDER_ORIGINS].join(" ");
 
-function directives(scriptSrc, extra = []) {
+export function isLocalHost(host) {
+  return /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(String(host || ""));
+}
+
+function directives(scriptSrc, extra = [], { localHost = false } = {}) {
+  const connect = ["'self'", "https:", "blob:", "data:", ...ROUTER_ORIGINS, ...PROVIDER_ORIGINS, ...(localHost ? LOOPBACK_HTTP : [])].join(" ");
   return [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
@@ -44,8 +53,8 @@ function directives(scriptSrc, extra = []) {
 }
 
 // 'wasm-unsafe-eval': the landing's gauntlet decodes its model with meshopt's WebAssembly decoder.
-export function buildCsp(nonce) {
-  return directives(`'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'`, ["frame-ancestors 'none'"]);
+export function buildCsp(nonce, { localHost = false } = {}) {
+  return directives(`'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'`, ["frame-ancestors 'none'"], { localHost });
 }
 
 export function bridgeCsp() {

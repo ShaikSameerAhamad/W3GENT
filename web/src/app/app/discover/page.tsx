@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useConsent } from "@/components/app/useConsent";
 import { importSite, reasonSentence, type ImportResult } from "@/components/app/importSite";
+import { useWorkspace, STATUS_MESSAGES } from "@/components/app/useWorkspace";
 
 type Entry = { name: string; url: string; description: string; team: string; agentUrl: string | null };
 type NandaResult = { orgId: string; name: string; domain: string | null; identifier: string; domainVerified: boolean };
@@ -43,6 +44,8 @@ function Outcome({ result, onChoose }: { result: ImportResult & { input?: string
 }
 
 export default function Discover() {
+  // Imports are saved to this browser's workspace, so it must exist (cookie set, row created) first.
+  const ws = useWorkspace();
   const { ask, dialog } = useConsent();
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
@@ -95,6 +98,9 @@ export default function Discover() {
     <div className="space-y-8">
       {dialog}
       <h1 className="text-2xl font-semibold tracking-tight">Discover</h1>
+      {ws.status !== "ready" ? (
+        <p role="status" className="rounded-lg border border-divider bg-surface p-4 text-sm text-muted">{STATUS_MESSAGES[ws.status]}</p>
+      ) : null}
 
       <section className="space-y-3 rounded-lg border border-divider bg-surface p-4">
         <h2 className="text-sm font-semibold">Add by address</h2>
@@ -116,7 +122,7 @@ export default function Discover() {
             placeholder="https://site.example or https://site.example/network_name"
             className="min-w-0 flex-1 rounded-md border border-divider bg-charcoal px-3 py-2 font-mono text-sm outline-none focus-visible:ring-2 focus-visible:ring-vermilion"
           />
-          <button type="submit" disabled={busy} className="rounded-md bg-vermilion px-4 py-2 text-sm font-medium text-charcoal outline-none focus-visible:ring-2 focus-visible:ring-ivory disabled:opacity-50">
+          <button type="submit" disabled={busy || ws.status !== "ready"} className="rounded-md bg-vermilion px-4 py-2 text-sm font-medium text-charcoal outline-none focus-visible:ring-2 focus-visible:ring-ivory disabled:opacity-50">
             Import
           </button>
         </form>
@@ -139,7 +145,7 @@ export default function Discover() {
                   <p className="text-muted">{d.description}</p>
                   <p className="break-all font-mono text-xs text-muted">{d.url}</p>
                 </div>
-                <button type="button" disabled={busy} onClick={() => void run(d.url, "directory")} className="rounded-md border border-divider px-3 py-1.5 outline-none hover:border-vermilion focus-visible:ring-2 focus-visible:ring-vermilion disabled:opacity-50">
+                <button type="button" disabled={busy || ws.status !== "ready"} onClick={() => void run(d.url, "directory")} className="rounded-md border border-divider px-3 py-1.5 outline-none hover:border-vermilion focus-visible:ring-2 focus-visible:ring-vermilion disabled:opacity-50">
                   Import {d.name}
                 </button>
               </li>
@@ -180,7 +186,7 @@ export default function Discover() {
                   <p className="break-all font-mono text-xs text-muted">{n.domain ?? n.identifier}</p>
                 </div>
                 {n.domain ? (
-                  <button type="button" disabled={busy} onClick={() => void run("https://" + n.domain, "nanda")} className="rounded-md border border-divider px-3 py-1.5 outline-none hover:border-vermilion focus-visible:ring-2 focus-visible:ring-vermilion disabled:opacity-50">
+                  <button type="button" disabled={busy || ws.status !== "ready"} onClick={() => void run("https://" + n.domain, "nanda")} className="rounded-md border border-divider px-3 py-1.5 outline-none hover:border-vermilion focus-visible:ring-2 focus-visible:ring-vermilion disabled:opacity-50">
                     Check for an agentic site
                   </button>
                 ) : null}
