@@ -136,6 +136,11 @@ async function addTest(db, ws, siteId, request, now, env) {
     .prepare("DELETE FROM tests WHERE site_id=? AND workspace_id=? AND id NOT IN (SELECT id FROM tests WHERE site_id=? AND workspace_id=? ORDER BY ended_at DESC, rowid DESC LIMIT ?)")
     .bind(siteId, ws.id, siteId, ws.id, limit(env, "WS_TESTS_KEPT", 20))
     .run();
+  // A dropped test takes its public report link with it.
+  await db
+    .prepare("DELETE FROM report_shares WHERE workspace_id=? AND site_id=? AND test_id NOT IN (SELECT id FROM tests WHERE site_id=? AND workspace_id=?)")
+    .bind(ws.id, siteId, siteId, ws.id)
+    .run();
   await recordActivity(db, ws.id, "site.tested", { networkName: site.network_name, outcome: b.outcome, reason }, now);
   const row = await db.prepare("SELECT * FROM tests WHERE id=?").bind(testId).first();
   return json({ ok: true, test: toTest(row) });

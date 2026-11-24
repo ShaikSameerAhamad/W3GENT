@@ -153,6 +153,26 @@ test("directory needs no cookie and sends no workspace secret", async () => {
   assert.equal(f.calls[0].init.headers["x-demo-auth"], ENV.BACKEND_AUTH);
 });
 
+test("report sharing needs the workspace; reading a report needs no cookie and sends no secret", async () => {
+  const f = fakeFetch({ ok: true });
+  const headers = { cookie: `${WORKSPACE_COOKIE}=${SECRET}`, origin: ORIGIN, "content-type": "application/json" };
+  for (const method of ["POST", "DELETE"]) {
+    const path = "tests/test_0123456789ab/share";
+    const r = await proxyApi(req(method, path, { headers, body: method === "POST" ? "{}" : undefined }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 200, method);
+    assert.equal(f.calls.at(-1).init.headers["x-workspace-secret"], SECRET);
+  }
+  const token = "A".repeat(42) + "_";
+  const pub = await proxyApi(req("GET", "reports/" + token), "reports/" + token, { env: ENV, fetchImpl: f.impl });
+  assert.equal(pub.status, 200);
+  assert.equal(f.calls.at(-1).init.headers["x-workspace-secret"], undefined);
+  for (const [method, path] of [["GET", "reports/short"], ["GET", "reports/" + token + "/x"], ["DELETE", "reports/" + token], ["POST", "tests/test_XYZ/share"], ["GET", "tests/test_0123456789ab/share"]]) {
+    const r = await proxyApi(req(method, path, { headers, body: method === "POST" ? "{}" : undefined }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 404, method + " " + path);
+  }
+  assert.equal(f.calls.length, 3);
+});
+
 test("query strings pass through", async () => {
   const f = fakeFetch({ ok: true, results: [] });
   await proxyApi(new Request(ORIGIN + "/api/nanda/search?q=travel"), "nanda/search", { env: ENV, fetchImpl: f.impl });

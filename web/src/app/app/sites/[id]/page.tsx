@@ -29,6 +29,7 @@ export default function SiteDetail() {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [verifyBusy, setVerifyBusy] = useState(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [share, setShare] = useState<{ testId: string; link: string | null; error?: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -88,6 +89,14 @@ export default function SiteDetail() {
     if (!r?.ok) setVerifyError(reasonSentence(data?.reason || "backend_unavailable"));
     setVerifyBusy(false);
     await load();
+  }
+
+  // A public, read-only link to the latest saved test's report; a new link replaces the old one.
+  async function shareReport(testId: string, stop = false) {
+    const r = await fetch(`/api/tests/${testId}/share`, { method: stop ? "DELETE" : "POST", headers: { "content-type": "application/json" }, body: stop ? undefined : "{}" }).catch(() => null);
+    const data = await r?.json().catch(() => null);
+    if (!r?.ok) return setShare({ testId, link: null, error: reasonSentence(data?.reason || "backend_unavailable") });
+    setShare({ testId, link: stop ? null : `${location.origin}/report/${data.token}` });
   }
 
   async function remove(site: Site) {
@@ -188,6 +197,30 @@ export default function SiteDetail() {
       </section>
 
       <ConformanceReport report={report} />
+      {tests[0] && !live.running ? (
+        <section className="space-y-2 text-sm">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void shareReport(tests[0].id)} className="rounded-md border border-divider px-3 py-1.5 hover:border-vermilion">
+              {share?.link && share.testId === tests[0].id ? "Make a new link" : "Share report"}
+            </button>
+            {share?.link && share.testId === tests[0].id ? (
+              <button type="button" onClick={() => void shareReport(tests[0].id, true)} className="rounded-md border border-divider px-3 py-1.5 hover:border-vermilion">
+                Stop sharing
+              </button>
+            ) : null}
+          </div>
+          {share?.link && share.testId === tests[0].id ? (
+            <p className="space-y-1">
+              <span className="text-muted">Anyone with this link can read this test&apos;s report (no workspace data):</span>{" "}
+              <a data-testid="share-link" href={share.link} className="break-all font-mono text-xs text-vermilion underline underline-offset-4">
+                {share.link}
+              </a>
+            </p>
+          ) : null}
+          {share?.error ? <p role="alert" className="text-vermilion">{share.error}</p> : null}
+          {share && !share.link && !share.error ? <p role="status" className="text-muted">Sharing stopped. The old link no longer works.</p> : null}
+        </section>
+      ) : null}
 
       <ConnectionPanel site={site} sites={sites} connections={connections} onChanged={() => void load()} />
 

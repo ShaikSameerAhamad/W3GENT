@@ -9,6 +9,7 @@ import { hit, utcDay } from "./limits.js";
 import { hashId } from "./crypto.js";
 import { sitesRoute, siteCounts, forgetSites } from "./sites.js";
 import { trustRoute } from "./trust.js";
+import { reportRoute, sharesRoute } from "./reports.js";
 import { directoryRoute, nandaSearchRoute } from "./discovery.js";
 
 export async function backendAuthorized(request, env) {
@@ -51,7 +52,7 @@ async function workspaceRoute(request, env, path, now) {
     const limit = clampLimit(new URL(request.url).searchParams.get("limit"));
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });
   }
-  return (await trustRoute(db, ws, request, path, now, env)) ?? sitesRoute(db, ws, request, path, now, env);
+  return (await trustRoute(db, ws, request, path, now, env)) ?? (await sharesRoute(db, ws, request, path, now, env)) ?? sitesRoute(db, ws, request, path, now, env);
 }
 
 export default {
@@ -64,8 +65,10 @@ export default {
       if (path === "/llm/v1/chat/completions" && request.method === "POST") return handleChat(request, env);
       if (path === "/directory" && request.method === "GET") return directoryRoute();
       if (path === "/nanda/search" && request.method === "GET") return nandaSearchRoute(request);
+      const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
+      if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/sites") || path.startsWith("/connections")) {
+      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }

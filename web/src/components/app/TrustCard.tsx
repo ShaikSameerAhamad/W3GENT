@@ -40,6 +40,7 @@ export default function TrustCard({
   onVerify,
   onCheck,
   busy,
+  shared,
 }: {
   snapshot: Snapshot;
   verification: Verification | null;
@@ -48,6 +49,7 @@ export default function TrustCard({
   onVerify?: () => void;
   onCheck?: () => void;
   busy?: boolean;
+  shared?: boolean;
 }) {
   const verified = verification?.status === "verified";
   const card = s.agentCard;
@@ -56,7 +58,7 @@ export default function TrustCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">Trust card</h2>
         <span data-testid="owner-status" className={verified ? "font-medium text-vermilion" : "text-muted"}>
-          {verified ? `verified owner (this workspace, ${new Date(verification!.verifiedAt!).toLocaleDateString()})` : "not verified"}
+          {verified ? `verified owner (${shared ? "proved" : "this workspace,"} ${new Date(verification!.verifiedAt!).toLocaleDateString()})` : "not verified"}
         </span>
       </div>
 
