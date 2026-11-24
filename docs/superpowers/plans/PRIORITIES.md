@@ -47,14 +47,26 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
 
+Plan 3 (final review, 24 Nov):
+- [ ] A shared report joins the site's current snapshot with an old test: store a snapshot hash with each test.
+- [ ] `importSite` downloads the whole site list to find one site: add `?networkUrl=`.
+- [ ] A transient verification-check failure un-verifies a site: downgrade only on a 200 without the code, or a 404.
+- [ ] safe-fetch misses `[::7f00:1]`, `64:ff9b::/96`, `2002::/16`, `198.18/15`, `224/4`+ and `localhost.` (low risk on Workers).
+- [ ] Model-warning dialog: Escape to cancel and a focus trap.
+- [ ] A crafted snapshot (non-string `agentCard.name`, non-array `downstream`) can crash a component: validate the shape in the Worker.
+- [ ] The race path records `site.added` for an existing row.
+- [ ] Same-host partners (two sites on one host) aren't counted as partner hops.
+- [ ] `noindex` on `/report/[token]`.
+
 Plan 2:
-- [ ] Stream-limit the 512 KB cap instead of checking after the full read.
-- [ ] A deeply nested manifest should report `manifest_invalid`, not unknown.
-- [ ] Concurrent imports of the same site can 500; use `ON CONFLICT DO UPDATE`.
-- [ ] The live-test hop consent should show the scheme, the purpose and the request text.
+- [x] Stream-limit the 512 KB cap (Plan 3 Task 1).
+- [x] A deeply nested file reports invalid (Plan 3 Task 1).
+- [x] Concurrent imports upsert (Plan 3 Task 3).
+- [x] Hop consent names the partner, its host and the request text (Plan 3 Task 6; the runtime gives no scheme).
 - [ ] Scope the `https:` connect/frame CSP to `/app/*`; keep `/` and the bridge tight.
 - [ ] `list_sites` / `inspect_site` agent tools should return summaries, not full snapshots and steps.
-- [ ] Accept a pasted `…/agent-manifest.json`; `/directory` should report `fetchedAt` when cached.
+- [x] Accept a pasted `…/agent-manifest.json` (Plan 3 Task 2).
+- [ ] `/directory` should report `fetchedAt` when cached.
 
 Plan 1:
 - [ ] M1 chat errors show raw JSON; align the proxy `{ok,reason}` and Worker `{error:{message}}` shapes.
