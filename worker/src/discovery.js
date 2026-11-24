@@ -40,20 +40,44 @@ async function cachedFetch(url) {
   }
   const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { "user-agent": "w3gent-api" } });
   if (!response.ok) throw new Error("upstream " + response.status);
+  // The time it was really fetched travels with the cached copy (a cache hit isn't "now").
+  const fetchedAt = new Date().toISOString();
   if (cache) {
-    const copy = new Response(response.clone().body, { headers: { "content-type": response.headers.get("content-type") || "text/plain", "cache-control": `max-age=${CACHE_SECONDS}` } });
+    const copy = new Response(response.clone().body, {
+      headers: { "content-type": response.headers.get("content-type") || "text/plain", "cache-control": `max-age=${CACHE_SECONDS}`, "x-fetched-at": fetchedAt },
+    });
     await cache.put(url, copy);
   }
-  return response;
+  return new Response(response.body, { status: response.status, headers: { "content-type": response.headers.get("content-type") || "text/plain", "x-fetched-at": fetchedAt } });
+}
+
+export async function loadDirectory() {
+  const res = await cachedFetch(DIRECTORY_URL);
+  return { fetchedAt: res.headers.get("x-fetched-at") || new Date().toISOString(), entries: parseDirectory(await res.text()) };
 }
 
 export async function directoryRoute() {
   try {
-    const text = await (await cachedFetch(DIRECTORY_URL)).text();
-    return json({ ok: true, fetchedAt: new Date().toISOString(), entries: parseDirectory(text) });
+    const { fetchedAt, entries } = await loadDirectory();
+    return json({ ok: true, fetchedAt, entries });
   } catch {
     return err("directory_unavailable", 503);
   }
+}
+
+export const NANDA_INDEX_URL = "https://api.nandaindex.org/api/v1/index?limit=500";
+
+// NANDA Index's public list, reduced to domain → domainVerified. Used only as a cross-reference:
+// W3GENT never republishes NANDA entries as agentic websites.
+export async function nandaIndexDomains() {
+  const data = await (await cachedFetch(NANDA_INDEX_URL)).json();
+  const domains = new Map();
+  for (const e of Array.isArray(data) ? data : []) {
+    const ext = e?.extensions?.["org.projectnanda"] || {};
+    const domain = typeof ext.domain === "string" ? ext.domain.toLowerCase() : domainFromIdentifier(e?.identifier);
+    if (domain && HOSTNAME.test(domain)) domains.set(domain, domains.get(domain) === true || ext.domainVerified === true);
+  }
+  return domains;
 }
 
 export async function nandaSearchRoute(request) {

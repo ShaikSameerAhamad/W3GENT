@@ -162,3 +162,19 @@ test("an import that loses the race to a concurrent import still succeeds", asyn
   e.DB.prepare = prepare;
   assert.equal((await call(e, "GET", "/sites")).json.sites.length, 1);
 });
+
+// Plan 3 minor, folded into Plan 4: a brief outage doesn't un-verify a site.
+test("a transient check error keeps a verified site verified", async () => {
+  const e = env();
+  const s = await siteIn(e);
+  const { code } = (await call(e, "POST", `/sites/${s.id}/verify`)).json.verification;
+  serve(code);
+  assert.equal((await call(e, "POST", `/sites/${s.id}/verify/check`)).json.verification.status, "verified");
+  serve(() => {
+    throw new TypeError("network down");
+  });
+  const v = (await call(e, "POST", `/sites/${s.id}/verify/check`)).json.verification;
+  assert.equal(v.status, "verified");
+  assert.ok(v.verifiedAt);
+  assert.equal(v.lastReason, "unreachable");
+});

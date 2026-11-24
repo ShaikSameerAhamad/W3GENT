@@ -4,6 +4,7 @@ import { json, err } from "./http.js";
 import { recordActivity } from "./activity.js";
 import { hit, utcDay } from "./limits.js";
 import { verificationFor, removeTrust, forgetTrust } from "./trust.js";
+import { listingFor, unlistSite, forgetListings } from "./listings.js";
 
 const MAX_SNAPSHOT = 65536;
 const MAX_STEPS = 200;
@@ -154,7 +155,7 @@ async function siteDetail(db, ws, siteId) {
     .bind(siteId, ws.id)
     .all();
   const conns = await db.prepare("SELECT * FROM connections WHERE workspace_id=? AND (from_site_id=? OR to_site_id=?) ORDER BY created_at DESC").bind(ws.id, siteId, siteId).all();
-  return json({ ok: true, site: toSite(site), tests: tests.results.map((r) => ({ ...toTest(r), shared: Boolean(r.shared) })), connections: conns.results.map(toConn), verification: await verificationFor(db, ws, siteId) });
+  return json({ ok: true, site: toSite(site), tests: tests.results.map((r) => ({ ...toTest(r), shared: Boolean(r.shared) })), connections: conns.results.map(toConn), verification: await verificationFor(db, ws, siteId), listing: await listingFor(db, ws, site) });
 }
 
 async function removeSite(db, ws, siteId, now) {
@@ -164,6 +165,7 @@ async function removeSite(db, ws, siteId, now) {
     db.prepare("DELETE FROM connections WHERE workspace_id=? AND (from_site_id=? OR to_site_id=?)").bind(ws.id, siteId, siteId),
     db.prepare("DELETE FROM tests WHERE workspace_id=? AND site_id=?").bind(ws.id, siteId),
     ...removeTrust(db, ws, siteId),
+    unlistSite(db, ws, site),
     db.prepare("DELETE FROM sites WHERE id=?").bind(siteId),
   ]);
   await recordActivity(db, ws.id, "site.removed", { networkName: site.network_name, origin: site.origin }, now);
@@ -203,7 +205,7 @@ export async function siteCounts(db, ws) {
 }
 
 export async function forgetSites(db, ws) {
-  return [...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
+  return [forgetListings(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
 }
 
 // Returns a Response for a sites/connections route, or null when the path isn't one.

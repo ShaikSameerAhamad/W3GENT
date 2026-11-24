@@ -36,15 +36,27 @@ async function check(db, ws, siteId, now, env) {
   if (!row) return err("no_code", 409);
   const day = utcDay(Date.parse(now));
   if (!(await hit(db, `wverify:${day}`, ws.id, Number(env?.WS_VERIFY_CHECKS_DAY || 50), day)).ok) return err("rate_limited", 429);
+  const { found } = await recheckVerificationRow(db, row, now, env);
+  if (found && row.status !== "verified") await recordActivity(db, ws.id, "site.verified", { networkName: site.network_name, origin: site.origin }, now);
+  return json({ ok: true, verification: await verificationFor(db, ws, siteId) });
+}
+
+const TRANSIENT = new Set(["timeout", "unreachable", "http_error", "too_large"]);
+
+// Re-reads one verification file and stores the result. A transient error (the site briefly down)
+// keeps a verified site verified; a 200 without the code, a 404, a redirect or an unsafe address
+// means the proof is gone. Returns { found, gone, transient, reason }.
+export async function recheckVerificationRow(db, row, now, env = {}) {
   const got = await safeFetchText(verifyFileUrl(row.base), { allowLoopback: env?.VERIFY_ALLOW_LOOPBACK === "1" });
   const found = got.ok && got.text.split(/\r?\n/).some((line) => line.trim() === row.code);
   const reason = got.ok ? (found ? null : "code_not_found") : got.reason;
+  const transient = !got.ok && TRANSIENT.has(got.reason);
+  const keep = transient && row.status === "verified";
   await db
     .prepare("UPDATE site_verifications SET status=?, checked_at=?, verified_at=?, last_reason=? WHERE site_id=?")
-    .bind(found ? "verified" : "pending", now, found ? row.verified_at || now : null, reason, siteId)
+    .bind(found || keep ? "verified" : "pending", now, found ? row.verified_at || now : keep ? row.verified_at : null, reason, row.site_id)
     .run();
-  if (found && row.status !== "verified") await recordActivity(db, ws.id, "site.verified", { networkName: site.network_name, origin: site.origin }, now);
-  return json({ ok: true, verification: await verificationFor(db, ws, siteId) });
+  return { found, gone: !found && !transient, transient, reason };
 }
 
 // Statements that remove a site's trust records (run in the same batch as the site's removal).
