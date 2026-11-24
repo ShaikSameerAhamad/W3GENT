@@ -1,10 +1,10 @@
 # W3GENT — Track H Status
 
-**Status:** G0 passed (23 Nov 2026). Update after every working session. Don't mark any gate passed without evidence. This tracker covers the hackathon release only, not full product v1.
+**Status:** G2 passed (24 Nov 2026). Update after every working session. Don't mark any gate passed without evidence. This tracker covers the hackathon release only, not full product v1.
 
 ## Current build snapshot
 
-- Current G gate: G0 passed (Plan 1 foundation live, 23 Nov 2026); next G1 (peer calls, Plan 2)
+- Current G gate: G2 passed (Plan 2 discover/verify/connect live, 24 Nov 2026); next G3 (reuse + watch source, Plans 3–4)
 - Build/commit SHA: see `git log`
 - W3GENT public URL: https://w3gent.vercel.app
 - Provider A HTTPS URL: https://voltparts-agentic.vercel.app (VoltParts, parts and stock)
@@ -12,7 +12,7 @@
 - Submission status: draft/not submitted
 - Last clean browser end-to-end test: 23 Nov 2026, production, docs/evidence/plan-01
 - Last security scan/test: never
-- Current blocker and next dependency: Plan 2 (discover, verify, connect)
+- Current blocker and next dependency: Plan 3 (reuse: capabilities, share links, embeds)
 - Spec baseline: MVP Profile 0.2/0.3, both accepted for Stage One per organizers (agentic-web discussion #54)
 
 ## Weekly release gates
@@ -20,8 +20,8 @@
 | Gate | Target | Status | Evidence URL / command / trace | Blocker or owner |
 |---|---|---|---|---|
 | G0 | historical baseline pin, first-party conforming site | passed | docs/evidence/plan-01; spec 0.2/0.3 ruling in discussion #54 | |
-| G1 | two independent persisted providers, working consented peer | not_started | | |
-| G2 | URL import, graph, real diagnostics | not_started | | |
+| G1 | two independent persisted providers, working consented peer | passed | docs/evidence/plan-02 (05/06) | |
+| G2 | URL import, graph, real diagnostics | passed | docs/evidence/plan-02 | |
 | G3 | approved capability reuse and persistent watch source | not_started | | |
 | G4 | match notification, recheck, provider-origin write & receipt | not_started | | |
 | G5 | security, conformance, accessible clean-browser UX | not_started | | |
@@ -38,9 +38,9 @@
 | H-04 | not_started | | |
 | H-05 | evidenced | free NVIDIA route without a key, limits 40/10min, 300/day/IP, 3000/day; BYOK panel | smoke-live.txt, Worker llm tests |
 | H-06 | not_started | | |
-| H-07 | not_started | | |
-| H-08 | not_started | | |
-| H-09 | not_started | | |
+| H-07 | evidenced | exact URL import after consent; distinct CORS, manifest, network-name, invalid-network, consent-denied and HTTPS failures | e2e discover.spec, plan-02 screenshots |
+| H-08 | evidenced | read-only graph and edge table from declared files only | 02-voltparts-declared-graph.jpg, graph tests |
+| H-09 | evidenced | live browser test with step trace, origins, timings and errors | 03/04 screenshots, live-test tests |
 | H-10 | not_started | | |
 | H-11 | not_started | | |
 | H-12 | not_started | | |
@@ -61,10 +61,10 @@
 | HA-01 | not_started | |
 | HA-02 | not_started | |
 | HA-03 | not_started | |
-| HA-04 | not_started | |
-| HA-05 | not_started | |
-| HA-06 | not_started | |
-| HA-07 | not_started | |
+| HA-04 | evidenced | W3GENT's agent consulted VoltParts after the runtime consent card; peer ran in this browser; no cookie or key at the partner | 05/06 screenshots, e2e isolation test |
+| HA-05 | evidenced | distinct errors for CORS, bad manifest, wrong network name, invalid network, denied consent | e2e discover.spec |
+| HA-06 | evidenced | graph elements traceable to declared files; labeled declared | 02 screenshot, graph tests |
+| HA-07 | evidenced | trace shows origin, consent, start/end, tool calls and outcome; no prompts or keys stored | 03/04 screenshots, sanitizeSteps tests |
 | HA-08 | not_started | |
 | HA-09 | not_started | |
 | HA-10 | not_started | |
@@ -109,4 +109,7 @@ List H-P1/P features intentionally not implemented, with relevant master FR IDs.
 | FP-02 Real model | evidenced | production screenshot (free NVIDIA route) |
 | FP-03 Meaningful delegation | evidenced | e2e trace + production trace (front_coordinator → network_specialist) |
 | FP-04 Grounded local tool (read) | evidenced | website_get_workspace_state returns the same record as the Overview |
-| FP-05 to FP-10 | not_started | Plans 2–6 |
+| FP-05 Consent and peer | evidenced | 05/06 screenshots; e2e consent tests |
+| FP-06 Key isolation/private context | evidenced | e2e "partners never receive the cookie or a key"; conformance "no agent passes private context downstream" |
+| FP-07 Safety failures | evidenced | e2e cycle, over-budget, denied origin; invalid network import |
+| FP-08 to FP-10 | partial | Plans 3–6 |
