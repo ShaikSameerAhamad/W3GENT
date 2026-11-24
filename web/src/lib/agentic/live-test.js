@@ -29,7 +29,7 @@ function toStep(d) {
   return step;
 }
 
-export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000, onStep } = {}) {
+export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000, onStep, ask } = {}) {
   const startedAt = new Date().toISOString();
   const steps = [];
   let toolEnds = 0;
@@ -50,6 +50,9 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
         if (steps.length < 200) steps.push(step);
         onStep?.(step);
       });
+      // Every further hop (a partner the tested site calls) goes through W3GENT's consent card.
+      // Without a hook the runtime would allow it silently.
+      engine.onConsent = async (info) => ((await (ask ? ask(info.peerOrigin, "let a site in this live test run its agents in your browser") : false)) ? "allow" : "decline");
       await engine.loadTop();
       engine.runtimeAllowedPeers.add(new URL(networkUrl).origin);
       const session = await engine.resolveRemote(networkUrl, [], null);
@@ -64,6 +67,12 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
       return m ? finish("failed", classifyError(new Error(m[1]))) : result.trim() ? finish("passed", null, result.trim().slice(0, 500)) : finish("failed", "model_error");
     }
     const text = String(result?.text ?? "").trim();
+    // A reply doesn't clear a run whose agents hit a denied origin or a loop on the way.
+    // The runtime may also stop a cycle by skipping the looping tool, leaving only a composition_skip note.
+    const blocked = steps.some((s) => s.kind === "composition_skip")
+      ? "cycle"
+      : steps.map((s) => s.error && classifyError(new Error(s.error))).find((r) => r === "policy_refused" || r === "cycle");
+    if (text && blocked) return finish("failed", blocked, text.slice(0, 500));
     if (text) return finish("passed", null, text.slice(0, 500));
     // Exhausting the step limit yields an empty reply rather than an error (upstream issue #63).
     return finish("failed", toolEnds >= STEP_LIMIT ? "over_budget" : "model_error");

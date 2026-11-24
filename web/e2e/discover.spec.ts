@@ -8,7 +8,7 @@ const logOf = async (page: Page, port: number): Promise<Logged[]> => (await page
 async function importSite(page: Page, address: string, decision: "Allow" | "Don't allow" = "Allow") {
   await page.goto("/app/discover");
   await page.getByLabel("Site address").fill(address);
-  await page.getByRole("button", { name: "Import" }).click();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
   if (/^http:\/\/example\.com/.test(address)) return;
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(new URL(address).origin);

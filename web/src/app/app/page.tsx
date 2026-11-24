@@ -30,11 +30,25 @@ export default function Overview() {
             <dt className="text-muted">Activity entries</dt>
             <dd>{ws.counts!.activity}</dd>
           </div>
+          <div>
+            <dt className="text-muted">Sites</dt>
+            <dd data-testid="count-sites">{ws.counts!.sites ?? 0}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Live tests</dt>
+            <dd data-testid="count-tests">{ws.counts!.tests ?? 0}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Connections</dt>
+            <dd data-testid="count-connections">{ws.counts!.connections ?? 0}</dd>
+          </div>
         </dl>
       )}
       <section className="space-y-2 text-sm text-muted">
         <p>This workspace belongs to this browser only. Ask the W3GENT agent about it: it reads the same records you see here.</p>
-        <p>Discovering, connecting, sharing and watching agentic sites are being built and will appear here as they become available.</p>
+        <p>
+          <a className="text-vermilion underline underline-offset-4" href="/app/discover">Discover</a> agentic sites to import, test and connect. Sharing and watching are being built and will appear here as they become available.
+        </p>
       </section>
       <section className="space-y-2">
         <h2 className="text-sm font-semibold">W3GENT&apos;s public agent files</h2>

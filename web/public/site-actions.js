@@ -9,7 +9,10 @@ const PARTNERS = [
   { name: "VoltParts", network: "https://voltparts-agentic.vercel.app/parts_supply", link: "https://voltparts-agentic.vercel.app/" },
   { name: "Mendwell", network: "https://mendwell-agentic.vercel.app/repair_service", link: "https://mendwell-agentic.vercel.app/" },
 ];
-const SITE_ID = { type: "string", pattern: "^site_[0-9a-f]{12}$", description: "A site id from list_sites" };
+// The runtime's schema check has no "pattern" keyword, so the id format is checked in code.
+const SITE_ID = { type: "string", minLength: 17, maxLength: 17, description: "A site id from list_sites, like site_0123456789ab" };
+const validId = (id) => /^site_[0-9a-f]{12}$/.test(String(id));
+const badId = { ok: false, reason: "invalid_site_id" };
 
 async function api(path, init) {
   try {
@@ -49,7 +52,7 @@ export function registerActions(registry) {
     description: "Read one imported site: its declared agents, links, partner networks and website actions as this browser observed them, its latest live tests and its connections.",
     effect: "read",
     inputSchema: object({ siteId: SITE_ID }, ["siteId"]),
-    execute: ({ siteId }) => api("/api/sites/" + encodeURIComponent(siteId)),
+    execute: ({ siteId }) => (validId(siteId) ? api("/api/sites/" + siteId) : badId),
   });
   registry.register({
     name: "list_connections",
@@ -64,7 +67,8 @@ export function registerActions(registry) {
     effect: "read",
     inputSchema: object({ fromSiteId: SITE_ID, toSiteId: SITE_ID }, ["fromSiteId", "toSiteId"]),
     execute: async ({ fromSiteId, toSiteId }) => {
-      const [from, to] = await Promise.all([api("/api/sites/" + encodeURIComponent(fromSiteId)), api("/api/sites/" + encodeURIComponent(toSiteId))]);
+      if (!validId(fromSiteId) || !validId(toSiteId)) return badId;
+      const [from, to] = await Promise.all([api("/api/sites/" + fromSiteId), api("/api/sites/" + toSiteId)]);
       if (!from?.ok || !to?.ok) return { ok: false, reason: (!from?.ok ? from : to)?.reason || "not_found" };
       const exp = buildConnectionExport(
         { networkName: from.site.networkName, origin: from.site.origin },
@@ -86,6 +90,6 @@ export function registerActions(registry) {
     effect: "irreversible",
     inputSchema: object({ fromSiteId: SITE_ID, toSiteId: SITE_ID }, ["fromSiteId", "toSiteId"]),
     execute: ({ fromSiteId, toSiteId }) =>
-      api("/api/connections", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fromSiteId, toSiteId }) }),
+      !validId(fromSiteId) || !validId(toSiteId) ? badId : api("/api/connections", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fromSiteId, toSiteId }) }),
   });
 }

@@ -69,3 +69,12 @@ test("no agent passes private context downstream", { skip }, async () => {
     assert.ok(allowed == null || (Array.isArray(allowed) ? allowed.length === 0 : Object.keys(allowed).length === 0), spec.name);
   }
 });
+
+test("every site action schema passes the runtime's own checkSchema", { skip }, async () => {
+  const actions = await import(pathToFileURL(join(dir, "public", "runtime", "actions.js")).href);
+  const { registerActions } = await import(pathToFileURL(join(dir, "public", "site-actions.js")).href);
+  const registered = [];
+  registerActions({ register: (a) => registered.push(a) });
+  assert.ok(registered.length >= 8);
+  for (const a of registered) assert.doesNotThrow(() => actions.checkSchema(a.inputSchema), a.name);
+});

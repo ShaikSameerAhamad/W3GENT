@@ -108,3 +108,31 @@ test("each run uses a fresh engine", async () => {
   await runLiveTest(URL_GOOD, { createEngine });
   assert.equal(made, 2);
 });
+
+test("further hops ask W3GENT's consent card, and a denial is passed to the runtime", async () => {
+  const engine = fakeEngine();
+  const asked = [];
+  await runLiveTest(URL_GOOD, { createEngine: async () => engine, ask: async (origin, purpose) => (asked.push([origin, purpose]), false) });
+  assert.equal(typeof engine.onConsent, "function");
+  const decision = await engine.onConsent({ peerOrigin: "https://other.example", purpose: "x" });
+  assert.equal(decision, "decline");
+  assert.deepEqual(asked, [["https://other.example", "let a site in this live test run its agents in your browser"]]);
+});
+
+test("a reply after a policy refusal or cycle inside the run still fails", async () => {
+  for (const [error, reason] of [["Policy: 127.0.0.1:8797 is not in fixture_outbound's allowed_peers; refusing to contact it.", "policy_refused"], ["composition cycle detected: a -> b -> a", "cycle"]]) {
+    const events = [{ kind: "remote_fetch", phase: "end", status: "error", error }];
+    const r = await runLiveTest(URL_GOOD, { createEngine: async () => fakeEngine({ events }) });
+    assert.equal(r.outcome, "failed", error);
+    assert.equal(r.reason, reason);
+    assert.equal(r.reply, "I help with peer things.", "the reply is still shown");
+  }
+});
+
+test("a cycle the runtime stopped by skipping a tool fails as cycle", async () => {
+  const events = [{ kind: "composition_skip", phase: "note", agent: "cycle_front_b" }];
+  const r = await runLiveTest(URL_GOOD, { createEngine: async () => fakeEngine({ events }) });
+  assert.equal(r.outcome, "failed");
+  assert.equal(r.reason, "cycle");
+  assert.ok(r.steps.some((s) => s.kind === "composition_skip"), "the skip is in the trace");
+});
