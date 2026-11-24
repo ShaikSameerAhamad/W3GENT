@@ -126,11 +126,11 @@ test("names render as text", async ({ page }) => {
   expect(await page.locator('img[src="x"]').count()).toBe(0);
 });
 
-test("directory and NANDA failures are honest", async ({ page }) => {
-  await page.route("**/api/directory", (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"reason":"directory_unavailable"}' }));
+test("index and NANDA failures are honest", async ({ page }) => {
+  await page.route("**/api/index", (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"reason":"index_unavailable"}' }));
   await page.route("**/api/nanda/search**", (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"reason":"nanda_unavailable"}' }));
   await page.goto("/app/discover");
-  await expect(page.getByText("The official directory couldn't be loaded right now.")).toBeVisible();
+  await expect(page.getByText("The open index couldn't be loaded right now.")).toBeVisible();
   await page.getByLabel("Search NANDA Index").fill("travel");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByText("NANDA Index search is unavailable right now.")).toBeVisible();
@@ -294,4 +294,43 @@ test("a cosmetic change saves without a review and says so", async ({ page }) =>
   await expect(page.getByText("Its files changed, but nothing W3GENT reads did.")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.request.get("http://127.0.0.1:8800/__reset");
+});
+
+// Plan 4 Task 4: no ranking — a per-visitor shuffle that survives reloads; filters only hide.
+const indexEntry = (i: number, listed = false) => ({
+  name: `Index site ${i}`,
+  url: `https://index${i}.example`,
+  networkUrls: [`https://index${i}.example/net`],
+  description: `Index description ${i}`,
+  sources: listed ? ["listed"] : ["directory"],
+  ownerVerified: listed,
+  verifiedAt: listed ? "2026-11-25T10:00:00.000Z" : null,
+  filesCheckedAt: listed ? "2026-11-25T11:00:00.000Z" : null,
+  filesCheck: listed ? "passed" : null,
+  nanda: { listed: i === 2, domainVerified: i === 2 },
+});
+const stubIndex = { version: 1, license: "CC0-1.0", generatedAt: "2026-11-25T00:00:00.000Z", rules: "x", entries: [0, 1, 2, 3, 4, 5].map((i) => indexEntry(i, i % 2 === 0)) };
+
+test("the open index is shuffled per visitor and filters keep its order", async ({ page }) => {
+  await page.route("**/api/index", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(stubIndex) }));
+  await page.goto("/app/discover");
+  const order = () => page.getByTestId("index-entry").evaluateAll((els) => els.map((el) => el.getAttribute("data-url")));
+  await expect(page.getByTestId("index-entry")).toHaveCount(6);
+  const first = await order();
+  await page.reload();
+  await expect(page.getByTestId("index-entry")).toHaveCount(6);
+  expect(await order()).toEqual(first);
+  const seedBefore = await page.evaluate(() => localStorage.getItem("w3g_order_seed_v1"));
+  await page.getByRole("button", { name: "Shuffle again" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("w3g_order_seed_v1"))).not.toBe(seedBefore);
+  const shuffled = await order();
+  await page.getByLabel("Show").selectOption("listed");
+  await expect(page.getByTestId("index-entry")).toHaveCount(3);
+  expect(await order()).toEqual(shuffled.filter((u) => ["https://index0.example", "https://index2.example", "https://index4.example"].includes(u!)));
+  const two = page.locator('[data-url="https://index2.example"]');
+  await expect(two).toContainText("Listed by its verified owner (25 Nov 2026)");
+  await expect(two).toContainText("Files checked by W3GENT's server (25 Nov 2026)");
+  await expect(two).toContainText("Also in NANDA Index (domain verified)");
+  await page.getByLabel("Show").selectOption("all");
+  await expect(page.locator('[data-url="https://index1.example"]')).toContainText("In the official directory");
 });

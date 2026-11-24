@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useConsent } from "@/components/app/useConsent";
 import { useChangeReview } from "@/components/app/ChangeReview";
+import OpenIndex from "@/components/app/OpenIndex";
 import { importSite, reasonSentence, type ImportResult } from "@/components/app/importSite";
 import { useWorkspace, STATUS_MESSAGES } from "@/components/app/useWorkspace";
 
-type Entry = { name: string; url: string; description: string; team: string; agentUrl: string | null };
 type NandaResult = { orgId: string; name: string; domain: string | null; identifier: string; domainVerified: boolean };
 
 function Outcome({ result, onChoose }: { result: ImportResult & { input?: string; source?: string }; onChoose: (network: string) => void }) {
@@ -53,16 +53,8 @@ export default function Discover() {
   const [address, setAddress] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<(ImportResult & { input?: string; source?: "url" | "directory" | "nanda" }) | null>(null);
-  const [directory, setDirectory] = useState<Entry[] | null | "error">(null);
   const [query, setQuery] = useState("");
   const [nanda, setNanda] = useState<NandaResult[] | null | "error" | "loading">(null);
-
-  useEffect(() => {
-    fetch("/api/directory", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d) => setDirectory(Array.isArray(d?.entries) ? d.entries : "error"))
-      .catch(() => setDirectory("error"));
-  }, []);
 
   async function run(input: string, source: "url" | "directory" | "nanda", networkName?: string) {
     setBusy(true);
@@ -134,29 +126,10 @@ export default function Discover() {
         {result ? <Outcome result={result} onChoose={(n) => void run(result.ok ? address : result.base ? result.base + "/" : base(result.input || address), result.source || "url", n)} /> : null}
       </section>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-semibold">From the official directory</h2>
-        {directory === null ? (
-          <p role="status" className="text-sm text-muted">Loading the official directory…</p>
-        ) : directory === "error" ? (
-          <p role="alert" className="text-sm text-muted">The official directory couldn&apos;t be loaded right now.</p>
-        ) : (
-          <ul className="divide-y divide-divider rounded-lg border border-divider bg-surface text-sm">
-            {directory.map((d) => (
-              <li key={d.url} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <p className="font-medium">{d.name}</p>
-                  <p className="text-muted">{d.description}</p>
-                  <p className="break-all font-mono text-xs text-muted">{d.url}</p>
-                </div>
-                <button type="button" disabled={busy || ws.status !== "ready"} onClick={() => void run(d.url, "directory")} className="rounded-md border border-divider px-3 py-1.5 outline-none hover:border-vermilion focus-visible:ring-2 focus-visible:ring-vermilion disabled:opacity-50">
-                  Import {d.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <OpenIndex
+        disabled={busy || ws.status !== "ready"}
+        onImport={(e) => void run(e.networkUrls[0] || e.url + "/", e.sources.includes("directory") ? "directory" : "url")}
+      />
 
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">Search NANDA Index</h2>
