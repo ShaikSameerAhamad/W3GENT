@@ -1,0 +1,65 @@
+// One import: parse what was pasted → ask consent for its origin → inspect in this browser →
+// store what was observed. A denial or a parse failure sends nothing anywhere.
+import { parseSiteInput } from "@/lib/agentic/url.js";
+import { inspectSite, loadRuntimeModules } from "@/lib/agentic/inspect.js";
+
+export type ImportResult =
+  | { ok: true; site: { id: string; networkName: string; origin: string } }
+  | { ok: false; reason: string; detail?: string; networks?: string[]; base?: string };
+
+type Ask = (origin: string, purpose: string) => Promise<boolean>;
+
+export async function importSite(input: string, { ask, source, networkName }: { ask: Ask; source: "url" | "directory" | "nanda"; networkName?: string }): Promise<ImportResult> {
+  const parsed = parseSiteInput(input);
+  if (!parsed.ok) return { ok: false, reason: parsed.reason, detail: parsed.detail };
+  if (!(await ask(parsed.origin, "read its agent manifest and network"))) return { ok: false, reason: "consent_denied" };
+  const runtime = await loadRuntimeModules();
+  const found = await inspectSite({ base: parsed.base, networkName: networkName ?? parsed.networkName }, { runtime });
+  if (!found.ok) return { ...found, base: parsed.base };
+  const r = await fetch("/api/sites", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ networkUrl: found.networkUrl, source, manifestHash: found.manifestHash, networkHash: found.networkHash, snapshot: found.snapshot }),
+  });
+  const data = await r.json().catch(() => null);
+  if (!r.ok || !data?.ok) return { ok: false, reason: data?.reason || "backend_unavailable" };
+  return { ok: true, site: data.site };
+}
+
+// One human sentence per failure reason; the reason code is shown next to it.
+export function reasonSentence(reason: string, detail?: string, networkName?: string): string {
+  switch (reason) {
+    case "https_required":
+      return "Only HTTPS addresses can be imported (plain HTTP works only for this computer's own addresses).";
+    case "invalid_url":
+      return detail || "That isn't a site address. Paste the site address or its network URL.";
+    case "consent_denied":
+      return "Nothing was sent.";
+    case "blocked_by_cors":
+      return "The browser couldn't read this site's files. Most often the site doesn't allow other sites to read them (no CORS header).";
+    case "manifest_not_found":
+      return "No agent-manifest.json at this address.";
+    case "manifest_invalid":
+      return "The site's agent-manifest.json isn't valid" + (detail ? `: ${detail}` : ".");
+    case "network_not_found":
+      return `This site has no network named ${networkName ?? ""}.`.replace(" .", ".");
+    case "network_invalid":
+      return "The network file isn't valid" + (detail ? `: ${detail}` : ".");
+    case "network_choice":
+      return "This site publishes several networks. Choose one.";
+    case "timeout":
+      return "The site took too long to answer.";
+    case "policy_refused":
+      return "Stopped: " + (detail || "it tried to reach a site that isn't allowed.");
+    case "cycle":
+      return "Stopped: its agents call each other in a loop (composition cycle).";
+    case "over_budget":
+      return "Stopped: the run used up its step limit without an answer.";
+    case "model_error":
+      return "The AI model didn't answer. Try again, or set your own key in AI model settings.";
+    case "backend_unavailable":
+      return "W3GENT couldn't save this right now. Try again in a moment.";
+    default:
+      return "Something went wrong" + (detail ? `: ${detail}` : ".");
+  }
+}
