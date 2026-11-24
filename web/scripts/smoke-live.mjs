@@ -40,6 +40,9 @@ if (nanda.status === 200) check("/api/nanda/search answers", Array.isArray(found
 else console.log(`WARN  /api/nanda/search  — ${found.reason || nanda.status} (a third-party service, not a W3GENT failure)`);
 const unknownReport = await get("/api/reports/" + "x".repeat(43));
 check("an unknown report link is 404", unknownReport.status === 404, `status ${unknownReport.status}`);
+const index = await get("/index.json");
+const indexBody = await index.json().catch(() => ({}));
+check("/index.json 200 with CORS * and license CC0-1.0", index.status === 200 && index.headers.get("access-control-allow-origin") === "*" && indexBody.license === "CC0-1.0", `status ${index.status}, ${(indexBody.entries || []).length} entries`);
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

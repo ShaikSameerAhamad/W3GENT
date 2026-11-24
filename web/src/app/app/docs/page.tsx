@@ -29,6 +29,23 @@ export default function Docs() {
           On a site&apos;s page, open &quot;Prove you run this site&quot; and get a code. Publish it as a line in a text file at <span className="font-mono">&lt;your site&gt;/.well-known/w3gent-verify.txt</span>, then check. W3GENT&apos;s server reads only that one file, over HTTPS, without following redirects or contacting private addresses. The proof belongs to your workspace; remove the code and the next check says not verified.
         </p>
       </section>
+      <section id="index-rules" className="space-y-2">
+        <h2 className="font-semibold">How the index works</h2>
+        <ul className="list-disc space-y-1 pl-5 text-muted">
+          <li>W3GENT doesn&apos;t rank sites. Every visitor sees the index in their own shuffled order, kept between visits; &quot;Shuffle again&quot; makes a new one. No site is always first.</li>
+          <li>Filters only hide entries; they never reorder the rest. Each entry says why it&apos;s there: in the official directory, listed by its verified owner, files checked by W3GENT&apos;s server, also in NANDA Index.</li>
+          <li>A site is listed only when its owner proves control (a code at its <span className="font-mono">/.well-known/w3gent-verify.txt</span>) and W3GENT&apos;s server checks its files: public, valid, readable by other sites (CORS), with a front agent and at least two agents.</li>
+          <li>Listings are rechecked daily. A site whose code is gone is hidden at once; one whose files fail twice in a row is hidden until they pass again.</li>
+          <li>The whole index is public at <a href="/index.json" className="font-mono text-vermilion underline underline-offset-4">/index.json</a> under CC0: anyone may copy, filter or rank it their own way.</li>
+          <li>There is no paid placement, ever.</li>
+        </ul>
+      </section>
+      <section id="nanda" className="space-y-2">
+        <h2 className="font-semibold">Registering in NANDA Index</h2>
+        <p className="text-muted">
+          NANDA Index is an open registry of agents. To be listed there, create an account at nandaindex.org, register your organization, and prove your domain with NANDA&apos;s DNS TXT challenge (or verify by email for a personal organization). W3GENT can&apos;t do this for you: it needs your own account and your domain. Once your domain is in NANDA Index, W3GENT shows &quot;also in NANDA Index&quot; on your entry.
+        </p>
+      </section>
       <section className="space-y-2">
         <h2 className="font-semibold">Security model, in brief</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">
