@@ -131,12 +131,46 @@ test("site, test and connection routes are forwarded", async () => {
   assert.equal(f.calls.length, 7);
 });
 
+test("verification routes are forwarded, and only for a well-formed site id", async () => {
+  const f = fakeFetch({ ok: true });
+  const headers = { cookie: `${WORKSPACE_COOKIE}=${SECRET}`, origin: ORIGIN, "content-type": "application/json" };
+  for (const path of ["sites/site_0123456789ab/verify", "sites/site_0123456789ab/verify/check"]) {
+    const r = await proxyApi(req("POST", path, { headers, body: "{}" }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 200, path);
+  }
+  for (const [method, path] of [["GET", "sites/site_0123456789ab/verify"], ["POST", "sites/site_XYZ/verify"], ["POST", "sites/site_0123456789ab/verify/other"]]) {
+    const r = await proxyApi(req(method, path, { headers, body: method === "POST" ? "{}" : undefined }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 404, method + " " + path);
+  }
+  assert.equal(f.calls.length, 2);
+});
+
 test("directory needs no cookie and sends no workspace secret", async () => {
   const f = fakeFetch({ ok: true, entries: [] });
   const r = await proxyApi(req("GET", "directory"), "directory", { env: ENV, fetchImpl: f.impl });
   assert.equal(r.status, 200);
   assert.equal(f.calls[0].init.headers["x-workspace-secret"], undefined);
   assert.equal(f.calls[0].init.headers["x-demo-auth"], ENV.BACKEND_AUTH);
+});
+
+test("report sharing needs the workspace; reading a report needs no cookie and sends no secret", async () => {
+  const f = fakeFetch({ ok: true });
+  const headers = { cookie: `${WORKSPACE_COOKIE}=${SECRET}`, origin: ORIGIN, "content-type": "application/json" };
+  for (const method of ["POST", "DELETE"]) {
+    const path = "tests/test_0123456789ab/share";
+    const r = await proxyApi(req(method, path, { headers, body: method === "POST" ? "{}" : undefined }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 200, method);
+    assert.equal(f.calls.at(-1).init.headers["x-workspace-secret"], SECRET);
+  }
+  const token = "A".repeat(42) + "_";
+  const pub = await proxyApi(req("GET", "reports/" + token), "reports/" + token, { env: ENV, fetchImpl: f.impl });
+  assert.equal(pub.status, 200);
+  assert.equal(f.calls.at(-1).init.headers["x-workspace-secret"], undefined);
+  for (const [method, path] of [["GET", "reports/short"], ["GET", "reports/" + token + "/x"], ["DELETE", "reports/" + token], ["POST", "tests/test_XYZ/share"], ["GET", "tests/test_0123456789ab/share"]]) {
+    const r = await proxyApi(req(method, path, { headers, body: method === "POST" ? "{}" : undefined }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 404, method + " " + path);
+  }
+  assert.equal(f.calls.length, 3);
 });
 
 test("query strings pass through", async () => {

@@ -38,6 +38,8 @@ const nanda = await get("/api/nanda/search?q=agent");
 const found = await nanda.json().catch(() => ({}));
 if (nanda.status === 200) check("/api/nanda/search answers", Array.isArray(found.results), `${(found.results || []).length} results`);
 else console.log(`WARN  /api/nanda/search  — ${found.reason || nanda.status} (a third-party service, not a W3GENT failure)`);
+const unknownReport = await get("/api/reports/" + "x".repeat(43));
+check("an unknown report link is 404", unknownReport.status === 404, `status ${unknownReport.status}`);
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

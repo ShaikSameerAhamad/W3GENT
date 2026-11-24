@@ -19,6 +19,53 @@ export async function loadRuntimeModules() {
 }
 
 const fail = (reason, detail, extra = {}) => ({ ok: false, reason, detail, ...extra });
+const MAX_DEPTH = 64;
+
+// Reads a body up to maxBytes and stops there, so a huge file is never downloaded in full.
+async function readCapped(res, maxBytes) {
+  if (!res.body?.getReader) {
+    const text = await res.text();
+    return enc.encode(text).length > maxBytes ? null : text;
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > maxBytes) return null;
+      chunks.push(value);
+    }
+  } finally {
+    reader.cancel().catch(() => {});
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    bytes.set(c, at);
+    at += c.length;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+// Bracket depth outside strings, checked before any parser recurses into the file.
+export function nestingDepth(text) {
+  let depth = 0;
+  let max = 0;
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inString) {
+      if (c === "\\") i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === "{" || c === "[") max = Math.max(max, ++depth);
+    else if (c === "}" || c === "]") depth--;
+  }
+  return max;
+}
 
 // Fetches a public file with no credentials; returns { text, url } or a failure object.
 // A redirect is never followed silently: the browser hides where it leads until it is followed,
@@ -44,8 +91,9 @@ async function getText(url, expectedOrigin, { fetchImpl, timeoutMs, maxBytes, as
     if (res.status === 404) return fail(invalidReason === "manifest_invalid" ? "manifest_not_found" : "network_not_found", `${url} returned 404`);
     if (!res.ok) return fail(invalidReason, `${url} returned ${res.status}`);
     if (Number(res.headers?.get?.("content-length") || 0) > maxBytes) return fail(invalidReason, "file too large");
-    const text = await res.text();
-    if (enc.encode(text).length > maxBytes) return fail(invalidReason, "file too large");
+    const text = await readCapped(res, maxBytes);
+    if (text === null) return fail(invalidReason, "file too large");
+    if (nestingDepth(text) > MAX_DEPTH) return fail(invalidReason, `nested too deeply (more than ${MAX_DEPTH} levels)`);
     return { text, url: finalUrl };
   } catch (e) {
     if (abort.signal.aborted) return fail("timeout", `${url} took longer than ${Math.round(timeoutMs / 1000)} s`);
@@ -101,16 +149,37 @@ export async function inspectSite({ base, networkName }, { fetchImpl = fetch, ru
   }
   if (validation.errors.length) return fail("network_invalid", String(validation.errors[0]).slice(0, 300));
   if (!(config.tools || []).some((t) => t?.name === entry.front_man)) return fail("network_invalid", `front agent ${entry.front_man} is not defined`);
+  const files = { manifest: m.url, network: n.url };
+  const origins = [...new Set([origin, new URL(m.url).origin, new URL(n.url).origin])];
+  const snapshot = { ...buildSnapshot(manifest, config, name), sources: { files, origins }, agentCard: base === origin ? await readAgentCard(origin, opts) : null };
   return {
     ok: true,
     base,
     networkName: name,
     networkUrl: base + "/" + name,
     networks: names,
-    files: { manifest: m.url, network: n.url },
-    origins: [...new Set([origin, new URL(m.url).origin, new URL(n.url).origin])],
+    files,
+    origins,
     manifestHash: await sha256Hex(m.text),
     networkHash: await sha256Hex(n.text),
-    snapshot: buildSnapshot(manifest, config, name),
+    snapshot,
   };
+}
+
+// An A2A Agent Card is the site's own claim about itself, read only when the site is the whole
+// origin (a site under a path doesn't own its origin's .well-known). Optional: any failure is null,
+// and a redirect is never followed (nobody is asked).
+async function readAgentCard(origin, { fetchImpl }) {
+  const got = await getText(origin + "/.well-known/agent-card.json", origin, { fetchImpl, timeoutMs: 5000, maxBytes: 65536 }, "agent_card");
+  if (!got.text) return null;
+  let card;
+  try {
+    card = JSON.parse(got.text);
+  } catch {
+    return null;
+  }
+  if (!card || typeof card !== "object" || Array.isArray(card)) return null;
+  const str = (v) => (typeof v === "string" ? v.slice(0, 200) : "");
+  const provider = card.provider && typeof card.provider === "object" ? card.provider : {};
+  return { name: str(card.name), description: str(card.description), organization: str(provider.organization), url: str(card.url), version: str(card.version) };
 }

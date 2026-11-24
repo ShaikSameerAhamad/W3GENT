@@ -9,12 +9,18 @@ import { reasonSentence } from "@/components/app/importSite";
 import { runLiveTest, createBrowserEngine } from "@/lib/agentic/live-test.js";
 import { preflightLiveTest } from "@/lib/agentic/preflight.js";
 import { inspectSite, loadRuntimeModules } from "@/lib/agentic/inspect.js";
+import { conformanceReport } from "@/lib/agentic/conformance.js";
+import { modelFit, activeModel } from "@/lib/agentic/model-fit.js";
+import TrustCard, { type Verification } from "@/components/app/TrustCard";
+import ConformanceReport from "@/components/app/ConformanceReport";
 
 import type { Snapshot } from "@/lib/agentic/snapshot.js";
 type Site = SiteRef & { status: string; source: string; manifestHash: string; networkHash: string; fetchedAt: string; snapshot: Snapshot };
-type TestRun = { id: string; outcome: "passed" | "failed"; reason: string | null; steps: Step[]; startedAt: string; endedAt: string };
-type Detail = { site: Site; tests: TestRun[]; connections: Connection[] };
-type Live = { running: boolean; steps: Step[]; saveError?: boolean; result?: { outcome: string; reason: string | null; reply: string | null } };
+type TestRun = { id: string; outcome: "passed" | "failed"; reason: string | null; steps: Step[]; startedAt: string; endedAt: string; shared?: boolean };
+type Detail = { site: Site; tests: TestRun[]; connections: Connection[]; verification: Verification | null };
+type ModelAsk = { tested: string[]; active: string; resolve: (ok: boolean) => void };
+
+type Live = { running: boolean; steps: Step[]; saveError?: boolean; result?: { outcome: string; reason: string | null; reply: string | null; ran?: boolean } };
 
 export default function SiteDetail() {
   const { id } = useParams<{ id: string }>();
@@ -24,6 +30,10 @@ export default function SiteDetail() {
   const [sites, setSites] = useState<SiteRef[]>([]);
   const [live, setLive] = useState<Live>({ running: false, steps: [] });
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [modelAsk, setModelAsk] = useState<ModelAsk | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [share, setShare] = useState<{ testId: string; link: string | null; error?: string } | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -46,6 +56,13 @@ export default function SiteDetail() {
   }, [load]);
 
   async function runTest(site: Site) {
+    // A site that says which models it was tested with gets a warning first on any other model.
+    const active = await activeModel();
+    const fit = modelFit(site.snapshot.modelPolicy, active);
+    if (fit.fit === "outside" && !(await new Promise<boolean>((resolve) => setModelAsk({ tested: fit.tested, active, resolve })))) {
+      setLive({ running: false, steps: [], result: { outcome: "failed", reason: "model_declined", reply: null } });
+      return;
+    }
     if (!(await ask(site.origin, "run its agents in your browser for a live test"))) {
       setLive({ running: false, steps: [], result: { outcome: "failed", reason: "consent_denied", reply: null } });
       return;
@@ -64,13 +81,33 @@ export default function SiteDetail() {
       ask,
       onStep: (s: Step) => setLive((l) => ({ ...l, steps: [...l.steps, s] })),
     });
-    setLive({ running: false, steps: result.steps, result });
+    setLive({ running: false, steps: result.steps, result: { ...result, ran: true } });
     const saved = await fetch(`/api/sites/${site.id}/tests`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ outcome: result.outcome, reason: result.reason, steps: result.steps, startedAt: result.startedAt, endedAt: result.endedAt }),
     }).catch(() => null);
     if (!saved?.ok) setLive((l) => ({ ...l, saveError: true }));
+    await load();
+  }
+
+  // Ownership proof: get this workspace's code, then ask W3GENT's server to read the site's file.
+  async function verify(site: Site, step: "verify" | "verify/check") {
+    setVerifyBusy(true);
+    setVerifyError(null);
+    const r = await fetch(`/api/sites/${site.id}/${step}`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
+    const data = await r?.json().catch(() => null);
+    if (!r?.ok) setVerifyError(reasonSentence(data?.reason || "backend_unavailable"));
+    setVerifyBusy(false);
+    await load();
+  }
+
+  // A public, read-only link to the latest saved test's report; a new link replaces the old one.
+  async function shareReport(testId: string, stop = false) {
+    const r = await fetch(`/api/tests/${testId}/share`, { method: stop ? "DELETE" : "POST", headers: { "content-type": "application/json" }, body: stop ? undefined : "{}" }).catch(() => null);
+    const data = await r?.json().catch(() => null);
+    if (!r?.ok) return setShare({ testId, link: null, error: reasonSentence(data?.reason || "backend_unavailable") });
+    setShare({ testId, link: stop ? null : `${location.origin}/report/${data.token}` });
     await load();
   }
 
@@ -83,17 +120,42 @@ export default function SiteDetail() {
   if (detail === null) return <p role="status" className="text-sm text-muted">Loading site…</p>;
   if (detail === "missing") return <p className="text-sm text-muted">This site isn&apos;t in your workspace.</p>;
   if (detail === "error") return <p role="alert" className="text-sm text-muted">This site couldn&apos;t be loaded right now. Try again in a moment.</p>;
-  const { site, tests, connections } = detail;
+  const { site, tests, connections, verification } = detail;
   const s = site.snapshot;
+  // The report follows the latest finished test: the one just run, else the newest saved one.
+  // A declined or blocked run never started, so it doesn't replace the last saved test.
+  const latest = live.result?.ran && !live.running ? { outcome: live.result.outcome, reason: live.result.reason, steps: live.steps } : tests[0] || null;
+  const report = conformanceReport({ origin: site.origin, snapshot: s, test: latest });
 
   return (
     <div className="space-y-6">
       {dialog}
+      {modelAsk ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="model-title" className="w-full max-w-md space-y-4 rounded-xl border border-divider bg-surface p-5 text-sm">
+            <h2 id="model-title" className="text-base font-semibold">
+              Different model
+            </h2>
+            <p>
+              This site says it was tested with {modelAsk.tested.join(", ")}. You&apos;re using {modelAsk.active}. Results may differ.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button type="button" autoFocus onClick={() => (modelAsk.resolve(false), setModelAsk(null))} className="rounded-md border border-divider px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-vermilion">
+                Cancel
+              </button>
+              <button type="button" onClick={() => (modelAsk.resolve(true), setModelAsk(null))} className="rounded-md bg-vermilion px-3 py-2 font-medium text-charcoal outline-none focus-visible:ring-2 focus-visible:ring-ivory">
+                Run anyway
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <header className="space-y-1">
         <h1 className="break-all font-mono text-2xl font-semibold tracking-tight">{site.networkName}</h1>
         <p className="text-sm text-muted">{s.description}</p>
         <p className="text-sm">
-          Status: <span data-testid="site-status" className="font-medium">{site.status}</span>
+          Status: <span data-testid="site-status" className="font-medium">{site.status}</span> ·{" "}
+          <span data-testid="owner-badge">{verification?.status === "verified" ? "verified owner" : "not verified"}</span>
         </p>
       </header>
 
@@ -106,21 +168,19 @@ export default function SiteDetail() {
           <span className="text-muted">Read</span>
           <p>{new Date(site.fetchedAt).toLocaleString()} · observed by this browser</p>
         </div>
-        <div>
-          <span className="text-muted">Manifest / network</span>
-          <p className="font-mono">
-            {site.manifestHash.slice(0, 12)} / {site.networkHash.slice(0, 12)}
-          </p>
-        </div>
-        <div>
-          <span className="text-muted">Partner policy</span>
-          <p>
-            {s.peerPolicy}
-            {s.allowedPeers.length ? ` · allows ${s.allowedPeers.join(", ")}` : ""}
-            {s.bridge ? " · shares actions through a bridge" : ""}
-          </p>
-        </div>
       </section>
+
+      <TrustCard
+        snapshot={s}
+        verification={verification}
+        fetchedAt={site.fetchedAt}
+        hashes={{ manifest: site.manifestHash, network: site.networkHash }}
+        busy={verifyBusy}
+        onVerify={() => void verify(site, "verify")}
+        onCheck={() => void verify(site, "verify/check")}
+      />
+      {verifyError ? <p role="alert" className="text-sm text-vermilion">{verifyError}</p> : null}
+
 
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">Agents</h2>
@@ -154,20 +214,49 @@ export default function SiteDetail() {
           </div>
         ) : null}
         <TestTrace steps={live.steps} />
-        {tests.length ? (
-          <details className="text-xs">
-            <summary className="cursor-pointer text-muted">Earlier tests ({tests.length})</summary>
-            <ul className="mt-2 space-y-1">
-              {tests.map((t) => (
-                <li key={t.id} className="font-mono">
-                  {new Date(t.endedAt).toLocaleString()} · {t.outcome}
-                  {t.reason ? ` (${t.reason})` : ""}
-                </li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
       </section>
+
+      <ConformanceReport report={report} />
+      {tests.length ? (
+        <section className="space-y-2 text-sm">
+          <h2 className="font-semibold">Saved tests</h2>
+          <ul className="space-y-2">
+            {tests.map((t) => {
+              const isShared = Boolean(t.shared);
+              const link = share?.testId === t.id ? share.link : null;
+              return (
+                <li key={t.id} data-testid="saved-test" className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs">
+                      {new Date(t.endedAt).toLocaleString()} · {t.outcome}
+                      {t.reason ? ` (${t.reason})` : ""}
+                      {isShared ? " · shared" : ""}
+                    </span>
+                    <button type="button" disabled={live.running} onClick={() => void shareReport(t.id)} className="rounded-md border border-divider px-2 py-1 text-xs hover:border-vermilion">
+                      {isShared ? "Make a new link" : "Share report"}
+                    </button>
+                    {isShared ? (
+                      <button type="button" onClick={() => void shareReport(t.id, true)} className="rounded-md border border-divider px-2 py-1 text-xs hover:border-vermilion">
+                        Stop sharing
+                      </button>
+                    ) : null}
+                  </div>
+                  {link ? (
+                    <p>
+                      <span className="text-muted">Anyone with this link can read this test&apos;s report (no workspace data):</span>{" "}
+                      <a data-testid="share-link" href={link} className="break-all font-mono text-xs text-vermilion underline underline-offset-4">
+                        {link}
+                      </a>
+                    </p>
+                  ) : null}
+                  {share?.testId === t.id && share.error ? <p role="alert" className="text-vermilion">{share.error}</p> : null}
+                  {share?.testId === t.id && !share.link && !share.error ? <p role="status" className="text-muted">Sharing stopped. The old link no longer works.</p> : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <ConnectionPanel site={site} sites={sites} connections={connections} onChanged={() => void load()} />
 

@@ -19,9 +19,13 @@ export const ALLOWED_ROUTES = [
   { method: "GET", pattern: new RegExp(`^sites/${SITE}$`) },
   { method: "DELETE", pattern: new RegExp(`^sites/${SITE}$`) },
   { method: "POST", pattern: new RegExp(`^sites/${SITE}/tests$`) },
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/verify(/check)?$`) },
   { method: "GET", path: "connections" },
   { method: "POST", path: "connections" },
   { method: "DELETE", pattern: /^connections\/conn_[0-9a-f]{12}$/ },
+  { method: "POST", pattern: /^tests\/test_[0-9a-f]{12}\/share$/ },
+  { method: "DELETE", pattern: /^tests\/test_[0-9a-f]{12}\/share$/ },
+  { method: "GET", pattern: /^reports\/[A-Za-z0-9_-]{43}$/, public: true },
   { method: "GET", path: "directory", public: true },
   { method: "GET", path: "nanda/search", public: true },
 ];

@@ -1,0 +1,26 @@
+{
+  "brand": "Fixture verified",
+  "networks": [
+    {
+      "name": "fixture_verified",
+      "front_man": "fixture_front",
+      "hocon": "./fixture_verified.network.json",
+      "description": "A site whose owner can publish a verification code",
+      "model_policy": {
+        "tested_models": [
+          "fixture-model"
+        ]
+      }
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:9/never",
+    "mock": false
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:8790"
+  ],
+  "peer_policy": {
+    "mode": "closed"
+  }
+}

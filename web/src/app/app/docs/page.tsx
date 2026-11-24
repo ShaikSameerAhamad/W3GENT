@@ -6,21 +6,41 @@ export default function Docs() {
         <h2 className="font-semibold">What works today</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">
           <li>W3GENT is itself an Open Agentic Web site: its manifest, network and links are public, and its agents run in your browser.</li>
-          <li>The W3GENT agent hands your request to a specialist that reads this browser&apos;s workspace and its activity.</li>
+          <li>Import any agentic site by address, from the official directory or from NANDA Index. W3GENT asks before contacting each site, validates its files with the official runtime, and runs a live test in your browser with a step-by-step trace.</li>
+          <li>Save which sites may call which, and copy the settings to paste into your own site.</li>
           <li>A free, limited demo AI works without a key, and you can bring your own key in AI model settings.</li>
         </ul>
+      </section>
+      <section className="space-y-2">
+        <h2 className="font-semibold">Trust card</h2>
+        <p className="text-muted">
+          Every site shows who operates it, what it can do, whom it may contact, which private fields it lets cross, which models it says it was tested with, and where its files came from. Each fact is labeled with its source: <em>from its files</em> (the site&apos;s own public files), <em>seen in this browser</em> (W3GENT&apos;s observation), or <em>checked by W3GENT&apos;s server</em> (only the ownership proof). When a site&apos;s files change, W3GENT shows you exactly what changed before saving the new version.
+        </p>
+      </section>
+      <section className="space-y-2">
+        <h2 className="font-semibold">Conformance report</h2>
+        <p className="text-muted">
+          The seven interoperability checks of the Open Agentic Web MVP (§6), for each site: passed, failed, declared but not yet seen, the caller&apos;s job, not observable from outside, or not run yet. Nothing that wasn&apos;t observed is shown as passed. You can share a test&apos;s report as a read-only link and stop sharing it at any time; the link carries the site&apos;s public data and the test&apos;s steps, never your workspace or error text.
+        </p>
+      </section>
+      <section className="space-y-2">
+        <h2 className="font-semibold">Proving you run a site</h2>
+        <p className="text-muted">
+          On a site&apos;s page, open &quot;Prove you run this site&quot; and get a code. Publish it as a line in a text file at <span className="font-mono">&lt;your site&gt;/.well-known/w3gent-verify.txt</span>, then check. W3GENT&apos;s server reads only that one file, over HTTPS, without following redirects or contacting private addresses. The proof belongs to your workspace; remove the code and the next check says not verified.
+        </p>
       </section>
       <section className="space-y-2">
         <h2 className="font-semibold">Security model, in brief</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">
           <li>Your workspace is identified by a random cookie that page scripts can&apos;t read; the server stores only its hash.</li>
           <li>The free AI key stays on W3GENT&apos;s server. A key you bring stays in your browser and goes only to your chosen provider.</li>
-          <li>W3GENT asks before contacting any other site, and its pages use a strict content-security policy.</li>
+          <li>W3GENT asks before contacting any other site, including a redirect or a network file hosted elsewhere, and its pages use a strict content-security policy.</li>
+          <li>Live tests give the tested site a private field; if it reaches a partner, the test fails.</li>
         </ul>
       </section>
       <section className="space-y-2">
         <h2 className="font-semibold">Coming next</h2>
-        <p className="text-muted">Discovering and verifying agentic sites, reusable capabilities, and watches that end in an approved action.</p>
+        <p className="text-muted">An open, neutral index of agentic sites with published ordering rules, comparing answers across sites, reusable capabilities, and watches that end in an approved action.</p>
       </section>
     </article>
   );

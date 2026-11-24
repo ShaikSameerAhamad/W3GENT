@@ -11,7 +11,7 @@ const router = process.env.STUB_ROUTER_URL || "http://127.0.0.1:8789/v1/chat/com
 
 writeFileSync(
   worker + ".dev.vars",
-  [`BACKEND_KEY=${TEST_BACKEND_KEY}`, "NVIDIA_API_KEY=stub", `LLM_UPSTREAM=${router}`, "LLM_IP_10MIN=1000", "LLM_IP_DAY=10000", "WS_NEW_IP_DAY=1000000"].join("\n") + "\n",
+  [`BACKEND_KEY=${TEST_BACKEND_KEY}`, "NVIDIA_API_KEY=stub", `LLM_UPSTREAM=${router}`, "LLM_IP_10MIN=1000", "LLM_IP_DAY=10000", "WS_NEW_IP_DAY=1000000", "VERIFY_ALLOW_LOOPBACK=1"].join("\n") + "\n",
 );
 const shell = process.platform === "win32";
 const npx = shell ? "npx.cmd" : "npx";

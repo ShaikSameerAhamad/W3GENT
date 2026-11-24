@@ -181,3 +181,14 @@ test("a workspace holds at most the site cap, and only the latest tests per site
   }
   assert.equal(Number(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM tests WHERE site_id=?").get(a.id).n), 3);
 });
+
+// Final review Important #1: actions, peer policy and allowed peers live in the manifest, so a
+// manifest-only change also means the old test no longer applies.
+test("re-importing a changed manifest resets the status to declared", async () => {
+  const e = env();
+  await ready(e);
+  const s = (await call(e, "POST", "/sites", { body: body() })).json.site;
+  await call(e, "POST", `/sites/${s.id}/tests`, { body: { outcome: "passed", steps: [], startedAt: "2026-11-24T00:00:00.000Z", endedAt: "2026-11-24T00:00:01.000Z" } });
+  const changed = (await call(e, "POST", "/sites", { body: body({ manifestHash: "f".repeat(64) }) })).json.site;
+  assert.equal(changed.status, "declared");
+});

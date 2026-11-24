@@ -162,3 +162,136 @@ test("a network file on another origin is read only after that origin is allowed
   await page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true }).click();
   await expect(page.getByText("Imported fixture_split")).toBeVisible();
 });
+
+test("a changed site is reviewed before it is saved", async ({ page }) => {
+  await page.request.get("http://127.0.0.1:8800/__reset");
+  const CHANGING = site(8800, "fixture_changing");
+  await importSite(page, CHANGING);
+  await expect(page.getByText("Imported fixture_changing")).toBeVisible();
+  await page.request.get("http://127.0.0.1:8800/__flip");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("This site changed");
+  await expect(dialog).toContainText("Added partner http://127.0.0.1:8790/fixture_good");
+  await dialog.getByRole("button", { name: "Keep the old version" }).click();
+  await expect(page.getByText("Nothing was changed. W3GENT keeps the version you reviewed before.")).toBeVisible();
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save the new version" }).click();
+  await expect(page.getByText("Imported fixture_changing")).toBeVisible();
+});
+
+test("a pasted manifest address imports its site", async ({ page }) => {
+  await importSite(page, "http://127.0.0.1:8790/agent-manifest.json");
+  await expect(page.getByText("Imported fixture_good")).toBeVisible();
+});
+
+test("a site owner proves control and the trust card says so", async ({ page }) => {
+  const outcome = await (async () => {
+    await importSite(page, site(8801, "fixture_verified"));
+    await page.getByRole("link", { name: /^Open / }).click();
+    const card = page.getByTestId("trust-card");
+    await expect(page.getByTestId("owner-badge")).toHaveText("not verified");
+    await expect(card).toContainText("from its files");
+    await expect(card).toContainText("http://127.0.0.1:8790/fixture_good");
+    await expect(page.getByTestId("tested-models")).toContainText("fixture-model");
+    await card.getByText("Prove you run this site").click();
+    await card.getByRole("button", { name: "Get a code" }).click();
+    const code = (await page.getByTestId("verify-code").textContent())!.trim();
+    expect(code).toMatch(/^w3gent-verify=[0-9a-f]{32}$/);
+    await expect(page.getByTestId("verify-url")).toHaveText("http://127.0.0.1:8801/.well-known/w3gent-verify.txt");
+    await card.getByRole("button", { name: "Check now" }).click();
+    await expect(card).toContainText("No verification file at that address yet.");
+    await page.request.put("http://127.0.0.1:8801/.well-known/w3gent-verify.txt", { data: code + "\n" });
+    await card.getByRole("button", { name: "Check now" }).click();
+    await expect(page.getByTestId("owner-badge")).toHaveText("verified owner");
+    await expect(page.getByTestId("owner-status")).toContainText("verified owner (this workspace");
+    await expect(page.getByTestId("check-run")).toHaveText("not run yet");
+    await page.getByRole("button", { name: "Run live test" }).click();
+    const result = page.getByTestId("live-test-outcome");
+    const deadline = Date.now() + 75_000;
+    while (Date.now() < deadline && !(await result.isVisible())) {
+      const dialog = page.getByRole("dialog");
+      const allow = dialog.getByRole("button", { name: /^(Allow|Run anyway)$/ });
+      if (await allow.isVisible()) await allow.click();
+      await page.waitForTimeout(250);
+    }
+    return result;
+  })();
+  await expect(outcome).toContainText("Live test passed");
+  await expect(page.getByTestId("check-second_origin")).toHaveText("passed");
+  await expect(page.getByTestId("check-key_isolation")).toHaveText("the caller's job");
+  await expect(page.getByTestId("check-failures")).toHaveText("not observable from outside");
+});
+
+test("a shared report opens in a fresh browser and stops when sharing stops", async ({ page, browser }) => {
+  const outcome = await liveTest(page, GOOD);
+  await expect(outcome).toContainText("Live test passed");
+  await page.getByRole("button", { name: "Share report" }).click();
+  const link = (await page.getByTestId("share-link").textContent())!.trim();
+  expect(link).toMatch(/\/report\/[A-Za-z0-9_-]{43}$/);
+  const stranger = await browser.newContext();
+  const other = await stranger.newPage();
+  await other.goto(link);
+  await expect(other.getByTestId("conformance-report").locator("[data-check]")).toHaveCount(7);
+  await expect(other.getByText("fixture_good").first()).toBeVisible();
+  await expect(other.getByTestId("check-second_origin")).toHaveText("passed");
+  // Final review #5: a stranger is never told they saw or approved anything.
+  await expect(other.getByTestId("conformance-report")).not.toContainText("Seen in this browser");
+  await expect(other.getByTestId("conformance-report")).toContainText("Reported by the sharer's browser");
+  await expect(other.getByText("W3GENT's server checked only the owner verification")).toBeVisible();
+  // Final review #4: after a reload the page still knows the test is shared and can stop it.
+  await page.reload();
+  await page.getByRole("button", { name: "Stop sharing" }).click();
+  await expect(page.getByText("Sharing stopped. The old link no longer works.")).toBeVisible();
+  await other.reload();
+  await expect(other.getByText("This report link no longer works.")).toBeVisible();
+  await stranger.close();
+});
+
+// Found in Plan 3 Task 5: the /api route exported only GET and POST, so every DELETE failed with 405.
+test("removing a site in the browser really removes it", async ({ page }) => {
+  await importSite(page, site(8798, "sub/fixture_nested").replace("/sub/fixture_nested", "/sub/"));
+  await page.getByRole("link", { name: /^Open / }).click();
+  await page.getByRole("button", { name: "Remove site" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
+  await page.waitForURL("**/app/sites");
+  await expect(page.getByRole("row", { name: /fixture_nested/ })).toHaveCount(0);
+  const api = await page.request.get("/api/sites");
+  expect(((await api.json()).sites as { networkName: string }[]).some((s) => s.networkName === "fixture_nested")).toBe(false);
+});
+
+test("a site tested on other models warns before running", async ({ page }) => {
+  await importSite(page, site(8801, "fixture_verified"));
+  await page.getByRole("link", { name: /^Open / }).click();
+  await page.getByRole("button", { name: "Run live test" }).click();
+  const warn = page.getByRole("dialog");
+  await expect(warn).toContainText("This site says it was tested with fixture-model. You're using nvidia/nemotron-3.5-super-vl-120b-a12b. Results may differ.");
+  await warn.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByTestId("live-test-outcome")).toContainText("You chose not to run it on this model.");
+  // Final review #2: a run that never started doesn't turn the report into failures.
+  await expect(page.getByTestId("check-run")).toHaveText("not run yet");
+  await expect(page.getByTestId("check-second_origin")).toHaveText("not run yet");
+  await page.getByRole("button", { name: "Run live test" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Run anyway" }).click();
+  const outcome = page.getByTestId("live-test-outcome");
+  const deadline = Date.now() + 75_000;
+  const finished = async () => (await outcome.isVisible()) && /Live test (passed|failed)/.test((await outcome.textContent()) || "") && !/You chose/.test((await outcome.textContent()) || "");
+  while (Date.now() < deadline && !(await finished())) {
+    const allow = page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true });
+    if (await allow.isVisible()) await allow.click();
+    await page.waitForTimeout(250);
+  }
+  await expect(outcome).toContainText("Live test passed");
+});
+
+// Final review #6 (Review Focus 5): files that changed in nothing W3GENT reads save without review.
+test("a cosmetic change saves without a review and says so", async ({ page }) => {
+  await page.request.get("http://127.0.0.1:8800/__reset");
+  await importSite(page, site(8800, "fixture_changing"));
+  await expect(page.getByText("Imported fixture_changing")).toBeVisible();
+  await page.request.get("http://127.0.0.1:8800/__cosmetic");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await expect(page.getByText("Its files changed, but nothing W3GENT reads did.")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.request.get("http://127.0.0.1:8800/__reset");
+});

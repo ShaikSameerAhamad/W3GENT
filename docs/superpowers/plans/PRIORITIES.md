@@ -9,19 +9,19 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [x] Spec 0.3: a network file on another origin, or a redirect, is read only after consent (commit `4846b13`, live 24 Nov).
 - [x] Spec 0.3 / MVP §6: the live test fails as `private_context_leak` if a private field reaches a partner (commit `4846b13`, live 24 Nov).
 
-## Plan 3: Trust (plan written: `2026-11-24-w3gent-03-trust.md`)
+## Plan 3: Trust (done 24 Nov, evidence `docs/evidence/plan-03`)
 
-- [ ] Trust card per site:
+- [x] Trust card per site:
   - verified owner, using `/.well-known/w3gent-verify.txt`, checked by a safe server fetch;
   - reads, actions, MCP servers and coded tools;
   - peers it may contact (`allowed_peers`, peer links);
   - private fields it lets cross (allow rules);
   - where its files came from, its hashes, when it was last checked (Tasks 1, 3, 4).
-- [ ] Re-consent on change: show what changed before a changed site is saved again (Task 2).
-- [ ] Per-site MVP §6 conformance report with honest "not observable" states (Task 4).
-- [ ] Shareable, revocable read-only report link (Task 5).
-- [ ] Model compatibility: read `model_policy` and warn before testing on another model (Tasks 1, 6).
-- [ ] Show an imported site's A2A Agent Card as its own claim (Task 1). W3GENT doesn't publish its own card until it serves A2A (ruling, design §7.13).
+- [x] Re-consent on change: show what changed before a changed site is saved again (Task 2).
+- [x] Per-site MVP §6 conformance report with honest "not observable" states (Task 4).
+- [x] Shareable, revocable read-only report link (Task 5).
+- [x] Model compatibility: read `model_policy` and warn before testing on another model (Tasks 1, 6).
+- [x] Show an imported site's A2A Agent Card as its own claim (Task 1). W3GENT doesn't publish its own card until it serves A2A (ruling, design §7.13).
 
 ## Plan 4: Open discovery (plan not yet written)
 
@@ -47,14 +47,27 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
 
+Plan 3 (final review, 24 Nov):
+- [ ] A shared report joins the site's current snapshot with an old test: store a snapshot hash with each test.
+- [ ] `importSite` downloads the whole site list to find one site: add `?networkUrl=`.
+- [ ] A transient verification-check failure un-verifies a site: downgrade only on a 200 without the code, or a 404.
+- [ ] safe-fetch misses `[::7f00:1]`, `64:ff9b::/96`, `2002::/16`, `198.18/15`, `224/4`+ and `localhost.` (low risk on Workers).
+- [ ] Model-warning dialog: Escape to cancel and a focus trap.
+- [ ] A crafted snapshot (non-string `agentCard.name`, non-array `downstream`) can crash a component: validate the shape in the Worker.
+- [ ] The race path records `site.added` for an existing row.
+- [ ] Same-host partners (two sites on one host) aren't counted as partner hops.
+- [ ] `noindex` on `/report/[token]`.
+- [ ] Report copy before any test: `grounded` says "the test didn't use them" and `key_isolation` says "sent it only to your router" even when no test has run.
+
 Plan 2:
-- [ ] Stream-limit the 512 KB cap instead of checking after the full read.
-- [ ] A deeply nested manifest should report `manifest_invalid`, not unknown.
-- [ ] Concurrent imports of the same site can 500; use `ON CONFLICT DO UPDATE`.
-- [ ] The live-test hop consent should show the scheme, the purpose and the request text.
+- [x] Stream-limit the 512 KB cap (Plan 3 Task 1).
+- [x] A deeply nested file reports invalid (Plan 3 Task 1).
+- [x] Concurrent imports upsert (Plan 3 Task 3).
+- [x] Hop consent names the partner, its host and the request text (Plan 3 Task 6; the runtime gives no scheme).
 - [ ] Scope the `https:` connect/frame CSP to `/app/*`; keep `/` and the bridge tight.
 - [ ] `list_sites` / `inspect_site` agent tools should return summaries, not full snapshots and steps.
-- [ ] Accept a pasted `…/agent-manifest.json`; `/directory` should report `fetchedAt` when cached.
+- [x] Accept a pasted `…/agent-manifest.json` (Plan 3 Task 2).
+- [ ] `/directory` should report `fetchedAt` when cached.
 
 Plan 1:
 - [ ] M1 chat errors show raw JSON; align the proxy `{ok,reason}` and Worker `{error:{message}}` shapes.

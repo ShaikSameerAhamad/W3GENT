@@ -4,6 +4,27 @@
 const isPeer = (ref) => typeof ref === "string" && /^https?:\/\//i.test(ref);
 const isMcp = (ref) => ref !== null && typeof ref === "object" && typeof ref.url === "string";
 
+// Strings only, at most max of them, each at most len characters; anything else is dropped.
+function strings(list, max = 20, len = 100) {
+  return Array.isArray(list) ? list.filter((v) => typeof v === "string").slice(0, max).map((v) => v.slice(0, len)) : [];
+}
+// The runtime forwards everything when the allow list includes "*" (filterSlyData), in any form.
+const allowSide = (v) => ((typeof v === "string" && v.includes("*")) || (Array.isArray(v) && v.includes("*")) ? "*" : strings(v, 50, 100));
+
+// Which private-context fields each agent lets cross (its allow block), from the network itself.
+function privateFieldsOf(tools) {
+  return tools
+    .filter((t) => t.allow && typeof t.allow === "object")
+    .map((t) => ({ agent: t.name, downstream: allowSide(t.allow.to_downstream?.sly_data), upstream: allowSide(t.allow.to_upstream?.sly_data) }));
+}
+
+// W3GENT's proposed model_policy extension: per network entry, else the manifest's top level.
+function modelPolicyOf(entry, manifest) {
+  const p = entry.model_policy ?? manifest?.model_policy;
+  if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+  return { testedModels: strings(p.tested_models), requiredCapabilities: strings(p.required_capabilities) };
+}
+
 export function buildSnapshot(manifest, network, networkName = manifest?.networks?.[0]?.name) {
   const entry = (manifest?.networks || []).find((n) => n.name === networkName) || {};
   const tools = Array.isArray(network?.tools) ? network.tools.filter((t) => t && typeof t.name === "string") : [];
@@ -29,6 +50,10 @@ export function buildSnapshot(manifest, network, networkName = manifest?.network
   const frontMan = entry.front_man || null;
   const actions = Array.isArray(manifest?.actions?.agentTools) ? manifest.actions.agentTools.map(String) : [];
   if (frontMan) for (const a of actions) edges.push({ from: frontMan, to: "website_" + a, kind: "action" });
+  const modelHints = [];
+  for (const m of [network?.llm_config?.model_name, ...tools.map((t) => t.llm_config?.model_name)]) {
+    if (typeof m === "string" && m && !modelHints.includes(m.slice(0, 100))) modelHints.push(m.slice(0, 100));
+  }
   return {
     name: networkName || null,
     frontMan,
@@ -41,5 +66,9 @@ export function buildSnapshot(manifest, network, networkName = manifest?.network
     edges,
     peers,
     mcps,
+    privateFields: privateFieldsOf(tools),
+    codedTools: Boolean(manifest?.coded_tools),
+    modelHints,
+    modelPolicy: modelPolicyOf(entry, manifest),
   };
 }

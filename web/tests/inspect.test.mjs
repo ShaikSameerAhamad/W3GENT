@@ -104,7 +104,7 @@ test("oversized files are refused", { skip }, async () => {
 test("fetches omit credentials", { skip }, async () => {
   const w = voltWeb();
   await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...w, runtime });
-  assert.equal(w.calls.length, 2);
+  assert.equal(w.calls.length, 3, "manifest, network and the optional agent card");
   for (const c of w.calls) {
     assert.equal(c.init.credentials, "omit");
     assert.equal(c.init.cache, "no-store");
@@ -126,7 +126,8 @@ test("snapshot is built from declared data only", { skip }, async () => {
   }
   assert.equal(s.bridge, true);
   assert.deepEqual(s.peers, ["https://mendwell-agentic.vercel.app/repair_service"]);
-  assert.deepEqual(buildSnapshot(JSON.parse(VOLT_MANIFEST), JSON.parse(VOLT_NETWORK)), s);
+  const { sources, agentCard, ...declared } = s;
+  assert.deepEqual(buildSnapshot(JSON.parse(VOLT_MANIFEST), JSON.parse(VOLT_NETWORK)), declared);
 });
 
 test("a site hosted under a path keeps its path as the base", () => {
@@ -211,7 +212,7 @@ test("a redirect is followed only after the user allows an unknown destination, 
   assert.equal(asked.length, 1);
   assert.equal(asked[0][0], VOLT);
   assert.deepEqual(asked[0][2], { redirectFrom: VOLT + "/agent-manifest.json" });
-  assert.deepEqual(w.calls.map((c) => c.init.redirect), ["manual", "follow", "manual"]);
+  assert.deepEqual(w.calls.slice(0, 3).map((c) => c.init.redirect), ["manual", "follow", "manual"]);
   assert.equal(r.files.manifest, "https://mirror.example/agent-manifest.json");
   assert.deepEqual(r.origins, [VOLT, "https://mirror.example"]);
 });
@@ -221,4 +222,96 @@ test("a declined redirect is not followed", { skip }, async () => {
   const r = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...w, runtime, ask: async () => false });
   assert.equal(r.reason, "consent_denied");
   assert.equal(w.calls.length, 1);
+});
+
+test("the snapshot records where its files came from", { skip }, async () => {
+  const w = web({ [VOLT + "/agent-manifest.json"]: { body: cdnManifest() }, [CDN_NET]: { body: VOLT_NETWORK } });
+  const ok = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...w, runtime, ask: async () => true });
+  assert.deepEqual(ok.snapshot.sources, { files: ok.files, origins: ok.origins });
+});
+
+const CARD = JSON.stringify({ name: "VoltParts", description: "d", provider: { organization: "VoltParts Ltd", url: "https://voltparts.example" }, url: "https://a2a.example", version: "1.0", skills: [{ id: "x" }] });
+const voltWith = (card) => web({ [VOLT + "/agent-manifest.json"]: { body: VOLT_MANIFEST }, [VOLT + "/parts_supply.network.json"]: { body: VOLT_NETWORK }, [VOLT + "/.well-known/agent-card.json"]: { body: card } });
+
+test("an A2A agent card is read when present and ignored when absent", { skip }, async () => {
+  const withCard = voltWith(CARD);
+  const r = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...withCard, runtime });
+  assert.deepEqual(r.snapshot.agentCard, { name: "VoltParts", description: "d", organization: "VoltParts Ltd", url: "https://a2a.example", version: "1.0" });
+  const card = withCard.calls.find((c) => c.url.endsWith("agent-card.json"));
+  assert.equal(card.init.credentials, "omit");
+  assert.equal(card.init.redirect, "manual");
+  const none = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...voltWeb(), runtime });
+  assert.equal(none.ok, true);
+  assert.equal(none.snapshot.agentCard, null);
+  assert.equal((await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...voltWith("{nope"), runtime })).snapshot.agentCard, null);
+  const hostile = voltWith(JSON.stringify({ name: { x: 1 }, description: "<script>".repeat(100), provider: 7 }));
+  const h = (await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...hostile, runtime })).snapshot.agentCard;
+  assert.equal(h.name, "");
+  assert.equal(h.description.length, 200);
+  assert.equal(h.organization, "");
+});
+
+test("an agent card redirect is not followed and nobody is asked", { skip }, async () => {
+  const asked = [];
+  const base = voltWeb();
+  const fetchImpl = async (url, init) => {
+    if (String(url).endsWith("agent-card.json")) {
+      const r = new Response(null, { status: 200 });
+      Object.defineProperty(r, "type", { value: "opaqueredirect" });
+      Object.defineProperty(r, "status", { value: 0 });
+      return r;
+    }
+    return base.fetchImpl(url, init);
+  };
+  const r = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { fetchImpl, runtime, ask: async (...a) => (asked.push(a), true) });
+  assert.equal(r.snapshot.agentCard, null);
+  assert.deepEqual(asked, []);
+});
+
+test("a site under a path does not read its origin's agent card", { skip }, async () => {
+  const B = VOLT + "/sub";
+  const w = web({ [B + "/agent-manifest.json"]: { body: VOLT_MANIFEST }, [B + "/parts_supply.network.json"]: { body: VOLT_NETWORK }, [VOLT + "/.well-known/agent-card.json"]: { body: CARD } });
+  const r = await inspectSite({ base: B, networkName: "parts_supply" }, { ...w, runtime });
+  assert.equal(r.snapshot.agentCard, null);
+  assert.ok(!w.calls.some((c) => c.url.endsWith("agent-card.json")));
+});
+
+// Deferred Plan 2 minor #5: the size cap stops reading instead of downloading everything first.
+test("an oversized file stops being read at the cap", { skip }, async () => {
+  let pulls = 0;
+  const chunk = new Uint8Array(64 * 1024).fill(32);
+  const fetchImpl = async (url) => {
+    const body = new ReadableStream(
+      {
+        pull(c) {
+          pulls++;
+          if (pulls > 20) return c.close();
+          c.enqueue(chunk);
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const res = new Response(body, { status: 200 });
+    Object.defineProperty(res, "url", { value: String(url) });
+    return res;
+  };
+  const r = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { fetchImpl, runtime });
+  assert.equal(r.reason, "manifest_invalid");
+  assert.match(r.detail, /too large/);
+  assert.ok(pulls <= 10, `read ${pulls} chunks`);
+});
+
+// Deferred Plan 2 minor #6: deep nesting is refused as invalid, not left to crash later.
+test("a deeply nested file is refused as invalid", { skip }, async () => {
+  const head = '{"networks":[{"name":"parts_supply","front_man":"parts_assistant","hocon":"./parts_supply.network.json"';
+  const deep = head + '}],"x":' + "[".repeat(5000) + "]".repeat(5000) + "}";
+  const r = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...voltWeb(deep), runtime });
+  assert.equal(r.reason, "manifest_invalid");
+  assert.match(r.detail, /nested too deeply/);
+  const deepNet = web({ [VOLT + "/agent-manifest.json"]: { body: VOLT_MANIFEST }, [VOLT + "/parts_supply.network.json"]: { body: '{"tools":' + "[".repeat(5000) + "]".repeat(5000) + "}" } });
+  const n = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...deepNet, runtime });
+  assert.equal(n.reason, "network_invalid");
+  assert.match(n.detail, /nested too deeply/);
+  const quoted = head + ',"description":"' + "[".repeat(100) + '"}]}';
+  assert.equal((await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...voltWeb(quoted), runtime })).ok, true, "brackets inside strings don't count");
 });

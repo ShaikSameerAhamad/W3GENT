@@ -118,14 +118,15 @@ test("further hops ask W3GENT's consent card, and a denial is passed to the runt
       (engine = fakeEngine({
         invoke: async () => {
           // A partner hop during the run goes through the engine's consent hook.
-          decision = await engine.onConsent({ peerOrigin: "https://other.example", purpose: "x" });
+          decision = await engine.onConsent({ kind: "network", peerLabel: "Partner", peerOrigin: "partner.example", requestText: "Is the X1 battery in stock?" });
           return { text: "done" };
         },
       })),
     ask: async (origin, purpose) => (asked.push([origin, purpose]), false),
   });
   assert.equal(decision, "decline");
-  assert.deepEqual(asked, [["https://other.example", "let a site in this live test run its agents in your browser"]]);
+  // Deferred Plan 2 minor #10: the card names the partner, its host and what it will be asked.
+  assert.deepEqual(asked, [["partner.example", 'let Partner (partner.example) run its agents in your browser for this live test. It will be asked: "Is the X1 battery in stock?"']]);
 });
 
 test("a reply after a policy refusal or cycle inside the run still fails", async () => {

@@ -4,15 +4,15 @@
 
 ## Current build snapshot
 
-- Current G gate: G2 passed (Plan 2 discover/verify/connect live, 24 Nov 2026); next G3 (reuse + watch source, Plans 3–4)
+- Current G gate: G2 passed (Plan 2 discover/verify/connect live, 24 Nov 2026). Plan 3 Trust live 24 Nov (trust card, ownership proof, change review, per-site §6 conformance report, shareable reports, model warning): docs/evidence/plan-03. Next: Plan 4 Open discovery, then G3 (reuse + watch source, Plans 5–6)
 - Build/commit SHA: see `git log`
 - W3GENT public URL: https://w3gent.vercel.app
 - Provider A HTTPS URL: https://voltparts-agentic.vercel.app (VoltParts, parts and stock)
 - Provider B HTTPS URL: https://mendwell-agentic.vercel.app (Mendwell, repair slots)
 - Submission status: draft/not submitted
-- Last clean browser end-to-end test: 23 Nov 2026, production, docs/evidence/plan-01
+- Last clean browser end-to-end test: 24 Nov 2026, production, docs/evidence/plan-03
 - Last security scan/test: never
-- Current blocker and next dependency: Plan 3 (reuse: capabilities, share links, embeds)
+- Current blocker and next dependency: Plan 4 (open discovery) per docs/superpowers/plans/PRIORITIES.md
 - Spec baseline: MVP Profile 0.2/0.3, both accepted for Stage One per organizers (agentic-web discussion #54)
 
 ## Weekly release gates
