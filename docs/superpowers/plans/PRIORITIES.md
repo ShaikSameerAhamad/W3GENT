@@ -9,19 +9,19 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [x] Spec 0.3: a network file on another origin, or a redirect, is read only after consent (commit `4846b13`, live 24 Nov).
 - [x] Spec 0.3 / MVP §6: the live test fails as `private_context_leak` if a private field reaches a partner (commit `4846b13`, live 24 Nov).
 
-## Plan 3: Trust (plan written: `2026-11-24-w3gent-03-trust.md`)
+## Plan 3: Trust (done 24 Nov, evidence `docs/evidence/plan-03`)
 
-- [ ] Trust card per site:
+- [x] Trust card per site:
   - verified owner, using `/.well-known/w3gent-verify.txt`, checked by a safe server fetch;
   - reads, actions, MCP servers and coded tools;
   - peers it may contact (`allowed_peers`, peer links);
   - private fields it lets cross (allow rules);
   - where its files came from, its hashes, when it was last checked (Tasks 1, 3, 4).
-- [ ] Re-consent on change: show what changed before a changed site is saved again (Task 2).
-- [ ] Per-site MVP §6 conformance report with honest "not observable" states (Task 4).
-- [ ] Shareable, revocable read-only report link (Task 5).
-- [ ] Model compatibility: read `model_policy` and warn before testing on another model (Tasks 1, 6).
-- [ ] Show an imported site's A2A Agent Card as its own claim (Task 1). W3GENT doesn't publish its own card until it serves A2A (ruling, design §7.13).
+- [x] Re-consent on change: show what changed before a changed site is saved again (Task 2).
+- [x] Per-site MVP §6 conformance report with honest "not observable" states (Task 4).
+- [x] Shareable, revocable read-only report link (Task 5).
+- [x] Model compatibility: read `model_policy` and warn before testing on another model (Tasks 1, 6).
+- [x] Show an imported site's A2A Agent Card as its own claim (Task 1). W3GENT doesn't publish its own card until it serves A2A (ruling, design §7.13).
 
 ## Plan 4: Open discovery (plan not yet written)
 
