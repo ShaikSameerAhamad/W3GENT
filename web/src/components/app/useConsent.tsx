@@ -21,7 +21,8 @@ function remember(origin: string) {
   } catch {}
 }
 
-type Pending = { origin: string; purpose: string; resolve: (ok: boolean) => void };
+type Extra = { redirectFrom?: string };
+type Pending = { origin: string; purpose: string; extra: Extra; resolve: (ok: boolean) => void };
 
 // W3GENT's consent card: nothing contacts another site's origin until the user allows it.
 // An approval is remembered for that origin for this browser session only; a denial sends nothing.
@@ -29,15 +30,16 @@ export function useConsent() {
   const [pending, setPending] = useState<Pending | null>(null);
   const denyRef = useRef<HTMLButtonElement>(null);
 
-  const ask = useCallback((origin: string, purpose: string) => {
-    if (remembered(origin)) return Promise.resolve(true);
-    return new Promise<boolean>((resolve) => setPending({ origin, purpose, resolve }));
+  // A redirect's destination is unknown until it is followed, so that question is never remembered.
+  const ask = useCallback((origin: string, purpose: string, extra: Extra = {}) => {
+    if (!extra.redirectFrom && remembered(origin)) return Promise.resolve(true);
+    return new Promise<boolean>((resolve) => setPending({ origin, purpose, extra, resolve }));
   }, []);
 
   const decide = useCallback(
     (ok: boolean) => {
       if (!pending) return;
-      if (ok) remember(pending.origin);
+      if (ok && !pending.extra.redirectFrom) remember(pending.origin);
       pending.resolve(ok);
       setPending(null);
     },
@@ -60,9 +62,15 @@ export function useConsent() {
         <h2 id="consent-title" className="text-base font-semibold">
           Contact another site?
         </h2>
-        <p>
-          W3GENT will contact <span className="break-all font-mono text-vermilion">{pending.origin}</span> to {pending.purpose}.
-        </p>
+        {pending.extra.redirectFrom ? (
+          <p>
+            <span className="break-all font-mono text-vermilion">{pending.extra.redirectFrom}</span> redirects somewhere else. W3GENT can {pending.purpose}.
+          </p>
+        ) : (
+          <p>
+            W3GENT will contact <span className="break-all font-mono text-vermilion">{pending.origin}</span> to {pending.purpose}.
+          </p>
+        )}
         <p className="text-muted">Nothing is sent until you allow it. W3GENT sends no cookies or keys to that site.</p>
         <div className="flex justify-end gap-2">
           <button ref={denyRef} type="button" onClick={() => decide(false)} className="rounded-md border border-divider px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-vermilion">

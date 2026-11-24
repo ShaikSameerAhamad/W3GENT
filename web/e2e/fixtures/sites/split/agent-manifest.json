@@ -1,0 +1,19 @@
+{
+  "brand": "Fixture split",
+  "networks": [
+    {
+      "name": "fixture_split",
+      "front_man": "fixture_front",
+      "hocon": "http://127.0.0.1:8790/fixture_good.network.json",
+      "description": "A site whose network file is hosted on another origin (spec 0.3 §3.2 step 6)"
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:9/never",
+    "mock": false
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed"
+  }
+}

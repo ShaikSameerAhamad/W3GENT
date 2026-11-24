@@ -51,10 +51,10 @@ export default function SiteDetail() {
       return;
     }
     setLive({ running: true, steps: [] });
-    // The site must still serve the network that was imported, with no redirect, before it runs.
+    // The site must still serve the network that was imported before it runs (redirects and other origins ask first).
     const runtime = await loadRuntimeModules();
     const base = site.networkUrl.slice(0, site.networkUrl.lastIndexOf("/"));
-    const pre = await preflightLiveTest({ base, networkName: site.networkName, networkHash: site.networkHash }, { inspect: (input) => inspectSite(input, { runtime }) });
+    const pre = await preflightLiveTest({ base, networkName: site.networkName, networkHash: site.networkHash }, { inspect: (input) => inspectSite(input, { runtime, ask }) });
     if (!pre.ok) {
       setLive({ running: false, steps: [], result: { outcome: "failed", reason: pre.reason, reply: null } });
       return;

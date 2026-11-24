@@ -143,3 +143,22 @@ test("a site hosted under a path imports from its address with a trailing slash"
   expect(log.some((r) => r.path === "/sub/agent-manifest.json")).toBe(true);
   expect(log.some((r) => r.path === "/agent-manifest.json")).toBe(false);
 });
+
+test("a network file on another origin is read only after that origin is allowed too", async ({ page }) => {
+  const fileFetches = async () => (await logOf(page, 8790)).filter((r) => r.path === "/fixture_good.network.json").length;
+  const before = await fileFetches();
+  await page.goto("/app/discover");
+  await page.getByLabel("Site address").fill(site(8799, "fixture_split"));
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("http://127.0.0.1:8799");
+  await dialog.getByRole("button", { name: "Allow", exact: true }).click();
+  await expect(dialog).toContainText("http://127.0.0.1:8790");
+  await expect(dialog).toContainText("network file");
+  await dialog.getByRole("button", { name: "Don't allow", exact: true }).click();
+  await expect(page.getByText("Nothing was sent there.", { exact: false })).toBeVisible();
+  expect(await fileFetches()).toBe(before);
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true }).click();
+  await expect(page.getByText("Imported fixture_split")).toBeVisible();
+});

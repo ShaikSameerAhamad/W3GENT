@@ -3,6 +3,9 @@
 // It uses a fresh headless runtime Engine per run, allows only the tested origin, and turns the
 // runtime's trace into plain steps that never carry prompts, payloads or keys.
 export const PROBE = "In one sentence, what can you help with?";
+// MVP §6: a private field the tested site receives must not reach its partners unless named in an
+// allow rule. Nobody can name this one in advance, so it only crosses through a wildcard ("*").
+export const PRIVATE_PROBE_KEY = "w3gent_private_probe";
 const STEP_LIMIT = 12; // the runtime's default max_steps, which W3GENT's network also uses
 
 export function classifyError(err) {
@@ -33,6 +36,7 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
   const startedAt = new Date().toISOString();
   const steps = [];
   let toolEnds = 0;
+  let leaked = false;
   // Once a result is final (answer, failure or deadline), a run still going in the background
   // may not ask for consent, add steps or reach the page any more.
   let done = false;
@@ -52,6 +56,9 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
         const d = e.detail || {};
         if (done || d.phase === "update" || !d.kind) return;
         if (d.kind === "tool" && d.phase === "end") toolEnds++;
+        // A hop with a parent is one the tested site made (W3GENT's own call to it has none).
+        // The runtime redacts values in the trace but keeps the field names.
+        if (d.kind === "remote_call" && d.phase === "start" && d.parent && d.requestPayload?.sly_data && PRIVATE_PROBE_KEY in d.requestPayload.sly_data) leaked = true;
         const step = toStep(d);
         if (steps.length < 200) steps.push(step);
         onStep?.(step);
@@ -62,7 +69,8 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
       await engine.loadTop();
       engine.runtimeAllowedPeers.add(new URL(networkUrl).origin);
       const session = await engine.resolveRemote(networkUrl, [], null);
-      return { result: await session.invoke({ user_message: { text: PROBE } }) };
+      const probe = { [PRIVATE_PROBE_KEY]: crypto.randomUUID() };
+      return { result: await session.invoke({ user_message: { text: PROBE }, sly_data: probe }) };
     })();
     const outcome = await Promise.race([run, deadline]);
     if (outcome.timeout) return finish("failed", "timeout");
@@ -75,7 +83,9 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
     const text = String(result?.text ?? "").trim();
     // A reply doesn't clear a run whose agents hit a denied origin or a loop on the way.
     // The runtime may also stop a cycle by skipping the looping tool, leaving only a composition_skip note.
-    const blocked = steps.some((s) => s.kind === "composition_skip")
+    const blocked = leaked
+      ? "private_context_leak"
+      : steps.some((s) => s.kind === "composition_skip")
       ? "cycle"
       : steps.map((s) => s.error && classifyError(new Error(s.error))).find((r) => r === "policy_refused" || r === "cycle");
     if (text && blocked) return finish("failed", blocked, text.slice(0, 500));

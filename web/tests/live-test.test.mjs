@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { runLiveTest, classifyError, PROBE } from "../src/lib/agentic/live-test.js";
+import { runLiveTest, classifyError, PROBE, PRIVATE_PROBE_KEY } from "../src/lib/agentic/live-test.js";
 
 const URL_GOOD = "https://peer.example/agents/peer_net";
 
@@ -160,4 +160,27 @@ test("after the deadline the run can no longer ask consent or add steps", async 
   engine.trace.dispatchEvent(new CustomEvent("event", { detail: { kind: "agent", phase: "start", agent: "late" } }));
   assert.equal(seen.filter((s) => s.agent === "late").length, 0);
   assert.equal(r.steps.filter((s) => s.agent === "late").length, 0);
+});
+
+// MVP §6: private context is absent at the peer unless a named field is explicitly allowed.
+// The live test hands the tested site a private field nobody can name in advance; it must not
+// reach any partner the tested site calls.
+test("the tested site gets a private probe field, and a partner hop that carries it fails", async () => {
+  const leak = [{ kind: "remote_call", phase: "start", parent: "s4", origin: "peer.example", peerOrigin: "partner.example", requestPayload: { sly_data: { [PRIVATE_PROBE_KEY]: "<redacted>" } } }];
+  const engine = fakeEngine({ events: leak });
+  const r = await runLiveTest(URL_GOOD, { createEngine: async () => engine });
+  assert.ok(PRIVATE_PROBE_KEY in engine.requests[0].sly_data, "the probe is sent to the tested site");
+  assert.equal(r.outcome, "failed");
+  assert.equal(r.reason, "private_context_leak");
+  assert.equal(r.reply, "I help with peer things.");
+  for (const s of r.steps) assert.ok(!JSON.stringify(s).includes(PRIVATE_PROBE_KEY) || s.note, "steps carry no payload");
+});
+
+test("partner hops without the probe, and W3GENT's own hop to the tested site, pass", async () => {
+  const events = [
+    { kind: "remote_call", phase: "start", parent: null, origin: "w3gent.example", peerOrigin: "peer.example", requestPayload: { sly_data: { [PRIVATE_PROBE_KEY]: "<redacted>" } } },
+    { kind: "remote_call", phase: "start", parent: "s4", origin: "peer.example", peerOrigin: "partner.example", requestPayload: { sly_data: { order_id: "<redacted>" } } },
+  ];
+  const r = await runLiveTest(URL_GOOD, { createEngine: async () => fakeEngine({ events }) });
+  assert.equal(r.outcome, "passed");
 });

@@ -153,3 +153,72 @@ test("a redirect is refused without following it", { skip }, async () => {
   assert.match(r.detail, /redirects/);
   assert.equal(calls[0].redirect, "manual");
 });
+
+// Spec 0.3 §3.2 step 6: the manifest's network file may be an absolute URL on another origin, and
+// §5: a redirect to a different origin is a new destination under the same consent policy.
+const CDN_NET = "https://cdn.example/files/parts_supply.network.json";
+const cdnManifest = () => {
+  const m = JSON.parse(VOLT_MANIFEST);
+  m.networks[0].hocon = CDN_NET;
+  return JSON.stringify(m);
+};
+
+test("a network file on another origin is read after the user allows that origin", { skip }, async () => {
+  const w = web({ [VOLT + "/agent-manifest.json"]: { body: cdnManifest() }, [CDN_NET]: { body: VOLT_NETWORK } });
+  const asked = [];
+  const ok = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...w, runtime, ask: async (...a) => (asked.push(a), true) });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.networkUrl, VOLT + "/parts_supply");
+  assert.deepEqual(asked.map((a) => a[0]), ["https://cdn.example"]);
+  assert.match(asked[0][1], /network file/);
+  assert.deepEqual(ok.files, { manifest: VOLT + "/agent-manifest.json", network: CDN_NET });
+  assert.deepEqual(ok.origins, [VOLT, "https://cdn.example"]);
+});
+
+test("a network file on another origin is not fetched when the user declines, or when nobody can be asked", { skip }, async () => {
+  const w = web({ [VOLT + "/agent-manifest.json"]: { body: cdnManifest() }, [CDN_NET]: { body: VOLT_NETWORK } });
+  const denied = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...w, runtime, ask: async () => false });
+  assert.equal(denied.reason, "consent_denied");
+  assert.match(denied.detail, /cdn\.example/);
+  const silent = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...w, runtime });
+  assert.equal(silent.reason, "policy_refused");
+  assert.ok(!w.calls.some((c) => c.url === CDN_NET), "the other origin was never contacted");
+});
+
+function redirectingWeb(finalUrl) {
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url: String(url), init });
+    if (init.redirect === "manual" && String(url) === VOLT + "/agent-manifest.json") {
+      const r = new Response(null, { status: 200 });
+      Object.defineProperty(r, "type", { value: "opaqueredirect" });
+      Object.defineProperty(r, "status", { value: 0 });
+      return r;
+    }
+    const body = String(url).endsWith("agent-manifest.json") ? VOLT_MANIFEST : VOLT_NETWORK;
+    const res = new Response(body, { status: 200 });
+    Object.defineProperty(res, "url", { value: String(url).endsWith("agent-manifest.json") ? finalUrl : String(url) });
+    return res;
+  };
+  return { calls, fetchImpl };
+}
+
+test("a redirect is followed only after the user allows an unknown destination, and where it led is recorded", { skip }, async () => {
+  const w = redirectingWeb("https://mirror.example/agent-manifest.json");
+  const asked = [];
+  const r = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...w, runtime, ask: async (...a) => (asked.push(a), true) });
+  assert.equal(r.ok, true);
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0][0], VOLT);
+  assert.deepEqual(asked[0][2], { redirectFrom: VOLT + "/agent-manifest.json" });
+  assert.deepEqual(w.calls.map((c) => c.init.redirect), ["manual", "follow", "manual"]);
+  assert.equal(r.files.manifest, "https://mirror.example/agent-manifest.json");
+  assert.deepEqual(r.origins, [VOLT, "https://mirror.example"]);
+});
+
+test("a declined redirect is not followed", { skip }, async () => {
+  const w = redirectingWeb("https://mirror.example/agent-manifest.json");
+  const r = await inspectSite({ base: VOLT, networkName: "parts_supply" }, { ...w, runtime, ask: async () => false });
+  assert.equal(r.reason, "consent_denied");
+  assert.equal(w.calls.length, 1);
+});

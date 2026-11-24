@@ -7,14 +7,14 @@ export type ImportResult =
   | { ok: true; site: { id: string; networkName: string; origin: string } }
   | { ok: false; reason: string; detail?: string; networks?: string[]; base?: string };
 
-type Ask = (origin: string, purpose: string) => Promise<boolean>;
+type Ask = (origin: string, purpose: string, extra?: { redirectFrom?: string }) => Promise<boolean>;
 
 export async function importSite(input: string, { ask, source, networkName }: { ask: Ask; source: "url" | "directory" | "nanda"; networkName?: string }): Promise<ImportResult> {
   const parsed = parseSiteInput(input);
   if (!parsed.ok) return { ok: false, reason: parsed.reason, detail: parsed.detail };
   if (!(await ask(parsed.origin, "read its agent manifest and network"))) return { ok: false, reason: "consent_denied" };
   const runtime = await loadRuntimeModules();
-  const found = await inspectSite({ base: parsed.base, networkName: networkName ?? parsed.networkName }, { runtime });
+  const found = await inspectSite({ base: parsed.base, networkName: networkName ?? parsed.networkName }, { runtime, ask });
   if (!found.ok) return { ...found, base: parsed.base };
   const r = await fetch("/api/sites", {
     method: "POST",
@@ -34,7 +34,7 @@ export function reasonSentence(reason: string, detail?: string, networkName?: st
     case "invalid_url":
       return detail || "That isn't a site address. Paste the site address or its network URL.";
     case "consent_denied":
-      return "Nothing was sent.";
+      return detail ? `Stopped: ${detail}. Nothing was sent there.` : "Nothing was sent.";
     case "blocked_by_cors":
       return "The browser couldn't read this site's files. Most often the site doesn't allow other sites to read them (no CORS header).";
     case "manifest_not_found":
@@ -51,6 +51,8 @@ export function reasonSentence(reason: string, detail?: string, networkName?: st
       return "The site took too long to answer.";
     case "policy_refused":
       return "Stopped: " + (detail || "it tried to reach a site that isn't allowed.");
+    case "private_context_leak":
+      return "Stopped: this site passed private data it was given on to a partner without naming that field in an allow rule.";
     case "cycle":
       return "Stopped: its agents call each other in a loop (composition cycle).";
     case "over_budget":
