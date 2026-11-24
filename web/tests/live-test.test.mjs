@@ -185,3 +185,13 @@ test("partner hops without the probe, and W3GENT's own hop to the tested site, p
   const r = await runLiveTest(URL_GOOD, { createEngine: async () => fakeEngine({ events }) });
   assert.equal(r.outcome, "passed");
 });
+
+// Plan 4 Task 6: Compare asks a site the visitor's own question.
+test("a custom question replaces the probe", async () => {
+  const engine = fakeEngine();
+  await runLiveTest(URL_GOOD, { createEngine: async () => engine, question: "Is the X1 in stock?" });
+  assert.equal(engine.requests[0].user_message.text, "Is the X1 in stock?");
+  const plain = fakeEngine();
+  await runLiveTest(URL_GOOD, { createEngine: async () => plain });
+  assert.equal(plain.requests[0].user_message.text, PROBE);
+});

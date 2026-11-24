@@ -13,6 +13,7 @@ export const ALLOWED_ROUTES = [
   { method: "POST", path: "workspace/ensure" },
   { method: "GET", path: "workspace/state" },
   { method: "GET", path: "activity" },
+  { method: "POST", path: "activity/compare" },
   { method: "POST", path: "workspace/forget" },
   { method: "GET", path: "sites" },
   { method: "POST", path: "sites" },

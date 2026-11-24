@@ -363,3 +363,29 @@ test("a business lists its site after proving ownership", async ({ page }) => {
   const after = (await (await page.request.get("/api/index")).json()).entries.filter((e: { url: string }) => e.url === "http://127.0.0.1:8801");
   expect(after.length).toBe(0);
 });
+
+// Plan 4 Task 6: one question to two sites; the visitor allows one and declines the other.
+test("compare asks two sites and shows both answers; a declined one is marked", async ({ page }) => {
+  await importSite(page, GOOD);
+  await importSite(page, "http://127.0.0.1:8798/sub/");
+  // Approvals are remembered per origin for the session; start this run fresh so each one is asked.
+  await page.evaluate(() => sessionStorage.removeItem("w3g_consent_v1"));
+  await page.goto("/app/compare");
+  await page.getByRole("checkbox", { name: /fixture_good/ }).check();
+  await page.getByRole("checkbox", { name: /fixture_nested/ }).check();
+  await page.getByLabel("Your question").fill("What can you help with?");
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("http://127.0.0.1:8790");
+  await expect(dialog).toContainText("ask its agents your question in your browser");
+  await dialog.getByRole("button", { name: "Allow", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("http://127.0.0.1:8798", { timeout: 75_000 });
+  await page.getByRole("dialog").getByRole("button", { name: "Don't allow", exact: true }).click();
+  const answers = page.getByTestId("compare-answer");
+  await expect(answers).toHaveCount(2);
+  await expect(answers.nth(0)).toContainText("Fixture site reply.");
+  await expect(answers.nth(0)).toContainText("Answer from fixture_good's own agents, run in your browser");
+  await expect(answers.nth(1)).toContainText("You chose not to contact it.");
+  const kinds = (await (await page.request.get("/api/activity")).json()).items.map((i: { kind: string }) => i.kind);
+  expect(kinds).toContain("compare.run");
+});

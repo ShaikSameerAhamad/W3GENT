@@ -49,6 +49,17 @@ async function workspaceRoute(request, env, path, now) {
     ]);
     return json({ ok: true });
   }
+  // Compare runs in the browser; the Worker records only how many sites and how many answered.
+  if (request.method === "POST" && path === "/activity/compare") {
+    const b = await request.json().catch(() => null);
+    const sites = Number.isInteger(b?.sites) ? b.sites : NaN;
+    const passed = Number.isInteger(b?.passed) ? b.passed : NaN;
+    if (!(sites >= 2 && sites <= 4 && passed >= 0 && passed <= sites)) return err("invalid_compare", 400);
+    const day = utcDay(Date.parse(now));
+    if (!(await hit(db, `wcompare:${day}`, ws.id, Number(env.WS_COMPARE_RUNS_DAY || 30), day)).ok) return err("rate_limited", 429);
+    await recordActivity(db, ws.id, "compare.run", { sites, passed }, now);
+    return json({ ok: true });
+  }
   if (request.method === "GET" && path === "/activity") {
     const limit = clampLimit(new URL(request.url).searchParams.get("limit"));
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });
@@ -75,7 +86,7 @@ export default {
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/")) {
+      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }

@@ -5,6 +5,6 @@ export const PRIVATE_PROBE_KEY: string;
 export function classifyError(err: unknown): string;
 export function runLiveTest(
   networkUrl: string,
-  deps: { createEngine: () => Promise<unknown>; deadlineMs?: number; onStep?: (step: Step) => void; ask?: (origin: string, purpose: string) => Promise<boolean> },
+  deps: { createEngine: () => Promise<unknown>; deadlineMs?: number; onStep?: (step: Step) => void; ask?: (origin: string, purpose: string) => Promise<boolean>; question?: string; replyMax?: number },
 ): Promise<LiveTestResult>;
 export function createBrowserEngine(): Promise<unknown>;
