@@ -212,7 +212,10 @@ export async function forgetSites(db, ws) {
 export async function sitesRoute(db, ws, request, path, now, env = {}) {
   const m = request.method;
   if (path === "/sites" && m === "GET") {
-    const rows = await db.prepare("SELECT * FROM sites WHERE workspace_id=? ORDER BY fetched_at DESC").bind(ws.id).all();
+    const only = new URL(request.url).searchParams.get("networkUrl");
+    const rows = only
+      ? await db.prepare("SELECT * FROM sites WHERE workspace_id=? AND network_url=?").bind(ws.id, only.slice(0, 2048)).all()
+      : await db.prepare("SELECT * FROM sites WHERE workspace_id=? ORDER BY fetched_at DESC").bind(ws.id).all();
     return json({ ok: true, sites: rows.results.map(toSite) });
   }
   if (path === "/sites" && m === "POST") return importSite(db, ws, request, now, env);

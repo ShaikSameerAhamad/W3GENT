@@ -334,3 +334,32 @@ test("the open index is shuffled per visitor and filters keep its order", async 
   await page.getByLabel("Show").selectOption("all");
   await expect(page.locator('[data-url="https://index1.example"]')).toContainText("In the official directory");
 });
+
+// Plan 4 Task 5: a business checks its site, proves it runs it, lists it and unlists it.
+test("a business lists its site after proving ownership", async ({ page }) => {
+  await page.goto("/app/list");
+  await page.getByLabel("Your site's address").fill(site(8801, "fixture_verified"));
+  await page.getByRole("button", { name: "Check my site" }).click();
+  const consent = page.getByRole("dialog");
+  if (await consent.isVisible().catch(() => false)) await consent.getByRole("button", { name: "Allow", exact: true }).click();
+  await expect(page.getByTestId("ready-manifest")).toHaveText("done");
+  await expect(page.getByTestId("ready-owner_verified")).toHaveText("to do");
+  await expect(page.getByRole("button", { name: "List publicly" })).toBeDisabled();
+  await page.getByRole("button", { name: "Get a code" }).click();
+  const code = (await page.getByTestId("verify-code").textContent())!.trim();
+  await page.request.put("http://127.0.0.1:8801/.well-known/w3gent-verify.txt", { data: code + "\n" });
+  await page.getByRole("button", { name: "Check now" }).click();
+  await expect(page.getByTestId("owner-status")).toHaveText("Verified: you run this site.");
+  await expect(page.getByTestId("ready-owner_verified")).toHaveText("done");
+  await page.getByRole("button", { name: "List publicly" }).click();
+  await expect(page.getByTestId("listing-status")).toHaveText("Listed");
+  await expect(page.getByTestId("files-check")).toContainText("passed · The network file is valid JSON");
+  const listed = (await (await page.request.get("/api/index")).json()).entries.filter((e: { url: string }) => e.url === "http://127.0.0.1:8801");
+  expect(listed.length).toBe(1);
+  expect(listed[0].sources).toEqual(["listed"]);
+  expect(listed[0].ownerVerified).toBe(true);
+  await page.getByRole("button", { name: "Unlist" }).click();
+  await expect(page.getByTestId("listing-status")).toHaveText("Not listed");
+  const after = (await (await page.request.get("/api/index")).json()).entries.filter((e: { url: string }) => e.url === "http://127.0.0.1:8801");
+  expect(after.length).toBe(0);
+});

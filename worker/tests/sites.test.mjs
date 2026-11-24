@@ -192,3 +192,15 @@ test("re-importing a changed manifest resets the status to declared", async () =
   const changed = (await call(e, "POST", "/sites", { body: body({ manifestHash: "f".repeat(64) }) })).json.site;
   assert.equal(changed.status, "declared");
 });
+
+// Plan 3 minor, folded into Plan 4: import looks up one site instead of downloading the whole list.
+test("GET /sites?networkUrl= returns at most that site", async () => {
+  const e = env();
+  await ready(e);
+  await call(e, "POST", "/sites", { body: body() });
+  await call(e, "POST", "/sites", { body: body({ networkUrl: MEND }) });
+  const one = (await call(e, "GET", "/sites?networkUrl=" + encodeURIComponent(MEND))).json.sites;
+  assert.deepEqual(one.map((s) => s.networkUrl), [MEND]);
+  assert.deepEqual((await call(e, "GET", "/sites?networkUrl=" + encodeURIComponent("https://none.example/x"))).json.sites, []);
+  assert.equal((await call(e, "GET", "/sites")).json.sites.length, 2);
+});

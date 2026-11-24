@@ -12,12 +12,13 @@ import { inspectSite, loadRuntimeModules } from "@/lib/agentic/inspect.js";
 import { conformanceReport } from "@/lib/agentic/conformance.js";
 import { modelFit, activeModel } from "@/lib/agentic/model-fit.js";
 import TrustCard, { type Verification } from "@/components/app/TrustCard";
+import ListingPanel, { type Listing } from "@/components/app/ListingPanel";
 import ConformanceReport from "@/components/app/ConformanceReport";
 
 import type { Snapshot } from "@/lib/agentic/snapshot.js";
 type Site = SiteRef & { status: string; source: string; manifestHash: string; networkHash: string; fetchedAt: string; snapshot: Snapshot };
 type TestRun = { id: string; outcome: "passed" | "failed"; reason: string | null; steps: Step[]; startedAt: string; endedAt: string; shared?: boolean };
-type Detail = { site: Site; tests: TestRun[]; connections: Connection[]; verification: Verification | null };
+type Detail = { site: Site; tests: TestRun[]; connections: Connection[]; verification: Verification | null; listing: Listing };
 type ModelAsk = { tested: string[]; active: string; resolve: (ok: boolean) => void };
 
 type Live = { running: boolean; steps: Step[]; saveError?: boolean; result?: { outcome: string; reason: string | null; reply: string | null; ran?: boolean } };
@@ -215,6 +216,8 @@ export default function SiteDetail() {
         ) : null}
         <TestTrace steps={live.steps} />
       </section>
+
+      <ListingPanel siteId={site.id} listing={detail.listing} verified={verification?.status === "verified"} onChanged={() => void load()} />
 
       <ConformanceReport report={report} />
       {tests.length ? (
