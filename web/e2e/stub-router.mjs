@@ -79,6 +79,14 @@ http
       res.writeHead(429, { "content-type": "application/json" });
       return res.end(JSON.stringify({ error: { message: "rate limited" } }));
     }
+    // Fixture partner sites: loop_forever is always called (reaches the step limit); any other
+    // fixture_* tool is called once, then the fixture agent replies with a fixed sentence.
+    const names = toolNames(body);
+    const loop = names.find((n) => n === "loop_forever" || n.endsWith("_loop_forever"));
+    if (loop) return toolCall(res, model, loop, { request: "again" });
+    const fixtureTool = names.find((n) => /(^|_)fixture_/.test(n) && !calledWithResult(body, n));
+    if (fixtureTool) return toolCall(res, model, fixtureTool, { request: "hello" });
+    if (names.some((n) => /(^|_)fixture_/.test(n)) || /Fixture/.test(JSON.stringify(body.messages?.[0] ?? ""))) return text(res, model, "Fixture site reply.");
     const specialist = offered(body, "network_specialist");
     if (specialist && !calledWithResult(body, specialist)) return toolCall(res, model, specialist, { request: "workspace state" });
     const stateTool = offered(body, "website_get_workspace_state");

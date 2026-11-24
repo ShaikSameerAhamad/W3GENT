@@ -9,6 +9,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: { baseURL: "http://localhost:3100", browserName: "chromium" },
   webServer: [
+    { command: "node e2e/fixture-sites.mjs", url: "http://127.0.0.1:8790/agent-manifest.json", cwd: "..", reuseExistingServer: false },
     { command: "node e2e/stub-router.mjs", url: "http://127.0.0.1:8789/health", cwd: "..", reuseExistingServer: false },
     { command: "node e2e/start-worker.mjs", url: "http://127.0.0.1:8788/health", cwd: "..", timeout: 180_000, reuseExistingServer: false },
     { command: "node e2e/start-web.mjs 3100 http://127.0.0.1:8788", url: "http://localhost:3100/agent-manifest.json", cwd: "..", timeout: 600_000, reuseExistingServer: false },
