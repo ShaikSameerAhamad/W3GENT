@@ -67,3 +67,11 @@ test("the middleware knows a local host", async () => {
   assert.equal(isLocalHost("w3gent.vercel.app"), false);
   assert.equal(isLocalHost("localhost.evil.example"), false);
 });
+
+const frameOf = (csp) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("frame-src ")).split(" ");
+
+test("partner bridge pages of any approved https site may load in a frame", () => {
+  assert.ok(frameOf(buildCsp("abc")).includes("https:"));
+  assert.ok(!frameOf(buildCsp("abc")).some((s) => s.startsWith("http://")));
+  assert.ok(frameOf(buildCsp("abc", { localHost: true })).includes("http://127.0.0.1:*"));
+});

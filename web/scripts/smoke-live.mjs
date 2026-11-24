@@ -30,6 +30,14 @@ const cookie = ensure.headers.get("set-cookie") || "";
 check("ensure sets an httpOnly, Secure, SameSite=Lax w3g_ws cookie", ensure.status === 200 && /^w3g_ws=[A-Za-z0-9_-]{43};/.test(cookie) && /HttpOnly/.test(cookie) && /Secure/.test(cookie) && /SameSite=Lax/.test(cookie), `status ${ensure.status}`);
 const spoof = await get("/api/workspace/state", { headers: { "x-workspace-secret": "A".repeat(43) } });
 check("a spoofed workspace header without the cookie is refused", spoof.status === 401, `status ${spoof.status}`);
+check("manifest allows both provider partners", JSON.stringify(manifest.allowed_peers) === JSON.stringify(["https://voltparts-agentic.vercel.app", "https://mendwell-agentic.vercel.app"]), JSON.stringify(manifest.allowed_peers));
+const directory = await get("/api/directory");
+const dir = await directory.json().catch(() => ({}));
+check("/api/directory lists the official agentic websites", directory.status === 200 && (dir.entries || []).length >= 10, `${(dir.entries || []).length} entries`);
+const nanda = await get("/api/nanda/search?q=agent");
+const found = await nanda.json().catch(() => ({}));
+if (nanda.status === 200) check("/api/nanda/search answers", Array.isArray(found.results), `${(found.results || []).length} results`);
+else console.log(`WARN  /api/nanda/search  — ${found.reason || nanda.status} (a third-party service, not a W3GENT failure)`);
 
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

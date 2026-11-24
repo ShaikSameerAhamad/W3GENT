@@ -28,7 +28,8 @@ export function isPublicAgentPath(pathname) {
 // - blob: and data: let the landing's three.js loaders read textures embedded in its GLB models;
 // - loopback http only when W3GENT itself is served from this computer (local development, tests).
 const LOOPBACK_HTTP = ["http://127.0.0.1:*", "http://localhost:*"];
-const frames = ["'self'", ...PROVIDER_ORIGINS].join(" ");
+// frame-src: the runtime loads each partner's bridge page (bridge/action-bridge.html) in a frame on
+// the partner's own origin, so any https site the user approves; loopback only on a local host.
 
 export function isLocalHost(host) {
   return /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(String(host || ""));
@@ -36,6 +37,7 @@ export function isLocalHost(host) {
 
 function directives(scriptSrc, extra = [], { localHost = false } = {}) {
   const connect = ["'self'", "https:", "blob:", "data:", ...ROUTER_ORIGINS, ...PROVIDER_ORIGINS, ...(localHost ? LOOPBACK_HTTP : [])].join(" ");
+  const frames = ["'self'", "https:", ...PROVIDER_ORIGINS, ...(localHost ? LOOPBACK_HTTP : [])].join(" ");
   return [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
