@@ -15,6 +15,7 @@ import { listingsRoute, indexRoute, recheckListings } from "./listings.js";
 import { capabilitiesRoute } from "./capabilities.js";
 import { capabilitySharesRoute, embedViewRoute, embedEventRoute } from "./shares.js";
 import { pushRoute, pushKeyRoute } from "./push.js";
+import { watchesRoute } from "./watches.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -74,6 +75,7 @@ async function workspaceRoute(request, env, path, now) {
     (await capabilitiesRoute(db, ws, request, path, now, env)) ??
     (await capabilitySharesRoute(db, ws, request, path, now, env)) ??
     (await pushRoute(db, ws, request, path, now, env)) ??
+    (await watchesRoute(db, ws, request, path, now, env)) ??
     sitesRoute(db, ws, request, path, now, env)
   );
 }
@@ -96,7 +98,7 @@ export default {
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/")) {
+      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }

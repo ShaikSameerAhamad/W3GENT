@@ -254,3 +254,20 @@ test("final review: a share's provider name and description come from the provid
   assert.equal(s2.provider.name, "parts_supply");
   assert.equal((await e.DB.prepare("SELECT description FROM shares WHERE id=?").bind(s2.id).first()).description, "");
 });
+
+// Plan 6 Task 3: an outcome can come from a watch alert instead of a share.
+test("an attempt can reference this workspace's watch event, not another's", async () => {
+  serve({ decl: VOLT_DECL, feed: { items: [{ sku: "BAT-PXL7A-01", stock: 0, revision: 1 }] } });
+  const e = env();
+  const { caps } = await siteWithCapabilities(e);
+  const w = (await call(e, "POST", "/watches", { body: { capabilityId: caps.get_part_availability.id, itemValue: "BAT-PXL7A-01", field: "stock", op: "gt", value: 0, cadence: 60 } })).json.watch;
+  const wsId = (await e.DB.prepare("SELECT workspace_id FROM watches WHERE id=?").bind(w.id).first()).workspace_id;
+  await e.DB.prepare("INSERT INTO watch_events(id, watch_id, workspace_id, observed, revision, source_time, dedupe_key, created_at) VALUES(?,?,?,?,?,?,?,?)").bind("wev_bbbbbbbbbbbb", w.id, wsId, 2, "2", null, "rev:2", new Date().toISOString()).run();
+  const r = await call(e, "POST", "/action-attempts", { body: { watchEventId: "wev_bbbbbbbbbbbb", status: "confirmed", providerReference: "VP-1" } });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.attempt.actionName, "reserve_part");
+  assert.equal((await e.DB.prepare("SELECT watch_event_id FROM action_attempts").first()).watch_event_id, "wev_bbbbbbbbbbbb");
+  await call(e, "POST", "/workspace/ensure", { secret: S2 });
+  assert.equal((await call(e, "POST", "/action-attempts", { secret: S2, body: { watchEventId: "wev_bbbbbbbbbbbb", status: "confirmed" } })).status, 400);
+  assert.equal((await call(e, "POST", "/action-attempts", { body: { watchEventId: "wev_bbbbbbbbbbbb", shareToken: "A".repeat(43), status: "confirmed" } })).status, 400, "exactly one of the two");
+});
