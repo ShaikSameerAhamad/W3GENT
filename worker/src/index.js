@@ -13,7 +13,7 @@ import { reportRoute, sharesRoute } from "./reports.js";
 import { directoryRoute, nandaSearchRoute } from "./discovery.js";
 import { listingsRoute, indexRoute, recheckListings } from "./listings.js";
 import { capabilitiesRoute } from "./capabilities.js";
-import { capabilitySharesRoute } from "./shares.js";
+import { capabilitySharesRoute, embedViewRoute, embedEventRoute } from "./shares.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -87,6 +87,9 @@ export default {
       if (path === "/directory" && request.method === "GET") return directoryRoute();
       if (path === "/nanda/search" && request.method === "GET") return nandaSearchRoute(request);
       if (path === "/index" && request.method === "GET") return indexRoute(env.DB);
+      const embed = path.match(/^\/embeds\/([^/]+)(\/events)?$/);
+      if (embed && !embed[2] && request.method === "GET") return embedViewRoute(env.DB, embed[1], new Date().toISOString(), env);
+      if (embed && embed[2] && request.method === "POST") return embedEventRoute(env.DB, embed[1], request, new Date().toISOString(), env);
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();

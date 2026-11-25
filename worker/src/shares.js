@@ -4,8 +4,8 @@
 import { json, err } from "./http.js";
 import { recordActivity } from "./activity.js";
 import { hit, utcDay } from "./limits.js";
-import { base64url } from "./crypto.js";
-import { exactOrigin, fetchDeclaration, reuseFor } from "./declaration.js";
+import { base64url, hashId } from "./crypto.js";
+import { exactOrigin, fetchDeclaration, reuseFor, frameAncestorsFor } from "./declaration.js";
 import { loopback } from "./capabilities.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -165,4 +165,54 @@ export async function capabilitySharesRoute(db, ws, request, path, now, env = {}
   if (s && m === "GET") return siteShares(db, ws, s[1]);
   if (path === "/action-attempts" && m === "POST") return attempt(db, ws, request, now, env);
   return null;
+}
+
+// ---- Public embed view (no workspace; only W3GENT's own proxy, with the backend key, may ask) ----
+
+const EVENT_COLUMNS = { write_opened: "write_opened", confirmed: "confirmed", cancelled: "cancelled", unknown: "unknown" };
+
+// What /embed/:token may show right now. The declaration is re-read on every view: a provider
+// withdraws reuse by editing its own file, and an unreadable file means off.
+export async function embedViewRoute(db, token, now, env = {}) {
+  if (!TOKEN.test(token)) return err("share_not_found", 404);
+  const row = await db.prepare("SELECT * FROM shares WHERE token=?").bind(token).first();
+  if (!row) return err("share_not_found", 404);
+  const day = utcDay(Date.parse(now));
+  if (!(await hit(db, `embedload:${day}`, row.id, limit(env, "EMBED_LOADS_TOKEN_DAY", 5000), day)).ok) return err("rate_limited", 429);
+  await db.prepare("UPDATE shares SET opened=opened+1 WHERE id=?").bind(row.id).run();
+  const shareOrigins = JSON.parse(row.embed_origins);
+  const provider = { name: row.provider_name, origin: row.origin, networkUrl: row.network_url };
+  const bare = (status, reuseBasis = null) => json({ ok: true, embed: { status, provider, frameAncestors: shareOrigins, reuseBasis } });
+  if (row.status === "revoked") return bare("revoked");
+  if (row.status === "paused") return bare("paused");
+  const fetched = await fetchDeclaration(row.origin, { allowLoopback: loopback(env) });
+  if (fetched.status === "unavailable") return bare("unavailable", "declaration_unavailable");
+  const allowed = reuseFor({ actionName: row.action_name, effect: row.effect }, fetched, row.network_url);
+  if (allowed.reuse === "none") return bare("withdrawn", allowed.basis);
+  return json({
+    ok: true,
+    embed: {
+      status: "active",
+      provider,
+      capability: { actionName: row.action_name, description: row.description, effect: row.effect, inputSchema: JSON.parse(row.input_schema), bridgeUrl: row.bridge_url },
+      args: JSON.parse(row.args),
+      frameAncestors: frameAncestorsFor(shareOrigins, allowed.embedOrigins),
+      reuseBasis: allowed.basis,
+    },
+  });
+}
+
+// Counts the embed reports from the viewer's browser: write windows opened and their outcomes.
+export async function embedEventRoute(db, token, request, now, env = {}) {
+  if (!TOKEN.test(token)) return err("share_not_found", 404);
+  const b = await request.json().catch(() => null);
+  const column = b && typeof b.kind === "string" && Object.hasOwn(EVENT_COLUMNS, b.kind) ? EVENT_COLUMNS[b.kind] : null;
+  if (!column) return err("invalid_event", 400);
+  const row = await db.prepare("SELECT id, status FROM shares WHERE token=?").bind(token).first();
+  if (!row) return err("share_not_found", 404);
+  const day = utcDay(Date.parse(now));
+  const ip = await hashId(env.BACKEND_KEY ?? "", request.headers.get("x-client-ip") || "unknown");
+  if (!(await hit(db, `embedev:${day}`, `${row.id}:${ip}`, limit(env, "EMBED_EVENTS_IP_DAY", 100), day)).ok) return err("rate_limited", 429);
+  if (row.status === "active") await db.prepare(`UPDATE shares SET ${column}=${column}+1 WHERE id=?`).bind(row.id).run();
+  return json({ ok: true });
 }
