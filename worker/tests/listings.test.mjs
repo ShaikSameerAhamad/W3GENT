@@ -223,3 +223,22 @@ test("listing writes are limited per day", async () => {
   assert.equal(r.status, 429);
   assert.equal(r.json.reason, "rate_limited");
 });
+
+// Plan 4 minor, folded into Plan 6 Task 4: hidden listings whose proof is gone don't stay forever.
+test("a hidden listing whose proof is gone is deleted after 30 days", async () => {
+  const { expireHiddenListings } = await import("../src/listings.js");
+  const e = env();
+  const state = { code: null };
+  serve(state);
+  const site = await verifiedSite(e, state);
+  await call(e, "POST", `/sites/${site.id}/list`);
+  const later = (d) => new Date(Date.now() + d * 86400000).toISOString();
+  state.code = null;
+  await recheckListings(e.DB, e, later(1), { limit: 50 });
+  assert.equal(e.DB.raw.prepare("SELECT status FROM listings").get().status, "hidden");
+  assert.ok(e.DB.raw.prepare("SELECT hidden_at FROM listings").get().hidden_at);
+  await recheckListings(e.DB, e, later(20), { limit: 50 });
+  assert.equal(await expireHiddenListings(e.DB, later(20)), 0, "hidden for 19 days: kept, so its owner can fix it");
+  assert.equal(await expireHiddenListings(e.DB, later(32)), 1);
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM listings").get().n, 0);
+});

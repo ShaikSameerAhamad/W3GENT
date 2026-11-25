@@ -150,6 +150,23 @@ export async function indexRoute(db, { nandaTimeoutMs = 3000, directoryTimeoutMs
 // has 50 subrequests, so the default batch is 6 (RECHECK_LIMIT raises it on a paid plan). If the
 // budget still runs out, or a row throws, the run stops there: nothing is counted against a site
 // for W3GENT's own limits, and the rest wait for tomorrow (oldest-checked first).
+const EXPIRE_MS = 30 * 86400000;
+
+// A listing hidden because its owner's proof is gone, for 30 days running, is deleted: the owner
+// can list again any time after publishing the code. Returns how many were deleted.
+export async function expireHiddenListings(db, now) {
+  const rows = (await db.prepare("SELECT id, hidden_at, files_check FROM listings WHERE status='hidden' AND hidden_at IS NOT NULL").all()).results;
+  let n = 0;
+  for (const r of rows) {
+    const proofGone = JSON.parse(r.files_check || "[]").some((c) => c.id === "owner_verified" && c.status === "failed");
+    if (proofGone && Date.parse(now) - Date.parse(r.hidden_at) > EXPIRE_MS) {
+      await db.prepare("DELETE FROM listings WHERE id=?").bind(r.id).run();
+      n++;
+    }
+  }
+  return n;
+}
+
 export async function recheckListings(db, env, now, { limit } = {}) {
   const batch = Number(limit || env?.RECHECK_LIMIT || 6);
   const rows = (await db.prepare("SELECT * FROM listings ORDER BY checked_at ASC LIMIT ?").bind(batch).all()).results;
@@ -177,7 +194,9 @@ export async function recheckListings(db, env, now, { limit } = {}) {
           if (failures >= 2) status = "hidden";
         }
       }
-      await db.prepare("UPDATE listings SET status=?, failures=?, checked_at=?, files_check=? WHERE id=?").bind(status, failures, now, checks, r.id).run();
+      // hidden_at: when it was first hidden in a row (expireHiddenListings deletes long-gone proofs).
+      const hiddenAt = status === "hidden" ? r.hidden_at ?? now : null;
+      await db.prepare("UPDATE listings SET status=?, failures=?, checked_at=?, files_check=?, hidden_at=? WHERE id=?").bind(status, failures, now, checks, hiddenAt, r.id).run();
       done += 1;
     } catch (e) {
       console.error("listing recheck stopped:", r.id, String(e?.message || e).slice(0, 200));

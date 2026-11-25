@@ -56,3 +56,4 @@ CREATE TABLE IF NOT EXISTS watch_events (
 CREATE INDEX IF NOT EXISTS watch_events_by_watch ON watch_events(watch_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS watch_events_unpushed ON watch_events(pushed_at, created_at);
 ALTER TABLE action_attempts ADD COLUMN watch_event_id TEXT;
+ALTER TABLE listings ADD COLUMN hidden_at TEXT;

@@ -40,7 +40,12 @@ export function serve(state) {
       return new Response(typeof d === "string" ? d : JSON.stringify(d), { status: 200 });
     }
     if (u === VERIFY) return state.code == null ? new Response("no", { status: 404 }) : new Response(state.code, { status: 200 });
+    if (u.startsWith("https://fcm.googleapis.com/")) {
+      (state.pushes ||= []).push({ url: u, body: init?.body, headers: init?.headers });
+      return new Response("", { status: typeof state.pushStatus === "function" ? state.pushStatus(u) : state.pushStatus ?? 201 });
+    }
     if (u === FEED_URL) {
+      if (state.feedHang) return new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
       state.feedRequests = (state.feedRequests || 0) + 1;
       const f = state.feed;
       if (f === undefined || f === null) return new Response("no", { status: 404 });

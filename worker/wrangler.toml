@@ -23,6 +23,10 @@ LLM_SITE_DAY = "3000"
 LLM_UPSTREAM = "https://integrate.api.nvidia.com/v1/chat/completions"
 WS_NEW_IP_DAY = "50"
 
-# Daily recheck of public listings (Plan 4).
+WATCH_FEEDS_PER_RUN = "10"
+WATCH_EVALS_PER_RUN = "200"
+PUSH_PER_RUN = "3"
+
+# Daily recheck of public listings and watched declarations (Plans 4, 6); watch checks every minute (Plan 6).
 [triggers]
-crons = ["17 3 * * *"]
+crons = ["17 3 * * *", "* * * * *"]
