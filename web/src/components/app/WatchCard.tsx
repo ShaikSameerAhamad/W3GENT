@@ -1,0 +1,96 @@
+"use client";
+import Link from "next/link";
+import { useState } from "react";
+import { reasonSentence } from "@/lib/agentic/reasons.js";
+import { apiJson } from "@/components/app/reuse";
+import { CADENCE_WORDS, ERROR_WORDS, STATUS_WORDS, when, type Watch } from "@/components/app/watch";
+
+// One watch: what it checks, how the last checks went, and its controls.
+export default function WatchCard({ watch: w, onChanged, link = true }: { watch: Watch; onChanged: () => void; link?: boolean }) {
+  const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const act = async (path: string, method = "POST") => {
+    setError(null);
+    const r = await apiJson(`/api/watches/${w.id}${path}`, { method, headers: { "content-type": "application/json" }, body: method === "POST" ? "{}" : undefined });
+    if (!r.ok) return setError(reasonSentence(String(r.data?.reason || "backend_unavailable")));
+    onChanged();
+  };
+  return (
+    <section data-testid="watch-card" data-watch-id={w.id} className="space-y-2 rounded-lg border border-divider bg-surface p-4 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">{link ? <Link href={`/app/watches/${w.id}`} className="underline-offset-4 hover:underline">{w.describe.title}</Link> : w.describe.title}</h3>
+        <span data-testid="watch-status" className={w.status === "active" ? "font-medium text-vermilion" : "text-muted"}>
+          {STATUS_WORDS[w.status] ?? w.status}
+        </span>
+      </div>
+      <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
+        <div>
+          <dt className="inline text-muted">Last value: </dt>
+          <dd data-testid="watch-last-value" className="inline">
+            {w.lastValue ?? "—"} ({w.lastMatch ? "true" : "not true"})
+          </dd>
+        </div>
+        <div>
+          <dt className="inline text-muted">Last checked by W3GENT&apos;s server: </dt>
+          <dd data-testid="watch-last-checked" className="inline">
+            {when(w.lastCheckedAt)}
+          </dd>
+        </div>
+        <div>
+          <dt className="inline text-muted">Provider&apos;s update time: </dt>
+          <dd className="inline">{when(w.lastSourceTime)}</dd>
+        </div>
+        <div>
+          <dt className="inline text-muted">Checks: </dt>
+          <dd className="inline">{CADENCE_WORDS[w.cadence] ?? `${w.cadence} s`}</dd>
+        </div>
+      </dl>
+      {w.stale ? (
+        <p data-testid="watch-stale" className="text-xs">
+          Stale: W3GENT hasn&apos;t had a good read since {when(w.lastOkAt)}, so it can&apos;t vouch for the current value.
+        </p>
+      ) : null}
+      {w.lastError && w.failures > 0 ? (
+        <p className="text-xs text-muted">
+          Last check failed: {ERROR_WORDS[w.lastError] ?? w.lastError}. W3GENT retries less often until it works again.
+        </p>
+      ) : null}
+      <p className="break-all text-xs text-muted">
+        Feed: {w.feedUrl} · {w.provider.origin}
+        {w.followupAction ? ` · offers ${w.followupAction} on a match` : ""}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {w.status === "active" ? (
+          <button type="button" onClick={() => void act("/pause")} className="rounded-md border border-divider px-3 py-1 hover:border-vermilion">
+            Pause
+          </button>
+        ) : null}
+        {w.status === "paused" ? (
+          <button type="button" onClick={() => void act("/resume")} className="rounded-md border border-divider px-3 py-1 hover:border-vermilion">
+            Resume
+          </button>
+        ) : null}
+        {confirmDelete ? (
+          <>
+            <span className="self-center text-xs">Delete this watch and its history?</span>
+            <button type="button" onClick={() => void act("", "DELETE")} className="rounded-md bg-vermilion px-3 py-1 font-medium text-charcoal">
+              Delete
+            </button>
+            <button type="button" onClick={() => setConfirmDelete(false)} className="rounded-md border border-divider px-3 py-1">
+              Keep it
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => setConfirmDelete(true)} className="rounded-md border border-divider px-3 py-1 hover:border-vermilion">
+            Delete…
+          </button>
+        )}
+      </div>
+      {error ? (
+        <p role="alert" className="text-vermilion">
+          {error}
+        </p>
+      ) : null}
+    </section>
+  );
+}

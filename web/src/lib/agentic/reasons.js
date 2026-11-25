@@ -73,6 +73,32 @@ export function reasonSentence(reason, detail, networkName) {
       return "The site's action bridge couldn't be reached from this page.";
     case "manifest_unavailable":
       return "The site's agent-manifest.json couldn't be read.";
+    case "not_watchable":
+      return "This site doesn't declare any feed that can be watched.";
+    case "invalid_watch":
+      return "That condition can't be watched: pick a number field, a comparison and a number.";
+    case "item_not_found":
+      return "That item isn't in the provider's feed.";
+    case "field_not_watchable":
+      return "The provider doesn't declare that field as a number that can be watched.";
+    case "cadence_too_short":
+      return "The provider asks to be checked less often than that. Choose a longer interval.";
+    case "too_many_watches":
+      return "This workspace holds the maximum number of watches. Delete one first.";
+    case "watch_not_found":
+      return "That watch isn't in this workspace any more.";
+    case "feed_unavailable":
+      return "The provider's feed couldn't be read right now. Try again in a moment.";
+    case "declaration_unavailable":
+      return "W3GENT couldn't read the provider's declaration just now. Try again in a moment.";
+    case "push_unavailable":
+      return "W3GENT's notifications aren't set up on the server right now.";
+    case "push_endpoint_not_allowed":
+      return "This browser's push service isn't one W3GENT sends to.";
+    case "invalid_subscription":
+      return "This browser's notification subscription couldn't be read.";
+    case "too_many_subscriptions":
+      return "Notifications are on in the maximum number of browsers for this workspace. Turn them off in one first.";
     case "backend_unavailable":
       return "W3GENT couldn't save this right now. Try again in a moment.";
     default:

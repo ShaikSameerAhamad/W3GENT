@@ -1,0 +1,55 @@
+// Shared types and words for watches (Worker shapes, Plan 6 Task 3).
+export type Watch = {
+  id: string;
+  siteId: string;
+  capabilityId: string;
+  provider: { name: string; origin: string };
+  actionName: string;
+  followupAction: string | null;
+  feedUrl: string;
+  itemKey: string;
+  itemValue: string;
+  field: string;
+  op: "gt" | "gte" | "equals" | "lte" | "lt";
+  value: number;
+  cadence: number;
+  status: "active" | "paused" | "withdrawn";
+  lastMatch: boolean;
+  lastValue: number | null;
+  lastRevision: string | null;
+  lastSourceTime: string | null;
+  lastCheckedAt: string | null;
+  lastOkAt: string | null;
+  failures: number;
+  lastError: string | null;
+  stale: boolean;
+  dueAt: string;
+  createdAt: string;
+  describe: { title: string; condition: string };
+};
+export type WatchEvent = { id: string; watchId: string; observed: number; revision: string | null; sourceTime: string | null; createdAt: string; pushedAt: string | null; seenAt: string | null };
+
+export const OP_SYMBOLS: Record<string, string> = { gt: ">", gte: ">=", equals: "==", lte: "<=", lt: "<" };
+export const CADENCE_WORDS: Record<number, string> = { 60: "every minute", 300: "every 5 minutes", 900: "every 15 minutes", 3600: "every hour" };
+
+// The Worker's last check error, in plain words.
+export const ERROR_WORDS: Record<string, string> = {
+  http_error: "the feed answered with an error",
+  not_found: "the feed wasn't found",
+  timeout: "the feed took too long to answer",
+  unreachable: "the feed couldn't be reached",
+  redirects: "the feed redirects, which W3GENT doesn't follow",
+  too_large: "the feed is larger than 256 KB",
+  unsafe_url: "the feed isn't at a public HTTPS address",
+  invalid_feed: "the feed isn't valid JSON in the declared shape",
+  item_not_found: "the item is no longer in the feed",
+  field_missing: "the item no longer has that number",
+};
+
+export const STATUS_WORDS: Record<string, string> = {
+  active: "Active",
+  paused: "Paused",
+  withdrawn: "Withdrawn: the provider no longer declares this feed",
+};
+
+export const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "never");

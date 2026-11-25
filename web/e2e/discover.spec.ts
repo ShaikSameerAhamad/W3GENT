@@ -14,7 +14,8 @@ async function importSite(page: Page, address: string, decision: "Allow" | "Don'
   await expect(dialog).toContainText(new URL(address).origin);
   await dialog.getByRole("button", { name: decision, exact: true }).click();
   // Wait for the import to finish (saved, refused or failed) before the caller navigates away.
-  await page.locator('[role="status"]:has-text("Imported"), [role="alert"]').first().waitFor();
+  // Inside main: Next's route announcer is also role=alert and would end the wait early.
+  await page.locator('main [role="status"]:has-text("Imported"), main [role="alert"]').first().waitFor();
 }
 
 async function liveTest(page: Page, address: string) {

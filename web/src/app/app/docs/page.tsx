@@ -10,6 +10,7 @@ export default function Docs() {
           <li>Save which sites may call which, and copy the settings to paste into your own site.</li>
           <li>A free, limited demo AI works without a key, and you can bring your own key in AI model settings.</li>
           <li>Turn an action a site allows into a share link or an embed for another page. Reads show the provider&apos;s live data; writes open the provider&apos;s own window.</li>
+          <li>Watch a public number a site declares, such as a part&apos;s stock. W3GENT checks it even when every tab is closed, alerts you once when your condition becomes true, and offers the provider&apos;s own action after rechecking.</li>
         </ul>
       </section>
       <section className="space-y-2">
@@ -65,6 +66,26 @@ export default function Docs() {
           A provider publishes <span className="font-mono">/.well-known/w3gent.json</span> on its own origin, with CORS <span className="font-mono">*</span>, following the open schema in W3GENT&apos;s <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/community/README.md">community pieces</a> (Apache-2.0). For each action: <span className="font-mono">reuse</span> (none, read or write) and <span className="font-mono">embed_origins</span> (exact host pages, or <span className="font-mono">*</span> for reads). Once a declaration is published, actions it doesn&apos;t list aren&apos;t reusable. With no declaration, a site&apos;s shared reads may be reused anywhere and its writes never. Edit the file and every share follows; no W3GENT account is needed.
         </p>
       </section>
+      <section id="watches" className="space-y-2">
+        <h2 className="font-semibold">Watches: agents need not be chatbots</h2>
+        <p className="text-muted">
+          An agent doesn&apos;t have to be something you chat with. A watch is an agent that works while you&apos;re away: you tell it once what you&apos;re waiting for, and it asks you before anything happens.
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-muted">
+          <li>You pick an item of a feed a provider declares, a number field, a comparison such as stock &gt; 0, and how often to check (never more often than the provider allows).</li>
+          <li>W3GENT&apos;s server reads only that public feed, on that schedule, even with every W3GENT tab closed. It never runs agents and never holds your keys.</li>
+          <li>Activating a watch records how things are now; you&apos;re alerted only when the condition becomes true after being false, once per change.</li>
+          <li>Alerts arrive as a browser notification (turn it on in Settings) and always appear on Watches. A notification says what changed and when; it never reserves anything.</li>
+          <li>Opening an alert rechecks the feed in your browser. If the condition no longer holds, W3GENT says so and offers nothing. If it still holds, the provider&apos;s own window opens for its follow-up action, where you confirm; the provider keeps the receipt. A lost answer is &quot;unknown&quot; and is never retried.</li>
+          <li>When W3GENT can&apos;t read a feed it retries less often and marks the watch stale after three missed checks. Email alerts aren&apos;t available yet.</li>
+        </ul>
+      </section>
+      <section id="watchable" className="space-y-2">
+        <h2 className="font-semibold">Making a feed watchable</h2>
+        <p className="text-muted">
+          Add a <span className="font-mono">watch</span> block to a read action in your <span className="font-mono">/.well-known/w3gent.json</span> declaration: the feed&apos;s URL on your own origin, the item key, the safe fields with their types, the minimum time between checks (at least 60 seconds), and optionally the action to offer on a match. The feed is public JSON with CORS <span className="font-mono">*</span>: an array of items, or <span className="font-mono">{"{ items, revision, updatedAt }"}</span>. See the <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/community/README.md">community pieces</a> and the <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/community/schemas/watch-condition.v1.schema.json">condition schema</a>.
+        </p>
+      </section>
       <section className="space-y-2">
         <h2 className="font-semibold">Security model, in brief</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">
@@ -77,7 +98,7 @@ export default function Docs() {
       </section>
       <section className="space-y-2">
         <h2 className="font-semibold">Coming next</h2>
-        <p className="text-muted">Watches: a public condition a provider declares, checked even when your tab is closed, that ends in the provider&apos;s own approved action.</p>
+        <p className="text-muted">Other agentic sites calling W3GENT: for example a repair shop&apos;s assistant setting a watch for a part it&apos;s waiting on, in W3GENT&apos;s own window.</p>
       </section>
       <section id="specs" className="space-y-2">
         <h2 className="font-semibold">Specifications</h2>
