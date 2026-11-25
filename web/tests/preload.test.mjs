@@ -10,3 +10,10 @@ test("the root layout preloads nothing; the landing preloads its globe textures"
   assert.ok(!read("layout.tsx").includes('rel="preload"'));
   for (const t of ["marble_albedo", "emission", "micro_normal"]) assert.ok(read("page.tsx").includes(`/textures/globe/${t}.webp`), t);
 });
+
+// Plan 5: sharing is built; the Overview says so and points to it (watches are still to come).
+test("the Overview points to Capabilities and no longer says sharing is being built", () => {
+  const overview = read("app/page.tsx");
+  assert.ok(!/Sharing and watching are being built/.test(overview));
+  assert.ok(overview.includes('href="/app/capabilities"'));
+});
