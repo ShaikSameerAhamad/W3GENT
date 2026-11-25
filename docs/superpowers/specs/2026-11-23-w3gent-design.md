@@ -275,6 +275,15 @@ The schema lives in `community/schemas/watch-condition.v1.schema.json` and `capa
 - cancel leaves everything unchanged;
 - a lost connection after the window opened is recorded as `unknown` with a "check with the provider" path, never retried automatically.
 
+*Decisions, 25 Nov (Plan 6):*
+- **The feed** is declared in the provider's reuse declaration (`watch` on a read capability, Plan 5) and must be on the provider's own origin. It is JSON (an array of items, or `{ items, revision?, updatedAt? }`, at most 256 KB); an item's source revision is its own `revision` or the feed's, and its source time its own `updatedAt` or the feed's.
+- **Baseline:** activating a watch reads the feed once and records whether the condition is true now; alerts fire only on a later false→true transition. The draft says so when it's already true.
+- **Stale** means W3GENT hasn't had a good read for three cadences. It isn't the provider's update time, which for a stock feed changes only when stock does; both are shown. Errors back off (cadence × 2ⁿ, at most an hour) and never create an event.
+- **Pushes** wait in a queue (events not yet pushed) and go out a few per minute, within a free Worker's subrequest and CPU budget. The VAPID subject is `https://w3gent.vercel.app` (no email address). Every event also shows in the app, push or not.
+- **Email is deferred:** sending to any address needs a sending domain W3GENT doesn't have yet (`w3gent.vercel.app` is Vercel's).
+- **The daily recheck** re-reads each watched site's declaration and marks a watch `withdrawn` when the provider takes the feed away.
+- **The story:** agents need not be chatbots. A watch is an agent that works while you're away and asks before it acts.
+
 ### 7.9 Security and privacy
 
 - **Consent:** before every third-party contact (manifest, network, bridge, MCP), naming the origin and purpose; remembered per origin for the session only.
