@@ -61,9 +61,9 @@ Plan 4 (final review, 25 Nov):
 
 Plan 3 (final review, 24 Nov):
 - [ ] A shared report joins the site's current snapshot with an old test: store a snapshot hash with each test.
-- [ ] `importSite` downloads the whole site list to find one site: add `?networkUrl=`.
-- [ ] A transient verification-check failure un-verifies a site: downgrade only on a 200 without the code, or a 404.
-- [ ] safe-fetch misses `[::7f00:1]`, `64:ff9b::/96`, `2002::/16`, `198.18/15`, `224/4`+ and `localhost.` (low risk on Workers).
+- [x] `importSite` downloads the whole site list to find one site: add `?networkUrl=` (Plan 4 Task 5).
+- [x] A transient verification-check failure un-verifies a site: downgrade only on a 200 without the code, or a 404 (Plan 4 final review #2, 7-day grace).
+- [x] safe-fetch misses `[::7f00:1]`, `64:ff9b::/96`, `2002::/16`, `198.18/15`, `224/4`+ and `localhost.` (Plan 4 Task 1).
 - [ ] Model-warning dialog: Escape to cancel and a focus trap.
 - [ ] A crafted snapshot (non-string `agentCard.name`, non-array `downstream`) can crash a component: validate the shape in the Worker.
 - [ ] The race path records `site.added` for an existing row.
@@ -77,9 +77,9 @@ Plan 2:
 - [x] Concurrent imports upsert (Plan 3 Task 3).
 - [x] Hop consent names the partner, its host and the request text (Plan 3 Task 6; the runtime gives no scheme).
 - [ ] Scope the `https:` connect/frame CSP to `/app/*`; keep `/` and the bridge tight.
-- [ ] `list_sites` / `inspect_site` agent tools should return summaries, not full snapshots and steps.
+- [x] `list_sites` / `inspect_site` agent tools should return summaries, not full snapshots and steps (Plan 4 Task 7).
 - [x] Accept a pasted `…/agent-manifest.json` (Plan 3 Task 2).
-- [ ] `/directory` should report `fetchedAt` when cached.
+- [x] `/directory` should report `fetchedAt` when cached (Plan 4 Task 2).
 
 Plan 1:
 - [ ] M1 chat errors show raw JSON; align the proxy `{ok,reason}` and Worker `{error:{message}}` shapes.

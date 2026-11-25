@@ -239,6 +239,13 @@ The developer copies or downloads it. W3GENT never writes to anyone's site.
   - The provider keeps the receipt itself. *(My call.)*
 - **Testing:** prove it on a page on a separate origin (a small static test page deployed to its own Vercel project, kept in the repo).
 
+*Decisions, 25 Nov (Plan 5):*
+- **The declaration** is `<origin>/.well-known/w3gent.json` (`version: "w3gent.capabilities/v1"`, a provider block and one entry per action: `action_name`, `effect`, `reuse`, `embed_origins`, optional `watch`). That file is canonical because a server can read it alone; the manifest's `w3gent` block mirrors it, and the trust card flags a difference. The schema lives in `community/schemas/capabilities.v1.schema.json`; `reuse` replaces the provider opt-in fields of the source `capabilities.v1` draft.
+- **Reuse rule:** a declared action gets its declared reuse (if its effect matches the bridge's); a declaration that doesn't list an action means none, because the provider has said what it allows; no declaration (404/410) means reads only, anywhere; an invalid or unreadable declaration means off. W3GENT never falls back to the default when a fetch fails.
+- **"Shared publicly"** without a declaration means "shared with W3GENT's origin": the bridge catalog doesn't reveal `callerOrigins`, and a provider that names W3GENT has agreed to W3GENT's calls. The declaration narrows this.
+- **The host page** is learned from the embed snippet's `hello` message (a browser-checked origin and a nonce) or `location.ancestorOrigins`, never from text the host sends. A write passes it to the provider as `requested_from` only when known.
+- **Action attempts** are stored only in the viewer's own workspace, when they open a share full-page with their cookie. A framed embed has no workspace; the share's owner sees counts only.
+
 ### 7.8 Watches
 
 **Declaring a watchable feed.** A provider declares a watchable feed in an extension block, allowed as an unknown manifest field per #54, mirrored at `/.well-known/w3gent.json`:
