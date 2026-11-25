@@ -35,9 +35,8 @@ export function isLocalHost(host) {
   return /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(String(host || ""));
 }
 
-function directives(scriptSrc, extra = [], { localHost = false } = {}) {
-  const connect = ["'self'", "https:", "blob:", "data:", ...ROUTER_ORIGINS, ...PROVIDER_ORIGINS, ...(localHost ? LOOPBACK_HTTP : [])].join(" ");
-  const frames = ["'self'", "https:", ...PROVIDER_ORIGINS, ...(localHost ? LOOPBACK_HTTP : [])].join(" ");
+// Every CSP W3GENT sends, from its parts: connect and frame lists vary by page; the rest is fixed.
+export function cspFrom({ scriptSrc, connect, frames, extra = [] }) {
   return [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
@@ -45,8 +44,8 @@ function directives(scriptSrc, extra = [], { localHost = false } = {}) {
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     "worker-src 'self' blob:",
-    `connect-src ${connect}`,
-    `frame-src ${frames}`,
+    `connect-src ${connect.join(" ")}`,
+    `frame-src ${frames.join(" ")}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -54,13 +53,29 @@ function directives(scriptSrc, extra = [], { localHost = false } = {}) {
   ].join("; ");
 }
 
-// 'wasm-unsafe-eval': the landing's gauntlet decodes its model with meshopt's WebAssembly decoder.
-export function buildCsp(nonce, { localHost = false } = {}) {
-  return directives(`'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'`, ["frame-ancestors 'none'"], { localHost });
+export const nonceScript = (nonce) => `'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'`;
+
+// Which CSP a page gets: only the app reads other sites (after consent), so only /app/* has the
+// https: wildcard. The landing, reports and other pages talk to W3GENT alone (Plan 2 minor).
+export function cspScope(pathname) {
+  return pathname === "/app" || String(pathname).startsWith("/app/") ? "app" : "page";
 }
 
+// 'wasm-unsafe-eval': the landing's gauntlet decodes its model with meshopt's WebAssembly decoder.
+export function buildCsp(nonce, { localHost = false, scope = "app" } = {}) {
+  const app = scope === "app";
+  return cspFrom({
+    scriptSrc: nonceScript(nonce),
+    connect: app ? ["'self'", "https:", "blob:", "data:", ...ROUTER_ORIGINS, ...PROVIDER_ORIGINS, ...(localHost ? LOOPBACK_HTTP : [])] : ["'self'", "blob:", "data:"],
+    frames: app ? ["'self'", "https:", ...PROVIDER_ORIGINS, ...(localHost ? LOOPBACK_HTTP : [])] : ["'self'"],
+    extra: ["frame-ancestors 'none'"],
+  });
+}
+
+// W3GENT's own bridge page shares W3GENT's actions with sites that frame it: it needs nothing
+// but its own origin, and frames nothing.
 export function bridgeCsp() {
-  return directives("'self'");
+  return cspFrom({ scriptSrc: "'self'", connect: ["'self'"], frames: ["'none'"] });
 }
 
 export function staticHeaders() {
