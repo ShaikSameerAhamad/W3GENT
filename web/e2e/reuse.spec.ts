@@ -198,3 +198,22 @@ test("the agent drafts a share and publishes it only after the runtime's confirm
   expect(made.length).toBe(1);
   expect(made[0].status).toBe("active");
 });
+
+// Final review: an unknown outcome offers no second attempt, and the host can't be typed in.
+test("a write whose window closes without an answer is unknown and can't be retried from the page", async ({ page, context }) => {
+  const share = await shareOf(page, "reserve_item", [HOST], { sku: "BAT-1", quantity: 1 });
+  await page.goto(`${HOST}/?token=${share.token}`);
+  const embed = embedIn(page);
+  const button = embed.getByRole("button", { name: "Continue at 127.0.0.1:8802" });
+  await expect(button).toBeEnabled({ timeout: 20_000 });
+  await expect(embed.getByText("requested_from")).toHaveCount(0);
+  const popupPromise = context.waitForEvent("page");
+  await button.click();
+  const popup = await popupPromise;
+  await expect(popup.getByText("Requested from 127.0.0.1:8803")).toBeVisible({ timeout: 20_000 });
+  await popup.close();
+  await expect(embed.getByText("We couldn't confirm the result. Don't retry; check with Fixture shop.")).toBeVisible({ timeout: 20_000 });
+  await expect(button).toBeDisabled();
+  await expect(page.locator("#statuses")).toContainText("unknown");
+  await expect.poll(async () => (await shares(page)).find((s) => s.id === share.id)?.counts.unknown).toBe(1);
+});

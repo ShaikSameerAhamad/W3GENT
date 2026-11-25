@@ -101,3 +101,14 @@ test("flattenResult caps rows and strings", () => {
   assert.deepEqual(flattenResult("plain"), [{ label: "result", value: "plain" }]);
   assert.deepEqual(flattenResult({ parts: [{ sku: "A", stock: 2 }] }), [{ label: "parts.1.sku", value: "A" }, { label: "parts.1.stock", value: "2" }]);
 });
+
+test("final review: requested_from comes only from the observed host, never from typed or preset inputs", async () => {
+  const { viewerFields } = await import("../src/lib/agentic/embed-run.js");
+  assert.deepEqual(viewerFields([{ name: "sku" }, { name: "requested_from" }]).map((f) => f.name), ["sku"]);
+  const typed = fakeClient({ execute: async () => ({ ok: true, reference: "R1" }) });
+  await runWrite({ bridgeUrl: BRIDGE, actionName: "reserve_item", args: { sku: "A", requested_from: "https://evil.test" }, requestedFrom: null, Client: typed.Client });
+  assert.deepEqual(typed.log.find((l) => l.request === "execute").payload.args, { sku: "A" });
+  const known = fakeClient({ execute: async () => ({ ok: true, reference: "R1" }) });
+  await runWrite({ bridgeUrl: BRIDGE, actionName: "reserve_item", args: { sku: "A", requested_from: "https://evil.test" }, requestedFrom: "https://host.test", Client: known.Client });
+  assert.deepEqual(known.log.find((l) => l.request === "execute").payload.args, { sku: "A", requested_from: "https://host.test" });
+});

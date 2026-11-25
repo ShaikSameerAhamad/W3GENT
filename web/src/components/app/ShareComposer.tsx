@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { formFields, collectArgs } from "@/lib/agentic/schema-form.js";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
+import { embedCode } from "@/lib/agentic/embed-code.js";
 import { apiJson, effectLabel, type Capability, type Share } from "@/components/app/reuse";
 
 const post = (path: string, body: unknown = {}) => apiJson(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
@@ -116,12 +117,11 @@ export function ShareCard({ share, onChanged, preview = true }: { share: Share; 
   const [error, setError] = useState<string | null>(null);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
   const origin = typeof window !== "undefined" ? window.location.origin : "https://w3gent.vercel.app";
-  const link = share.token ? `${origin}/embed/${share.token}` : null;
+  const code = share.token ? embedCode({ token: share.token, providerName: share.provider.name }, origin) : null;
+  const link = code?.link ?? null;
   const title = `${share.provider.name} on W3GENT`;
-  const iframe = link
-    ? `<iframe src="${link}" title="${title}" referrerpolicy="origin" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" style="width:100%;height:320px;border:0"></iframe>`
-    : "";
-  const snippet = share.token ? `<div data-w3gent-embed="${share.token}" data-w3gent-title="${share.provider.name}"></div>\n<script src="${origin}/embed.js" async></script>` : "";
+  const iframe = code?.iframe ?? "";
+  const snippet = code?.snippet ?? "";
   const selfAllowed = share.embedOrigins === "*" || share.embedOrigins.includes(origin);
 
   const act = async (verb: "pause" | "resume" | "revoke") => {

@@ -12,7 +12,10 @@ const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.t
 const baseOf = (networkUrl) => networkUrl.slice(0, networkUrl.lastIndexOf("/"));
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 export const TOKEN = /^[A-Za-z0-9_-]{43}$/;
-const SENSITIVE_ARG = /key|token|secret|password|auth|cookie|email|phone|proof|name/i;
+// requested_from is set only by the embed, from the host it observed; it is never preset.
+const SENSITIVE_ARG = /key|token|secret|password|auth|cookie|email|phone|proof|name|requested_from/i;
+// A write needs a declared write; a read needs read reuse (fail closed on anything else).
+const reusableAs = (effect, allowed) => (effect === "read" ? allowed.reuse !== "none" : allowed.reuse === "write");
 const REFERENCE = /^[A-Za-z0-9_-]{1,64}$/;
 const ATTEMPT_STATUSES = ["confirmed", "cancelled", "failed", "unknown"];
 const limit = (env, name, fallback) => Number(env?.[name] || fallback);
@@ -69,8 +72,14 @@ async function create(db, ws, capId, request, now, env) {
   const site = await db.prepare("SELECT * FROM sites WHERE id=? AND workspace_id=?").bind(cap.site_id, ws.id).first();
   if (!site) return err("capability_not_found", 404);
   // Re-read now: what the provider allowed when the capability was read may have changed.
-  const allowed = reuseFor({ actionName: cap.action_name, effect: cap.effect }, await fetchDeclaration(site.origin, { allowLoopback: loopback(env) }), site.network_url);
-  if (allowed.reuse === "none") return err("reuse_not_allowed", 409);
+  const fetched = await fetchDeclaration(site.origin, { allowLoopback: loopback(env) });
+  const allowed = reuseFor({ actionName: cap.action_name, effect: cap.effect }, fetched, site.network_url);
+  if (!reusableAs(cap.effect, allowed)) return err("reuse_not_allowed", 409);
+  // What the embed shows as the provider's words comes from the provider's own file, never from
+  // the browser that posted the catalog: its declared name and description, else the network name.
+  const declared = allowed.basis === "declared" ? fetched.declaration : null;
+  const providerName = declared ? declared.provider.name : site.network_name;
+  const description = declared?.capabilities[cap.action_name]?.description ?? "";
   const write = cap.effect !== "read";
   if (origins === "*") {
     if (write || allowed.embedOrigins !== "*") return err("origin_not_allowed", 422);
@@ -83,7 +92,7 @@ async function create(db, ws, capId, request, now, env) {
     .prepare(
       "INSERT INTO shares(id, token, workspace_id, capability_id, site_id, site_base, network_url, origin, provider_name, action_name, description, effect, input_schema, bridge_url, embed_origins, args, status, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
     )
-    .bind(id, base64url(crypto.getRandomValues(new Uint8Array(32))), ws.id, cap.id, site.id, baseOf(site.network_url), site.network_url, site.origin, cap.provider_name, cap.action_name, cap.description, cap.effect, cap.input_schema, cap.bridge_url, JSON.stringify(origins), args, "active", now)
+    .bind(id, base64url(crypto.getRandomValues(new Uint8Array(32))), ws.id, cap.id, site.id, baseOf(site.network_url), site.network_url, site.origin, providerName, cap.action_name, description, cap.effect, cap.input_schema, cap.bridge_url, JSON.stringify(origins), args, "active", now)
     .run();
   await recordActivity(db, ws.id, "share.published", { action: cap.action_name, origin: site.origin, effect: cap.effect }, now);
   return json({ ok: true, share: toShare(await db.prepare("SELECT * FROM shares WHERE id=?").bind(id).first()) });
@@ -104,8 +113,10 @@ async function act(db, ws, shareId, verb, now) {
   if (verb === "pause" && row.status === "active") {
     await db.prepare("UPDATE shares SET status='paused', paused_by=? WHERE id=?").bind(owner ? "owner" : "site_owner", shareId).run();
   } else if (verb === "resume" && row.status === "paused") {
-    // A pause the site's verified owner made is theirs to lift.
+    // A pause is lifted only by the party that made it: the site owner's by the site owner,
+    // the share owner's by the share owner (verification adds the power to stop, not to restart).
     if (row.paused_by === "site_owner" && !siteOwner) return err("not_share_owner", 403);
+    if (row.paused_by === "owner" && !owner) return err("not_share_owner", 403);
     await db.prepare("UPDATE shares SET status='active', paused_by=NULL WHERE id=?").bind(shareId).run();
   } else if (verb === "revoke") {
     await db.prepare("UPDATE shares SET status='revoked', revoked_at=? WHERE id=?").bind(now, shareId).run();
@@ -188,7 +199,7 @@ export async function embedViewRoute(db, token, now, env = {}) {
   const fetched = await fetchDeclaration(row.origin, { allowLoopback: loopback(env) });
   if (fetched.status === "unavailable") return bare("unavailable", "declaration_unavailable");
   const allowed = reuseFor({ actionName: row.action_name, effect: row.effect }, fetched, row.network_url);
-  if (allowed.reuse === "none") return bare("withdrawn", allowed.basis);
+  if (!reusableAs(row.effect, allowed)) return bare("withdrawn", allowed.basis);
   return json({
     ok: true,
     embed: {

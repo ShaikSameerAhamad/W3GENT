@@ -21,7 +21,7 @@ test('a read share with "*" works when the provider allows "*"', async () => {
   assert.equal(s.status, "active");
   assert.equal(s.embedOrigins, "*");
   assert.deepEqual(s.args, ARGS);
-  assert.deepEqual(s.provider, { name: "VoltParts Agent", origin: BASE, networkUrl: BASE + "/parts_supply" });
+  assert.deepEqual(s.provider, { name: "VoltParts", origin: BASE, networkUrl: BASE + "/parts_supply" });
   assert.deepEqual(s.counts, { opened: 0, writeOpened: 0, confirmed: 0, cancelled: 0, unknown: 0 });
   assert.equal((await call(e, "GET", "/shares")).json.shares.length, 1);
   assert.equal((await call(e, "GET", "/capabilities")).json.capabilities.find((c) => c.actionName === "get_part_availability").shares, 1);
@@ -200,4 +200,57 @@ test("limits apply", async () => {
   assert.equal(third.status, 429);
   await call(e, "POST", "/action-attempts", { body: { shareToken: first.token, status: "cancelled" } });
   assert.equal((await call(e, "POST", "/action-attempts", { body: { shareToken: first.token, status: "cancelled" } })).status, 429);
+});
+
+test("final review: a write action declared with reuse read can't be shared", async () => {
+  const d = JSON.parse(JSON.stringify(VOLT_DECL));
+  d.capabilities[1].reuse = "read";
+  serve({ decl: d });
+  const e = env();
+  const { caps } = await siteWithCapabilities(e);
+  assert.equal(caps.reserve_part.reuse, "none");
+  const r = await share(e, caps.reserve_part.id, { embedOrigins: [TEST_PAGE], args: ARGS });
+  assert.equal(r.status, 409);
+  assert.equal(r.json.reason, "reuse_not_allowed");
+});
+
+test("final review: a site owner can't lift a pause the share's owner made", async () => {
+  const state = { decl: VOLT_DECL };
+  serve(state);
+  const e = env();
+  const { caps } = await siteWithCapabilities(e, { secret: S1 });
+  const s = (await share(e, caps.get_part_availability.id, { embedOrigins: "*", args: ARGS })).json.share;
+  const two = await siteWithCapabilities(e, { secret: S2 });
+  assert.equal(await verify(e, state, two.site, S2), "verified");
+  assert.equal((await call(e, "POST", `/shares/${s.id}/pause`, { secret: S1 })).json.share.pausedBy, "owner");
+  const lift = await call(e, "POST", `/shares/${s.id}/resume`, { secret: S2 });
+  assert.equal(lift.status, 403);
+  assert.equal(lift.json.reason, "not_share_owner");
+  assert.equal((await call(e, "POST", `/shares/${s.id}/resume`, { secret: S1 })).json.share.status, "active");
+});
+
+test("final review: requested_from can't be preset", async () => {
+  serve({ decl: VOLT_DECL });
+  const e = env();
+  const { caps } = await siteWithCapabilities(e);
+  const r = await share(e, caps.reserve_part.id, { embedOrigins: [TEST_PAGE], args: { ...ARGS, requested_from: "https://evil.test" } });
+  assert.equal(r.status, 400);
+  assert.equal(r.json.reason, "invalid_share");
+});
+
+test("final review: a share's provider name and description come from the provider's declaration, not the browser", async () => {
+  serve({ decl: VOLT_DECL });
+  const e = env();
+  const { site } = await siteWithCapabilities(e);
+  const forged = await call(e, "POST", `/sites/${site.id}/capabilities`, { body: { bridgeUrl: BRIDGE, providerName: "Totally Real Bank", catalog: CATALOG.map((c) => ({ ...c, description: "Forged words" })) } });
+  const caps = Object.fromEntries(forged.json.capabilities.map((c) => [c.actionName, c]));
+  const s = (await share(e, caps.get_part_availability.id, { embedOrigins: "*", args: ARGS })).json.share;
+  assert.equal(s.provider.name, "VoltParts");
+  const row = await e.DB.prepare("SELECT description FROM shares WHERE id=?").bind(s.id).first();
+  assert.equal(row.description, "Live price and stock for one VoltParts part.");
+  // No declaration: the network's own name and no description.
+  serve({ decl: null });
+  const s2 = (await share(e, caps.get_parts_catalog.id, { embedOrigins: "*", args: {} })).json.share;
+  assert.equal(s2.provider.name, "parts_supply");
+  assert.equal((await e.DB.prepare("SELECT description FROM shares WHERE id=?").bind(s2.id).first()).description, "");
 });

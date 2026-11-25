@@ -10,4 +10,5 @@ export type WriteResult = { outcome: "confirmed" | "cancelled" | "failed" | "unk
 export function runRead(opts: { bridgeUrl: string; actionName: string; effect: string; args: Record<string, unknown>; Client: BridgeClientClass }): Promise<ReadResult>;
 export function runWrite(opts: { bridgeUrl: string; actionName: string; args: Record<string, unknown>; requestedFrom: string | null; Client: BridgeClientClass }): Promise<WriteResult>;
 export function classifyWrite(v: unknown): WriteResult;
+export function viewerFields<T extends { name: string }>(fields: T[]): T[];
 export function flattenResult(value: unknown): ResultRow[];

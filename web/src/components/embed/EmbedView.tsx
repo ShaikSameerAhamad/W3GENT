@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EmbedView as View } from "@/server/embed-headers.js";
 import { formFields, collectArgs, type FormField } from "@/lib/agentic/schema-form.js";
-import { runRead, runWrite, type BridgeClientClass, type ResultRow, type WriteResult } from "@/lib/agentic/embed-run.js";
+import { runRead, runWrite, viewerFields, type BridgeClientClass, type ResultRow, type WriteResult } from "@/lib/agentic/embed-run.js";
 import { acceptHello, guessHost, post } from "@/lib/agentic/embed-envelope.js";
 
 // Exact copy (plan Global Constraints).
@@ -42,7 +42,10 @@ export default function EmbedView({ view, token }: { view: View; token: string }
   const [result, setResult] = useState<WriteResult | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const form = useMemo(() => (active ? formFields(view.capability!.inputSchema) : { ok: false as const, reason: "unsupported_schema" as const }), [active, view.capability]);
-  const fields: FormField[] = form.ok ? form.fields : [];
+  const fields: FormField[] = form.ok ? viewerFields(form.fields) : [];
+  // After a confirmed or unknown write, this page offers no second attempt: an unknown outcome
+  // must be checked with the provider, never retried.
+  const writeLocked = result?.outcome === "confirmed" || result?.outcome === "unknown";
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(view.args ?? {}).map(([k, v]) => [k, v == null ? "" : String(v)])));
   const isWrite = active && view.capability!.effect !== "read";
   const providerName = view.provider?.name ?? "the provider";
@@ -131,7 +134,7 @@ export default function EmbedView({ view, token }: { view: View; token: string }
 
   // Called in the viewer's click: runWrite opens the provider's window before anything awaits.
   const write = () => {
-    if (!Client || !active || busy) return;
+    if (!Client || !active || busy || writeLocked) return;
     const got = collectArgs(fields, values);
     if (!got.ok) return setErrors(got.errors);
     setErrors({});
@@ -228,7 +231,7 @@ export default function EmbedView({ view, token }: { view: View; token: string }
             ))}
             <button
               type="submit"
-              disabled={!Client || busy}
+              disabled={!Client || busy || (isWrite && writeLocked)}
               className="rounded-md bg-vermilion px-4 py-2 text-sm font-medium text-charcoal outline-none focus-visible:ring-2 focus-visible:ring-ivory disabled:opacity-60"
             >
               {isWrite ? `Continue at ${providerHost}` : busy ? "Reading…" : "Refresh"}

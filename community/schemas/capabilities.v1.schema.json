@@ -47,7 +47,7 @@
         "watch": { "$ref": "#/$defs/watch" }
       },
       "allOf": [
-        { "if": { "properties": { "embed_origins": { "const": "*" } }, "required": ["embed_origins"] }, "then": { "properties": { "reuse": { "const": "read" } } } },
+        { "if": { "properties": { "embed_origins": { "const": "*" } }, "required": ["embed_origins"] }, "then": { "properties": { "reuse": { "const": "read" }, "effect": { "const": "read" } } } },
         { "if": { "properties": { "reuse": { "const": "write" } } }, "then": { "properties": { "effect": { "enum": ["write", "irreversible"] } } } },
         { "if": { "required": ["watch"] }, "then": { "properties": { "effect": { "const": "read" } } } }
       ]

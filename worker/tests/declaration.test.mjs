@@ -121,3 +121,11 @@ test('frameAncestorsFor intersects, and "*" yields the other side', () => {
   assert.deepEqual(frameAncestorsFor(["https://a.test", "https://b.test"], ["https://b.test", "https://c.test"]), ["https://b.test"]);
   assert.deepEqual(frameAncestorsFor(["https://a.test"], []), []);
 });
+
+test("final review: reuse read on a write action never makes it reusable, and \"*\" needs a read effect", () => {
+  refused(withCap({ action_name: "a", effect: "irreversible", reuse: "read", embed_origins: "*" }));
+  refused(withCap({ action_name: "a", effect: "write", reuse: "read", embed_origins: "*" }));
+  const d = parseDeclaration(withCap({ action_name: "buy", effect: "irreversible", reuse: "read", embed_origins: ["https://a.test"] }));
+  assert.equal(d.ok, true);
+  assert.deepEqual(reuseFor({ actionName: "buy", effect: "irreversible" }, { status: "declared", declaration: d.declaration }, NET), { reuse: "none", embedOrigins: [], basis: "declared" });
+});

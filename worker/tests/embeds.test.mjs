@@ -1,7 +1,7 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
-import { env, callWorker, S1 } from "./helpers.mjs";
+import { env, callWorker, S1, S2 } from "./helpers.mjs";
 import { serve, restoreFetch, call, siteWithCapabilities, VOLT_DECL, BASE, BRIDGE } from "./reuse-helpers.mjs";
 
 afterEach(restoreFetch);
@@ -31,7 +31,7 @@ test("an active read share returns the live view and counts opened", async () =>
   assert.equal(state.requests, before + 1, "the declaration is re-read on every view");
   const v = r.json.embed;
   assert.equal(v.status, "active");
-  assert.deepEqual(v.provider, { name: "VoltParts Agent", origin: BASE, networkUrl: BASE + "/parts_supply" });
+  assert.deepEqual(v.provider, { name: "VoltParts", origin: BASE, networkUrl: BASE + "/parts_supply" });
   assert.equal(v.capability.actionName, "get_part_availability");
   assert.equal(v.capability.effect, "read");
   assert.equal(v.capability.bridgeUrl, BRIDGE);
@@ -142,4 +142,19 @@ test("an unknown token is 404 share_not_found; loads are limited per token", asy
   assert.equal((await view(e, share.token)).status, 429);
   assert.equal((await callWorker(worker, e, "GET", `/embeds/${share.token}`, { auth: null })).status, 403, "only W3GENT's own proxy may ask");
   void S1;
+});
+
+test("final review: a write share is withdrawn when its declaration says read, disappears or names another network", async () => {
+  const state = { decl: VOLT_DECL };
+  const { e, share } = await shared(state, "reserve_part", [TEST_PAGE]);
+  const d = clone(VOLT_DECL);
+  d.capabilities[1].reuse = "read";
+  state.decl = d;
+  assert.equal((await view(e, share.token)).json.embed.status, "withdrawn");
+  state.decl = null;
+  assert.equal((await view(e, share.token)).json.embed.status, "withdrawn");
+  state.decl = { ...clone(VOLT_DECL), provider: { ...VOLT_DECL.provider, network_url: BASE + "/other" } };
+  assert.equal((await view(e, share.token)).json.embed.status, "withdrawn");
+  state.decl = VOLT_DECL;
+  assert.equal((await view(e, share.token)).json.embed.status, "active");
 });

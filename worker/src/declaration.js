@@ -57,7 +57,7 @@ function parseCapability(c, opts) {
   if (c.reuse === "write" && c.effect === "read") return { reason: "write_reuse_on_read" };
   let embedOrigins = [];
   if (c.embed_origins === "*") {
-    if (c.reuse !== "read") return { reason: "wildcard_needs_read" };
+    if (c.reuse !== "read" || c.effect !== "read") return { reason: "wildcard_needs_read" };
     embedOrigins = "*";
   } else if (c.embed_origins !== undefined) {
     if (!Array.isArray(c.embed_origins) || c.embed_origins.length > 20) return { reason: "embed_origins" };
@@ -149,6 +149,8 @@ export function reuseFor({ actionName, effect }, fetched, siteNetworkUrl) {
   const entry = fetched.declaration.capabilities[actionName];
   if (!entry) return off("not_declared");
   if (entry.effect !== effect) return off("effect_mismatch");
+  // A write is reusable only when the provider declares it as a write.
+  if (effect !== "read" && entry.reuse !== "write") return off("declared");
   const reuse = entry.reuse === "write" && effect === "read" ? "read" : entry.reuse;
   return reuse === "none" ? off("declared") : { reuse, embedOrigins: entry.embedOrigins, basis: "declared" };
 }

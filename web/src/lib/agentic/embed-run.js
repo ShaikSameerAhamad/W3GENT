@@ -51,11 +51,16 @@ export function classifyWrite(v) {
 }
 
 // Must be called inside the viewer's click: connect(true) opens the provider's window at once.
+// requested_from is W3GENT's report of the host page: it never comes from typed or preset inputs.
+export const viewerFields = (fields) => fields.filter((f) => f.name !== "requested_from");
+
 export async function runWrite({ bridgeUrl, actionName, args, requestedFrom, Client }) {
   const client = new Client(bridgeUrl);
+  const { requested_from: _typed, ...clean } = args ?? {};
+  void _typed;
   try {
     await client.connect(true);
-    const value = await client.request("execute", { name: actionName, args: requestedFrom ? { ...args, requested_from: requestedFrom } : { ...args }, requestId: crypto.randomUUID() });
+    const value = await client.request("execute", { name: actionName, args: requestedFrom ? { ...clean, requested_from: requestedFrom } : clean, requestId: crypto.randomUUID() });
     return classifyWrite(value);
   } catch (e) {
     return classifyWrite(e instanceof Error ? e : new Error(String(e)));
