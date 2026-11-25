@@ -3,6 +3,7 @@
 // records the visual app shows, through W3GENT's own same-origin /api. Only save_connection
 // changes anything, and it is "irreversible" so the runtime asks the user first.
 import { buildConnectionExport } from "./w3gent/export.js";
+import { shuffleWithSeed, applyFilters, orderSeed } from "./w3gent/order.js";
 
 const object = (properties = {}, required = []) => ({ type: "object", properties, required, additionalProperties: false });
 const PARTNERS = [
@@ -13,6 +14,7 @@ const PARTNERS = [
 const SITE_ID = { type: "string", minLength: 17, maxLength: 17, description: "A site id from list_sites, like site_0123456789ab" };
 const validId = (id) => /^site_[0-9a-f]{12}$/.test(String(id));
 const badId = { ok: false, reason: "invalid_site_id" };
+const siteSummary = (s) => ({ id: s.id, networkName: s.networkName, networkUrl: s.networkUrl, origin: s.origin, status: s.status });
 
 async function api(path, init) {
   try {
@@ -45,14 +47,31 @@ export function registerActions(registry) {
     description: "List the agentic sites imported into this workspace: id, network URL, origin, network name and status (declared = imported, never tested; tested = last live test passed; failed = last live test failed).",
     effect: "read",
     inputSchema: object(),
-    execute: () => api("/api/sites"),
+    // A summary: agents get what they need to answer, not whole snapshots (Plan 2 minor #12).
+    execute: async () => {
+      const r = await api("/api/sites");
+      if (!r?.ok) return r;
+      return { ok: true, sites: (r.sites || []).map(siteSummary) };
+    },
   });
   registry.register({
     name: "inspect_site",
     description: "Read one imported site: its declared agents, links, partner networks and website actions as this browser observed them, its latest live tests and its connections.",
     effect: "read",
     inputSchema: object({ siteId: SITE_ID }, ["siteId"]),
-    execute: ({ siteId }) => (validId(siteId) ? api("/api/sites/" + siteId) : badId),
+    execute: async ({ siteId }) => {
+      if (!validId(siteId)) return badId;
+      const r = await api("/api/sites/" + siteId);
+      if (!r?.ok) return r;
+      const s = r.site.snapshot || {};
+      const last = (r.tests || [])[0];
+      return {
+        ok: true,
+        site: { ...siteSummary(r.site), agents: (s.agents || []).map((a) => a.name), peers: s.peers || [], actions: s.actions || [] },
+        lastTest: last ? { outcome: last.outcome, reason: last.reason ?? null } : null,
+        connections: r.connections || [],
+      };
+    },
   });
   registry.register({
     name: "list_connections",
@@ -83,6 +102,26 @@ export function registerActions(registry) {
     effect: "read",
     inputSchema: object(),
     execute: () => ({ ok: true, partners: PARTNERS }),
+  });
+  registry.register({
+    name: "search_index",
+    description: "Search W3GENT's open index of agentic websites (the official directory plus sites listed by their verified owners). There is no ranking: results come in this visitor's own shuffled order. Optional: text to match names and descriptions, source (directory or listed), limit (at most 20).",
+    effect: "read",
+    inputSchema: object({
+      text: { type: "string", maxLength: 100, description: "Words to look for in names, descriptions and addresses" },
+      source: { type: "string", enum: ["directory", "listed"], description: "Only entries from this source" },
+      limit: { type: "integer", minimum: 1, maximum: 20, description: "How many entries to return (default 20)" },
+    }),
+    execute: async ({ text, source, limit } = {}) => {
+      const r = await api("/api/index");
+      if (!Array.isArray(r?.entries)) return { ok: false, reason: r?.reason || "index_unavailable" };
+      const ordered = applyFilters(shuffleWithSeed(r.entries, orderSeed()), { text, source });
+      const n = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 20) : 20;
+      return {
+        ok: true,
+        entries: ordered.slice(0, n).map((e) => ({ name: e.name, url: e.url, networkUrl: (e.networkUrls || [])[0] || null, description: e.description, sources: e.sources, ownerVerified: e.ownerVerified === true })),
+      };
+    },
   });
   registry.register({
     name: "save_connection",

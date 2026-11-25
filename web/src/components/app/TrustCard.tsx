@@ -41,6 +41,7 @@ export default function TrustCard({
   onCheck,
   busy,
   shared,
+  nanda,
 }: {
   snapshot: Snapshot;
   verification: Verification | null;
@@ -50,6 +51,7 @@ export default function TrustCard({
   onCheck?: () => void;
   busy?: boolean;
   shared?: boolean;
+  nanda?: { listed: boolean; domainVerified: boolean } | null;
 }) {
   const verified = verification?.status === "verified";
   const card = s.agentCard;
@@ -86,6 +88,12 @@ export default function TrustCard({
             </button>
           )}
         </details>
+      ) : null}
+
+      {nanda?.listed ? (
+        <Fact label="Registries" source="server">
+          <p data-testid="nanda-flag">{nanda.domainVerified ? "Also in NANDA Index (domain verified by NANDA)" : "Also in NANDA Index"}</p>
+        </Fact>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">

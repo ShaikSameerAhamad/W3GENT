@@ -361,6 +361,12 @@ W3GENT must serve them without becoming the gatekeeper it warns about.
   - Mozilla's Otari as a router choice in AI model settings. It's OpenAI-compatible. If Otari doesn't allow browser CORS, W3GENT forwards only the visitor's own key, following spec §4's caller-site BYOK proxy rule.
   - Registering sites in NANDA Index if its API allows that; otherwise a guide.
 
+*Decisions, 25 Nov (Plan 4):*
+- **No ranking at all.** The order is a seeded shuffle per visitor, kept across visits, with a "Shuffle again" button. Filters only remove entries. This replaces "ties are random": there is no score to tie on.
+- **NANDA is a cross-reference, not a source.** NANDA Index lists agents of every kind (A2A cards, AI catalogs), not only agentic websites, so W3GENT marks index entries that are also in NANDA (from its public `/api/v1/index`) instead of republishing it. Registering needs a NANDA account and email or DNS TXT proof (checked 24 Nov), which only the owner can do, so W3GENT publishes a guide.
+- **A public listing needs server-side evidence.** The Worker re-reads the owner's verification file and checks the site's files (public, valid JSON, CORS, front agent, two agents) through the safe fetch. A daily Cron Trigger rechecks listings and hides one whose code is gone or whose files fail twice. Browser test results stay labeled as reported by a browser.
+- **Otari is already in place.** W3GENT's manifest sets `byok_router: https://api.otari.ai/api/v1`, the runtime's AI settings panel lists Otari, and `api.otari.ai` answers CORS `*` (checked 24 Nov). So no proxy is needed.
+
 ## 8. Decided by the owner (23 Nov)
 
 - Keep the whole product scope and present W3GENT as one whole; the hackathon is a milestone.

@@ -1,0 +1,17 @@
+PASS  /agent-manifest.json 200 JSON with CORS *  — status 200
+PASS  /w3gent.network.json 200 JSON with CORS *  — status 200
+PASS  /links.json 200 JSON with CORS *  — status 200
+PASS  network has front_coordinator and three specialists  — front_coordinator,network_specialist,capability_specialist,watch_specialist
+PASS  manifest router is this origin's free endpoint  — https://w3gent.vercel.app/api/llm/v1
+PASS  /runtime/index.js 200
+PASS  /api/llm/v1/models lists the free model  — status 200
+PASS  /app 200 with frame-ancestors 'none'  — status 200
+PASS  ensure sets an httpOnly, Secure, SameSite=Lax w3g_ws cookie  — status 200
+PASS  a spoofed workspace header without the cookie is refused  — status 401
+PASS  manifest allows both provider partners  — ["https://voltparts-agentic.vercel.app","https://mendwell-agentic.vercel.app"]
+PASS  /api/directory lists the official agentic websites  — 22 entries
+PASS  /api/nanda/search answers  — 20 results
+PASS  an unknown report link is 404  — status 404
+PASS  /index.json 200 with CORS * and license CC0-1.0  — status 200, 22 entries
+
+all checks passed

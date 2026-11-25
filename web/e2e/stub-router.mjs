@@ -87,6 +87,16 @@ http
     const fixtureTool = names.find((n) => /(^|_)fixture_/.test(n) && !calledWithResult(body, n));
     if (fixtureTool) return toolCall(res, model, fixtureTool, { request: "hello" });
     if (names.some((n) => /(^|_)fixture_/.test(n)) || /Fixture/.test(JSON.stringify(body.messages?.[0] ?? ""))) return text(res, model, "Fixture site reply.");
+    // "index-test": delegate, call website_search_index, then name what it found (Plan 4).
+    if (userText.includes("index-test")) {
+      const sp = offered(body, "network_specialist");
+      if (sp && !calledWithResult(body, sp)) return toolCall(res, model, sp, { request: "index-test: find agentic sites" });
+      const search = offered(body, "website_search_index");
+      if (search && !calledWithResult(body, search)) return toolCall(res, model, search, { text: "Index site" });
+      const found = lastToolResult(body);
+      const names = [...found.matchAll(/Index site \d+/g)].map((m) => m[0]);
+      return text(res, model, names.length ? "From the open index: " + [...new Set(names)].join(", ") + "." : found || "Nothing found.");
+    }
     const specialist = offered(body, "network_specialist");
     if (specialist && !calledWithResult(body, specialist)) return toolCall(res, model, specialist, { request: "workspace state" });
     const stateTool = offered(body, "website_get_workspace_state");

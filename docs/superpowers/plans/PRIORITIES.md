@@ -23,16 +23,16 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [x] Model compatibility: read `model_policy` and warn before testing on another model (Tasks 1, 6).
 - [x] Show an imported site's A2A Agent Card as its own claim (Task 1). W3GENT doesn't publish its own card until it serves A2A (ruling, design §7.13).
 
-## Plan 4: Open discovery (plan not yet written)
+## Plan 4: Open discovery (done 25 Nov, evidence `docs/evidence/plan-04`)
 
-- [ ] One open index: official directory + NANDA Index + sites people list.
-- [ ] Anyone can list a site; it's shown publicly once its owner is verified and W3GENT's checks pass.
-- [ ] Neutral, published ordering: no paid placement, rules in Docs, "why it's here" on every result, ties random per visitor.
-- [ ] Open export: public `index.json` (CORS, CC0 data).
-- [ ] Compare: one question to several sites (each after consent), answers side by side with sources.
-- [ ] List your business: readiness checklist for a pasted site, then list it.
-- [ ] Otari as a router choice in AI model settings. VoltParts already uses `byok_router: https://api.otari.ai/api/v1`. Check its CORS, and if needed forward only the visitor's own key (spec §4 caller-site BYOK proxy).
-- [ ] NANDA: register W3GENT and listed sites if the NANDA Index API allows writes; otherwise publish a guide. First step: find the registration API.
+- [x] One open index: official directory + NANDA Index + sites people list.
+- [x] Anyone can list a site; it's shown publicly once its owner is verified and W3GENT's checks pass.
+- [x] Neutral, published ordering: no paid placement, rules in Docs, "why it's here" on every result, ties random per visitor.
+- [x] Open export: public `index.json` (CORS, CC0 data).
+- [x] Compare: one question to several sites (each after consent), answers side by side with sources.
+- [x] List your business: readiness checklist for a pasted site, then list it.
+- [x] Otari as a router choice in AI model settings. Checked 24 Nov: W3GENT's manifest already sets `byok_router: https://api.otari.ai/api/v1`, the runtime panel lists Otari, and api.otari.ai answers CORS `*`. Plan 4 Task 7 adds tests and evidence.
+- [x] NANDA: checked 24 Nov. Registering needs a NANDA account and email or DNS TXT proof (`/auth/register`, `/api/v1/orgs`, `/domain-challenge`), which only the owner can do. So: a Docs guide, an "also in NANDA Index" flag from NANDA's public `/api/v1/index`, and an owner action to register W3GENT.
 
 ## Later plans (unchanged scope)
 
@@ -46,6 +46,18 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [ ] After all hackathon gates: agentify workspace (owner wants it started if time allows).
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
+
+Plan 4 (final review, 25 Nov):
+- [ ] NANDA flag matches by host: a sub-path listing inherits its host's flag; apply it only to bare-origin entries.
+- [ ] `index.json` order is listed-first by date: say in Docs that the file's order has no meaning, or sort neutrally.
+- [ ] Directory network URLs are guessed from `<name>.network.json` and published; mark them as guessed or drop them.
+- [ ] Listing a slow site can outlast the 8 s proxy timeout (shows "backend unavailable" though it listed).
+- [ ] The recheck picks the owner's verification row by base, not by the listed network.
+- [ ] Hidden listings never expire; delete a proof-gone row after N days.
+- [ ] `WS_COMPARE_RUNS_DAY` limits only the activity record; the Compare page ignores its 429.
+- [ ] Compare can rely on a consent approved earlier for another purpose (spec-sanctioned); note it on the page.
+- [ ] The checklist doesn't flag a HOCON network file the server will refuse.
+- [ ] Test gaps: Shuffle again asserts only the seed; no pre-deploy test of the Next `/index.json` route; the listing e2e uses the real `/index`.
 
 Plan 3 (final review, 24 Nov):
 - [ ] A shared report joins the site's current snapshot with an old test: store a snapshot hash with each test.
@@ -84,7 +96,11 @@ Plan 1:
 
 ## Waiting on the owner
 
-- [ ] Push `feat/w3gent-discover` and open its PR (PR #1 is still open).
+- [ ] Register W3GENT in NANDA Index (a personal org verified by email; a DNS TXT challenge isn't possible on `vercel.app`).
+- [ ] List VoltParts and Mendwell publicly: publish each site's W3GENT verification code at `/.well-known/w3gent-verify.txt` (an additive provider change), then List publicly.
+- [ ] Devpost: give the Otari account email and one sentence of Otari feedback (W3GENT uses Otari as its bring-your-own-key router).
+
+- [x] Push Plans 2 and 3 and merge them (PRs #2, #3, #4 merged 24 Nov).
 - [ ] Delete the local `backup/pre-email-rewrite/*` branches when happy.
 - [ ] Make the repo public before submission.
 - [ ] Demo story (after W3GENT is built).

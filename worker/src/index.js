@@ -11,6 +11,7 @@ import { sitesRoute, siteCounts, forgetSites } from "./sites.js";
 import { trustRoute } from "./trust.js";
 import { reportRoute, sharesRoute } from "./reports.js";
 import { directoryRoute, nandaSearchRoute } from "./discovery.js";
+import { listingsRoute, indexRoute, recheckListings } from "./listings.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -48,11 +49,27 @@ async function workspaceRoute(request, env, path, now) {
     ]);
     return json({ ok: true });
   }
+  // Compare runs in the browser; the Worker records only how many sites and how many answered.
+  if (request.method === "POST" && path === "/activity/compare") {
+    const b = await request.json().catch(() => null);
+    const sites = Number.isInteger(b?.sites) ? b.sites : NaN;
+    const passed = Number.isInteger(b?.passed) ? b.passed : NaN;
+    if (!(sites >= 2 && sites <= 4 && passed >= 0 && passed <= sites)) return err("invalid_compare", 400);
+    const day = utcDay(Date.parse(now));
+    if (!(await hit(db, `wcompare:${day}`, ws.id, Number(env.WS_COMPARE_RUNS_DAY || 30), day)).ok) return err("rate_limited", 429);
+    await recordActivity(db, ws.id, "compare.run", { sites, passed }, now);
+    return json({ ok: true });
+  }
   if (request.method === "GET" && path === "/activity") {
     const limit = clampLimit(new URL(request.url).searchParams.get("limit"));
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });
   }
-  return (await trustRoute(db, ws, request, path, now, env)) ?? (await sharesRoute(db, ws, request, path, now, env)) ?? sitesRoute(db, ws, request, path, now, env);
+  return (
+    (await trustRoute(db, ws, request, path, now, env)) ??
+    (await listingsRoute(db, ws, request, path, now, env)) ??
+    (await sharesRoute(db, ws, request, path, now, env)) ??
+    sitesRoute(db, ws, request, path, now, env)
+  );
 }
 
 export default {
@@ -65,10 +82,11 @@ export default {
       if (path === "/llm/v1/chat/completions" && request.method === "POST") return handleChat(request, env);
       if (path === "/directory" && request.method === "GET") return directoryRoute();
       if (path === "/nanda/search" && request.method === "GET") return nandaSearchRoute(request);
+      if (path === "/index" && request.method === "GET") return indexRoute(env.DB);
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/")) {
+      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }
@@ -77,5 +95,9 @@ export default {
       console.error(e);
       return err("Internal API error.", 500);
     }
+  },
+  // Daily Cron Trigger: recheck the public listings whose check is oldest.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(recheckListings(env.DB, env, new Date().toISOString()));
   },
 };

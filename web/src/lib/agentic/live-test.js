@@ -32,7 +32,8 @@ function toStep(d) {
   return step;
 }
 
-export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000, onStep, ask } = {}) {
+// `question` replaces the probe (Compare asks the visitor's own question); `replyMax` caps the reply kept.
+export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000, onStep, ask, question = PROBE, replyMax = 500 } = {}) {
   const startedAt = new Date().toISOString();
   const steps = [];
   let toolEnds = 0;
@@ -77,7 +78,7 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
       engine.runtimeAllowedPeers.add(new URL(networkUrl).origin);
       const session = await engine.resolveRemote(networkUrl, [], null);
       const probe = { [PRIVATE_PROBE_KEY]: crypto.randomUUID() };
-      return { result: await session.invoke({ user_message: { text: PROBE }, sly_data: probe }) };
+      return { result: await session.invoke({ user_message: { text: question }, sly_data: probe }) };
     })();
     const outcome = await Promise.race([run, deadline]);
     if (outcome.timeout) return finish("failed", "timeout");
@@ -85,7 +86,7 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
     // The runtime returns "Error from <host>: <message>" instead of throwing when a peer run fails.
     if (typeof result === "string") {
       const m = result.match(/^Error from [^:]+: ([\s\S]*)$/);
-      return m ? finish("failed", classifyError(new Error(m[1]))) : result.trim() ? finish("passed", null, result.trim().slice(0, 500)) : finish("failed", "model_error");
+      return m ? finish("failed", classifyError(new Error(m[1]))) : result.trim() ? finish("passed", null, result.trim().slice(0, replyMax)) : finish("failed", "model_error");
     }
     const text = String(result?.text ?? "").trim();
     // A reply doesn't clear a run whose agents hit a denied origin or a loop on the way.
@@ -95,8 +96,8 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
       : steps.some((s) => s.kind === "composition_skip")
       ? "cycle"
       : steps.map((s) => s.error && classifyError(new Error(s.error))).find((r) => r === "policy_refused" || r === "cycle");
-    if (text && blocked) return finish("failed", blocked, text.slice(0, 500));
-    if (text) return finish("passed", null, text.slice(0, 500));
+    if (text && blocked) return finish("failed", blocked, text.slice(0, replyMax));
+    if (text) return finish("passed", null, text.slice(0, replyMax));
     // Exhausting the step limit yields an empty reply rather than an error (upstream issue #63).
     return finish("failed", toolEnds >= STEP_LIMIT ? "over_budget" : "model_error");
   } catch (err) {

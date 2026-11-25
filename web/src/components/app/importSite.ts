@@ -23,7 +23,7 @@ export async function importSite(input: string, { ask, source, networkName, revi
   const found = await inspectSite({ base: parsed.base, networkName: networkName ?? parsed.networkName }, { runtime, ask });
   if (!found.ok) return { ...found, base: parsed.base };
   let cosmetic = false;
-  const known = await fetch("/api/sites").then((x) => (x.ok ? x.json() : null)).catch(() => null);
+  const known = await fetch("/api/sites?networkUrl=" + encodeURIComponent(found.networkUrl)).then((x) => (x.ok ? x.json() : null)).catch(() => null);
   const before: Known | undefined = known?.sites?.find((x: Known) => x.networkUrl === found.networkUrl);
   const decision = changeDecision(before, found);
   if (decision.kind === "cosmetic") cosmetic = true;

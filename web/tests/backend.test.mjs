@@ -173,6 +173,33 @@ test("report sharing needs the workspace; reading a report needs no cookie and s
   assert.equal(f.calls.length, 3);
 });
 
+test("listing routes need the workspace; index is public", async () => {
+  const f = fakeFetch({ ok: true });
+  const headers = { cookie: `${WORKSPACE_COOKIE}=${SECRET}`, origin: ORIGIN, "content-type": "application/json" };
+  for (const method of ["POST", "DELETE"]) {
+    const path = "sites/site_0123456789ab/list";
+    const r = await proxyApi(req(method, path, { headers, body: method === "POST" ? "{}" : undefined }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 200, method);
+    assert.equal(f.calls.at(-1).init.headers["x-workspace-secret"], SECRET);
+  }
+  const pub = await proxyApi(req("GET", "index"), "index", { env: ENV, fetchImpl: f.impl });
+  assert.equal(pub.status, 200);
+  assert.equal(f.calls.at(-1).init.headers["x-workspace-secret"], undefined);
+  for (const [method, path] of [["GET", "sites/site_0123456789ab/list"], ["POST", "sites/site_XYZ/list"], ["POST", "index"]]) {
+    const r = await proxyApi(req(method, path, { headers, body: method === "POST" ? "{}" : undefined }), path, { env: ENV, fetchImpl: f.impl });
+    assert.equal(r.status, 404, method + " " + path);
+  }
+});
+
+test("compare activity is forwarded with the workspace", async () => {
+  const f = fakeFetch({ ok: true });
+  const headers = { cookie: `${WORKSPACE_COOKIE}=${SECRET}`, origin: ORIGIN, "content-type": "application/json" };
+  const r = await proxyApi(req("POST", "activity/compare", { headers, body: '{"sites":2,"passed":1}' }), "activity/compare", { env: ENV, fetchImpl: f.impl });
+  assert.equal(r.status, 200);
+  assert.equal(f.calls[0].url, "https://backend.test/activity/compare");
+  assert.equal((await proxyApi(req("GET", "activity/compare", { headers }), "activity/compare", { env: ENV, fetchImpl: f.impl })).status, 404);
+});
+
 test("query strings pass through", async () => {
   const f = fakeFetch({ ok: true, results: [] });
   await proxyApi(new Request(ORIGIN + "/api/nanda/search?q=travel"), "nanda/search", { env: ENV, fetchImpl: f.impl });

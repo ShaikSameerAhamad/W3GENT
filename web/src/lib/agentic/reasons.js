@@ -23,6 +23,12 @@ export function reasonSentence(reason, detail, networkName) {
       return "The site took too long to answer.";
     case "policy_refused":
       return "Stopped: " + (detail || "it tried to reach a site that isn't allowed.");
+    case "not_verified":
+      return "W3GENT's server couldn't find your verification code on the site right now. Publish it and check again.";
+    case "files_check_failed":
+      return "W3GENT's server checked the site's files and some checks failed. Fix them and try again.";
+    case "listing_not_found":
+      return "This site isn't listed by this workspace.";
     case "model_declined":
       return "You chose not to run it on this model.";
     case "changes_declined":

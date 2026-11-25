@@ -32,28 +32,71 @@ export function domainFromIdentifier(urn) {
 }
 
 // Fetches a fixed upstream URL with a timeout, through the Workers cache when it exists.
-async function cachedFetch(url) {
+async function cachedFetch(url, timeoutMs = TIMEOUT_MS) {
   const cache = typeof caches !== "undefined" ? caches.default : null;
   if (cache) {
     const hit = await cache.match(url);
     if (hit) return hit;
   }
-  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), headers: { "user-agent": "w3gent-api" } });
+  const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { "user-agent": "w3gent-api" } });
   if (!response.ok) throw new Error("upstream " + response.status);
+  // The time it was really fetched travels with the cached copy (a cache hit isn't "now").
+  const fetchedAt = new Date().toISOString();
   if (cache) {
-    const copy = new Response(response.clone().body, { headers: { "content-type": response.headers.get("content-type") || "text/plain", "cache-control": `max-age=${CACHE_SECONDS}` } });
+    const copy = new Response(response.clone().body, {
+      headers: { "content-type": response.headers.get("content-type") || "text/plain", "cache-control": `max-age=${CACHE_SECONDS}`, "x-fetched-at": fetchedAt },
+    });
     await cache.put(url, copy);
   }
-  return response;
+  return new Response(response.body, { status: response.status, headers: { "content-type": response.headers.get("content-type") || "text/plain", "x-fetched-at": fetchedAt } });
+}
+
+// Successful loads are also kept in memory for an hour, because the Cache API may not keep
+// anything on a workers.dev deployment; that keeps the index from fetching GitHub and NANDA on
+// every request. Failures are never memoized.
+const memo = new Map();
+async function memoized(key, load) {
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < CACHE_SECONDS * 1000) return hit.value;
+  const value = await load();
+  memo.set(key, { at: Date.now(), value });
+  return value;
+}
+export const resetDiscoveryMemo = () => memo.clear();
+
+export async function loadDirectory({ timeoutMs = TIMEOUT_MS } = {}) {
+  return memoized("directory", async () => {
+    const res = await cachedFetch(DIRECTORY_URL, timeoutMs);
+    return { fetchedAt: res.headers.get("x-fetched-at") || new Date().toISOString(), entries: parseDirectory(await res.text()) };
+  });
 }
 
 export async function directoryRoute() {
   try {
-    const text = await (await cachedFetch(DIRECTORY_URL)).text();
-    return json({ ok: true, fetchedAt: new Date().toISOString(), entries: parseDirectory(text) });
+    const { fetchedAt, entries } = await loadDirectory();
+    return json({ ok: true, fetchedAt, entries });
   } catch {
     return err("directory_unavailable", 503);
   }
+}
+
+export const NANDA_INDEX_URL = "https://api.nandaindex.org/api/v1/index?limit=500";
+
+// NANDA Index's public list, reduced to domain → domainVerified. Used only as a cross-reference:
+// W3GENT never republishes NANDA entries as agentic websites.
+export async function nandaIndexDomains({ timeoutMs = TIMEOUT_MS } = {}) {
+  return memoized("nanda", async () => {
+    const data = await (await cachedFetch(NANDA_INDEX_URL, timeoutMs)).json();
+    // Checked on 24 Nov: the list is a bare array. Any other shape is treated as unavailable.
+    if (!Array.isArray(data)) throw new Error("unexpected NANDA Index response");
+    const domains = new Map();
+    for (const e of data) {
+      const ext = e?.extensions?.["org.projectnanda"] || {};
+      const domain = typeof ext.domain === "string" ? ext.domain.toLowerCase() : domainFromIdentifier(e?.identifier);
+      if (domain && HOSTNAME.test(domain)) domains.set(domain, domains.get(domain) === true || ext.domainVerified === true);
+    }
+    return domains;
+  });
 }
 
 export async function nandaSearchRoute(request) {

@@ -25,7 +25,7 @@ function stubFetch(status, body) {
 beforeEach(() => { calls = []; });
 afterEach(() => { globalThis.fetch = saved; });
 
-const READS = ["get_workspace_state", "list_activity", "list_sites", "inspect_site", "list_connections", "prepare_connection", "get_partner_links"];
+const READS = ["get_workspace_state", "list_activity", "list_sites", "inspect_site", "list_connections", "prepare_connection", "get_partner_links", "search_index"];
 
 test("registers the site and connection actions with the right effects", () => {
   const actions = collect();
@@ -106,4 +106,40 @@ test("every agentTools action is registered", () => {
   const manifest = JSON.parse(readFileSync(new URL("../agent/agent-manifest.template.json", import.meta.url), "utf8"));
   const names = [...collect().keys()];
   for (const tool of manifest.actions.agentTools) assert.ok(names.includes(tool), tool + " is not registered");
+});
+
+// Plan 4 Task 7: W3GENT's agent searches the open index in the visitor's own order.
+const entry = (i, over = {}) => ({ name: `Site ${i}`, url: `https://s${i}.example`, networkUrls: [`https://s${i}.example/n`], description: `About repairs ${i}`, sources: ["directory"], ownerVerified: false, verifiedAt: null, filesCheckedAt: null, filesCheck: null, nanda: { listed: false, domainVerified: false }, ...over });
+
+test("search_index returns at most 20 entries with only public fields", async () => {
+  routes({ "GET /api/index": { version: 1, license: "CC0-1.0", entries: Array.from({ length: 30 }, (_, i) => entry(i, i === 3 ? { sources: ["listed"], ownerVerified: true, description: "Bikes" } : {})) } });
+  const search = collect().get("search_index");
+  const all = await search.execute({});
+  assert.equal(all.ok, true);
+  assert.equal(all.entries.length, 20);
+  for (const e of all.entries) assert.deepEqual(Object.keys(e).sort(), ["description", "name", "networkUrl", "ownerVerified", "sources", "url"]);
+  const bikes = await search.execute({ text: "bikes" });
+  assert.deepEqual(bikes.entries.map((e) => e.name), ["Site 3"]);
+  assert.equal((await search.execute({ source: "listed" })).entries.length, 1);
+  assert.equal((await search.execute({ limit: 5 })).entries.length, 5);
+  assert.ok(search.description.includes("no ranking"));
+});
+
+test("list_sites and inspect_site return summaries without snapshots or steps", async () => {
+  const full = { ...A, status: "tested", snapshot: { name: "parts_supply", agents: [{ name: "front" }, { name: "helper" }], peers: ["https://p.example/n"], actions: ["get_stock"], edges: [{ x: 1 }] } };
+  routes({
+    "GET /api/sites": { ok: true, sites: [full] },
+    ["GET /api/sites/" + A.id]: { ok: true, site: full, tests: [{ outcome: "passed", reason: null, steps: [{ kind: "agent" }] }], connections: [] },
+  });
+  const actions = collect();
+  const list = await actions.get("list_sites").execute({});
+  assert.deepEqual(list, { ok: true, sites: [{ id: A.id, networkName: "parts_supply", networkUrl: A.networkUrl, origin: A.origin, status: "tested" }] });
+  const one = await actions.get("inspect_site").execute({ siteId: A.id });
+  assert.deepEqual(one, {
+    ok: true,
+    site: { id: A.id, networkName: "parts_supply", networkUrl: A.networkUrl, origin: A.origin, status: "tested", agents: ["front", "helper"], peers: ["https://p.example/n"], actions: ["get_stock"] },
+    lastTest: { outcome: "passed", reason: null },
+    connections: [],
+  });
+  assert.ok(!JSON.stringify(one).includes("steps"));
 });

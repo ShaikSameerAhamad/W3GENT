@@ -126,11 +126,11 @@ test("names render as text", async ({ page }) => {
   expect(await page.locator('img[src="x"]').count()).toBe(0);
 });
 
-test("directory and NANDA failures are honest", async ({ page }) => {
-  await page.route("**/api/directory", (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"reason":"directory_unavailable"}' }));
+test("index and NANDA failures are honest", async ({ page }) => {
+  await page.route("**/api/index", (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"reason":"index_unavailable"}' }));
   await page.route("**/api/nanda/search**", (r) => r.fulfill({ status: 503, contentType: "application/json", body: '{"ok":false,"reason":"nanda_unavailable"}' }));
   await page.goto("/app/discover");
-  await expect(page.getByText("The official directory couldn't be loaded right now.")).toBeVisible();
+  await expect(page.getByText("The open index couldn't be loaded right now.")).toBeVisible();
   await page.getByLabel("Search NANDA Index").fill("travel");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByText("NANDA Index search is unavailable right now.")).toBeVisible();
@@ -294,4 +294,108 @@ test("a cosmetic change saves without a review and says so", async ({ page }) =>
   await expect(page.getByText("Its files changed, but nothing W3GENT reads did.")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.request.get("http://127.0.0.1:8800/__reset");
+});
+
+// Plan 4 Task 4: no ranking — a per-visitor shuffle that survives reloads; filters only hide.
+const indexEntry = (i: number, listed = false) => ({
+  name: `Index site ${i}`,
+  url: `https://index${i}.example`,
+  networkUrls: [`https://index${i}.example/net`],
+  description: `Index description ${i}`,
+  sources: listed ? ["listed"] : ["directory"],
+  ownerVerified: listed,
+  verifiedAt: listed ? "2026-11-25T10:00:00.000Z" : null,
+  filesCheckedAt: listed ? "2026-11-25T11:00:00.000Z" : null,
+  filesCheck: listed ? "passed" : null,
+  nanda: { listed: i === 2, domainVerified: i === 2 },
+});
+const stubIndex = { version: 1, license: "CC0-1.0", generatedAt: "2026-11-25T00:00:00.000Z", rules: "x", entries: [0, 1, 2, 3, 4, 5].map((i) => indexEntry(i, i % 2 === 0)) };
+
+test("the open index is shuffled per visitor and filters keep its order", async ({ page }) => {
+  await page.route("**/api/index", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(stubIndex) }));
+  await page.goto("/app/discover");
+  const order = () => page.getByTestId("index-entry").evaluateAll((els) => els.map((el) => el.getAttribute("data-url")));
+  await expect(page.getByTestId("index-entry")).toHaveCount(6);
+  const first = await order();
+  await page.reload();
+  await expect(page.getByTestId("index-entry")).toHaveCount(6);
+  expect(await order()).toEqual(first);
+  const seedBefore = await page.evaluate(() => localStorage.getItem("w3g_order_seed_v1"));
+  await page.getByRole("button", { name: "Shuffle again" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("w3g_order_seed_v1"))).not.toBe(seedBefore);
+  const shuffled = await order();
+  await page.getByLabel("Show").selectOption("listed");
+  await expect(page.getByTestId("index-entry")).toHaveCount(3);
+  expect(await order()).toEqual(shuffled.filter((u) => ["https://index0.example", "https://index2.example", "https://index4.example"].includes(u!)));
+  const two = page.locator('[data-url="https://index2.example"]');
+  await expect(two).toContainText("Listed by its verified owner (25 Nov 2026)");
+  await expect(two).toContainText("Files checked by W3GENT's server (25 Nov 2026)");
+  await expect(two).toContainText("Also in NANDA Index (domain verified)");
+  await page.getByLabel("Show").selectOption("all");
+  await expect(page.locator('[data-url="https://index1.example"]')).toContainText("In the official directory");
+});
+
+// Plan 4 Task 5: a business checks its site, proves it runs it, lists it and unlists it.
+test("a business lists its site after proving ownership", async ({ page }) => {
+  await page.goto("/app/list");
+  await page.getByLabel("Your site's address").fill(site(8801, "fixture_verified"));
+  await page.getByRole("button", { name: "Check my site" }).click();
+  const consent = page.getByRole("dialog");
+  if (await consent.isVisible().catch(() => false)) await consent.getByRole("button", { name: "Allow", exact: true }).click();
+  await expect(page.getByTestId("ready-manifest")).toHaveText("done");
+  await expect(page.getByTestId("ready-owner_verified")).toHaveText("to do");
+  await expect(page.getByRole("button", { name: "List publicly" })).toBeDisabled();
+  await page.getByRole("button", { name: "Get a code" }).click();
+  const code = (await page.getByTestId("verify-code").textContent())!.trim();
+  await page.request.put("http://127.0.0.1:8801/.well-known/w3gent-verify.txt", { data: code + "\n" });
+  await page.getByRole("button", { name: "Check now" }).click();
+  await expect(page.getByTestId("owner-status")).toHaveText("Verified: you run this site.");
+  await expect(page.getByTestId("ready-owner_verified")).toHaveText("done");
+  await page.getByRole("button", { name: "List publicly" }).click();
+  await expect(page.getByTestId("listing-status")).toHaveText("Listed");
+  await expect(page.getByTestId("files-check")).toContainText("passed · The network file is valid JSON");
+  const listed = (await (await page.request.get("/api/index")).json()).entries.filter((e: { url: string }) => e.url === "http://127.0.0.1:8801");
+  expect(listed.length).toBe(1);
+  expect(listed[0].sources).toEqual(["listed"]);
+  expect(listed[0].ownerVerified).toBe(true);
+  await page.getByRole("button", { name: "Unlist" }).click();
+  await expect(page.getByTestId("listing-status")).toHaveText("Not listed");
+  const after = (await (await page.request.get("/api/index")).json()).entries.filter((e: { url: string }) => e.url === "http://127.0.0.1:8801");
+  expect(after.length).toBe(0);
+});
+
+// Plan 4 Task 6: one question to two sites; the visitor allows one and declines the other.
+test("compare asks two sites and shows both answers; a declined one is marked", async ({ page }) => {
+  await importSite(page, GOOD);
+  await importSite(page, "http://127.0.0.1:8798/sub/");
+  // Approvals are remembered per origin for the session; start this run fresh so each one is asked.
+  await page.evaluate(() => sessionStorage.removeItem("w3g_consent_v1"));
+  await page.goto("/app/compare");
+  await page.getByRole("checkbox", { name: /fixture_good/ }).check();
+  await page.getByRole("checkbox", { name: /fixture_nested/ }).check();
+  await page.getByLabel("Your question").fill("What can you help with?");
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("http://127.0.0.1:8790");
+  await expect(dialog).toContainText("ask its agents your question in your browser");
+  await dialog.getByRole("button", { name: "Allow", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("http://127.0.0.1:8798", { timeout: 75_000 });
+  await page.getByRole("dialog").getByRole("button", { name: "Don't allow", exact: true }).click();
+  const answers = page.getByTestId("compare-answer");
+  await expect(answers).toHaveCount(2);
+  await expect(answers.nth(0)).toContainText("Fixture site reply.");
+  await expect(answers.nth(0)).toContainText("Answer from fixture_good's own agents, run in your browser");
+  await expect(answers.nth(1)).toContainText("You chose not to contact it.");
+  const kinds = (await (await page.request.get("/api/activity")).json()).items.map((i: { kind: string }) => i.kind);
+  expect(kinds).toContain("compare.run");
+});
+
+// Plan 4 Task 7: a site that's also in NANDA Index says so on its trust card.
+test("the trust card shows a NANDA Index flag from the open index", async ({ page }) => {
+  await page.route("**/api/index", (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ version: 1, license: "CC0-1.0", entries: [{ name: "Good", url: "http://127.0.0.1:8790", networkUrls: [GOOD], description: "", sources: ["directory"], ownerVerified: false, verifiedAt: null, filesCheckedAt: null, filesCheck: null, nanda: { listed: true, domainVerified: true } }] }) }),
+  );
+  await importSite(page, GOOD);
+  await page.getByRole("link", { name: /^Open / }).click();
+  await expect(page.getByTestId("nanda-flag")).toHaveText("Also in NANDA Index (domain verified by NANDA)");
 });
