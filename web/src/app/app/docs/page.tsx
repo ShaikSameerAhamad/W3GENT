@@ -9,6 +9,7 @@ export default function Docs() {
           <li>Import any agentic site by address, from the official directory or from NANDA Index. W3GENT asks before contacting each site, validates its files with the official runtime, and runs a live test in your browser with a step-by-step trace.</li>
           <li>Save which sites may call which, and copy the settings to paste into your own site.</li>
           <li>A free, limited demo AI works without a key, and you can bring your own key in AI model settings.</li>
+          <li>Turn an action a site allows into a share link or an embed for another page. Reads show the provider&apos;s live data; writes open the provider&apos;s own window.</li>
         </ul>
       </section>
       <section className="space-y-2">
@@ -46,6 +47,24 @@ export default function Docs() {
           NANDA Index is an open registry of agents. To be listed there, create an account at nandaindex.org, register your organization, and prove your domain with NANDA&apos;s DNS TXT challenge (or verify by email for a personal organization). W3GENT can&apos;t do this for you: it needs your own account and your domain. Once your domain is in NANDA Index, W3GENT shows &quot;also in NANDA Index&quot; on your entry.
         </p>
       </section>
+      <section id="reuse" className="space-y-2">
+        <h2 className="font-semibold">Share links and embeds</h2>
+        <p className="text-muted">
+          On the Capabilities page, read which actions a site&apos;s bridge shares (W3GENT asks first, and asks in your browser). Each one shows what its provider allows: reuse as a read, as a write, or not at all, and on which host pages. Create a share to get a link, an iframe and a small snippet for another site. A read embed asks the provider&apos;s own bridge for live data every time it opens; a write embed opens the provider&apos;s own window, where the visitor confirms and the provider keeps the receipt. W3GENT never sees what the visitor types there.
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-muted">
+          <li>W3GENT re-reads the provider&apos;s declaration every time a share is made or an embed opens. If it can&apos;t, the embed is off until it can.</li>
+          <li>An embed frames only on the host pages both the share and the provider allow; anywhere else the browser refuses it.</li>
+          <li>The share&apos;s owner can pause or revoke it. So can the site&apos;s verified owner, whoever made the share. A revoked link says so and does nothing.</li>
+          <li>An embed on another site has no W3GENT workspace. Its viewer sees their own reference only on that page; the share&apos;s owner sees counts only, as reported by viewers&apos; browsers.</li>
+        </ul>
+      </section>
+      <section id="declaration" className="space-y-2">
+        <h2 className="font-semibold">Declaring what may be reused</h2>
+        <p className="text-muted">
+          A provider publishes <span className="font-mono">/.well-known/w3gent.json</span> on its own origin, with CORS <span className="font-mono">*</span>, following the open schema in W3GENT&apos;s <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/community/README.md">community pieces</a> (Apache-2.0). For each action: <span className="font-mono">reuse</span> (none, read or write) and <span className="font-mono">embed_origins</span> (exact host pages, or <span className="font-mono">*</span> for reads). Once a declaration is published, actions it doesn&apos;t list aren&apos;t reusable. With no declaration, a site&apos;s shared reads may be reused anywhere and its writes never. Edit the file and every share follows; no W3GENT account is needed.
+        </p>
+      </section>
       <section className="space-y-2">
         <h2 className="font-semibold">Security model, in brief</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">
@@ -53,11 +72,26 @@ export default function Docs() {
           <li>The free AI key stays on W3GENT&apos;s server. A key you bring stays in your browser and goes only to your chosen provider.</li>
           <li>W3GENT asks before contacting any other site, including a redirect or a network file hosted elsewhere, and its pages use a strict content-security policy.</li>
           <li>Live tests give the tested site a private field; if it reaches a partner, the test fails.</li>
+          <li>Embeds run in an isolated frame on W3GENT&apos;s origin and talk to the host page only through a versioned message envelope with an origin and nonce check, carrying status words, never references or inputs.</li>
         </ul>
       </section>
       <section className="space-y-2">
         <h2 className="font-semibold">Coming next</h2>
-        <p className="text-muted">An open, neutral index of agentic sites with published ordering rules, comparing answers across sites, reusable capabilities, and watches that end in an approved action.</p>
+        <p className="text-muted">Watches: a public condition a provider declares, checked even when your tab is closed, that ends in the provider&apos;s own approved action.</p>
+      </section>
+      <section id="specs" className="space-y-2">
+        <h2 className="font-semibold">Specifications</h2>
+        <ul className="list-disc space-y-1 pl-5 text-muted">
+          <li>
+            <a className="underline" href="https://github.com/cognizant-ai-labs/agentic-web">The Open Agentic Web specification and runtime</a> (W3GENT runs the pinned runtime)
+          </li>
+          <li>
+            <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/docs/superpowers/specs/2026-11-23-w3gent-design.md">W3GENT&apos;s product design</a>
+          </li>
+          <li>
+            <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/community/schemas/capabilities.v1.schema.json">The reuse declaration schema</a>
+          </li>
+        </ul>
       </section>
     </article>
   );

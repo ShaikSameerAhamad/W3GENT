@@ -2,13 +2,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// Only sections that work today. Capabilities and Watches join when they are built.
+// Only sections that work today. Watches join when they are built.
 const ITEMS = [
   { href: "/app", label: "Overview" },
   { href: "/app/discover", label: "Discover" },
   { href: "/app/list", label: "List your site" },
   { href: "/app/compare", label: "Compare" },
   { href: "/app/sites", label: "Sites" },
+  { href: "/app/capabilities", label: "Capabilities" },
   { href: "/app/activity", label: "Activity" },
   { href: "/app/settings", label: "Settings" },
   { href: "/app/docs", label: "Docs" },

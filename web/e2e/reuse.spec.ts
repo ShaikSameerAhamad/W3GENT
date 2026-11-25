@@ -114,3 +114,60 @@ test("a write opens the shop's own window with the host named; confirm shows the
   expect(seen.filter((u) => /\/api\/workspace\//.test(u))).toEqual([]);
   expect(seen.filter((u) => /\/api\/action-attempts/.test(u))).toEqual([]);
 });
+
+// Plan 5 Task 6: the same flows through the app.
+test("a developer reads a site's capabilities and publishes, previews and revokes a share in the app", async ({ page }) => {
+  await importShop(page);
+  await page.goto("/app/capabilities");
+  const section = page.getByTestId("capabilities-fixture_shop");
+  await section.getByRole("button", { name: "Read capabilities" }).click();
+  const consent = page.getByRole("dialog");
+  if (await consent.isVisible().catch(() => false)) await consent.getByRole("button", { name: "Allow", exact: true }).click();
+  const stock = section.getByTestId("capability-get_stock");
+  await expect(stock).toContainText("Reusable: read, any site", { timeout: 20_000 });
+  await expect(stock).toContainText("not verified");
+  await expect(section.getByTestId("capability-reserve_item")).toContainText("Reusable: write, on http://127.0.0.1:8803");
+  await expect(section).toContainText("Reuse declaration: declared");
+  await stock.getByRole("button", { name: "Create a share" }).click();
+  await expect(stock.getByLabel("Any site may embed it")).toBeChecked();
+  await stock.getByRole("textbox").fill("BAT-1");
+  await stock.getByRole("button", { name: "Publish share" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click();
+  const card = page.getByTestId("share-card");
+  await expect(card).toHaveCount(1);
+  await expect(card.getByTestId("share-status")).toHaveText("Active");
+  await card.getByText("Preview").click();
+  await expect(card.frameLocator("iframe").getByRole("definition").filter({ hasText: /^4$/ })).toBeVisible({ timeout: 20_000 });
+  const link = await card.getByLabel("Share link").inputValue();
+  const token = link.split("/embed/")[1];
+  await page.goto(`${HOST}/?token=${token}`);
+  await expect(embedIn(page).getByRole("definition").filter({ hasText: /^4$/ })).toBeVisible({ timeout: 20_000 });
+  await page.goto("/app/capabilities");
+  await page.getByTestId("share-card").getByRole("button", { name: "Revoke…" }).click();
+  await page.getByTestId("share-card").getByRole("button", { name: "Revoke", exact: true }).click();
+  await expect(page.getByTestId("share-status")).toHaveText("Revoked");
+  await page.goto(`${HOST}/?token=${token}`);
+  await expect(embedIn(page).getByText("This capability link was revoked.")).toBeVisible({ timeout: 20_000 });
+});
+
+test("a verified site owner pauses a share made by another workspace", async ({ page, browser }) => {
+  const share = await shareOf(page, "get_stock", "*", { sku: "BAT-1" });
+  const owner = await browser.newContext({ baseURL: W3GENT });
+  const op = await owner.newPage();
+  const site = await importShop(op);
+  const code = (await (await post(op, `/api/sites/${site.id}/verify`)).json()).verification.code;
+  await op.request.put(SHOP + "/.well-known/w3gent-verify.txt", { data: code + "\n" });
+  expect((await (await post(op, `/api/sites/${site.id}/verify/check`)).json()).verification.status).toBe("verified");
+  await op.goto(`/app/sites/${site.id}`);
+  // The panel lists every workspace's shares of this site; this test's share is one of them.
+  const panel = op.getByTestId("site-shares").locator(`[data-share-id="${share.id}"]`);
+  await expect(panel).toHaveCount(1);
+  await expect(op.getByTestId("site-shares").getByLabel("Share link")).toHaveCount(0);
+  await panel.getByRole("button", { name: "Pause" }).click();
+  await expect(panel.getByTestId("share-status")).toHaveText("Paused by the site's owner");
+  expect((await shares(page)).find((s) => s.id === share.id)?.status).toBe("paused");
+  expect((await post(page, `/api/shares/${share.id}/resume`)).status()).toBe(403);
+  await page.goto(`${HOST}/?token=${share.token}`);
+  await expect(embedIn(page).getByText("This capability link is paused.")).toBeVisible({ timeout: 20_000 });
+  await owner.close();
+});

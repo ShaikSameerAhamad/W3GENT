@@ -49,6 +49,30 @@ export function reasonSentence(reason, detail, networkName) {
       return "This workspace holds the maximum number of sites. Remove one first.";
     case "snapshot_too_large":
       return "This site's description is too large for W3GENT to store.";
+    case "reuse_not_allowed":
+      return "The provider's declaration doesn't allow reusing this right now, so no share was made.";
+    case "origin_not_allowed":
+      return "The provider doesn't allow embedding on one of those sites. Writes need exact sites the provider lists.";
+    case "invalid_share":
+      return "Those settings can't be shared: hosts must be exact site addresses (https://host, no path), and preset inputs can't hold names, emails or other personal details.";
+    case "share_not_found":
+      return "That share no longer exists.";
+    case "share_revoked":
+      return "That share was already revoked.";
+    case "not_share_owner":
+      return "Only the share's owner, or the site's verified owner, can change this share.";
+    case "too_many_shares":
+      return "This workspace holds the maximum number of active shares. Revoke one first.";
+    case "capability_not_found":
+      return "That capability isn't in this workspace any more. Read the site's capabilities again.";
+    case "invalid_capabilities":
+      return "The site's bridge answered with something W3GENT can't store.";
+    case "no_bridge":
+      return "This site's manifest names no action bridge on its own origin, so it shares no actions.";
+    case "bridge_unavailable":
+      return "The site's action bridge couldn't be reached from this page.";
+    case "manifest_unavailable":
+      return "The site's agent-manifest.json couldn't be read.";
     case "backend_unavailable":
       return "W3GENT couldn't save this right now. Try again in a moment.";
     default:
