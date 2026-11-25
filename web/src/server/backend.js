@@ -5,6 +5,9 @@ export const MAX_BODY_BYTES = 262144;
 const COOKIE_MAX_AGE = 34560000; // 400 days, the browser maximum
 // A hung Worker or D1 query shows "Backend unavailable" quickly instead of waiting for the platform limit.
 const BACKEND_TIMEOUT_MS = 8000;
+// Routes where the Worker fetches another site first (a verification file, the files check, a
+// provider's declaration) get longer, so a slow site isn't reported as "backend unavailable".
+const SLOW_TIMEOUT_MS = 25000;
 
 // Exact paths or anchored patterns; anything else is a 404 and never reaches the Worker.
 // "public" routes need no workspace cookie and send no workspace secret.
@@ -20,21 +23,36 @@ export const ALLOWED_ROUTES = [
   { method: "GET", pattern: new RegExp(`^sites/${SITE}$`) },
   { method: "DELETE", pattern: new RegExp(`^sites/${SITE}$`) },
   { method: "POST", pattern: new RegExp(`^sites/${SITE}/tests$`) },
-  { method: "POST", pattern: new RegExp(`^sites/${SITE}/verify(/check)?$`) },
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/verify$`) },
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/verify/check$`), slow: true },
   { method: "GET", path: "connections" },
   { method: "POST", path: "connections" },
   { method: "DELETE", pattern: /^connections\/conn_[0-9a-f]{12}$/ },
   { method: "POST", pattern: /^tests\/test_[0-9a-f]{12}\/share$/ },
   { method: "DELETE", pattern: /^tests\/test_[0-9a-f]{12}\/share$/ },
   { method: "GET", pattern: /^reports\/[A-Za-z0-9_-]{43}$/, public: true },
-  { method: "POST", pattern: new RegExp(`^sites/${SITE}/list$`) },
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/list$`), slow: true },
   { method: "DELETE", pattern: new RegExp(`^sites/${SITE}/list$`) },
   { method: "GET", path: "index", public: true },
   { method: "GET", path: "directory", public: true },
   { method: "GET", path: "nanda/search", public: true },
+  // Plan 5: reuse.
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/capabilities$`), slow: true },
+  { method: "GET", path: "capabilities" },
+  { method: "POST", pattern: /^capabilities\/cap_[0-9a-f]{12}\/shares$/, slow: true },
+  { method: "GET", path: "shares" },
+  { method: "POST", pattern: /^shares\/shr_[0-9a-f]{12}\/(pause|resume|revoke)$/ },
+  { method: "GET", pattern: new RegExp(`^sites/${SITE}/site-shares$`) },
+  { method: "POST", path: "action-attempts" },
+  { method: "GET", pattern: /^embeds\/[A-Za-z0-9_-]{43}$/, public: true },
+  { method: "POST", pattern: /^embeds\/[A-Za-z0-9_-]{43}\/events$/, public: true },
 ];
 
 const matches = (r, method, routePath) => r.method === method && (r.path ? r.path === routePath : r.pattern.test(routePath));
+
+export function routeTimeout(method, routePath, { normal = BACKEND_TIMEOUT_MS, slow = SLOW_TIMEOUT_MS } = {}) {
+  return ALLOWED_ROUTES.find((r) => matches(r, method, routePath))?.slow ? slow : normal;
+}
 
 const SECRET_RE = /^[A-Za-z0-9_-]{43}$/;
 
@@ -99,7 +117,7 @@ async function readBody(request) {
   return { text };
 }
 
-export async function proxyApi(request, routePath, { env = process.env, fetchImpl = fetch, timeoutMs = BACKEND_TIMEOUT_MS } = {}) {
+export async function proxyApi(request, routePath, { env = process.env, fetchImpl = fetch, timeoutMs, timeouts } = {}) {
   const method = request.method;
   const route = ALLOWED_ROUTES.find((r) => matches(r, method, routePath));
   if (!route) return reply({ ok: false, reason: "not_found" }, 404);
@@ -131,13 +149,20 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
 
   let upstream;
   try {
-    upstream = await fetchImpl(url, { method, headers, body, signal: AbortSignal.timeout(timeoutMs) });
+    upstream = await fetchImpl(url, { method, headers, body, signal: AbortSignal.timeout(timeoutMs ?? routeTimeout(method, routePath, timeouts)) });
+  } catch {
+    return reply({ ok: false, reason: "backend_unavailable" }, 503);
+  }
+  // A body that breaks mid-read is an unavailable backend too, not a 500 (Plan 1 M7).
+  let text;
+  try {
+    text = await upstream.text();
   } catch {
     return reply({ ok: false, reason: "backend_unavailable" }, 503);
   }
   if (routePath === "workspace/forget" && upstream.ok) setCookie = clearedWorkspaceCookie();
   const extra = setCookie ? { "set-cookie": setCookie } : {};
-  return new Response(await upstream.text(), {
+  return new Response(text, {
     status: upstream.status,
     headers: {
       "content-type": upstream.headers.get("content-type") || "application/json; charset=utf-8",

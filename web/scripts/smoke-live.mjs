@@ -44,5 +44,11 @@ const index = await get("/index.json");
 const indexBody = await index.json().catch(() => ({}));
 check("/index.json 200 with CORS * and license CC0-1.0", index.status === 200 && index.headers.get("access-control-allow-origin") === "*" && indexBody.license === "CC0-1.0", `status ${index.status}, ${(indexBody.entries || []).length} entries`);
 
+const unknownEmbed = await get("/embed/" + "x".repeat(43));
+const embedCsp = unknownEmbed.headers.get("content-security-policy") || "";
+check("/embed/<unknown> is 200 with frame-ancestors 'none' and noindex", unknownEmbed.status === 200 && embedCsp.includes("frame-ancestors 'none'") && unknownEmbed.headers.get("x-robots-tag") === "noindex", `status ${unknownEmbed.status}`);
+const landing = await get("/");
+const landingConnect = ((landing.headers.get("content-security-policy") || "").split(";").find((d) => d.trim().startsWith("connect-src")) || "").trim();
+check("/ has no https: in connect-src", landing.status === 200 && landingConnect && !landingConnect.split(" ").includes("https:"), landingConnect);
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

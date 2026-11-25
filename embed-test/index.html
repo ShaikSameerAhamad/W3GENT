@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>W3GENT embed test page</title>
+    <link rel="stylesheet" href="./page.css">
+  </head>
+  <body>
+    <main>
+      <h1>A page on another site</h1>
+      <p>This page lives on its own origin, apart from W3GENT. It embeds a capability someone shared on W3GENT, with W3GENT's public snippet, to prove embeds work on a third-party page.</p>
+      <p id="hint" hidden>Add <code>?token=</code> and a share token from W3GENT's Capabilities page to the address.</p>
+      <div id="slot" data-w3gent-title="Shared capability"></div>
+      <h2>Status words from the embed</h2>
+      <ol id="statuses"></ol>
+      <p class="small">Source: the W3GENT repository, folder <code>embed-test/</code>. This page holds no secrets and stores nothing.</p>
+    </main>
+    <script src="./page.js"></script>
+  </body>
+</html>

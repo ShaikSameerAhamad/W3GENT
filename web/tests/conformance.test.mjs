@@ -79,6 +79,16 @@ test("every site action schema passes the runtime's own checkSchema", { skip }, 
   for (const a of registered) assert.doesNotThrow(() => actions.checkSchema(a.inputSchema), a.name);
 });
 
+// Plan 5 Task 7: the capability specialist works with capabilities and shares.
+test("the manifest offers the capability and share actions, and the capability specialist uses them", { skip }, () => {
+  const manifest = JSON.parse(read("agent-manifest.json"));
+  for (const t of ["list_capabilities", "prepare_share", "publish_share", "revoke_share"]) assert.ok(manifest.actions.agentTools.includes(t), t);
+  const network = JSON.parse(read("w3gent.network.json"));
+  const specialist = network.tools.find((t) => t.name === "capability_specialist");
+  for (const t of ["website_list_capabilities", "website_prepare_share", "website_publish_share", "website_revoke_share"]) assert.match(specialist.instructions, new RegExp(t));
+  assert.doesNotMatch(specialist.instructions, /aren't available/);
+});
+
 // Plan 4 Task 7: the agent can search the open index; Otari stays the bring-your-own-key router.
 test("the manifest offers search_index and keeps Otari as its BYOK router", { skip }, () => {
   const manifest = JSON.parse(read("agent-manifest.json"));

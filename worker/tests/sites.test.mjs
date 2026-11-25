@@ -204,3 +204,48 @@ test("GET /sites?networkUrl= returns at most that site", async () => {
   assert.deepEqual((await call(e, "GET", "/sites?networkUrl=" + encodeURIComponent("https://none.example/x"))).json.sites, []);
   assert.equal((await call(e, "GET", "/sites")).json.sites.length, 2);
 });
+
+test("a crafted snapshot (non-string agentCard.name, non-array downstream) is invalid_site", async () => {
+  const e = env();
+  await ready(e);
+  for (const bad of [
+    { ...snapshot, agentCard: { name: 7 } },
+    { ...snapshot, privateFields: [{ agent: "a", downstream: 5, upstream: [] }] },
+    { ...snapshot, agentCard: { name: "x", url: {} } },
+    { ...snapshot, modelPolicy: { testedModels: [1] } },
+    { ...snapshot, agents: [{ name: 1 }] },
+    { ...snapshot, agents: "x" },
+    { ...snapshot, peers: [{}] },
+    { ...snapshot, name: ["x"] },
+    { ...snapshot, edges: [1] },
+    { ...snapshot, agents: [{ name: "a", tools: [3] }] },
+  ]) {
+    const r = await call(e, "POST", "/sites", { body: body({ snapshot: bad }) });
+    assert.equal(r.status, 400, JSON.stringify(bad).slice(0, 120));
+    assert.equal(r.json.reason, "invalid_site");
+  }
+  const ok = { ...snapshot, agents: [{ name: "a", description: "d", tools: ["b"] }], agentCard: { name: "Volt", url: "https://v.test" }, privateFields: [{ agent: "a", downstream: "*", upstream: ["x"] }], modelPolicy: null, peers: ["x"], modelHints: [] };
+  assert.equal((await call(e, "POST", "/sites", { body: body({ snapshot: ok }) })).status, 200);
+});
+
+test("the race path records site.updated, not site.added", async () => {
+  const e = env();
+  await ready(e);
+  await call(e, "POST", "/sites", { body: body() });
+  // A second import whose existence check misses the row (as if a concurrent import inserted it).
+  const prepare = e.DB.prepare.bind(e.DB);
+  let missed = false;
+  e.DB.prepare = (sql) => {
+    const st = prepare(sql);
+    if (!missed && /SELECT id, network_hash, manifest_hash FROM sites/.test(sql)) {
+      missed = true;
+      return { bind: () => ({ first: async () => null }) };
+    }
+    return st;
+  };
+  assert.equal((await call(e, "POST", "/sites", { body: body() })).status, 200);
+  e.DB.prepare = prepare;
+  const kinds = (await call(e, "GET", "/activity")).json.items.map((a) => a.kind);
+  assert.equal(kinds.filter((k) => k === "site.added").length, 1);
+  assert.equal(kinds.filter((k) => k === "site.updated").length, 1);
+});

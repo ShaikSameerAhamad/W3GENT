@@ -14,6 +14,10 @@ import { modelFit, activeModel } from "@/lib/agentic/model-fit.js";
 import TrustCard, { type Verification } from "@/components/app/TrustCard";
 import ListingPanel, { type Listing } from "@/components/app/ListingPanel";
 import ConformanceReport from "@/components/app/ConformanceReport";
+import CapabilityList from "@/components/app/CapabilityList";
+import SiteSharesPanel from "@/components/app/SiteSharesPanel";
+import { declarationStatus } from "@/lib/agentic/capture.js";
+import type { Capability } from "@/components/app/reuse";
 
 import type { Snapshot } from "@/lib/agentic/snapshot.js";
 type Site = SiteRef & { status: string; source: string; manifestHash: string; networkHash: string; fetchedAt: string; snapshot: Snapshot };
@@ -35,6 +39,15 @@ export default function SiteDetail() {
   const [modelAsk, setModelAsk] = useState<ModelAsk | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [share, setShare] = useState<{ testId: string; link: string | null; error?: string } | null>(null);
+  const [caps, setCaps] = useState<Capability[]>([]);
+  const loadCaps = useCallback(async () => {
+    const r = await fetch("/api/capabilities", { cache: "no-store" }).catch(() => null);
+    const d = r?.ok ? await r.json().catch(() => null) : null;
+    setCaps(Array.isArray(d?.capabilities) ? d.capabilities.filter((c: Capability) => c.siteId === id) : []);
+  }, [id]);
+  useEffect(() => {
+    void loadCaps();
+  }, [loadCaps]);
   const [nandaFlags, setNandaFlags] = useState<Map<string, { listed: boolean; domainVerified: boolean }>>(new Map());
 
   // The open index says which sites are also in NANDA Index (checked by W3GENT's server).
@@ -198,6 +211,7 @@ export default function SiteDetail() {
         onVerify={() => void verify(site, "verify")}
         onCheck={() => void verify(site, "verify/check")}
         nanda={nandaFlags.get(site.origin) ?? null}
+        reuseDeclaration={declarationStatus(caps)}
       />
       {verifyError ? <p role="alert" className="text-sm text-vermilion">{verifyError}</p> : null}
 
@@ -237,6 +251,15 @@ export default function SiteDetail() {
       </section>
 
       <ListingPanel siteId={site.id} listing={detail.listing} verified={verification?.status === "verified"} onChanged={() => void load()} />
+
+      <section className="space-y-2">
+        <h2 className="text-sm font-semibold">Capabilities</h2>
+        <CapabilityList site={site} caps={caps} ask={ask} onChanged={() => void loadCaps()} />
+        <p className="text-xs text-muted">
+          Shares you make appear on the <a href="/app/capabilities#shares" className="underline">Capabilities</a> page.
+        </p>
+      </section>
+      {verification?.status === "verified" ? <SiteSharesPanel siteId={site.id} /> : null}
 
       <ConformanceReport report={report} />
       {tests.length ? (

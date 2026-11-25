@@ -1,7 +1,7 @@
 // reserve_part shared with partner sites: the reservation is made in VoltParts' own window,
 // where the visitor confirms and types their details. The caller gets only the reference.
 import { renderForm } from "./write-form.js";
-import { runWindow, getJson, hostOf } from "./write-flow.js";
+import { runWindow, getJson, hostOf, requestedFrom } from "./write-flow.js";
 import { PARTNER_WRITE_ORIGINS } from "./callers.js";
 
 const money = (n) => "₹" + Number(n).toLocaleString("en-IN");
@@ -22,6 +22,7 @@ export const ReservePart = {
         properties: {
           sku: { type: "string", ...(skus?.length ? { enum: skus } : {}), description: "Part SKU from get_part_availability." },
           quantity: { type: "integer", minimum: 1, maximum: 3, description: "How many units, 1 to 3." },
+          requested_from: { type: "string", maxLength: 200, description: "Only for embeds: the page that asked, as reported by the calling site." },
         },
       },
       execute: (args, context) => ReservePart.start(args, context),
@@ -32,6 +33,7 @@ export const ReservePart = {
     const quote = await getJson(fetchImpl, `/api/quote?sku=${encodeURIComponent(args.sku)}&quantity=${args.quantity}`);
     if (!quote.ok) return { ok: false, reason: quote.reason || "VoltParts cannot reserve this part." };
     const caller = hostOf(context?.callerOrigin);
+    const page = requestedFrom(context?.callerOrigin, args.requested_from);
     return runWindow({
       fetchImpl,
       render,
@@ -43,7 +45,7 @@ export const ReservePart = {
         title: "Reserve your part",
         theme: "parts",
         requestedBy: caller,
-        intro: `The assistant on ${caller} asked VoltParts to reserve this part for you. Check it, then add your details here. The chat only receives the reservation reference.`,
+        intro: `The assistant on ${caller} asked VoltParts${page ? `, for a page on ${page},` : ""} to reserve this part for you. Check it, then add your details here. The chat only receives the reservation reference.`,
         privacyNote: "Your name and email stay with VoltParts. No payment is taken.",
         doneTitle: "Part reserved",
         lines: [`Part: ${quote.name}`, `SKU: ${quote.sku}`, `Quantity: ${quote.quantity}`, `Total: ${money(quote.total)}`, "No payment is collected."],

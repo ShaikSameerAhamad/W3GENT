@@ -1,7 +1,7 @@
 // book_appointment shared with partner sites: the booking is made in Mendwell's own window,
 // where the visitor confirms and types their details. The caller gets only the reference.
 import { renderForm } from "./write-form.js";
-import { runWindow, getJson, hostOf } from "./write-flow.js";
+import { runWindow, getJson, hostOf, requestedFrom } from "./write-flow.js";
 import { PARTNER_WRITE_ORIGINS } from "./callers.js";
 
 const money = (n) => "₹" + Number(n).toLocaleString("en-IN");
@@ -25,6 +25,7 @@ export const BookAppointment = {
           device: { type: "string", maxLength: 60, description: "Exact device model, such as Google Pixel 7a." },
           date: { type: "string", maxLength: 10, description: "Date YYYY-MM-DD from get_open_slots." },
           time: { type: "string", enum: TIMES, description: "A free time from get_open_slots, IST." },
+          requested_from: { type: "string", maxLength: 200, description: "Only for embeds: the page that asked, as reported by the calling site." },
         },
       },
       execute: (args, context) => BookAppointment.start(args, context),
@@ -39,6 +40,7 @@ export const BookAppointment = {
     const est = await getJson(fetchImpl, `/api/estimate?serviceId=${q(args.serviceId)}&device=${q(args.device)}`);
     if (!est.ok) return { ok: false, reason: est.reason || "Mendwell cannot repair that device." };
     const caller = hostOf(context?.callerOrigin);
+    const page = requestedFrom(context?.callerOrigin, args.requested_from);
     const when = `${args.date} at ${args.time} IST`;
     return runWindow({
       fetchImpl,
@@ -51,7 +53,7 @@ export const BookAppointment = {
         title: "Book your repair",
         theme: "repair",
         requestedBy: caller,
-        intro: `The assistant on ${caller} asked Mendwell to book this repair for you. Check it, then add your details here. The chat only receives the booking reference.`,
+        intro: `The assistant on ${caller} asked Mendwell${page ? `, for a page on ${page},` : ""} to book this repair for you. Check it, then add your details here. The chat only receives the booking reference.`,
         privacyNote: "Your name and email stay with Mendwell. No payment is taken.",
         doneTitle: "Appointment booked",
         lines: [`Service: ${est.service.name}`, `Device: ${est.device.name}`, `Date: ${args.date}`, `Time: ${args.time} IST`, `Labor: ${money(est.estimatedLabor)}`, "Parts are not included."],

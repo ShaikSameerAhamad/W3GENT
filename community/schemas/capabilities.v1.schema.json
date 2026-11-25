@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://w3gent.vercel.app/community/schemas/capabilities.v1.schema.json",
+  "title": "W3GENT capability declaration v1",
+  "description": "A provider's own statement of which of its actions other sites may reuse (share links and embeds) and where, plus any public feed it lets others watch. Published at <origin>/.well-known/w3gent.json with CORS *. An extension: the agent manifest and network stay authoritative for everything else. Adapted from the W3GENT capabilities.v1 draft.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "provider", "capabilities"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": "w3gent.capabilities/v1" },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "origin", "network_url"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "origin": { "type": "string", "format": "uri" },
+        "network_url": { "type": "string", "format": "uri" }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "maxItems": 100,
+      "items": { "$ref": "#/$defs/capability" }
+    }
+  },
+  "$defs": {
+    "origin": { "type": "string", "pattern": "^https://[^/?#]+$" },
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action_name", "effect", "reuse"],
+      "properties": {
+        "action_name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+        "effect": { "enum": ["read", "write", "irreversible"] },
+        "reuse": { "enum": ["none", "read", "write"] },
+        "embed_origins": {
+          "oneOf": [
+            { "const": "*" },
+            { "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "$ref": "#/$defs/origin" } }
+          ]
+        },
+        "name": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 300 },
+        "version": { "type": "string", "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$" },
+        "watch": { "$ref": "#/$defs/watch" }
+      },
+      "allOf": [
+        { "if": { "properties": { "embed_origins": { "const": "*" } }, "required": ["embed_origins"] }, "then": { "properties": { "reuse": { "const": "read" }, "effect": { "const": "read" } } } },
+        { "if": { "properties": { "reuse": { "const": "write" } } }, "then": { "properties": { "effect": { "enum": ["write", "irreversible"] } } } },
+        { "if": { "required": ["watch"] }, "then": { "properties": { "effect": { "const": "read" } } } }
+      ]
+    },
+    "watch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["feed_url", "item_key", "safe_fields", "min_poll_interval_seconds"],
+      "properties": {
+        "feed_url": { "type": "string", "pattern": "^https://" },
+        "item_key": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" },
+        "safe_fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "type"],
+            "properties": {
+              "name": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" },
+              "type": { "enum": ["integer", "number", "string", "boolean"] }
+            }
+          }
+        },
+        "min_poll_interval_seconds": { "type": "integer", "minimum": 60 },
+        "followup_action": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" }
+      }
+    }
+  }
+}

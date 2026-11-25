@@ -47,7 +47,8 @@ export default function Overview() {
       <section className="space-y-2 text-sm text-muted">
         <p>This workspace belongs to this browser only. Ask the W3GENT agent about it: it reads the same records you see here.</p>
         <p>
-          <a className="text-vermilion underline underline-offset-4" href="/app/discover">Discover</a> agentic sites to import, test and connect. Sharing and watching are being built and will appear here as they become available.
+          <a className="text-vermilion underline underline-offset-4" href="/app/discover">Discover</a> agentic sites to import, test and connect, then turn what a site allows into a share link or embed on{" "}
+          <a className="text-vermilion underline underline-offset-4" href="/app/capabilities">Capabilities</a>. Watches are being built and will appear here when they work.
         </p>
       </section>
       <section className="space-y-2">

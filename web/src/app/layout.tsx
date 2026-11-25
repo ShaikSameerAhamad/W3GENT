@@ -22,12 +22,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   await headers();
   return (
     <html lang="en" className={`${geist.variable} ${plexMono.variable}`}>
-      <head>
-        {/* hero globe material maps: fetched in parallel with the JS so the globe appears sooner */}
-        <link rel="preload" as="image" href="/textures/globe/marble_albedo.webp" type="image/webp" crossOrigin="anonymous" />
-        <link rel="preload" as="image" href="/textures/globe/emission.webp" type="image/webp" crossOrigin="anonymous" />
-        <link rel="preload" as="image" href="/textures/globe/micro_normal.webp" type="image/webp" crossOrigin="anonymous" />
-      </head>
       <body>{children}</body>
     </html>
   );

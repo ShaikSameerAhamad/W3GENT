@@ -28,6 +28,15 @@ function Fact({ label, source, shared, children }: { label: string; source: Sour
   );
 }
 
+// What the site's own /.well-known/w3gent.json said when W3GENT's server last read it.
+const REUSE_WORDS: Record<string, string> = {
+  declared: "Declared in its /.well-known/w3gent.json: it says which actions may be reused, and where",
+  none: "None published: its shared reads may be reused, its writes may not",
+  invalid: "Published but not valid, so nothing of it may be reused",
+  unavailable: "Couldn't be read when last checked, so nothing of it may be reused",
+  other_network: "Published for another network on this site",
+};
+
 const list = (items: string[] | undefined, empty: string) => (items && items.length ? items.join(", ") : empty);
 
 // Who operates a site, what it can do, whom it may contact and what it lets cross, each fact labeled
@@ -42,6 +51,7 @@ export default function TrustCard({
   busy,
   shared,
   nanda,
+  reuseDeclaration,
 }: {
   snapshot: Snapshot;
   verification: Verification | null;
@@ -52,6 +62,7 @@ export default function TrustCard({
   busy?: boolean;
   shared?: boolean;
   nanda?: { listed: boolean; domainVerified: boolean } | null;
+  reuseDeclaration?: string | null;
 }) {
   const verified = verification?.status === "verified";
   const card = s.agentCard;
@@ -88,6 +99,12 @@ export default function TrustCard({
             </button>
           )}
         </details>
+      ) : null}
+
+      {reuseDeclaration ? (
+        <Fact label="Reuse declaration" source="server">
+          <p data-testid="reuse-declaration">{REUSE_WORDS[reuseDeclaration] ?? reuseDeclaration}</p>
+        </Fact>
       ) : null}
 
       {nanda?.listed ? (

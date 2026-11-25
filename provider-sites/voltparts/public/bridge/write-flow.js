@@ -8,6 +8,17 @@ export function hostOf(origin) {
   try { return new URL(origin).host; } catch { return "another site"; }
 }
 
+// For a write W3GENT opens from an embed: the host page's origin as W3GENT reports it. Shown only
+// when it's a plain https (or loopback) origin other than the caller's; it's the caller's claim.
+export function requestedFrom(callerOrigin, value) {
+  if (typeof value !== "string" || value.length > 200) return null;
+  let u;
+  try { u = new URL(value); } catch { return null; }
+  const loopback = u.protocol === "http:" && ["127.0.0.1", "localhost"].includes(u.hostname);
+  if (!(u.protocol === "https:" || loopback) || u.origin !== value || value === callerOrigin) return null;
+  return u.host;
+}
+
 export async function getJson(fetchImpl, url) {
   return (await fetchImpl(url, { cache: "no-store" })).json();
 }
