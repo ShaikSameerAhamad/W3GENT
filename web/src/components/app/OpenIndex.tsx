@@ -71,7 +71,7 @@ export default function OpenIndex({ onImport, disabled }: { onImport: (entry: In
           <ul data-testid="open-index" className="divide-y divide-divider rounded-lg border border-divider bg-surface text-sm">
             {shown.map((e) => (
               <li key={e.url + "|" + (e.networkUrls[0] || "")} data-testid="index-entry" data-url={e.url} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-0 flex-1 basis-60 space-y-1">
                   <p className="font-medium">{e.name}</p>
                   {e.description ? <p className="text-muted">{e.description}</p> : null}
                   <p className="break-all font-mono text-xs text-muted">{e.networkUrls[0] || e.url}</p>
