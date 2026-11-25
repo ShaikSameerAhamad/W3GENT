@@ -47,6 +47,18 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
 
+Plan 4 (final review, 25 Nov):
+- [ ] NANDA flag matches by host: a sub-path listing inherits its host's flag; apply it only to bare-origin entries.
+- [ ] `index.json` order is listed-first by date: say in Docs that the file's order has no meaning, or sort neutrally.
+- [ ] Directory network URLs are guessed from `<name>.network.json` and published; mark them as guessed or drop them.
+- [ ] Listing a slow site can outlast the 8 s proxy timeout (shows "backend unavailable" though it listed).
+- [ ] The recheck picks the owner's verification row by base, not by the listed network.
+- [ ] Hidden listings never expire; delete a proof-gone row after N days.
+- [ ] `WS_COMPARE_RUNS_DAY` limits only the activity record; the Compare page ignores its 429.
+- [ ] Compare can rely on a consent approved earlier for another purpose (spec-sanctioned); note it on the page.
+- [ ] The checklist doesn't flag a HOCON network file the server will refuse.
+- [ ] Test gaps: Shuffle again asserts only the seed; no pre-deploy test of the Next `/index.json` route; the listing e2e uses the real `/index`.
+
 Plan 3 (final review, 24 Nov):
 - [ ] A shared report joins the site's current snapshot with an old test: store a snapshot hash with each test.
 - [ ] `importSite` downloads the whole site list to find one site: add `?networkUrl=`.
