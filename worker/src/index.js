@@ -14,6 +14,7 @@ import { directoryRoute, nandaSearchRoute } from "./discovery.js";
 import { listingsRoute, indexRoute, recheckListings } from "./listings.js";
 import { capabilitiesRoute } from "./capabilities.js";
 import { capabilitySharesRoute, embedViewRoute, embedEventRoute } from "./shares.js";
+import { pushRoute, pushKeyRoute } from "./push.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -72,6 +73,7 @@ async function workspaceRoute(request, env, path, now) {
     (await sharesRoute(db, ws, request, path, now, env)) ??
     (await capabilitiesRoute(db, ws, request, path, now, env)) ??
     (await capabilitySharesRoute(db, ws, request, path, now, env)) ??
+    (await pushRoute(db, ws, request, path, now, env)) ??
     sitesRoute(db, ws, request, path, now, env)
   );
 }
@@ -87,13 +89,14 @@ export default {
       if (path === "/directory" && request.method === "GET") return directoryRoute();
       if (path === "/nanda/search" && request.method === "GET") return nandaSearchRoute(request);
       if (path === "/index" && request.method === "GET") return indexRoute(env.DB);
+      if (path === "/push/key" && request.method === "GET") return pushKeyRoute(env);
       const embed = path.match(/^\/embeds\/([^/]+)(\/events)?$/);
       if (embed && !embed[2] && request.method === "GET") return embedViewRoute(env.DB, embed[1], new Date().toISOString(), env);
       if (embed && embed[2] && request.method === "POST") return embedEventRoute(env.DB, embed[1], request, new Date().toISOString(), env);
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts") {
+      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }

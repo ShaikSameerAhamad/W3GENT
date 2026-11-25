@@ -7,6 +7,7 @@ import { verificationFor, removeTrust, forgetTrust } from "./trust.js";
 import { listingFor, unlistSite, forgetListings } from "./listings.js";
 import { removeCapabilities, forgetCapabilities } from "./capabilities.js";
 import { revokeSiteShares, forgetShares } from "./shares.js";
+import { forgetPush } from "./push.js";
 
 const MAX_SNAPSHOT = 65536;
 const MAX_STEPS = 200;
@@ -231,7 +232,7 @@ export async function siteCounts(db, ws) {
 }
 
 export async function forgetSites(db, ws) {
-  return [forgetListings(db, ws), forgetCapabilities(db, ws), ...forgetShares(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
+  return [forgetListings(db, ws), forgetCapabilities(db, ws), ...forgetShares(db, ws), forgetPush(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
 }
 
 // Returns a Response for a sites/connections route, or null when the path isn't one.
