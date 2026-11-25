@@ -1,5 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
 import { SHOP_CATALOG } from "./shop";
+import { receiver, decrypt } from "./push";
 
 // Watches in a real browser, on the fixture shop's declared stock feed (127.0.0.1:8802/api/stock.json).
 const SHOP = "http://127.0.0.1:8802";
@@ -44,4 +45,138 @@ test("a developer watches a part from a declared feed", async ({ page }) => {
   await expect(card.getByTestId("watch-last-value")).toHaveText("0 (not true)");
   await expect(card.getByTestId("watch-last-checked")).not.toHaveText("never");
   await expect(card).toContainText("Fixture shop: BAT-1 stock > 0");
+});
+
+// Plan 6 Task 7: the alert path, with the Worker's real Cron Trigger and real encrypted pushes.
+const PUSH = "http://127.0.0.1:8805";
+const CRON = "http://127.0.0.1:8788/__scheduled?cron=*+*+*+*+*";
+type Push = { path: string; body: string; headers: Record<string, string> };
+const pushesOf = async (req: APIRequestContext): Promise<Push[]> => (await req.get(PUSH + "/__pushes")).json();
+
+// A workspace with the shop, a push subscription on the stub push service, and an active watch
+// "BAT-1 stock > 0" whose baseline is false.
+async function watching(page: Page) {
+  const { stock } = await shopWithCapabilities(page);
+  await page.request.get(SHOP + "/__stock?n=0&rev=1");
+  await page.request.get(PUSH + "/__pushes?reset=1");
+  const r = receiver();
+  const sub = await post(page, "/api/push/subscriptions", { endpoint: `${PUSH}/push/${Date.now()}`, keys: r.keys });
+  expect(sub.status(), await sub.text()).toBe(200);
+  const made = await post(page, "/api/watches", { capabilityId: stock.id, itemValue: "BAT-1", field: "stock", op: "gt", value: 0, cadence: 60 });
+  expect(made.status(), await made.text()).toBe(200);
+  return { r, watch: (await made.json()).watch as { id: string } };
+}
+// Makes the watch due now (resume sets due_at) and runs the every-minute Cron Trigger.
+async function runCron(req: APIRequestContext, watchId: string) {
+  await req.post(`/api/watches/${watchId}/pause`, { headers: { origin: W3GENT } });
+  await req.post(`/api/watches/${watchId}/resume`, { headers: { origin: W3GENT } });
+  expect((await req.get(CRON)).status()).toBe(200);
+}
+async function alertUrl(req: APIRequestContext, watchId: string) {
+  const d = await (await req.get(`/api/watches/${watchId}`)).json();
+  return `/app/watches/${watchId}/event/${d.events[0].id}`;
+}
+async function openAlert(page: Page, url: string) {
+  await page.goto(url);
+  // The consent card shows unless this tab already allowed the shop's origin (remembered per session).
+  const allow = page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true });
+  const settled = page.locator('[data-testid="alert-still-true"], [data-testid="alert-changed"]');
+  await expect(allow.or(settled).first()).toBeVisible({ timeout: 20_000 });
+  if (await allow.isVisible()) await allow.click();
+}
+const attemptStatuses = async (req: APIRequestContext) =>
+  ((await (await req.get("/api/activity")).json()).items as { kind: string; detail: { status?: string } }[]).filter((a) => a.kind === "action.attempt").map((a) => a.detail.status);
+
+test("closed tab: one push for a change, none on a replay, and the alert leads to the provider's window", async ({ page, context }) => {
+  const { r, watch } = await watching(page);
+  const api = context.request;
+  await page.close();
+  // Every W3GENT tab is closed; the provider's stock changes.
+  await api.get(SHOP + "/__stock?n=3&rev=7");
+  await runCron(api, watch.id);
+  await expect.poll(async () => (await pushesOf(api)).length, { timeout: 20_000 }).toBe(1);
+  const [first] = await pushesOf(api);
+  expect(first.headers["content-encoding"]).toBe("aes128gcm");
+  expect(first.headers.authorization).toMatch(/^vapid t=.+, k=.+$/);
+  const payload = decrypt(first.body, r);
+  expect(payload.title).toBe("Fixture shop: BAT-1 stock > 0");
+  expect(payload.body).toMatch(/^stock is now 3 \(seen \d\d:\d\d UTC\)\. Nothing is reserved; open to recheck and decide\.$/);
+  expect(payload.tag).toBe(watch.id);
+  expect(payload.url).toMatch(new RegExp(`^/app/watches/${watch.id}/event/wev_[0-9a-f]{12}$`));
+  // The same state seen again: no second alert.
+  await runCron(api, watch.id);
+  await new Promise((res) => setTimeout(res, 2000));
+  expect((await pushesOf(api)).length).toBe(1);
+  // Opening the notification: recheck, then the shop's own window.
+  const fresh = await context.newPage();
+  await openAlert(fresh, payload.url);
+  await expect(fresh.getByTestId("alert-still-true")).toContainText("stock is 3", { timeout: 20_000 });
+  const button = fresh.getByRole("button", { name: "Continue at 127.0.0.1:8802" });
+  await expect(button).toBeEnabled({ timeout: 20_000 });
+  await expect(fresh.getByRole("textbox").first()).toHaveValue("BAT-1");
+  await fresh.getByRole("textbox").nth(1).fill("1");
+  const popupPromise = context.waitForEvent("page");
+  await button.click();
+  const popup = await popupPromise;
+  await expect(popup.getByText("Caller: localhost:3100")).toBeVisible({ timeout: 20_000 });
+  await popup.getByRole("button", { name: "Confirm" }).click();
+  await expect(fresh.getByTestId("alert-outcome")).toContainText("SHOP-0001", { timeout: 20_000 });
+  await expect(button).toBeDisabled();
+  expect(await attemptStatuses(api)).toEqual(["confirmed"]);
+  const detail = await (await api.get(`/api/watches/${watch.id}`)).json();
+  expect(detail.events.length).toBe(1);
+  expect(detail.events[0].seenAt).toBeTruthy();
+});
+
+test("the alert says it changed and offers nothing when the stock is gone again", async ({ page }) => {
+  const { watch } = await watching(page);
+  await page.request.get(SHOP + "/__stock?n=3&rev=7");
+  await runCron(page.request, watch.id);
+  await expect.poll(async () => (await pushesOf(page.request)).length, { timeout: 20_000 }).toBe(1);
+  await page.request.get(SHOP + "/__stock?n=0&rev=8");
+  await openAlert(page, await alertUrl(page.request, watch.id));
+  await expect(page.getByTestId("alert-changed")).toHaveText("This changed since the alert: stock is now 0.", { timeout: 20_000 });
+  await expect(page.getByRole("button", { name: /Continue at/ })).toHaveCount(0);
+});
+
+test("cancel stores the cancel and nothing else; a window closed without an answer is unknown and can't be retried", async ({ page, context }) => {
+  const { watch } = await watching(page);
+  await page.request.get(SHOP + "/__stock?n=2&rev=9");
+  await runCron(page.request, watch.id);
+  await expect.poll(async () => (await pushesOf(page.request)).length, { timeout: 20_000 }).toBe(1);
+  await openAlert(page, await alertUrl(page.request, watch.id));
+  const button = page.getByRole("button", { name: "Continue at 127.0.0.1:8802" });
+  await expect(button).toBeEnabled({ timeout: 20_000 });
+  await page.getByRole("textbox").nth(1).fill("1");
+  let popupPromise = context.waitForEvent("page");
+  await button.click();
+  let popup = await popupPromise;
+  await popup.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByTestId("alert-outcome")).toContainText("Cancelled. Nothing was done.", { timeout: 20_000 });
+  expect(await attemptStatuses(page.request)).toEqual(["cancelled"]);
+  // A cancel doesn't lock the page: try again, and this time the window closes without an answer.
+  await expect(button).toBeEnabled();
+  popupPromise = context.waitForEvent("page");
+  await button.click();
+  popup = await popupPromise;
+  await expect(popup.getByText("Caller: localhost:3100")).toBeVisible({ timeout: 20_000 });
+  await popup.close();
+  await expect(page.getByTestId("alert-outcome")).toContainText("We couldn't confirm the result. Don't retry; check with Fixture shop.", { timeout: 20_000 });
+  await expect(button).toBeDisabled();
+  expect(await attemptStatuses(page.request)).toEqual(["unknown", "cancelled"]);
+});
+
+test("an erroring feed backs off and says so", async ({ page }) => {
+  const { watch } = await watching(page);
+  await page.request.get(SHOP + "/__stock?fail=503");
+  await runCron(page.request, watch.id);
+  const read = async () => (await (await page.request.get(`/api/watches/${watch.id}`)).json()).watch;
+  await expect.poll(async () => (await read()).failures, { timeout: 20_000 }).toBe(1);
+  const w = await read();
+  expect(w.lastError).toBe("http_error");
+  expect(Date.parse(w.dueAt) - Date.parse(w.lastCheckedAt)).toBe(120_000);
+  expect((await pushesOf(page.request)).length).toBe(0);
+  await page.goto(`/app/watches/${watch.id}`);
+  await expect(page.getByTestId("watch-card")).toContainText("Last check failed: the feed answered with an error.");
+  await page.request.get(SHOP + "/__stock?n=0&rev=2");
 });

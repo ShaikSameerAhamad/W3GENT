@@ -72,6 +72,21 @@ export function loadBridgeClient(): Promise<BridgeClientClass> {
   return loading;
 }
 
+let windowed: Promise<BridgeClientClass> | null = null;
+// A client that opens a provider's window straight from the visitor's click (no extra dialog). It
+// comes from its own copy of the module (the query string makes a separate instance), because the
+// window handler is module-wide and the agent panel on the same page sets its own.
+export function loadWindowedBridgeClient(): Promise<BridgeClientClass> {
+  windowed ??= import(/* webpackIgnore: true */ "/runtime/action-transport.js?w3g-window" as string).then((m) => {
+    m.setActionWindowPrompt(({ url }: { url: string }) => {
+      const popup = window.open(url, "_blank", "popup,width=700,height=650");
+      return popup ? Promise.resolve(popup) : Promise.reject(new Error("Allow pop-ups for this page, then try again."));
+    });
+    return m.ActionBridgeClient as BridgeClientClass;
+  });
+  return windowed;
+}
+
 export async function apiJson(path: string, init?: RequestInit): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> {
   const r = await fetch(path, { cache: "no-store", ...init }).catch(() => null);
   const data = r ? await r.json().catch(() => null) : null;

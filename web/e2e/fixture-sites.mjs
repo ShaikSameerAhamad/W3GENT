@@ -126,3 +126,29 @@ for (const [name, port] of Object.entries(SITES)) {
     .listen(port, "127.0.0.1");
 }
 console.log("fixture sites on " + Object.values(SITES).join(", "));
+
+// A stub push service for browser tests (port 8805): POST /push/<id> stores the encrypted body
+// and headers the Worker sent; GET /__pushes lists them (base64url bodies), ?reset=1 clears them.
+const pushes = [];
+http
+  .createServer((req, res) => {
+    const u = new URL(req.url, "http://x");
+    if (req.method === "GET" && u.pathname === "/__pushes") {
+      if (u.searchParams.has("reset")) pushes.length = 0;
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify(pushes));
+    }
+    if (req.method === "POST" && u.pathname.startsWith("/push/")) {
+      const chunks = [];
+      req.on("data", (c) => chunks.push(c));
+      req.on("end", () => {
+        pushes.push({ path: u.pathname, headers: req.headers, body: Buffer.concat(chunks).toString("base64url") });
+        res.writeHead(201);
+        res.end();
+      });
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  })
+  .listen(8805, "127.0.0.1");
