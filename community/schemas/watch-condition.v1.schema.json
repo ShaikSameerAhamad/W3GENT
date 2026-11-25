@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://w3gent.vercel.app/community/schemas/watch-condition.v1.schema.json",
+  "title": "W3GENT watch condition v1",
+  "description": "One comparison on one numeric safe field of a provider's declared watchable feed (see capabilities.v1.schema.json, watch). This release's subset of the W3GENT condition draft: no grouping, no change or text operators. A watch alerts when the condition becomes true after being false.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["field", "op", "value"],
+  "properties": {
+    "field": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$", "description": "A safe field of type integer or number." },
+    "op": { "enum": ["gt", "gte", "equals", "lte", "lt"] },
+    "value": { "type": "number" }
+  }
+}

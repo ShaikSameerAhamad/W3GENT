@@ -30,9 +30,22 @@ export function exactOrigin(raw, { allowLoopback = false } = {}) {
   return u.origin === raw ? raw : null;
 }
 
-function parseWatch(w) {
+// The feed stays on the provider's own origin, so a declaration can't make W3GENT poll a third party.
+function feedOnOrigin(raw, { allowLoopback = false, providerOrigin } = {}) {
+  if (!str(raw, 2048)) return false;
+  let u;
+  try {
+    u = new URL(raw);
+  } catch {
+    return false;
+  }
+  const loopback = allowLoopback && u.protocol === "http:" && ["127.0.0.1", "localhost"].includes(u.hostname);
+  return (u.protocol === "https:" || loopback) && !u.username && !u.password && u.origin === providerOrigin;
+}
+
+function parseWatch(w, opts) {
   if (!isObj(w) || !onlyKeys(w, ["feed_url", "item_key", "safe_fields", "min_poll_interval_seconds", "followup_action"])) return null;
-  if (!str(w.feed_url, 2048) || !w.feed_url.startsWith("https://")) return null;
+  if (!feedOnOrigin(w.feed_url, opts)) return null;
   if (!str(w.item_key, 64) || !FIELD.test(w.item_key)) return null;
   if (!Array.isArray(w.safe_fields) || !w.safe_fields.length || w.safe_fields.length > 20) return null;
   for (const f of w.safe_fields) {
@@ -62,7 +75,9 @@ function parseCapability(c, opts) {
   } else if (c.embed_origins !== undefined) {
     if (!Array.isArray(c.embed_origins) || c.embed_origins.length > 20) return { reason: "embed_origins" };
     for (const o of c.embed_origins) if (!exactOrigin(o, opts)) return { reason: "embed_origin" };
-    embedOrigins = [...new Set(c.embed_origins)];
+    // The schema says uniqueItems: a duplicate is refused, as a schema validator would.
+    if (new Set(c.embed_origins).size !== c.embed_origins.length) return { reason: "embed_origins" };
+    embedOrigins = [...c.embed_origins];
   }
   if (c.name !== undefined && !str(c.name, 100)) return { reason: "name" };
   if (c.description !== undefined && !str(c.description, 300)) return { reason: "description" };
@@ -70,7 +85,7 @@ function parseCapability(c, opts) {
   let watch;
   if (c.watch !== undefined) {
     if (c.effect !== "read") return { reason: "watch_needs_read" };
-    watch = parseWatch(c.watch);
+    watch = parseWatch(c.watch, opts);
     if (!watch) return { reason: "watch" };
   }
   return {
@@ -103,7 +118,7 @@ export function parseDeclaration(value, opts = {}) {
   if (!Array.isArray(value.capabilities) || value.capabilities.length > 100) return fail("capabilities");
   const capabilities = {};
   for (const c of value.capabilities) {
-    const r = parseCapability(c, opts);
+    const r = parseCapability(c, { ...opts, providerOrigin: p.origin });
     if (r.reason) return fail(r.reason);
     if (capabilities[r.cap.actionName]) return fail("duplicate_action");
     capabilities[r.cap.actionName] = r.cap;

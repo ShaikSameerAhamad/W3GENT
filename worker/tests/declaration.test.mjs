@@ -129,3 +129,34 @@ test("final review: reuse read on a write action never makes it reusable, and \"
   assert.equal(d.ok, true);
   assert.deepEqual(reuseFor({ actionName: "buy", effect: "irreversible" }, { status: "declared", declaration: d.declaration }, NET), { reuse: "none", embedOrigins: [], basis: "declared" });
 });
+
+// Plan 6 Task 1: a watched feed stays on the provider's own origin; schema and parser agree.
+test("a watch feed on another origin is refused", () => {
+  const watch = { ...JSON.parse(JSON.stringify(VOLT.capabilities[0].watch)), feed_url: "https://elsewhere.test/feed.json" };
+  refused(withCap({ action_name: "a", effect: "read", reuse: "read", watch }));
+  const ok = parseDeclaration(withCap({ action_name: "a", effect: "read", reuse: "read", watch: { ...watch, feed_url: VOLT.provider.origin + "/api/public/availability.json" } }));
+  assert.equal(ok.ok, true);
+});
+
+test("a loopback feed only with allowLoopback", () => {
+  const decl = { version: "w3gent.capabilities/v1", provider: { name: "Shop", origin: "http://127.0.0.1:8802", network_url: "http://127.0.0.1:8802/fixture_shop" }, capabilities: [{ action_name: "get_stock", effect: "read", reuse: "read", watch: { feed_url: "http://127.0.0.1:8802/api/stock.json", item_key: "sku", safe_fields: [{ name: "stock", type: "integer" }], min_poll_interval_seconds: 60 } }] };
+  assert.equal(parseDeclaration(decl).ok, false);
+  assert.equal(parseDeclaration(decl, { allowLoopback: true }).ok, true);
+  const elsewhere = JSON.parse(JSON.stringify(decl));
+  elsewhere.capabilities[0].watch.feed_url = "http://127.0.0.1:9999/api/stock.json";
+  assert.equal(parseDeclaration(elsewhere, { allowLoopback: true }).ok, false, "another port is another origin");
+});
+
+test("the schema and parser agree on empty names and duplicate embed origins", () => {
+  const schema = JSON.parse(readFileSync(new URL("../../community/schemas/capabilities.v1.schema.json", import.meta.url), "utf8"));
+  const p = schema.$defs.capability.properties;
+  assert.equal(p.name.minLength, 1);
+  assert.equal(p.description.minLength, 1);
+  assert.equal(p.embed_origins.oneOf[1].uniqueItems, true);
+  refused(withCap({ action_name: "a", effect: "read", reuse: "read", name: "" }));
+  refused(withCap({ action_name: "a", effect: "read", reuse: "read", description: "" }));
+  refused(withCap({ action_name: "a", effect: "read", reuse: "read", embed_origins: ["https://a.test", "https://a.test"] }));
+  const watchSchema = JSON.parse(readFileSync(new URL("../../community/schemas/watch-condition.v1.schema.json", import.meta.url), "utf8"));
+  assert.deepEqual(watchSchema.properties.op.enum, ["gt", "gte", "equals", "lte", "lt"]);
+  assert.deepEqual(watchSchema.required, ["field", "op", "value"]);
+});
