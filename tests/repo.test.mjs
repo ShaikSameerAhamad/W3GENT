@@ -27,7 +27,6 @@ test("generated and secret files are ignored", () => {
     "web/public/runtime/",
     "web/public/w3gent.network.json",
     "web/public/agent-manifest.json",
-    "web/public/embed.js",
     "web/.official/",
     "worker/.dev.vars",
     ".env*",

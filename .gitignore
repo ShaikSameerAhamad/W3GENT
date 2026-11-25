@@ -49,4 +49,3 @@ web/public/bridge/agent-manifest.json
 
 # browser copies of src/lib/agentic modules, written by the agent build
 web/public/w3gent/
-web/public/embed.js
