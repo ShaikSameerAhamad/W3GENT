@@ -1,3 +1,3 @@
 // Sites allowed to start a booking in this site's window. Exact origins only, never "*".
-// Add W3GENT's production origin here when it exists.
-export const PARTNER_WRITE_ORIGINS = ["https://mendwell-agentic.vercel.app"];
+// W3GENT opens these writes from its share links and embeds (each named on the provider's window).
+export const PARTNER_WRITE_ORIGINS = ["https://mendwell-agentic.vercel.app", "https://w3gent.vercel.app"];

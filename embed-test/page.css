@@ -1,0 +1,5 @@
+body { margin: 0; background: #f6f3ee; color: #1b1d21; font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 32px 20px; }
+code { font-family: ui-monospace, monospace; }
+#slot { margin: 24px 0; border: 1px solid #d5d0c6; border-radius: 12px; overflow: hidden; background: #0a0d11; }
+.small { font-size: 13px; color: #5b5f66; }

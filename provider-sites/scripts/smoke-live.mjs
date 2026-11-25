@@ -53,6 +53,15 @@ for (const s of SITES) {
       if (!file.startsWith("bridge/")) expect(r.headers.get("access-control-allow-origin") === "*", "no CORS *");
     });
   }
+  await check(`${s.name} /.well-known/w3gent.json 200 CORS * version w3gent.capabilities/v1`, async () => {
+    const r = await get(`${s.origin}/.well-known/w3gent.json`, { headers: { origin: "https://example.com" } });
+    expect(r.status === 200, `HTTP ${r.status}`);
+    expect(r.headers.get("access-control-allow-origin") === "*", "no CORS *");
+    expect(r.json?.version === "w3gent.capabilities/v1", "wrong version");
+    const manifest = (await get(`${s.origin}/agent-manifest.json`)).json;
+    expect(JSON.stringify(manifest?.w3gent) === JSON.stringify(r.json), "the manifest's w3gent block differs");
+    expect((manifest?.allowed_peers || []).includes("https://w3gent.vercel.app"), "W3GENT is not an allowed peer");
+  });
   await check(`${s.name} shares its booking as a window write`, async () => {
     const r = await get(`${s.origin}/bridge/bridge-actions.js`);
     expect(r.status === 200 && r.text.includes(s.write), "bridge-actions.js does not register the write");

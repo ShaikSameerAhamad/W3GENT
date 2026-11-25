@@ -51,7 +51,7 @@ test("bridge registers reserve_part as an irreversible window write for exact pa
   assert.equal(write.availability, "bridge");
   assert.equal(write.confirmsInWindow, true);
   assert.deepEqual(write.callerOrigins, VOLT_CALLERS);
-  assert.deepEqual(VOLT_CALLERS, ["https://mendwell-agentic.vercel.app"]);
+  assert.deepEqual(VOLT_CALLERS, ["https://mendwell-agentic.vercel.app", "https://w3gent.vercel.app"]);
   assert.ok(!write.callerOrigins.includes("*"));
   assert.equal(write.inputSchema.properties.sku.enum, undefined, "no live-catalog enum: registration must not need the network");
   assert.deepEqual(write.inputSchema.required, ["sku", "quantity"]);
@@ -64,7 +64,7 @@ test("bridge registers book_appointment the same way on Mendwell", async () => {
   assert.equal(write.effect, "irreversible");
   assert.equal(write.confirmsInWindow, true);
   assert.deepEqual(write.callerOrigins, MEND_CALLERS);
-  assert.deepEqual(MEND_CALLERS, ["https://voltparts-agentic.vercel.app"]);
+  assert.deepEqual(MEND_CALLERS, ["https://voltparts-agentic.vercel.app", "https://w3gent.vercel.app"]);
   assert.deepEqual(write.inputSchema.properties.time.enum, ["09:30", "11:00", "14:00", "16:30"]);
 });
 
