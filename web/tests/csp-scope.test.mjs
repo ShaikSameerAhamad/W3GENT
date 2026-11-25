@@ -31,3 +31,18 @@ test("the middleware picks the scope by path", () => {
   assert.equal(cspScope("/apple"), "page");
   assert.equal(cspScope("/report/abc"), "page");
 });
+
+// Plan 5 minor, folded into Plan 6 Task 5: a caller that forgets the scope gets the strict one.
+test("buildCsp without a scope is the page scope", () => {
+  assert.equal(buildCsp("abc"), buildCsp("abc", { scope: "page" }));
+  assert.ok(!directive(buildCsp("abc"), "connect-src").includes("https:"));
+});
+
+test("the service worker is served fresh, at the root scope", async () => {
+  const { staticHeaders } = await import("../src/server/security-headers.js");
+  const rule = staticHeaders().find((r) => r.source === "/sw.js");
+  assert.ok(rule, "a /sw.js rule");
+  const h = Object.fromEntries(rule.headers.map((x) => [x.key.toLowerCase(), x.value]));
+  assert.equal(h["cache-control"], "no-cache");
+  assert.equal(h["service-worker-allowed"], "/");
+});

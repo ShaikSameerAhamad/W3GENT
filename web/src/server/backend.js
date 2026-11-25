@@ -46,6 +46,19 @@ export const ALLOWED_ROUTES = [
   { method: "POST", path: "action-attempts" },
   { method: "GET", pattern: /^embeds\/[A-Za-z0-9_-]{43}$/, public: true },
   { method: "POST", pattern: /^embeds\/[A-Za-z0-9_-]{43}\/events$/, public: true },
+  // Plan 6: watches and push.
+  { method: "GET", path: "push/key", public: true },
+  { method: "GET", path: "push/subscriptions" },
+  { method: "POST", path: "push/subscriptions" },
+  { method: "DELETE", pattern: /^push\/subscriptions\/psb_[0-9a-f]{12}$/ },
+  { method: "POST", path: "push/test", slow: true },
+  { method: "POST", path: "watches/draft", slow: true },
+  { method: "POST", path: "watches", slow: true },
+  { method: "GET", path: "watches" },
+  { method: "GET", pattern: /^watches\/wat_[0-9a-f]{12}$/ },
+  { method: "DELETE", pattern: /^watches\/wat_[0-9a-f]{12}$/ },
+  { method: "POST", pattern: /^watches\/wat_[0-9a-f]{12}\/(pause|resume)$/ },
+  { method: "POST", pattern: /^watches\/wat_[0-9a-f]{12}\/events\/wev_[0-9a-f]{12}\/seen$/ },
 ];
 
 const matches = (r, method, routePath) => r.method === method && (r.path ? r.path === routePath : r.pattern.test(routePath));

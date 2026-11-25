@@ -62,7 +62,8 @@ export function cspScope(pathname) {
 }
 
 // 'wasm-unsafe-eval': the landing's gauntlet decodes its model with meshopt's WebAssembly decoder.
-export function buildCsp(nonce, { localHost = false, scope = "app" } = {}) {
+// A caller that names no scope gets the strict page CSP (Plan 5 minor): only /app/* asks for "app".
+export function buildCsp(nonce, { localHost = false, scope = "page" } = {}) {
   const app = scope === "app";
   return cspFrom({
     scriptSrc: nonceScript(nonce),
@@ -97,5 +98,7 @@ export function staticHeaders() {
     { source: "/bridge/:path*", headers: [{ key: "Content-Security-Policy", value: bridgeCsp() }] },
     // The community embed snippet host pages load: short cache so fixes reach them quickly.
     { source: "/embed.js", headers: [{ key: "Cache-Control", value: "public, max-age=300" }] },
+    // The watch-alert service worker: always revalidated, scoped to the whole origin.
+    { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
   ];
 }

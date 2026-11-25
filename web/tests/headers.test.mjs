@@ -25,7 +25,7 @@ test("CORS only on public agent files", () => {
 });
 
 test("CSP has no unsafe-inline scripts and denies framing", () => {
-  const csp = buildCsp("abc");
+  const csp = buildCsp("abc", { scope: "app" });
   assert.ok(csp.includes("'nonce-abc'"));
   assert.ok(csp.includes("frame-ancestors 'none'"));
   assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/);
@@ -33,13 +33,13 @@ test("CSP has no unsafe-inline scripts and denies framing", () => {
 });
 
 test("the 3D loaders may fetch blob: and data: textures", () => {
-  const connect = buildCsp("abc").split(";").map((d) => d.trim()).find((d) => d.startsWith("connect-src "));
+  const connect = buildCsp("abc", { scope: "app" }).split(";").map((d) => d.trim()).find((d) => d.startsWith("connect-src "));
   assert.ok(connect.split(" ").includes("blob:"), "GLTFLoader fetches embedded textures as blob: URLs");
   assert.ok(connect.split(" ").includes("data:"));
 });
 
 test("providers allowed for frames and fetch", () => {
-  const csp = buildCsp("abc");
+  const csp = buildCsp("abc", { scope: "app" });
   const directive = (name) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith(name + " "));
   for (const origin of PROVIDER_ORIGINS) {
     assert.ok(directive("frame-src").includes(origin), "frame-src " + origin);
@@ -50,13 +50,13 @@ test("providers allowed for frames and fetch", () => {
 const connectOf = (csp) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("connect-src ")).split(" ");
 
 test("W3GENT can read any https agentic site the user approves", () => {
-  assert.ok(connectOf(buildCsp("abc")).includes("https:"));
+  assert.ok(connectOf(buildCsp("abc", { scope: "app" })).includes("https:"));
 });
 
 test("loopback http is allowed only on a local host", () => {
-  const prod = connectOf(buildCsp("abc"));
+  const prod = connectOf(buildCsp("abc", { scope: "app" }));
   assert.ok(!prod.some((s) => s.startsWith("http://")), "production CSP must not allow plain http");
-  const local = connectOf(buildCsp("abc", { localHost: true }));
+  const local = connectOf(buildCsp("abc", { scope: "app", localHost: true }));
   for (const s of ["http://127.0.0.1:*", "http://localhost:*"]) assert.ok(local.includes(s), s);
 });
 
@@ -71,7 +71,7 @@ test("the middleware knows a local host", async () => {
 const frameOf = (csp) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("frame-src ")).split(" ");
 
 test("partner bridge pages of any approved https site may load in a frame", () => {
-  assert.ok(frameOf(buildCsp("abc")).includes("https:"));
-  assert.ok(!frameOf(buildCsp("abc")).some((s) => s.startsWith("http://")));
-  assert.ok(frameOf(buildCsp("abc", { localHost: true })).includes("http://127.0.0.1:*"));
+  assert.ok(frameOf(buildCsp("abc", { scope: "app" })).includes("https:"));
+  assert.ok(!frameOf(buildCsp("abc", { scope: "app" })).some((s) => s.startsWith("http://")));
+  assert.ok(frameOf(buildCsp("abc", { scope: "app", localHost: true })).includes("http://127.0.0.1:*"));
 });
