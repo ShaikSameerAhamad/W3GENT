@@ -95,5 +95,7 @@ export function staticHeaders() {
     { source: "/agent-mcp.json", headers: cors },
     { source: "/.well-known/:path*", headers: cors },
     { source: "/bridge/:path*", headers: [{ key: "Content-Security-Policy", value: bridgeCsp() }] },
+    // The community embed snippet host pages load: short cache so fixes reach them quickly.
+    { source: "/embed.js", headers: [{ key: "Cache-Control", value: "public, max-age=300" }] },
   ];
 }

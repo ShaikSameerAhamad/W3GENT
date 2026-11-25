@@ -13,6 +13,10 @@ import Footer from "@/components/Footer";
 export default function Home() {
   return (
     <>
+      {/* hero globe material maps: fetched in parallel with the JS so the globe appears sooner (React hoists these into <head>) */}
+      <link rel="preload" as="image" href="/textures/globe/marble_albedo.webp" type="image/webp" crossOrigin="anonymous" />
+      <link rel="preload" as="image" href="/textures/globe/emission.webp" type="image/webp" crossOrigin="anonymous" />
+      <link rel="preload" as="image" href="/textures/globe/micro_normal.webp" type="image/webp" crossOrigin="anonymous" />
       <Loader />
       <SmoothScroll />
       <Nav />

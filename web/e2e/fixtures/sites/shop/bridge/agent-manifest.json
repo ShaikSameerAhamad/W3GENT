@@ -1,0 +1,4 @@
+{
+  "networks": [{ "name": "fixture_shop" }],
+  "actions": { "version": 1, "module": "./bridge-actions.js" }
+}

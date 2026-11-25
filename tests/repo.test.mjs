@@ -27,6 +27,7 @@ test("generated and secret files are ignored", () => {
     "web/public/runtime/",
     "web/public/w3gent.network.json",
     "web/public/agent-manifest.json",
+    "web/public/embed.js",
     "web/.official/",
     "worker/.dev.vars",
     ".env*",
@@ -44,4 +45,10 @@ test("generated and secret files are ignored", () => {
 
 test("status tracker exists", () => {
   assert.ok(read("TRACK_H_STATUS.md").includes("W3GENT public URL: https://w3gent.vercel.app"));
+});
+
+test("community pieces are Apache-2.0", () => {
+  const text = read("community/LICENSE");
+  assert.ok(text.includes("Apache License"));
+  assert.ok(text.includes("Version 2.0, January 2004"));
 });

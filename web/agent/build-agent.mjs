@@ -32,6 +32,8 @@ export function copyBrowserModules(webRoot) {
   const out = path.join(webRoot, "public", "w3gent");
   fs.mkdirSync(out, { recursive: true });
   for (const f of BROWSER_MODULES) fs.copyFileSync(path.join(SRC_AGENTIC, f), path.join(out, f));
+  // The community embed snippet, served at /embed.js for host pages.
+  fs.copyFileSync(fileURLToPath(new URL("../../community/embed/w3gent-embed.js", import.meta.url)), path.join(webRoot, "public", "embed.js"));
 }
 
 export function renderManifest(templateText, origin) {

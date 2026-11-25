@@ -1,0 +1,32 @@
+{
+  "brand": "Fixture shop",
+  "networks": [
+    {
+      "name": "fixture_shop",
+      "front_man": "shop_front",
+      "hocon": "./fixture_shop.network.json",
+      "description": "Fixture shop with a stock read and a reservation in its own window"
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:9/never",
+    "mock": false
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed"
+  },
+  "actions": {
+    "version": 1,
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_stock", "reserve_item"]
+  },
+  "w3gent": {
+    "version": "w3gent.capabilities/v1",
+    "provider": { "name": "Fixture shop", "origin": "http://127.0.0.1:8802", "network_url": "http://127.0.0.1:8802/fixture_shop" },
+    "capabilities": [
+      { "action_name": "get_stock", "effect": "read", "reuse": "read", "embed_origins": "*" },
+      { "action_name": "reserve_item", "effect": "irreversible", "reuse": "write", "embed_origins": ["http://127.0.0.1:8803"] }
+    ]
+  }
+}
