@@ -23,16 +23,16 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [x] Model compatibility: read `model_policy` and warn before testing on another model (Tasks 1, 6).
 - [x] Show an imported site's A2A Agent Card as its own claim (Task 1). W3GENT doesn't publish its own card until it serves A2A (ruling, design §7.13).
 
-## Plan 4: Open discovery (plan written: `2026-11-25-w3gent-04-open-discovery.md`)
+## Plan 4: Open discovery (done 25 Nov, evidence `docs/evidence/plan-04`)
 
-- [ ] One open index: official directory + NANDA Index + sites people list.
-- [ ] Anyone can list a site; it's shown publicly once its owner is verified and W3GENT's checks pass.
-- [ ] Neutral, published ordering: no paid placement, rules in Docs, "why it's here" on every result, ties random per visitor.
-- [ ] Open export: public `index.json` (CORS, CC0 data).
-- [ ] Compare: one question to several sites (each after consent), answers side by side with sources.
-- [ ] List your business: readiness checklist for a pasted site, then list it.
-- [ ] Otari as a router choice in AI model settings. Checked 24 Nov: W3GENT's manifest already sets `byok_router: https://api.otari.ai/api/v1`, the runtime panel lists Otari, and api.otari.ai answers CORS `*`. Plan 4 Task 7 adds tests and evidence.
-- [ ] NANDA: checked 24 Nov. Registering needs a NANDA account and email or DNS TXT proof (`/auth/register`, `/api/v1/orgs`, `/domain-challenge`), which only the owner can do. So: a Docs guide, an "also in NANDA Index" flag from NANDA's public `/api/v1/index`, and an owner action to register W3GENT.
+- [x] One open index: official directory + NANDA Index + sites people list.
+- [x] Anyone can list a site; it's shown publicly once its owner is verified and W3GENT's checks pass.
+- [x] Neutral, published ordering: no paid placement, rules in Docs, "why it's here" on every result, ties random per visitor.
+- [x] Open export: public `index.json` (CORS, CC0 data).
+- [x] Compare: one question to several sites (each after consent), answers side by side with sources.
+- [x] List your business: readiness checklist for a pasted site, then list it.
+- [x] Otari as a router choice in AI model settings. Checked 24 Nov: W3GENT's manifest already sets `byok_router: https://api.otari.ai/api/v1`, the runtime panel lists Otari, and api.otari.ai answers CORS `*`. Plan 4 Task 7 adds tests and evidence.
+- [x] NANDA: checked 24 Nov. Registering needs a NANDA account and email or DNS TXT proof (`/auth/register`, `/api/v1/orgs`, `/domain-challenge`), which only the owner can do. So: a Docs guide, an "also in NANDA Index" flag from NANDA's public `/api/v1/index`, and an owner action to register W3GENT.
 
 ## Later plans (unchanged scope)
 
@@ -96,7 +96,11 @@ Plan 1:
 
 ## Waiting on the owner
 
-- [ ] Push `feat/w3gent-discover` and open its PR (PR #1 is still open).
+- [ ] Register W3GENT in NANDA Index (a personal org verified by email; a DNS TXT challenge isn't possible on `vercel.app`).
+- [ ] List VoltParts and Mendwell publicly: publish each site's W3GENT verification code at `/.well-known/w3gent-verify.txt` (an additive provider change), then List publicly.
+- [ ] Devpost: give the Otari account email and one sentence of Otari feedback (W3GENT uses Otari as its bring-your-own-key router).
+
+- [x] Push Plans 2 and 3 and merge them (PRs #2, #3, #4 merged 24 Nov).
 - [ ] Delete the local `backup/pre-email-rewrite/*` branches when happy.
 - [ ] Make the repo public before submission.
 - [ ] Demo story (after W3GENT is built).

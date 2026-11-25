@@ -57,7 +57,7 @@ export default function OpenIndex({ onImport, disabled }: { onImport: (entry: In
           <option value="listed">Listed by owner</option>
           <option value="nanda">Also in NANDA Index</option>
         </select>
-        <input aria-label="Search the index" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search names and descriptions" className="min-w-0 flex-1 rounded-md border border-divider bg-charcoal px-3 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-vermilion" />
+        <input aria-label="Search the index" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search names and descriptions" className="min-w-0 flex-1 basis-40 rounded-md border border-divider bg-charcoal px-3 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-vermilion" />
         <button type="button" onClick={() => setSeed(orderSeed({ replace: true }))} className="rounded-md border border-divider px-3 py-1.5 hover:border-vermilion">
           Shuffle again
         </button>
