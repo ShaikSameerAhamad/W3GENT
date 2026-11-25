@@ -1,0 +1,168 @@
+// Shares: a public link (and embed) for one capability. The provider's declaration is re-read
+// whenever a share is made and whenever its embed loads; the share's owner, or the site's
+// verified owner, can pause or revoke it. The token identifies a public share, not a credential.
+import { json, err } from "./http.js";
+import { recordActivity } from "./activity.js";
+import { hit, utcDay } from "./limits.js";
+import { base64url } from "./crypto.js";
+import { exactOrigin, fetchDeclaration, reuseFor } from "./declaration.js";
+import { loopback } from "./capabilities.js";
+
+const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const baseOf = (networkUrl) => networkUrl.slice(0, networkUrl.lastIndexOf("/"));
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+export const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const SENSITIVE_ARG = /key|token|secret|password|auth|cookie|email|phone|proof|name/i;
+const REFERENCE = /^[A-Za-z0-9_-]{1,64}$/;
+const ATTEMPT_STATUSES = ["confirmed", "cancelled", "failed", "unknown"];
+const limit = (env, name, fallback) => Number(env?.[name] || fallback);
+
+export const toShare = (r, { withToken = true } = {}) => ({
+  id: r.id,
+  ...(withToken ? { token: r.token } : {}),
+  capabilityId: r.capability_id,
+  actionName: r.action_name,
+  effect: r.effect,
+  provider: { name: r.provider_name, origin: r.origin, networkUrl: r.network_url },
+  embedOrigins: JSON.parse(r.embed_origins),
+  args: JSON.parse(r.args),
+  status: r.status,
+  pausedBy: r.paused_by,
+  createdAt: r.created_at,
+  revokedAt: r.revoked_at,
+  counts: { opened: Number(r.opened), writeOpened: Number(r.write_opened), confirmed: Number(r.confirmed), cancelled: Number(r.cancelled), unknown: Number(r.unknown) },
+});
+
+function parseOrigins(v, env) {
+  if (v === "*") return "*";
+  if (!Array.isArray(v) || v.length > 20) return null;
+  const out = [];
+  for (const o of v) {
+    if (!exactOrigin(o, { allowLoopback: loopback(env) })) return null;
+    if (!out.includes(o)) out.push(o);
+  }
+  return out;
+}
+
+function parseArgs(v) {
+  if (!isObj(v)) return null;
+  const text = JSON.stringify(v);
+  if (new TextEncoder().encode(text).length > 1024) return null;
+  for (const [k, x] of Object.entries(v)) {
+    if (SENSITIVE_ARG.test(k)) return null;
+    if (!(x === null || ["string", "number", "boolean"].includes(typeof x))) return null;
+  }
+  return text;
+}
+
+async function create(db, ws, capId, request, now, env) {
+  const cap = await db.prepare("SELECT * FROM capabilities WHERE id=? AND workspace_id=?").bind(capId, ws.id).first();
+  if (!cap) return err("capability_not_found", 404);
+  const b = await request.json().catch(() => null);
+  const origins = isObj(b) ? parseOrigins(b.embedOrigins, env) : null;
+  const args = isObj(b) ? parseArgs(b.args) : null;
+  if (origins === null || args === null) return err("invalid_share", 400);
+  const day = utcDay(Date.parse(now));
+  if (!(await hit(db, `wsharecap:${day}`, ws.id, limit(env, "WS_SHARE_WRITES_DAY", 50), day)).ok) return err("rate_limited", 429);
+  const open = await db.prepare("SELECT COUNT(*) AS n FROM shares WHERE workspace_id=? AND status!='revoked'").bind(ws.id).first();
+  if (Number(open.n) >= limit(env, "WS_MAX_SHARES", 100)) return err("too_many_shares", 409);
+  const site = await db.prepare("SELECT * FROM sites WHERE id=? AND workspace_id=?").bind(cap.site_id, ws.id).first();
+  if (!site) return err("capability_not_found", 404);
+  // Re-read now: what the provider allowed when the capability was read may have changed.
+  const allowed = reuseFor({ actionName: cap.action_name, effect: cap.effect }, await fetchDeclaration(site.origin, { allowLoopback: loopback(env) }), site.network_url);
+  if (allowed.reuse === "none") return err("reuse_not_allowed", 409);
+  const write = cap.effect !== "read";
+  if (origins === "*") {
+    if (write || allowed.embedOrigins !== "*") return err("origin_not_allowed", 422);
+  } else {
+    if (write && !origins.length) return err("origin_not_allowed", 422);
+    if (allowed.embedOrigins !== "*" && !origins.every((o) => allowed.embedOrigins.includes(o))) return err("origin_not_allowed", 422);
+  }
+  const id = "shr_" + hex(6);
+  await db
+    .prepare(
+      "INSERT INTO shares(id, token, workspace_id, capability_id, site_id, site_base, network_url, origin, provider_name, action_name, description, effect, input_schema, bridge_url, embed_origins, args, status, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    )
+    .bind(id, base64url(crypto.getRandomValues(new Uint8Array(32))), ws.id, cap.id, site.id, baseOf(site.network_url), site.network_url, site.origin, cap.provider_name, cap.action_name, cap.description, cap.effect, cap.input_schema, cap.bridge_url, JSON.stringify(origins), args, "active", now)
+    .run();
+  await recordActivity(db, ws.id, "share.published", { action: cap.action_name, origin: site.origin, effect: cap.effect }, now);
+  return json({ ok: true, share: toShare(await db.prepare("SELECT * FROM shares WHERE id=?").bind(id).first()) });
+}
+
+async function verifiedFor(db, ws, base) {
+  const v = await db.prepare("SELECT 1 AS ok FROM site_verifications WHERE workspace_id=? AND base=? AND status='verified' LIMIT 1").bind(ws.id, base).first();
+  return Boolean(v);
+}
+
+async function act(db, ws, shareId, verb, now) {
+  const row = await db.prepare("SELECT * FROM shares WHERE id=?").bind(shareId).first();
+  if (!row) return err("share_not_found", 404);
+  const owner = row.workspace_id === ws.id;
+  const siteOwner = await verifiedFor(db, ws, row.site_base);
+  if (!owner && !siteOwner) return err("not_share_owner", 403);
+  if (row.status === "revoked") return err("share_revoked", 409);
+  if (verb === "pause" && row.status === "active") {
+    await db.prepare("UPDATE shares SET status='paused', paused_by=? WHERE id=?").bind(owner ? "owner" : "site_owner", shareId).run();
+  } else if (verb === "resume" && row.status === "paused") {
+    // A pause the site's verified owner made is theirs to lift.
+    if (row.paused_by === "site_owner" && !siteOwner) return err("not_share_owner", 403);
+    await db.prepare("UPDATE shares SET status='active', paused_by=NULL WHERE id=?").bind(shareId).run();
+  } else if (verb === "revoke") {
+    await db.prepare("UPDATE shares SET status='revoked', revoked_at=? WHERE id=?").bind(now, shareId).run();
+  }
+  const kind = { pause: "share.paused", resume: "share.resumed", revoke: "share.revoked" }[verb];
+  await recordActivity(db, ws.id, kind, { action: row.action_name, origin: row.origin, by: owner ? "owner" : "site_owner" }, now);
+  return json({ ok: true, share: toShare(await db.prepare("SELECT * FROM shares WHERE id=?").bind(shareId).first(), { withToken: owner }) });
+}
+
+async function siteShares(db, ws, siteId) {
+  const site = await db.prepare("SELECT * FROM sites WHERE id=? AND workspace_id=?").bind(siteId, ws.id).first();
+  if (!site) return err("not_found", 404);
+  const base = baseOf(site.network_url);
+  const v = await db.prepare("SELECT status, base FROM site_verifications WHERE site_id=? AND workspace_id=?").bind(siteId, ws.id).first();
+  if (!v || v.status !== "verified" || v.base !== base) return err("not_verified", 403);
+  const rows = await db.prepare("SELECT * FROM shares WHERE site_base=? ORDER BY created_at DESC LIMIT 200").bind(base).all();
+  return json({ ok: true, shares: rows.results.map((r) => toShare(r, { withToken: false })) });
+}
+
+async function attempt(db, ws, request, now, env) {
+  const b = await request.json().catch(() => null);
+  const valid =
+    isObj(b) &&
+    typeof b.shareToken === "string" &&
+    TOKEN.test(b.shareToken) &&
+    ATTEMPT_STATUSES.includes(b.status) &&
+    (b.providerReference === undefined || (typeof b.providerReference === "string" && REFERENCE.test(b.providerReference))) &&
+    (b.summary === undefined || (typeof b.summary === "string" && b.summary.length <= 200));
+  const share = valid ? await db.prepare("SELECT id, origin, action_name FROM shares WHERE token=?").bind(b.shareToken).first() : null;
+  if (!share) return err("invalid_attempt", 400);
+  const day = utcDay(Date.parse(now));
+  if (!(await hit(db, `wattempt:${day}`, ws.id, limit(env, "WS_ATTEMPTS_DAY", 200), day)).ok) return err("rate_limited", 429);
+  const id = "att_" + hex(6);
+  await db
+    .prepare("INSERT INTO action_attempts(id, workspace_id, share_id, origin, action_name, status, provider_reference, summary, created_at) VALUES(?,?,?,?,?,?,?,?,?)")
+    .bind(id, ws.id, share.id, share.origin, share.action_name, b.status, b.providerReference ?? null, b.summary ?? null, now)
+    .run();
+  await recordActivity(db, ws.id, "action.attempt", { action: share.action_name, origin: share.origin, status: b.status }, now);
+  return json({ ok: true, attempt: { id, actionName: share.action_name, origin: share.origin, status: b.status, providerReference: b.providerReference ?? null, summary: b.summary ?? null, createdAt: now } });
+}
+
+// Removing a site ends its links (the embed then says "revoked"); forgetting the workspace deletes them.
+export const revokeSiteShares = (db, ws, siteId, now) => db.prepare("UPDATE shares SET status='revoked', revoked_at=? WHERE workspace_id=? AND site_id=? AND status!='revoked'").bind(now, ws.id, siteId);
+export const forgetShares = (db, ws) => ["shares", "action_attempts"].map((t) => db.prepare(`DELETE FROM ${t} WHERE workspace_id=?`).bind(ws.id));
+
+export async function capabilitySharesRoute(db, ws, request, path, now, env = {}) {
+  const m = request.method;
+  if (path === "/shares" && m === "GET") {
+    const rows = await db.prepare("SELECT * FROM shares WHERE workspace_id=? ORDER BY created_at DESC").bind(ws.id).all();
+    return json({ ok: true, shares: rows.results.map((r) => toShare(r)) });
+  }
+  const c = path.match(/^\/capabilities\/(cap_[0-9a-f]{12})\/shares$/);
+  if (c && m === "POST") return create(db, ws, c[1], request, now, env);
+  const a = path.match(/^\/shares\/(shr_[0-9a-f]{12})\/(pause|resume|revoke)$/);
+  if (a && m === "POST") return act(db, ws, a[1], a[2], now);
+  const s = path.match(/^\/sites\/(site_[0-9a-f]{12})\/site-shares$/);
+  if (s && m === "GET") return siteShares(db, ws, s[1]);
+  if (path === "/action-attempts" && m === "POST") return attempt(db, ws, request, now, env);
+  return null;
+}

@@ -5,6 +5,8 @@ import { recordActivity } from "./activity.js";
 import { hit, utcDay } from "./limits.js";
 import { verificationFor, removeTrust, forgetTrust } from "./trust.js";
 import { listingFor, unlistSite, forgetListings } from "./listings.js";
+import { removeCapabilities, forgetCapabilities } from "./capabilities.js";
+import { revokeSiteShares, forgetShares } from "./shares.js";
 
 const MAX_SNAPSHOT = 65536;
 const MAX_STEPS = 200;
@@ -70,6 +72,23 @@ const toSite = (r) => ({
 const toTest = (r) => ({ id: r.id, siteId: r.site_id, outcome: r.outcome, reason: r.reason, steps: JSON.parse(r.steps), startedAt: r.started_at, endedAt: r.ended_at });
 const toConn = (r) => ({ id: r.id, fromSiteId: r.from_site_id, toSiteId: r.to_site_id, createdAt: r.created_at });
 
+// A snapshot is built in the browser from another site's files, so its shape is checked here:
+// pages render it, and a crafted one must not crash them.
+const isStr = (v) => typeof v === "string";
+const strArray = (v) => Array.isArray(v) && v.every(isStr);
+export function validSnapshot(s) {
+  if (!s || typeof s !== "object" || Array.isArray(s)) return false;
+  for (const k of ["name", "frontMan", "description", "peerPolicy"]) if (s[k] != null && !isStr(s[k])) return false;
+  for (const k of ["allowedPeers", "actions", "peers", "mcps", "modelHints"]) if (s[k] !== undefined && !strArray(s[k])) return false;
+  const side = (v) => v === "*" || strArray(v);
+  if (s.privateFields !== undefined && !(Array.isArray(s.privateFields) && s.privateFields.every((p) => p && typeof p === "object" && isStr(p.agent) && side(p.downstream) && side(p.upstream)))) return false;
+  if (s.modelPolicy != null && !(typeof s.modelPolicy === "object" && strArray(s.modelPolicy.testedModels ?? []) && strArray(s.modelPolicy.requiredCapabilities ?? []))) return false;
+  if (s.agents !== undefined && !(Array.isArray(s.agents) && s.agents.every((a) => a && typeof a === "object" && isStr(a.name) && (a.tools === undefined || strArray(a.tools)) && (a.description === undefined || isStr(a.description))))) return false;
+  if (s.edges !== undefined && !(Array.isArray(s.edges) && s.edges.every((e) => e && typeof e === "object" && !Array.isArray(e)))) return false;
+  if (s.agentCard != null && !(typeof s.agentCard === "object" && !Array.isArray(s.agentCard) && ["name", "description", "organization", "url", "version"].every((k) => s.agentCard[k] === undefined || isStr(s.agentCard[k])))) return false;
+  return true;
+}
+
 async function body(request) {
   try {
     return await request.json();
@@ -85,7 +104,7 @@ async function getSite(db, ws, siteId) {
 async function importSite(db, ws, request, now, env) {
   const b = await body(request);
   const parsed = b && parseNetworkUrl(b.networkUrl);
-  if (!parsed || !SOURCES.has(b.source) || !HASH.test(String(b.manifestHash)) || !HASH.test(String(b.networkHash)) || !b.snapshot || typeof b.snapshot !== "object") {
+  if (!parsed || !SOURCES.has(b.source) || !HASH.test(String(b.manifestHash)) || !HASH.test(String(b.networkHash)) || !validSnapshot(b.snapshot)) {
     return err("invalid_site", 400);
   }
   const snapshot = JSON.stringify(b.snapshot);
@@ -104,15 +123,20 @@ async function importSite(db, ws, request, now, env) {
     const count = await db.prepare("SELECT COUNT(*) AS n FROM sites WHERE workspace_id=?").bind(ws.id).first();
     if (Number(count.n) >= limit(env, "WS_MAX_SITES", 200)) return err("too_many_sites", 409);
     // An upsert: a concurrent import of the same site may have inserted it since the check above.
+    const newId = id("site_");
     await db
       .prepare(
         "INSERT INTO sites(id, workspace_id, network_url, origin, network_name, source, status, manifest_hash, network_hash, snapshot, fetched_at, last_test_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL) " +
           "ON CONFLICT(workspace_id, network_url) DO UPDATE SET source=excluded.source, manifest_hash=excluded.manifest_hash, network_hash=excluded.network_hash, snapshot=excluded.snapshot, fetched_at=excluded.fetched_at, " +
           "status=CASE WHEN sites.network_hash=excluded.network_hash AND sites.manifest_hash=excluded.manifest_hash THEN sites.status ELSE 'declared' END",
       )
-      .bind(id("site_"), ws.id, parsed.networkUrl, parsed.origin, parsed.networkName, b.source, "declared", b.manifestHash, b.networkHash, snapshot, now)
+      .bind(newId, ws.id, parsed.networkUrl, parsed.origin, parsed.networkName, b.source, "declared", b.manifestHash, b.networkHash, snapshot, now)
       .run();
-    await recordActivity(db, ws.id, "site.added", { networkName: parsed.networkName, origin: parsed.origin, source: b.source }, now);
+    const row = await db.prepare("SELECT * FROM sites WHERE workspace_id=? AND network_url=?").bind(ws.id, parsed.networkUrl).first();
+    // The upsert updated a row another import inserted first: that's an update, not a new site.
+    if (row.id === newId) await recordActivity(db, ws.id, "site.added", { networkName: parsed.networkName, origin: parsed.origin, source: b.source }, now);
+    else await recordActivity(db, ws.id, "site.updated", { networkName: parsed.networkName, origin: parsed.origin }, now);
+    return json({ ok: true, site: toSite(row) });
   }
   const row = await db.prepare("SELECT * FROM sites WHERE workspace_id=? AND network_url=?").bind(ws.id, parsed.networkUrl).first();
   return json({ ok: true, site: toSite(row) });
@@ -166,6 +190,8 @@ async function removeSite(db, ws, siteId, now) {
     db.prepare("DELETE FROM tests WHERE workspace_id=? AND site_id=?").bind(ws.id, siteId),
     ...removeTrust(db, ws, siteId),
     unlistSite(db, ws, site),
+    revokeSiteShares(db, ws, siteId, now),
+    removeCapabilities(db, ws, siteId),
     db.prepare("DELETE FROM sites WHERE id=?").bind(siteId),
   ]);
   await recordActivity(db, ws.id, "site.removed", { networkName: site.network_name, origin: site.origin }, now);
@@ -205,7 +231,7 @@ export async function siteCounts(db, ws) {
 }
 
 export async function forgetSites(db, ws) {
-  return [forgetListings(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
+  return [forgetListings(db, ws), forgetCapabilities(db, ws), ...forgetShares(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
 }
 
 // Returns a Response for a sites/connections route, or null when the path isn't one.

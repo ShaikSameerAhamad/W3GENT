@@ -12,6 +12,8 @@ import { trustRoute } from "./trust.js";
 import { reportRoute, sharesRoute } from "./reports.js";
 import { directoryRoute, nandaSearchRoute } from "./discovery.js";
 import { listingsRoute, indexRoute, recheckListings } from "./listings.js";
+import { capabilitiesRoute } from "./capabilities.js";
+import { capabilitySharesRoute } from "./shares.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -68,6 +70,8 @@ async function workspaceRoute(request, env, path, now) {
     (await trustRoute(db, ws, request, path, now, env)) ??
     (await listingsRoute(db, ws, request, path, now, env)) ??
     (await sharesRoute(db, ws, request, path, now, env)) ??
+    (await capabilitiesRoute(db, ws, request, path, now, env)) ??
+    (await capabilitySharesRoute(db, ws, request, path, now, env)) ??
     sitesRoute(db, ws, request, path, now, env)
   );
 }
@@ -86,7 +90,7 @@ export default {
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/")) {
+      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts") {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }
