@@ -204,6 +204,63 @@ export function registerActions(registry) {
       return { ok: true, share: { id: r.share.id, status: r.share.status } };
     },
   });
+  const watchInput = {
+    capabilityId: CAP_ID,
+    itemValue: { type: "string", minLength: 1, maxLength: 100, description: "The item to watch, by the feed's item key (for example a SKU)" },
+    field: { type: "string", maxLength: 64, description: "A number field the provider declares as watchable, such as stock" },
+    op: { type: "string", enum: ["gt", "gte", "equals", "lte", "lt"], description: "Comparison: gt >, gte >=, equals ==, lte <=, lt <" },
+    value: { type: "number", description: "The number to compare with" },
+    cadence: { type: "integer", enum: [60, 300, 900, 3600], description: "How often W3GENT's server checks, in seconds (at least the provider's minimum)" },
+  };
+  const watchRequired = ["capabilityId", "itemValue", "field", "op", "value", "cadence"];
+  const watchBody = ({ capabilityId, itemValue, field, op, value, cadence }) => JSON.stringify({ capabilityId, itemValue, field, op, value, cadence });
+  const validWatch = (id) => /^wat_[0-9a-f]{12}$/.test(String(id));
+  registry.register({
+    name: "list_watches",
+    description: "List this workspace's watches: what each checks, its status (active, paused or withdrawn), the last value W3GENT's server saw and when, whether it is stale, and the follow-up action offered on a match. Also how many alerts are unseen.",
+    effect: "read",
+    inputSchema: object(),
+    execute: async () => {
+      const r = await api("/api/watches");
+      if (!r?.ok) return r;
+      return {
+        ok: true,
+        unread: Number(r.unread || 0),
+        watches: (r.watches || []).map((w) => ({ id: w.id, describe: w.describe?.title, provider: w.provider?.name, status: w.status, lastValue: w.lastValue, lastCheckedAt: w.lastCheckedAt, stale: w.stale === true, followupAction: w.followupAction ?? null })),
+      };
+    },
+  });
+  registry.register({
+    name: "prepare_watch",
+    description: "Draft a watch on a feed a provider declares (from list_capabilities). Changes nothing: W3GENT's server reads the feed and says what would be checked, the current value, whether it is already true, and which action would be offered on a match. Show the draft; activate only when the user asks.",
+    effect: "read",
+    inputSchema: object(watchInput, watchRequired),
+    execute: async (args) => (!validCap(args.capabilityId) ? { ok: false, reason: "invalid_capability_id" } : api("/api/watches/draft", { method: "POST", headers: { "content-type": "application/json" }, body: watchBody(args) })),
+  });
+  registry.register({
+    name: "activate_watch",
+    description: "Activate a watch after the user confirms. W3GENT's server then checks the provider's public feed on schedule, even with W3GENT closed, and alerts the user once when the condition becomes true. Only call it when the user asks to activate the watch.",
+    effect: "irreversible",
+    inputSchema: object(watchInput, watchRequired),
+    execute: async (args) => {
+      if (!validCap(args.capabilityId)) return { ok: false, reason: "invalid_capability_id" };
+      const r = await api("/api/watches", { method: "POST", headers: { "content-type": "application/json" }, body: watchBody(args) });
+      if (!r?.ok) return r;
+      return { ok: true, watch: { id: r.watch.id, status: r.watch.status, describe: r.watch.describe?.title } };
+    },
+  });
+  registry.register({
+    name: "pause_watch",
+    description: "Pause a watch after the user confirms: W3GENT stops checking it until it is resumed on the Watches page. Only call it when the user asks to pause it.",
+    effect: "irreversible",
+    inputSchema: object({ watchId: { type: "string", minLength: 16, maxLength: 16, description: "A watch id from list_watches, like wat_0123456789ab" } }, ["watchId"]),
+    execute: async ({ watchId }) => {
+      if (!validWatch(watchId)) return { ok: false, reason: "invalid_watch_id" };
+      const r = await api(`/api/watches/${watchId}/pause`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      if (!r?.ok) return r;
+      return { ok: true, watch: { id: r.watch.id, status: r.watch.status } };
+    },
+  });
   registry.register({
     name: "save_connection",
     description: "Save a connection between two imported sites after the user confirms. Only call it when the user asks to save the connection.",

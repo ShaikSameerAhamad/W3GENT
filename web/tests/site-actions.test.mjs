@@ -25,8 +25,8 @@ function stubFetch(status, body) {
 beforeEach(() => { calls = []; });
 afterEach(() => { globalThis.fetch = saved; });
 
-const READS = ["get_workspace_state", "list_activity", "list_sites", "inspect_site", "list_connections", "prepare_connection", "get_partner_links", "search_index", "list_capabilities", "prepare_share"];
-const WRITES = ["save_connection", "publish_share", "revoke_share"];
+const READS = ["get_workspace_state", "list_activity", "list_sites", "inspect_site", "list_connections", "prepare_connection", "get_partner_links", "search_index", "list_capabilities", "prepare_share", "list_watches", "prepare_watch"];
+const WRITES = ["save_connection", "publish_share", "revoke_share", "activate_watch", "pause_watch"];
 
 test("registers the site and connection actions with the right effects", () => {
   const actions = collect();
@@ -204,5 +204,43 @@ test("bad ids are refused before any request", async () => {
   assert.equal((await actions.get("prepare_share").execute({ capabilityId: "nope", embedOrigins: ["*"] })).reason, "invalid_capability_id");
   assert.equal((await actions.get("publish_share").execute({ capabilityId: "cap_123", embedOrigins: ["*"] })).reason, "invalid_capability_id");
   assert.equal((await actions.get("revoke_share").execute({ shareId: "shr_x" })).reason, "invalid_share_id");
+  assert.equal(calls.length, 0);
+});
+
+// Plan 6 Task 8: the watch specialist lists, drafts, activates and pauses watches.
+const WATCH = { id: "wat_aaaaaaaaaaaa", siteId: A.id, provider: { name: "VoltParts", origin: A.origin }, status: "active", lastValue: 0, lastCheckedAt: "2026-11-25T10:00:00Z", stale: false, describe: { title: "VoltParts: BAT-PXL7A-01 stock > 0", condition: "stock > 0" }, feedUrl: "https://voltparts-agentic.vercel.app/api/public/availability.json", followupAction: "reserve_part" };
+const DRAFT_BODY = { capabilityId: "cap_aaaaaaaaaaaa", itemValue: "BAT-PXL7A-01", field: "stock", op: "gt", value: 0, cadence: 60 };
+
+test("list_watches returns summaries", async () => {
+  routes({ "GET /api/watches": { ok: true, unread: 1, watches: [WATCH] }, ["GET /api/watches/" + WATCH.id]: { ok: true, watch: WATCH, events: [{ id: "wev_1" }, { id: "wev_2" }] } });
+  const r = await collect().get("list_watches").execute({});
+  assert.deepEqual(r, { ok: true, unread: 1, watches: [{ id: WATCH.id, describe: WATCH.describe.title, provider: "VoltParts", status: "active", lastValue: 0, lastCheckedAt: WATCH.lastCheckedAt, stale: false, followupAction: "reserve_part" }] });
+  assert.ok(!JSON.stringify(r).includes("availability.json"), "no feed URLs");
+});
+
+test("prepare_watch only reads", async () => {
+  routes({ "POST /api/watches/draft": { ok: true, draft: { describe: { title: "T", condition: "stock > 0" }, trueNow: false, current: { value: 0 } } } });
+  const r = await collect().get("prepare_watch").execute(DRAFT_BODY);
+  assert.equal(r.ok, true);
+  assert.equal(r.draft.trueNow, false);
+  assert.deepEqual(JSON.parse(calls[0].init.body), DRAFT_BODY);
+  assert.ok(calls.every((c) => c.url !== "/api/watches"), "a draft never activates");
+});
+
+test("activate_watch and pause_watch are irreversible and call their routes", async () => {
+  routes({ "POST /api/watches": { ok: true, watch: WATCH }, ["POST /api/watches/" + WATCH.id + "/pause"]: { ok: true, watch: { ...WATCH, status: "paused" } } });
+  const actions = collect();
+  assert.equal(actions.get("activate_watch").effect, "irreversible");
+  assert.equal(actions.get("pause_watch").effect, "irreversible");
+  assert.deepEqual(await actions.get("activate_watch").execute(DRAFT_BODY), { ok: true, watch: { id: WATCH.id, status: "active", describe: WATCH.describe.title } });
+  assert.deepEqual(await actions.get("pause_watch").execute({ watchId: WATCH.id }), { ok: true, watch: { id: WATCH.id, status: "paused" } });
+});
+
+test("bad watch ids are refused before any request", async () => {
+  routes({});
+  const actions = collect();
+  assert.equal((await actions.get("pause_watch").execute({ watchId: "wat_x" })).reason, "invalid_watch_id");
+  assert.equal((await actions.get("prepare_watch").execute({ ...DRAFT_BODY, capabilityId: "nope" })).reason, "invalid_capability_id");
+  assert.equal((await actions.get("activate_watch").execute({ ...DRAFT_BODY, capabilityId: "nope" })).reason, "invalid_capability_id");
   assert.equal(calls.length, 0);
 });

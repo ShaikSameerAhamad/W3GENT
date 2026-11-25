@@ -79,7 +79,11 @@
       "list_capabilities",
       "prepare_share",
       "publish_share",
-      "revoke_share"
+      "revoke_share",
+      "list_watches",
+      "prepare_watch",
+      "activate_watch",
+      "pause_watch"
     ]
   }
 }

@@ -79,6 +79,17 @@ test("every site action schema passes the runtime's own checkSchema", { skip }, 
   for (const a of registered) assert.doesNotThrow(() => actions.checkSchema(a.inputSchema), a.name);
 });
 
+// Plan 6 Task 8: the watch specialist works with watches.
+test("the manifest offers the watch actions, and the watch specialist uses them", { skip }, () => {
+  const manifest = JSON.parse(read("agent-manifest.json"));
+  for (const t of ["list_watches", "prepare_watch", "activate_watch", "pause_watch"]) assert.ok(manifest.actions.agentTools.includes(t), t);
+  const network = JSON.parse(read("w3gent.network.json"));
+  const specialist = network.tools.find((t) => t.name === "watch_specialist");
+  for (const t of ["website_list_watches", "website_prepare_watch", "website_activate_watch", "website_pause_watch"]) assert.match(specialist.instructions, new RegExp(t));
+  assert.doesNotMatch(specialist.instructions, /aren't available/);
+  assert.match(specialist.instructions, /never a reservation/);
+});
+
 // Plan 5 Task 7: the capability specialist works with capabilities and shares.
 test("the manifest offers the capability and share actions, and the capability specialist uses them", { skip }, () => {
   const manifest = JSON.parse(read("agent-manifest.json"));

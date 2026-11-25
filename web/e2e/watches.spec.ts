@@ -180,3 +180,31 @@ test("an erroring feed backs off and says so", async ({ page }) => {
   await expect(page.getByTestId("watch-card")).toContainText("Last check failed: the feed answered with an error.");
   await page.request.get(SHOP + "/__stock?n=0&rev=2");
 });
+
+// Plan 6 Task 8: W3GENT's agent drafts a watch and activates it only after the runtime's confirmation.
+async function askAgent(page: Page, text: string) {
+  const box = page.locator('[data-ns-slot="chat"]').getByPlaceholder(/Type a request/);
+  await box.waitFor({ timeout: 30_000 });
+  await box.fill(text);
+  await box.press("Enter");
+}
+
+test("the agent drafts a watch and activates it only after confirmation", async ({ page }) => {
+  await shopWithCapabilities(page);
+  await page.request.get(SHOP + "/__stock?n=0&rev=1");
+  await page.goto("/app");
+  const chat = page.locator('[data-ns-slot="chat"]');
+  const review = page.locator("dialog[open]");
+  await askAgent(page, "watch-test: tell me when BAT-1 is in stock");
+  await expect(review).toContainText("activate_watch", { timeout: 30_000 });
+  await review.getByRole("button", { name: "Cancel" }).click();
+  await expect(chat).toContainText("The watch was not activated.", { timeout: 30_000 });
+  expect((await (await page.request.get("/api/watches")).json()).watches).toEqual([]);
+  await askAgent(page, "watch-test: tell me when BAT-1 is in stock, please");
+  await expect(review).toContainText("activate_watch", { timeout: 30_000 });
+  await review.getByRole("button", { name: "Confirm actions" }).click();
+  await expect(chat).toContainText(/Watch activated: wat_[0-9a-f]{12}/, { timeout: 30_000 });
+  const watches = (await (await page.request.get("/api/watches")).json()).watches;
+  expect(watches.length).toBe(1);
+  expect(watches[0].describe.title).toBe("Fixture shop: BAT-1 stock > 0");
+});
