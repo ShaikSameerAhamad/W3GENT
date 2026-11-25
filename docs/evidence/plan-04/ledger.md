@@ -54,3 +54,4 @@ Final: minor (deferred): WS_COMPARE_RUNS_DAY limits only the activity record, no
 Final: minor (deferred): Compare can rely on a consent card approved earlier for another purpose (spec-sanctioned); add a note on the page.
 Final: minor (deferred): the checklist doesn't flag a HOCON network file the server will refuse.
 Final: minor (deferred): test gaps — Shuffle-again asserts only the seed; no pre-deploy test of the Next /index.json route; the listing e2e uses the real /index; compare test says "unchanged" though trimmed.
+Task 8: complete (commits 0b74a4c..54d137e, tests: node web/scripts/smoke-live.mjs → all checks passed)
