@@ -50,5 +50,10 @@ check("/embed/<unknown> is 200 with frame-ancestors 'none' and noindex", unknown
 const landing = await get("/");
 const landingConnect = ((landing.headers.get("content-security-policy") || "").split(";").find((d) => d.trim().startsWith("connect-src")) || "").trim();
 check("/ has no https: in connect-src", landing.status === 200 && landingConnect && !landingConnect.split(" ").includes("https:"), landingConnect);
+const pushKey = await get("/api/push/key");
+const pushKeyBody = await pushKey.json().catch(() => ({}));
+check("/api/push/key 200 with a 65-byte key", pushKey.status === 200 && Buffer.from(String(pushKeyBody.publicKey || ""), "base64url").length === 65, `status ${pushKey.status}`);
+const sw = await get("/sw.js");
+check("/sw.js 200 no-cache", sw.status === 200 && (sw.headers.get("cache-control") || "").includes("no-cache"), `status ${sw.status}, ${sw.headers.get("cache-control")}`);
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);
