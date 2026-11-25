@@ -34,9 +34,16 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [x] Otari as a router choice in AI model settings. Checked 24 Nov: W3GENT's manifest already sets `byok_router: https://api.otari.ai/api/v1`, the runtime panel lists Otari, and api.otari.ai answers CORS `*`. Plan 4 Task 7 adds tests and evidence.
 - [x] NANDA: checked 24 Nov. Registering needs a NANDA account and email or DNS TXT proof (`/auth/register`, `/api/v1/orgs`, `/domain-challenge`), which only the owner can do. So: a Docs guide, an "also in NANDA Index" flag from NANDA's public `/api/v1/index`, and an owner action to register W3GENT.
 
+## Plan 5: Reuse (done 25 Nov, evidence `docs/evidence/plan-05`)
+
+- [x] Provider reuse declarations (`/.well-known/w3gent.json`, schema in `community/`), re-read on every share and embed load, fail closed.
+- [x] Capability records, share links, embeds with `frame-ancestors`, pause/resume/revoke by the owner or the site's verified owner, counts.
+- [x] Writes in the provider's own window, naming the page; unknown outcomes never retried; action attempts in the viewer's own workspace.
+- [x] W3GENT in both providers' callers and `allowed_peers`; VoltParts and Mendwell declarations; separate-origin test page `https://w3gent-embed-test.vercel.app`.
+- [x] W3GENT's agent lists capabilities and drafts, publishes and revokes shares (confirmed by the user).
+
 ## Later plans (unchanged scope)
 
-- [ ] Plan 5 Reuse: share links, embeds, revocation, provider declarations.
 - [ ] Plan 6 Watches: background watch → push → recheck → provider's own approval → receipt. Tell the story as "agents need not be chatbots".
 - [ ] Plan 7 Called by others: Mendwell calls W3GENT to start a watch.
 - [ ] Plan 8 Hardening and submission. Includes:
@@ -47,11 +54,23 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
 
+Plan 5 (final review, 25 Nov):
+- [ ] An `unavailable` embed view sends `frame-ancestors 'none'`, so hosts see a refused frame instead of "couldn't check".
+- [ ] The embed view's declaration fetch uses the 8 s default while the middleware waits 3 s.
+- [ ] `buildCsp` defaults to scope "app" (the permissive one); default to "page".
+- [ ] Requests with `next-router-prefetch` skip the middleware on `/embed` (no CSP; the page trusts a client `x-w3g-embed` for that response only).
+- [ ] No-op pause/resume still record activity; share controls have no daily limit.
+- [ ] Embed events for write kinds are accepted on read shares.
+- [ ] Schema and parser differ on empty name/description and duplicate `embed_origins`.
+- [ ] The snippet takes W3GENT's origin from its own `src`, so a self-hosted copy frames the wrong origin.
+- [ ] Test gap: the unknown write outcome is covered by one e2e (window closed) only.
+- [ ] Embed result rows stack label above value (`grid-cols-[auto,1fr]` isn't a Tailwind v4 class; use `[auto_1fr]`).
+
 Plan 4 (final review, 25 Nov):
 - [ ] NANDA flag matches by host: a sub-path listing inherits its host's flag; apply it only to bare-origin entries.
 - [ ] `index.json` order is listed-first by date: say in Docs that the file's order has no meaning, or sort neutrally.
 - [ ] Directory network URLs are guessed from `<name>.network.json` and published; mark them as guessed or drop them.
-- [ ] Listing a slow site can outlast the 8 s proxy timeout (shows "backend unavailable" though it listed).
+- [x] Listing a slow site can outlast the 8 s proxy timeout: slow routes get 25 s (Plan 5, evidence `docs/evidence/plan-05`).
 - [ ] The recheck picks the owner's verification row by base, not by the listed network.
 - [ ] Hidden listings never expire; delete a proof-gone row after N days.
 - [ ] `WS_COMPARE_RUNS_DAY` limits only the activity record; the Compare page ignores its 429.
@@ -65,10 +84,10 @@ Plan 3 (final review, 24 Nov):
 - [x] A transient verification-check failure un-verifies a site: downgrade only on a 200 without the code, or a 404 (Plan 4 final review #2, 7-day grace).
 - [x] safe-fetch misses `[::7f00:1]`, `64:ff9b::/96`, `2002::/16`, `198.18/15`, `224/4`+ and `localhost.` (Plan 4 Task 1).
 - [ ] Model-warning dialog: Escape to cancel and a focus trap.
-- [ ] A crafted snapshot (non-string `agentCard.name`, non-array `downstream`) can crash a component: validate the shape in the Worker.
-- [ ] The race path records `site.added` for an existing row.
+- [x] A crafted snapshot can crash a component: the Worker validates its shape (Plan 5, evidence `docs/evidence/plan-05`).
+- [x] The race path records `site.added` for an existing row (Plan 5, evidence `docs/evidence/plan-05`).
 - [ ] Same-host partners (two sites on one host) aren't counted as partner hops.
-- [ ] `noindex` on `/report/[token]`.
+- [x] `noindex` on `/report/[token]` (Plan 5, evidence `docs/evidence/plan-05`).
 - [ ] Report copy before any test: `grounded` says "the test didn't use them" and `key_isolation` says "sent it only to your router" even when no test has run.
 
 Plan 2:
@@ -76,7 +95,7 @@ Plan 2:
 - [x] A deeply nested file reports invalid (Plan 3 Task 1).
 - [x] Concurrent imports upsert (Plan 3 Task 3).
 - [x] Hop consent names the partner, its host and the request text (Plan 3 Task 6; the runtime gives no scheme).
-- [ ] Scope the `https:` connect/frame CSP to `/app/*`; keep `/` and the bridge tight.
+- [x] Scope the `https:` connect/frame CSP to `/app/*`; keep `/` and the bridge tight (Plan 5, evidence `docs/evidence/plan-05`).
 - [x] `list_sites` / `inspect_site` agent tools should return summaries, not full snapshots and steps (Plan 4 Task 7).
 - [x] Accept a pasted `…/agent-manifest.json` (Plan 3 Task 2).
 - [x] `/directory` should report `fetchedAt` when cached (Plan 4 Task 2).
@@ -86,17 +105,18 @@ Plan 1:
 - [ ] M2 the "free demo AI not available" text should hint at bring-your-own-key.
 - [ ] M4 clearing an already-deleted workspace returns 401 and keeps the cookie.
 - [ ] M6 every read writes `last_seen` (a D1 write per read).
-- [ ] M7 a body that breaks mid-read in the `/api` proxy becomes 500 instead of `backend_unavailable`.
+- [x] M7 a body that breaks mid-read in the `/api` proxy gives `backend_unavailable` (Plan 5, evidence `docs/evidence/plan-05`).
 - [ ] M8 the CORS-scope unit test is narrower than production (harmless).
 - [ ] M10 use the `__Host-` cookie prefix.
-- [ ] M11 Docs page links to the spec files.
+- [x] M11 Docs page links to the spec files (Plan 5, evidence `docs/evidence/plan-05`).
 - [ ] M12 agent panel tabs: `aria-controls` and arrow keys.
 - [ ] M13 the build doesn't check `web/.official` for local edits.
-- [ ] M14 stray escapes in the middleware matcher (harmless).
+- [x] M14 stray escapes in the middleware matcher (Plan 5, evidence `docs/evidence/plan-05`).
 
 ## Waiting on the owner
 
 - [ ] Register W3GENT in NANDA Index (a personal org verified by email; a DNS TXT challenge isn't possible on `vercel.app`).
+- [ ] Try a production write from the test page in your own browser (the built-in browser blocks pop-ups Claude opens): a `reserve_part` share on `https://w3gent-embed-test.vercel.app`, VoltParts' window should say "for a page on w3gent-embed-test.vercel.app". Confirm makes a real demo reservation; Cancel makes none.
 - [ ] List VoltParts and Mendwell publicly: publish each site's W3GENT verification code at `/.well-known/w3gent-verify.txt` (an additive provider change), then List publicly.
 - [ ] Devpost: give the Otari account email and one sentence of Otari feedback (W3GENT uses Otari as its bring-your-own-key router).
 

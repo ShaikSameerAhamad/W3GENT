@@ -4,15 +4,15 @@
 
 ## Current build snapshot
 
-- Current G gate: G2 passed (Plan 2 discover/verify/connect live, 24 Nov 2026). Plan 3 Trust live 24 Nov (trust card, ownership proof, change review, per-site §6 conformance report, shareable reports, model warning): docs/evidence/plan-03. Plan 4 Open discovery live 25 Nov (open index with no ranking, index.json CC0, list your site with verified owners and a daily recheck, compare across sites, agent search, Otari and NANDA): docs/evidence/plan-04. Next: G3 (reuse + watch source, Plans 5–6)
+- Current G gate: G2 passed (Plan 2 discover/verify/connect live, 24 Nov 2026). Plan 3 Trust live 24 Nov (trust card, ownership proof, change review, per-site §6 conformance report, shareable reports, model warning): docs/evidence/plan-03. Plan 4 Open discovery live 25 Nov (open index with no ranking, index.json CC0, list your site with verified owners and a daily recheck, compare across sites, agent search, Otari and NANDA): docs/evidence/plan-04. Plan 5 Reuse live 25 Nov (provider declarations, capability records, share links and embeds on a separate origin, revocation, provider-window writes, agent share actions): docs/evidence/plan-05. Next: G3's watch source (Plan 6)
 - Build/commit SHA: see `git log`
 - W3GENT public URL: https://w3gent.vercel.app
 - Provider A HTTPS URL: https://voltparts-agentic.vercel.app (VoltParts, parts and stock)
 - Provider B HTTPS URL: https://mendwell-agentic.vercel.app (Mendwell, repair slots)
 - Submission status: draft/not submitted
-- Last clean browser end-to-end test: 25 Nov 2026, production, docs/evidence/plan-04
+- Last clean browser end-to-end test: 25 Nov 2026, production, docs/evidence/plan-05
 - Last security scan/test: never
-- Current blocker and next dependency: Plan 5 (reuse) per docs/superpowers/plans/PRIORITIES.md
+- Current blocker and next dependency: Plan 6 (watches) per docs/superpowers/plans/PRIORITIES.md
 - Spec baseline: MVP Profile 0.2/0.3, both accepted for Stage One per organizers (agentic-web discussion #54)
 
 ## Weekly release gates
@@ -22,7 +22,7 @@
 | G0 | historical baseline pin, first-party conforming site | passed | docs/evidence/plan-01; spec 0.2/0.3 ruling in discussion #54 | |
 | G1 | two independent persisted providers, working consented peer | passed | docs/evidence/plan-02 (05/06) | |
 | G2 | URL import, graph, real diagnostics | passed | docs/evidence/plan-02 | |
-| G3 | approved capability reuse and persistent watch source | not_started | | |
+| G3 | approved capability reuse and persistent watch source | partial | reuse: docs/evidence/plan-05 (embed on w3gent-embed-test.vercel.app, revocation); watch source: Plan 6 | |
 | G4 | match notification, recheck, provider-origin write & receipt | not_started | | |
 | G5 | security, conformance, accessible clean-browser UX | not_started | | |
 | G6 | public docs, video, screenshot, judge walkthrough | not_started | | |
@@ -41,7 +41,7 @@
 | H-07 | evidenced | exact URL import after consent; distinct CORS, manifest, network-name, invalid-network, consent-denied and HTTPS failures | e2e discover.spec, plan-02 screenshots |
 | H-08 | evidenced | read-only graph and edge table from declared files only | 02-voltparts-declared-graph.jpg, graph tests |
 | H-09 | evidenced | live browser test with step trace, origins, timings and errors | 03/04 screenshots, live-test tests |
-| H-10 | not_started | | |
+| H-10 | evidenced | VoltParts get_part_availability shared as a link and an isolated embed on https://w3gent-embed-test.vercel.app with live provider data; reserve_part write embed opens VoltParts' window (local e2e; production confirm owner-run) | docs/evidence/plan-05, e2e reuse.spec |
 | H-11 | not_started | | |
 | H-12 | not_started | | |
 | H-13 | not_started | | |
@@ -65,7 +65,7 @@
 | HA-05 | evidenced | distinct errors for CORS, bad manifest, wrong network name, invalid network, denied consent | e2e discover.spec |
 | HA-06 | evidenced | graph elements traceable to declared files; labeled declared | 02 screenshot, graph tests |
 | HA-07 | evidenced | trace shows origin, consent, start/end, tool calls and outcome; no prompts or keys stored | 03/04 screenshots, sanitizeSteps tests |
-| HA-08 | not_started | |
+| HA-08 | evidenced | hosted link + isolated iframe on a third page show VoltParts' current public data; disallowed hosts can't frame it; revocation shows revoked and runs nothing | 01–04 screenshots, e2e reuse.spec |
 | HA-09 | not_started | |
 | HA-10 | not_started | |
 | HA-11 | not_started | |
