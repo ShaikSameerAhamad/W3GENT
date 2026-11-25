@@ -24,9 +24,14 @@ export async function checkSiteFiles(base, networkName, { fetchImpl = fetch, all
   };
   const finish = (extra = {}) => {
     for (const id of CHECK_IDS.slice(checks.length)) checks.push({ id, status: "failed", detail: "not checked" });
-    return { ok: !failed && checks.every((c) => c.status === "passed"), checks, networkUrl: base + "/" + networkName, ...extra };
+    return { ok: !failed && checks.every((c) => c.status === "passed"), checks, networkUrl: base + "/" + networkName, ...(subrequestLimit ? { subrequestLimit: true } : {}), ...extra };
   };
-  const get = (url) => safeFetchText(url, { fetchImpl, allowLoopback, maxBytes: MAX_BYTES, headers: { origin: ORIGIN, accept: "application/json" } });
+  let subrequestLimit = false;
+  const get = async (url) => {
+    const r = await safeFetchText(url, { fetchImpl, allowLoopback, maxBytes: MAX_BYTES, headers: { origin: ORIGIN, accept: "application/json" } });
+    if (r.reason === "subrequest_limit") subrequestLimit = true;
+    return r;
+  };
 
   let u;
   try {

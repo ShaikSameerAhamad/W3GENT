@@ -7,7 +7,9 @@ import { recordActivity } from "./activity.js";
 import { hit, utcDay } from "./limits.js";
 import { checkSiteFiles } from "./site-check.js";
 import { recheckVerificationRow } from "./trust.js";
-import { loadDirectory, nandaIndexDomains } from "./discovery.js";
+import { loadDirectory, nandaIndexDomains, resetDiscoveryMemo } from "./discovery.js";
+
+export const resetIndexMemo = resetDiscoveryMemo;
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const baseOf = (networkUrl) => networkUrl.slice(0, networkUrl.lastIndexOf("/"));
@@ -84,22 +86,15 @@ const hostOf = (u) => {
   }
 };
 
-export async function indexRoute(db) {
+// Both sources load in parallel with short timeouts, so a slow NANDA can't push the index past
+// the site's 8 s proxy timeout; either source missing is reported, not fatal.
+export async function indexRoute(db, { nandaTimeoutMs = 3000, directoryTimeoutMs = 5000 } = {}) {
   const generatedAt = new Date().toISOString();
-  let directory = [];
-  let directoryUnavailable = false;
-  try {
-    directory = (await loadDirectory()).entries;
-  } catch {
-    directoryUnavailable = true;
-  }
-  let nanda = new Map();
-  let nandaUnavailable = false;
-  try {
-    nanda = await nandaIndexDomains();
-  } catch {
-    nandaUnavailable = true;
-  }
+  const [dir, nan] = await Promise.allSettled([loadDirectory({ timeoutMs: directoryTimeoutMs }), nandaIndexDomains({ timeoutMs: nandaTimeoutMs })]);
+  const directory = dir.status === "fulfilled" ? dir.value.entries : [];
+  const directoryUnavailable = dir.status !== "fulfilled";
+  const nanda = nan.status === "fulfilled" ? nan.value : new Map();
+  const nandaUnavailable = nan.status !== "fulfilled";
   const rows = (await db.prepare("SELECT * FROM listings WHERE status='listed' ORDER BY created_at").all()).results;
   const inDirectory = new Map(directory.map((d) => [trimSlash(d.url), d]));
   const nandaOf = (url) => {
@@ -150,28 +145,44 @@ export async function indexRoute(db) {
 // The daily recheck: the oldest-checked listings first. A gone proof hides a listing at once; a
 // files failure or a transient proof error counts once, and two in a row hide it. A listing that
 // passes again is listed again.
-export async function recheckListings(db, env, now, { limit = 50 } = {}) {
-  const rows = (await db.prepare("SELECT * FROM listings ORDER BY checked_at ASC LIMIT ?").bind(limit).all()).results;
+//
+// Budget: each row costs 3 fetches and about 4 D1 calls, and a Worker invocation on the free plan
+// has 50 subrequests, so the default batch is 6 (RECHECK_LIMIT raises it on a paid plan). If the
+// budget still runs out, or a row throws, the run stops there: nothing is counted against a site
+// for W3GENT's own limits, and the rest wait for tomorrow (oldest-checked first).
+export async function recheckListings(db, env, now, { limit } = {}) {
+  const batch = Number(limit || env?.RECHECK_LIMIT || 6);
+  const rows = (await db.prepare("SELECT * FROM listings ORDER BY checked_at ASC LIMIT ?").bind(batch).all()).results;
+  let done = 0;
   for (const r of rows) {
-    const v = await db.prepare("SELECT * FROM site_verifications WHERE workspace_id=? AND base=? ORDER BY verified_at DESC").bind(r.owner_workspace_id, r.base).first();
-    let status = r.status;
-    let failures = Number(r.failures);
-    let checks = r.files_check;
-    const proof = v ? await recheckVerificationRow(db, v, now, env) : { found: false, gone: true };
-    if (proof.gone) {
-      status = "hidden";
-    } else {
-      const files = await checkSiteFiles(r.base, r.network_name, { allowLoopback: loopback(env) });
-      checks = JSON.stringify(files.checks);
-      if (proof.found && files.ok) {
-        failures = 0;
-        status = "listed";
+    try {
+      const v = await db.prepare("SELECT * FROM site_verifications WHERE workspace_id=? AND base=? ORDER BY verified_at DESC").bind(r.owner_workspace_id, r.base).first();
+      let status = r.status;
+      let failures = Number(r.failures);
+      let checks = r.files_check;
+      const proof = v ? await recheckVerificationRow(db, v, now, env) : { found: false, gone: true };
+      if (proof.reason === "subrequest_limit") break;
+      if (proof.gone) {
+        status = "hidden";
+        checks = JSON.stringify([...JSON.parse(r.files_check || "[]").filter((c) => c.id !== "owner_verified"), { id: "owner_verified", status: "failed", detail: "the verification code is no longer published" }]);
       } else {
-        failures += 1;
-        if (failures >= 2) status = "hidden";
+        const files = await checkSiteFiles(r.base, r.network_name, { allowLoopback: loopback(env) });
+        if (files.subrequestLimit) break;
+        checks = JSON.stringify(files.checks);
+        if (proof.found && files.ok) {
+          failures = 0;
+          status = "listed";
+        } else {
+          failures += 1;
+          if (failures >= 2) status = "hidden";
+        }
       }
+      await db.prepare("UPDATE listings SET status=?, failures=?, checked_at=?, files_check=? WHERE id=?").bind(status, failures, now, checks, r.id).run();
+      done += 1;
+    } catch (e) {
+      console.error("listing recheck stopped:", r.id, String(e?.message || e).slice(0, 200));
+      break;
     }
-    await db.prepare("UPDATE listings SET status=?, failures=?, checked_at=?, files_check=? WHERE id=?").bind(status, failures, now, checks, r.id).run();
   }
-  return rows.length;
+  return done;
 }

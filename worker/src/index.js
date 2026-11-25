@@ -98,6 +98,6 @@ export default {
   },
   // Daily Cron Trigger: recheck the public listings whose check is oldest.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(recheckListings(env.DB, env, new Date().toISOString(), { limit: 50 }));
+    ctx.waitUntil(recheckListings(env.DB, env, new Date().toISOString()));
   },
 };

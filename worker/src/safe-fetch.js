@@ -96,10 +96,12 @@ export async function safeFetchText(url, { fetchImpl = fetch, timeoutMs = 8000, 
     const res = await fetchImpl(u.href, { redirect: "manual", signal: abort.signal, headers: { accept: "text/plain", ...headers } });
     if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) return { ok: false, reason: "redirects" };
     if (res.status === 404) return { ok: false, reason: "not_found" };
-    if (!res.ok) return { ok: false, reason: "http_error" };
+    if (!res.ok) return { ok: false, reason: "http_error", status: res.status };
     const text = await readCapped(res, maxBytes);
     return text === null ? { ok: false, reason: "too_large" } : { ok: true, text, headers: res.headers };
-  } catch {
+  } catch (e) {
+    // A Worker invocation's own subrequest budget ran out: not the site's fault.
+    if (/too many subrequests/i.test(String(e?.message || ""))) return { ok: false, reason: "subrequest_limit" };
     return { ok: false, reason: abort.signal.aborted ? "timeout" : "unreachable" };
   } finally {
     clearTimeout(timer);

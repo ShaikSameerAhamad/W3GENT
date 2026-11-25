@@ -14,6 +14,7 @@ const CHECK_TITLES: Record<string, string> = {
   network_valid: "The network file is valid JSON",
   front_agent: "Its front agent is defined",
   two_agents: "It has at least two agents",
+  owner_verified: "Its owner's verification code is still published",
 };
 
 // A site's place in W3GENT's open index: list it (owner verified + server files check), see the

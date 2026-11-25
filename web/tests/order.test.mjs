@@ -58,3 +58,18 @@ test("whyHere lists every true fact and nothing else", () => {
   assert.deepEqual(whyHere(full), ["In the official directory", "Listed by its verified owner (25 Nov 2026)", "Files checked by W3GENT's server (25 Nov 2026)", "Also in NANDA Index (domain verified)"]);
   assert.deepEqual(whyHere(entry(3, { nanda: { listed: true, domainVerified: false } })), ["In the official directory", "Also in NANDA Index"]);
 });
+
+// Plan 4 review: a visitor whose browser blocks storage still gets a private order, not a shared one.
+test("without storage the seed is random for this page, never a shared constant", async () => {
+  const { orderSeed } = await import("../src/lib/agentic/order.js?nostorage=" + Date.now());
+  const saved = globalThis.localStorage;
+  globalThis.localStorage = { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); } };
+  try {
+    const a = orderSeed();
+    assert.match(a, /^[0-9a-f]{32}$/);
+    assert.equal(orderSeed(), a, "stable within the page");
+    assert.notEqual(orderSeed({ replace: true }), a, "Shuffle again still works");
+  } finally {
+    globalThis.localStorage = saved;
+  }
+});

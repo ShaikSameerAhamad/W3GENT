@@ -50,14 +50,19 @@ export function whyHere(e) {
 
 // Browser only: this visitor's seed (16 random bytes, hex), kept between visits; replace() makes a new one.
 export const ORDER_SEED_KEY = "w3g_order_seed_v1";
+const randomSeed = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+// When storage is blocked, the seed lives for this page only, so such visitors don't all share one order.
+let pageSeed = null;
+
 export function orderSeed({ replace = false } = {}) {
   try {
     const current = localStorage.getItem(ORDER_SEED_KEY);
     if (current && !replace) return current;
-    const seed = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const seed = randomSeed();
     localStorage.setItem(ORDER_SEED_KEY, seed);
     return seed;
   } catch {
-    return "no-storage";
+    if (!pageSeed || replace) pageSeed = randomSeed();
+    return pageSeed;
   }
 }

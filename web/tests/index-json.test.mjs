@@ -8,7 +8,8 @@ test("index.json is public, CORS * and cached 5 minutes", async () => {
   const r = await indexJsonResponse(Response.json(body));
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("access-control-allow-origin"), "*");
-  assert.equal(r.headers.get("cache-control"), "public, max-age=300");
+  // s-maxage lets Vercel's CDN serve it for 5 minutes (max-age alone caches only in browsers).
+  assert.equal(r.headers.get("cache-control"), "public, max-age=300, s-maxage=300, stale-while-revalidate=600");
   assert.match(r.headers.get("content-type"), /^application\/json/);
   assert.deepEqual(await r.json(), body);
 });

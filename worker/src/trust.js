@@ -41,22 +41,28 @@ async function check(db, ws, siteId, now, env) {
   return json({ ok: true, verification: await verificationFor(db, ws, siteId) });
 }
 
-const TRANSIENT = new Set(["timeout", "unreachable", "http_error", "too_large"]);
+const GRACE_MS = 7 * 86400000;
 
-// Re-reads one verification file and stores the result. A transient error (the site briefly down)
-// keeps a verified site verified; a 200 without the code, a 404, a redirect or an unsafe address
-// means the proof is gone. Returns { found, gone, transient, reason }.
+// Only a real outage is transient: no answer, a timeout, a 5xx or 429, or this Worker's own
+// subrequest budget. Any other answer (403, 410, an oversized file, a redirect) is a definite one.
+const isTransient = (got) =>
+  !got.ok && (got.reason === "timeout" || got.reason === "unreachable" || got.reason === "subrequest_limit" || (got.reason === "http_error" && (got.status >= 500 || got.status === 429)));
+
+// Re-reads one verification file and stores the result. A transient error keeps a verified site
+// verified, but only within 7 days of the code last being found; a 200 without the code, a 404,
+// a redirect or an unsafe address means the proof is gone. Returns { found, gone, transient, reason }.
 export async function recheckVerificationRow(db, row, now, env = {}) {
   const got = await safeFetchText(verifyFileUrl(row.base), { allowLoopback: env?.VERIFY_ALLOW_LOOPBACK === "1" });
   const found = got.ok && got.text.split(/\r?\n/).some((line) => line.trim() === row.code);
   const reason = got.ok ? (found ? null : "code_not_found") : got.reason;
-  const transient = !got.ok && TRANSIENT.has(got.reason);
-  const keep = transient && row.status === "verified";
+  const transient = isTransient(got);
+  const lastFound = Date.parse(row.found_at || row.verified_at || "");
+  const keep = transient && row.status === "verified" && Number.isFinite(lastFound) && Date.parse(now) - lastFound <= GRACE_MS;
   await db
-    .prepare("UPDATE site_verifications SET status=?, checked_at=?, verified_at=?, last_reason=? WHERE site_id=?")
-    .bind(found || keep ? "verified" : "pending", now, found ? row.verified_at || now : keep ? row.verified_at : null, reason, row.site_id)
+    .prepare("UPDATE site_verifications SET status=?, checked_at=?, verified_at=?, last_reason=?, found_at=? WHERE site_id=?")
+    .bind(found || keep ? "verified" : "pending", now, found ? row.verified_at || now : keep ? row.verified_at : null, reason, found ? now : row.found_at ?? null, row.site_id)
     .run();
-  return { found, gone: !found && !transient, transient, reason };
+  return { found, gone: !found && !keep && !(transient && got.reason === "subrequest_limit"), transient, reason };
 }
 
 // Statements that remove a site's trust records (run in the same batch as the site's removal).
