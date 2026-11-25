@@ -75,7 +75,11 @@
       "prepare_connection",
       "save_connection",
       "get_partner_links",
-      "search_index"
+      "search_index",
+      "list_capabilities",
+      "prepare_share",
+      "publish_share",
+      "revoke_share"
     ]
   }
 }

@@ -171,3 +171,30 @@ test("a verified site owner pauses a share made by another workspace", async ({ 
   await expect(embedIn(page).getByText("This capability link is paused.")).toBeVisible({ timeout: 20_000 });
   await owner.close();
 });
+
+// Plan 5 Task 7: W3GENT's agent drafts a share and publishes it only after the runtime's confirmation.
+async function askAgent(page: Page, text: string) {
+  const box = page.locator('[data-ns-slot="chat"]').getByPlaceholder(/Type a request/);
+  await box.waitFor({ timeout: 30_000 });
+  await box.fill(text);
+  await box.press("Enter");
+}
+
+test("the agent drafts a share and publishes it only after the runtime's confirmation", async ({ page }) => {
+  const site = await importShop(page);
+  expect((await post(page, `/api/sites/${site.id}/capabilities`, { bridgeUrl: SHOP + "/bridge/action-bridge.html", providerName: "Fixture shop", catalog: SHOP_CATALOG })).status()).toBe(200);
+  await page.goto("/app");
+  await askAgent(page, "share-test: please share the stock read");
+  const review = page.locator("dialog[open]");
+  await expect(review).toContainText("publish_share", { timeout: 30_000 });
+  await review.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator('[data-ns-slot="chat"]')).toContainText("The share was not published.", { timeout: 30_000 });
+  expect(await shares(page)).toEqual([]);
+  await askAgent(page, "share-test: please share the stock read again");
+  await expect(review).toContainText("publish_share", { timeout: 30_000 });
+  await review.getByRole("button", { name: "Confirm actions" }).click();
+  await expect(page.locator('[data-ns-slot="chat"]')).toContainText(/Published the share: http:\/\/localhost:3100\/embed\/[A-Za-z0-9_-]{43}/, { timeout: 30_000 });
+  const made = await shares(page);
+  expect(made.length).toBe(1);
+  expect(made[0].status).toBe("active");
+});

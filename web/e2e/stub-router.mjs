@@ -97,6 +97,25 @@ http
       const names = [...found.matchAll(/Index site \d+/g)].map((m) => m[0]);
       return text(res, model, names.length ? "From the open index: " + [...new Set(names)].join(", ") + "." : found || "Nothing found.");
     }
+    // "share-test": the capability specialist lists capabilities, drafts a share of the first
+    // reusable read, then publishes it (the runtime asks the user first), and reports the result (Plan 5).
+    if (userText.includes("share-test")) {
+      const sp = offered(body, "capability_specialist");
+      if (sp && !calledWithResult(body, sp)) return toolCall(res, model, sp, { request: "share-test: share the stock read on any site" });
+      // The front agent passes on the specialist's answer (it is offered the website tools too).
+      if (sp) return text(res, model, lastToolResult(body) || "The share was not published.");
+      const list = offered(body, "website_list_capabilities");
+      if (list && !calledWithResult(body, list)) return toolCall(res, model, list, {});
+      const listed = (body.messages || []).filter((m) => m.role === "tool").map((m) => String(m.content ?? "")).join("\n");
+      const capId = listed.match(/cap_[0-9a-f]{12}(?=[^}]*get_stock)/)?.[0] || listed.match(/cap_[0-9a-f]{12}/)?.[0];
+      const prepare = offered(body, "website_prepare_share");
+      if (prepare && capId && !calledWithResult(body, prepare)) return toolCall(res, model, prepare, { capabilityId: capId, embedOrigins: ["*"] });
+      const publish = offered(body, "website_publish_share");
+      if (publish && capId && !calledWithResult(body, publish)) return toolCall(res, model, publish, { capabilityId: capId, embedOrigins: ["*"] });
+      const last = lastToolResult(body);
+      const link = last.match(/https?:\/\/[^"\s]+\/embed\/[A-Za-z0-9_-]{43}/)?.[0];
+      return text(res, model, link ? "Published the share: " + link : "The share was not published.");
+    }
     const specialist = offered(body, "network_specialist");
     if (specialist && !calledWithResult(body, specialist)) return toolCall(res, model, specialist, { request: "workspace state" });
     const stateTool = offered(body, "website_get_workspace_state");

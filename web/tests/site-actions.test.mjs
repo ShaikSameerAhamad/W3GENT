@@ -25,13 +25,14 @@ function stubFetch(status, body) {
 beforeEach(() => { calls = []; });
 afterEach(() => { globalThis.fetch = saved; });
 
-const READS = ["get_workspace_state", "list_activity", "list_sites", "inspect_site", "list_connections", "prepare_connection", "get_partner_links", "search_index"];
+const READS = ["get_workspace_state", "list_activity", "list_sites", "inspect_site", "list_connections", "prepare_connection", "get_partner_links", "search_index", "list_capabilities", "prepare_share"];
+const WRITES = ["save_connection", "publish_share", "revoke_share"];
 
 test("registers the site and connection actions with the right effects", () => {
   const actions = collect();
-  assert.deepEqual([...actions.keys()].sort(), [...READS, "save_connection"].sort());
+  assert.deepEqual([...actions.keys()].sort(), [...READS, ...WRITES].sort());
   for (const name of READS) assert.equal(actions.get(name).effect, "read", name);
-  assert.equal(actions.get("save_connection").effect, "irreversible");
+  for (const name of WRITES) assert.equal(actions.get(name).effect, "irreversible", name);
   for (const a of actions.values()) {
     assert.equal(a.inputSchema.type, "object");
     assert.equal(a.inputSchema.additionalProperties, false);
@@ -142,4 +143,66 @@ test("list_sites and inspect_site return summaries without snapshots or steps", 
     connections: [],
   });
   assert.ok(!JSON.stringify(one).includes("steps"));
+});
+
+// Plan 5 Task 7: the capability specialist lists capabilities and drafts, publishes and revokes shares.
+const CAP = { id: "cap_aaaaaaaaaaaa", siteId: A.id, actionName: "get_part_availability", description: "Live stock.", effect: "read", reuse: "read", embedOrigins: "*", basis: "declared", siteVerified: false, providerName: "VoltParts", inputSchema: { type: "object", properties: { sku: { type: "string" } } }, bridgeUrl: "https://voltparts-agentic.vercel.app/bridge/action-bridge.html", watch: null, readAt: "x", shares: 0, availability: "bridge" };
+const WCAP = { ...CAP, id: "cap_bbbbbbbbbbbb", actionName: "reserve_part", effect: "irreversible", reuse: "write", embedOrigins: ["https://host.test"] };
+const NOCAP = { ...CAP, id: "cap_cccccccccccc", actionName: "get_parts_catalog", reuse: "none", embedOrigins: [], basis: "not_declared" };
+const TOKEN = "T".repeat(43);
+
+test("list_capabilities returns summaries without schemas", async () => {
+  routes({ "GET /api/capabilities": { ok: true, capabilities: [CAP, WCAP] }, "GET /api/sites": { ok: true, sites: [A] } });
+  const r = await collect().get("list_capabilities").execute({});
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.capabilities[0], { id: CAP.id, site: "parts_supply", actionName: "get_part_availability", effect: "read", reuse: "read", basis: "declared", embedOrigins: "*", siteVerified: false });
+  assert.ok(!JSON.stringify(r).includes("inputSchema"));
+  assert.ok(!JSON.stringify(r).includes("bridge"));
+});
+
+test("prepare_share changes nothing and reports the Worker's refusal", async () => {
+  routes({ "GET /api/capabilities": { ok: true, capabilities: [CAP, WCAP, NOCAP] } });
+  const prepare = collect().get("prepare_share");
+  const ok = await prepare.execute({ capabilityId: CAP.id, embedOrigins: ["*"] });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.draft.allowed, true);
+  assert.equal(ok.draft.hosts, "*");
+  assert.equal(ok.draft.capability.actionName, "get_part_availability");
+  assert.match(ok.draft.embedCodePreview, /data-w3gent-embed/);
+  assert.equal((await prepare.execute({ capabilityId: WCAP.id, embedOrigins: ["*"] })).draft.reason, "origin_not_allowed");
+  assert.equal((await prepare.execute({ capabilityId: WCAP.id, embedOrigins: ["https://other.test"] })).draft.reason, "origin_not_allowed");
+  assert.equal((await prepare.execute({ capabilityId: WCAP.id, embedOrigins: [] })).draft.reason, "origin_not_allowed");
+  assert.equal((await prepare.execute({ capabilityId: WCAP.id, embedOrigins: ["https://host.test"] })).draft.allowed, true);
+  const no = await prepare.execute({ capabilityId: NOCAP.id, embedOrigins: ["*"] });
+  assert.equal(no.draft.allowed, false);
+  assert.equal(no.draft.reason, "reuse_not_allowed");
+  assert.equal((await prepare.execute({ capabilityId: "cap_000000000000", embedOrigins: ["*"] })).reason, "capability_not_found");
+  assert.ok(calls.every((c) => (c.init.method || "GET") === "GET"), "a draft only reads");
+});
+
+test("publish_share and revoke_share are irreversible and call their routes", async () => {
+  routes({
+    ["POST /api/capabilities/" + CAP.id + "/shares"]: { ok: true, share: { id: "shr_aaaaaaaaaaaa", token: TOKEN, status: "active", counts: {} } },
+    "POST /api/shares/shr_aaaaaaaaaaaa/revoke": { ok: true, share: { id: "shr_aaaaaaaaaaaa", token: TOKEN, status: "revoked" } },
+  });
+  const actions = collect();
+  const pub = await actions.get("publish_share").execute({ capabilityId: CAP.id, embedOrigins: ["*"] });
+  assert.deepEqual(pub, { ok: true, share: { id: "shr_aaaaaaaaaaaa", link: "https://w3gent.vercel.app/embed/" + TOKEN, status: "active" } });
+  const sent = JSON.parse(calls[0].init.body);
+  assert.deepEqual(sent, { embedOrigins: "*", args: {} });
+  const rev = await actions.get("revoke_share").execute({ shareId: "shr_aaaaaaaaaaaa" });
+  assert.deepEqual(rev, { ok: true, share: { id: "shr_aaaaaaaaaaaa", status: "revoked" } });
+  assert.ok(!JSON.stringify(rev).includes(TOKEN), "revoke never returns the token");
+  const pubHosts = await actions.get("publish_share").execute({ capabilityId: CAP.id, embedOrigins: ["https://a.test"] });
+  assert.equal(pubHosts.ok, true);
+  assert.deepEqual(JSON.parse(calls[2].init.body).embedOrigins, ["https://a.test"]);
+});
+
+test("bad ids are refused before any request", async () => {
+  routes({});
+  const actions = collect();
+  assert.equal((await actions.get("prepare_share").execute({ capabilityId: "nope", embedOrigins: ["*"] })).reason, "invalid_capability_id");
+  assert.equal((await actions.get("publish_share").execute({ capabilityId: "cap_123", embedOrigins: ["*"] })).reason, "invalid_capability_id");
+  assert.equal((await actions.get("revoke_share").execute({ shareId: "shr_x" })).reason, "invalid_share_id");
+  assert.equal(calls.length, 0);
 });
