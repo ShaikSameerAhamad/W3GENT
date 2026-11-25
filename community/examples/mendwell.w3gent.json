@@ -1,0 +1,28 @@
+{
+  "version": "w3gent.capabilities/v1",
+  "provider": {
+    "name": "Mendwell",
+    "origin": "https://mendwell-agentic.vercel.app",
+    "network_url": "https://mendwell-agentic.vercel.app/repair_service"
+  },
+  "capabilities": [
+    {
+      "action_name": "get_open_slots",
+      "effect": "read",
+      "reuse": "read",
+      "embed_origins": "*",
+      "name": "Open repair slots",
+      "description": "Free Mendwell repair slots on a date.",
+      "version": "1.0.0"
+    },
+    {
+      "action_name": "book_appointment",
+      "effect": "irreversible",
+      "reuse": "write",
+      "embed_origins": ["https://w3gent-embed-test.vercel.app", "https://w3gent.vercel.app"],
+      "name": "Book a repair",
+      "description": "Book a repair appointment, confirmed in Mendwell's own window.",
+      "version": "1.0.0"
+    }
+  ]
+}

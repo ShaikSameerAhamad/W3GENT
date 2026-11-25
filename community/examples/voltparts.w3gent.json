@@ -1,0 +1,39 @@
+{
+  "version": "w3gent.capabilities/v1",
+  "provider": {
+    "name": "VoltParts",
+    "origin": "https://voltparts-agentic.vercel.app",
+    "network_url": "https://voltparts-agentic.vercel.app/parts_supply"
+  },
+  "capabilities": [
+    {
+      "action_name": "get_part_availability",
+      "effect": "read",
+      "reuse": "read",
+      "embed_origins": "*",
+      "name": "Live part availability",
+      "description": "Live price and stock for one VoltParts part.",
+      "version": "1.0.0",
+      "watch": {
+        "feed_url": "https://voltparts-agentic.vercel.app/api/public/availability.json",
+        "item_key": "sku",
+        "safe_fields": [
+          { "name": "stock", "type": "integer" },
+          { "name": "price", "type": "number" },
+          { "name": "revision", "type": "integer" }
+        ],
+        "min_poll_interval_seconds": 60,
+        "followup_action": "reserve_part"
+      }
+    },
+    {
+      "action_name": "reserve_part",
+      "effect": "irreversible",
+      "reuse": "write",
+      "embed_origins": ["https://w3gent-embed-test.vercel.app", "https://w3gent.vercel.app"],
+      "name": "Reserve a part",
+      "description": "Reserve 1-3 units of a part, confirmed in VoltParts' own window. No payment.",
+      "version": "1.0.0"
+    }
+  ]
+}
