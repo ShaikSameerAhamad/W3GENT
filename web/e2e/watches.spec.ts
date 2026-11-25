@@ -164,6 +164,10 @@ test("cancel stores the cancel and nothing else; a window closed without an answ
   await expect(page.getByTestId("alert-outcome")).toContainText("We couldn't confirm the result. Don't retry; check with Fixture shop.", { timeout: 20_000 });
   await expect(button).toBeDisabled();
   expect(await attemptStatuses(page.request)).toEqual(["unknown", "cancelled"]);
+  // A reload (or a second click on the notification) doesn't offer the action again.
+  await openAlert(page, page.url().replace(/^https?:\/\/[^/]+/, ""));
+  await expect(page.getByTestId("alert-outcome")).toContainText("We couldn't confirm the result. Don't retry; check with Fixture shop.", { timeout: 20_000 });
+  await expect(page.getByRole("button", { name: "Continue at 127.0.0.1:8802" })).toBeDisabled();
 });
 
 test("an erroring feed backs off and says so", async ({ page }) => {

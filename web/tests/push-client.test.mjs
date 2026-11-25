@@ -88,3 +88,14 @@ test("urlBase64ToUint8Array decodes", () => {
   assert.equal(b[0], 4);
   assert.deepEqual([...urlBase64ToUint8Array("AQID")], [1, 2, 3]);
 });
+
+// Plan 6 final review: "on" only when W3GENT's server still holds this browser's subscription.
+test("pushState says off when the server no longer has the subscription", async () => {
+  const { pushState } = await import("../src/lib/agentic/push-client.js");
+  const { win } = fakeWin();
+  const on = fakeFetch({ "GET /api/push/key": { ok: true, publicKey: KEY }, "POST /api/push/subscriptions": { ok: true, subscription: { id: "psb_aaaaaaaaaaaa" } }, "GET /api/push/subscriptions": { ok: true, subscriptions: [{ id: "psb_aaaaaaaaaaaa" }] } });
+  await subscribe({ win, fetchImpl: on.fetchImpl });
+  assert.equal(await pushState(win, { fetchImpl: on.fetchImpl }), "on");
+  const gone = fakeFetch({ "GET /api/push/subscriptions": { ok: true, subscriptions: [] } });
+  assert.equal(await pushState(win, { fetchImpl: gone.fetchImpl }), "off");
+});

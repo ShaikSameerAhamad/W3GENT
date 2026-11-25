@@ -1,17 +1,24 @@
 // The every-minute watch run and the daily declaration recheck. Each run fetches every due feed
-// once, evaluates its watches, and records an event only on a false→true transition (the event
-// and the watch's new state are written together; a dedupe key on the source revision makes a
-// replay harmless). Pushes go out from a queue a few per run, within a free Worker's budget.
+// once (in parallel), parses it once, evaluates its watches, and records an event only on a
+// false→true transition (the event and the watch's new state are written together; a dedupe key
+// on the source revision makes a replay harmless). Pushes go out from a queue a few per run,
+// within a free Worker's budget: an event is claimed before it's sent (overlapping runs can't
+// send it twice), failures back off per event, and never-tried events go first.
 import { recordActivity } from "./activity.js";
 import { fetchDeclaration, reuseFor } from "./declaration.js";
 import { loopback } from "./capabilities.js";
 import { fetchFeed } from "./watches.js";
-import { evaluate, readFeedItem, nextDue, dedupeKey, describe } from "./watch-core.js";
+import { evaluate, indexFeed, itemFrom, nextDue, dedupeKey, describe } from "./watch-core.js";
 import { sendToWorkspace, subscriptionsFor, pushReady } from "./push.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
-const limit = (env, name, fallback) => Number(env?.[name] ?? fallback);
+const limit = (env, name, fallback) => {
+  const v = Number(env?.[name]);
+  return env?.[name] !== undefined && env?.[name] !== "" && Number.isFinite(v) ? v : fallback;
+};
 const GIVE_UP_MS = 3600000;
+const CLAIM_MS = 120000;
+const MAX_RETRY_S = 1800;
 
 export function pushPayload(w, ev) {
   const d = describe({ providerName: w.provider_name, itemValue: w.item_value, field: w.field, op: w.op, value: w.value });
@@ -24,9 +31,8 @@ export function pushPayload(w, ev) {
   };
 }
 
-async function checkWatch(db, w, got, now) {
+async function checkWatch(db, w, item, now) {
   const nowMs = Date.parse(now);
-  const item = got.ok ? readFeedItem(got.text, w.item_key, w.item_value, w.field) : { ok: false, reason: got.reason };
   if (!item.ok) {
     const failures = Number(w.failures) + 1;
     await db.prepare("UPDATE watches SET failures=?, last_error=?, last_checked_at=?, due_at=? WHERE id=?").bind(failures, item.reason, now, nextDue(nowMs, w.cadence, failures), w.id).run();
@@ -60,13 +66,21 @@ async function sendQueued(db, env, now, max, fetchImpl) {
   if (max <= 0) return 0;
   const queued = (
     await db
-      .prepare("SELECT e.id AS e_id, e.observed, e.created_at AS e_created, w.* FROM watch_events e JOIN watches w ON w.id=e.watch_id WHERE e.pushed_at IS NULL ORDER BY e.created_at LIMIT ?")
-      .bind(max)
+      .prepare(
+        "SELECT e.id AS e_id, e.observed, e.created_at AS e_created, e.push_attempts, w.* FROM watch_events e JOIN watches w ON w.id=e.watch_id " +
+          "WHERE e.pushed_at IS NULL AND (e.next_push_at IS NULL OR e.next_push_at<=?) AND (e.push_claim IS NULL OR e.push_claim<?) " +
+          "ORDER BY e.push_attempts, COALESCE(e.next_push_at, e.created_at) LIMIT ?",
+      )
+      .bind(now, now, max)
       .all()
   ).results;
+  const claimUntil = new Date(Date.parse(now) + CLAIM_MS).toISOString();
   let pushed = 0;
   for (const q of queued) {
-    const done = () => db.prepare("UPDATE watch_events SET pushed_at=? WHERE id=?").bind(now, q.e_id).run();
+    // Claim it first: another run that selected the same event finds it taken and skips it.
+    const claim = await db.prepare("UPDATE watch_events SET push_claim=? WHERE id=? AND pushed_at IS NULL AND (push_claim IS NULL OR push_claim<?)").bind(claimUntil, q.e_id, now).run();
+    if (claim.meta.changes !== 1) continue;
+    const done = () => db.prepare("UPDATE watch_events SET pushed_at=?, push_claim=NULL WHERE id=?").bind(now, q.e_id).run();
     const subs = pushReady(env) ? await subscriptionsFor(db, env, q.workspace_id) : [];
     // No way to push: the event is in the app (Watches, unread count) and that's all.
     if (!subs.length) {
@@ -77,7 +91,13 @@ async function sendQueued(db, env, now, max, fetchImpl) {
     const left = r.sent ? 1 : (await subscriptionsFor(db, env, q.workspace_id)).length;
     if (r.sent) pushed++;
     // Sent, nothing left to send to, or retried for an hour: stop trying (it stays in the app).
-    if (r.sent || !left || Date.parse(now) - Date.parse(q.e_created) > GIVE_UP_MS) await done();
+    if (r.sent || !left || Date.parse(now) - Date.parse(q.e_created) > GIVE_UP_MS) {
+      await done();
+    } else {
+      const attempts = Number(q.push_attempts) + 1;
+      const next = new Date(Date.parse(now) + Math.min(60 * 2 ** (attempts - 1), MAX_RETRY_S) * 1000).toISOString();
+      await db.prepare("UPDATE watch_events SET push_attempts=?, next_push_at=?, push_claim=NULL WHERE id=?").bind(attempts, next, q.e_id).run();
+    }
   }
   return pushed;
 }
@@ -94,18 +114,36 @@ export async function runWatches(db, env, now, { fetchImpl } = {}) {
     if (!byFeed.has(w.feed_url)) byFeed.set(w.feed_url, []);
     byFeed.get(w.feed_url).push(w);
   }
+  const feeds = [...byFeed].slice(0, limit(env, "WATCH_FEEDS_PER_RUN", 10));
+  // In parallel: a few slow providers can't stretch one run past the next minute's.
+  const fetched = await Promise.all(feeds.map(([url]) => fetchFeed(url, env, fetchImpl ? { fetchImpl } : {})));
+  const budget = limit(env, "WATCH_PARSE_BUDGET_BYTES", 1000000);
+  let parsed = 0;
   let checked = 0;
   let events = 0;
   let stoppedAt;
-  for (const [url, watches] of [...byFeed].slice(0, limit(env, "WATCH_FEEDS_PER_RUN", 10))) {
-    const got = await fetchFeed(url, env, fetchImpl ? { fetchImpl } : {});
+  for (let i = 0; i < feeds.length; i++) {
+    const [, watches] = feeds[i];
+    const got = fetched[i];
     // W3GENT's own budget ran out: not the provider's fault; these stay due for the next run.
     if (!got.ok && got.reason === "subrequest_limit") {
       stoppedAt = "subrequest_limit";
-      break;
+      continue;
     }
+    if (got.ok && parsed > 0 && parsed + got.text.length > budget) {
+      stoppedAt = "cpu_budget";
+      continue;
+    }
+    if (got.ok) parsed += got.text.length;
+    // One parse per feed, whatever the number of watches on it (and per item key they use).
+    const indexes = new Map();
     for (const w of watches) {
-      events += await checkWatch(db, w, got, now);
+      let item = { ok: false, reason: got.reason };
+      if (got.ok) {
+        if (!indexes.has(w.item_key)) indexes.set(w.item_key, indexFeed(got.text, w.item_key));
+        item = itemFrom(indexes.get(w.item_key), w.item_value, w.field);
+      }
+      events += await checkWatch(db, w, item, now);
       checked++;
     }
   }
@@ -114,19 +152,27 @@ export async function runWatches(db, env, now, { fetchImpl } = {}) {
 }
 
 // Daily: is each watched feed still declared? Withdrawn when the provider took it away; a
-// transient failure changes nothing.
+// transient failure changes nothing. Origins rotate by when they were last read, so every
+// watched origin is reached within a few days however many there are.
 export async function recheckWatchDeclarations(db, env, now, { limit: max = 6 } = {}) {
-  const rows = (
+  const origins = (
     await db
-      .prepare("SELECT w.*, s.network_url FROM watches w JOIN sites s ON s.id=w.site_id AND s.workspace_id=w.workspace_id WHERE w.status IN ('active','paused') ORDER BY w.created_at")
+      .prepare("SELECT origin FROM watches WHERE status IN ('active','paused') GROUP BY origin ORDER BY MIN(COALESCE(declaration_checked_at, '')), MIN(created_at) LIMIT ?")
+      .bind(max)
       .all()
-  ).results;
-  const origins = [...new Set(rows.map((r) => r.origin))].slice(0, max);
+  ).results.map((r) => r.origin);
   let withdrawn = 0;
   for (const origin of origins) {
     const fetched = await fetchDeclaration(origin, { allowLoopback: loopback(env) });
+    await db.prepare("UPDATE watches SET declaration_checked_at=? WHERE origin=? AND status IN ('active','paused')").bind(now, origin).run();
     if (fetched.status === "unavailable") continue;
-    for (const w of rows.filter((r) => r.origin === origin)) {
+    const rows = (
+      await db
+        .prepare("SELECT w.*, s.network_url FROM watches w JOIN sites s ON s.id=w.site_id AND s.workspace_id=w.workspace_id WHERE w.origin=? AND w.status IN ('active','paused')")
+        .bind(origin)
+        .all()
+    ).results;
+    for (const w of rows) {
       const allowed = reuseFor({ actionName: w.action_name, effect: "read" }, fetched, w.network_url);
       const watch = allowed.basis === "declared" ? fetched.declaration.capabilities[w.action_name]?.watch : null;
       const field = watch?.safe_fields.find((f) => f.name === w.field);

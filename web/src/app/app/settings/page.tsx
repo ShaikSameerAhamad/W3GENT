@@ -82,6 +82,8 @@ export default function Settings() {
     setBusy(true);
     setError("");
     try {
+      // This browser's notification subscription belongs to the workspace being cleared.
+      await unsubscribe({ win: window }).catch(() => null);
       const r = await fetch("/api/workspace/forget", { method: "POST", cache: "no-store" });
       if (!r.ok) throw new Error("forget failed");
       location.assign("/app");

@@ -158,6 +158,11 @@ async function attempt(db, ws, request, now, env) {
       .first();
   const source = share ?? (event?.action_name ? event : null);
   if (!source) return err("invalid_attempt", 400);
+  // An alert whose action was confirmed, or whose outcome is unknown, is never offered again.
+  if (event) {
+    const prior = await db.prepare("SELECT 1 AS x FROM action_attempts WHERE watch_event_id=? AND workspace_id=? AND status IN ('confirmed','unknown') LIMIT 1").bind(event.id, ws.id).first();
+    if (prior) return err("already_attempted", 409);
+  }
   const day = utcDay(Date.parse(now));
   if (!(await hit(db, `wattempt:${day}`, ws.id, limit(env, "WS_ATTEMPTS_DAY", 200), day)).ok) return err("rate_limited", 429);
   const id = "att_" + hex(6);

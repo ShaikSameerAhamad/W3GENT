@@ -77,10 +77,20 @@ export function allowedEndpoint(raw, { allowLoopback = false } = {}) {
 
 export const VAPID_SUBJECT = "https://w3gent.vercel.app";
 
-// sub = { endpoint, p256dh, auth }. Never throws.
-export async function sendPush(sub, payload, env, { fetchImpl = fetch, timeoutMs = 5000 } = {}) {
+// Answers that will never succeed for this subscription: drop it rather than retry.
+const PERMANENT = new Set([400, 401, 403, 404, 410, 413]);
+
+// sub = { endpoint, p256dh, auth }. Never throws. `gone` means the subscription can't work again.
+export async function sendPush(sub, payload, env, { fetchImpl = fetch, timeoutMs = 5000, allowLoopback = false } = {}) {
+  // Defence in depth: the stored endpoint is checked again before every send.
+  if (!allowedEndpoint(sub.endpoint, { allowLoopback })) return { ok: false, status: 0, gone: true };
+  let body;
   try {
-    const body = await encryptPayload(enc.encode(JSON.stringify(payload)), sub);
+    body = await encryptPayload(enc.encode(JSON.stringify(payload)), sub);
+  } catch {
+    return { ok: false, status: 0, gone: true };
+  }
+  try {
     const authorization = await vapidAuthorization(sub.endpoint, { publicKey: env.VAPID_PUBLIC_KEY, privateJwk: env.VAPID_PRIVATE_JWK, subject: VAPID_SUBJECT });
     const res = await fetchImpl(sub.endpoint, {
       method: "POST",
@@ -89,7 +99,7 @@ export async function sendPush(sub, payload, env, { fetchImpl = fetch, timeoutMs
       headers: { "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: "3600", urgency: "high", authorization },
       body,
     });
-    return { ok: res.status >= 200 && res.status < 300, status: res.status, gone: res.status === 404 || res.status === 410 };
+    return { ok: res.status >= 200 && res.status < 300, status: res.status, gone: PERMANENT.has(res.status) };
   } catch {
     return { ok: false, status: 0, gone: false };
   }

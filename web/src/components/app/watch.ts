@@ -27,7 +27,7 @@ export type Watch = {
   createdAt: string;
   describe: { title: string; condition: string };
 };
-export type WatchEvent = { id: string; watchId: string; observed: number; revision: string | null; sourceTime: string | null; createdAt: string; pushedAt: string | null; seenAt: string | null };
+export type WatchEvent = { id: string; watchId: string; observed: number; revision: string | null; sourceTime: string | null; createdAt: string; pushedAt: string | null; seenAt: string | null; latestAttempt?: { status: "confirmed" | "cancelled" | "failed" | "unknown"; providerReference: string | null } | null };
 
 export const OP_SYMBOLS: Record<string, string> = { gt: ">", gte: ">=", equals: "==", lte: "<=", lt: "<" };
 export const CADENCE_WORDS: Record<number, string> = { 60: "every minute", 300: "every 5 minutes", 900: "every 15 minutes", 3600: "every hour" };

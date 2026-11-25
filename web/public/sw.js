@@ -39,16 +39,21 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(n.title, n.options));
 });
 
+// Take control of open W3GENT tabs as soon as notifications are turned on.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+// A tab already showing this alert is focused; otherwise a new window opens. Other W3GENT tabs
+// are never navigated away from what they show (and an uncontrolled one couldn't be).
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const url = safeUrl(event.notification.data && event.notification.data.url);
   if (!url) return;
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const c of list) {
-        if (new URL(c.url).origin === self.location.origin && "focus" in c && "navigate" in c) return c.navigate(url).then((w) => (w || c).focus());
-      }
-      return clients.openWindow(url);
+      const same = list.find((c) => c.url === url && "focus" in c);
+      return same ? same.focus() : clients.openWindow(url);
     }),
   );
 });

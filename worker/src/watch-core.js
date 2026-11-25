@@ -36,8 +36,9 @@ export function evaluate(condition, observed) {
 
 const text = (v) => (v === undefined || v === null ? null : String(v).slice(0, 100));
 
-// The feed is an array of items, or { items: [...], revision?, updatedAt? }.
-export function readFeedItem(feedText, itemKey, itemValue, field) {
+// The feed is an array of items, or { items: [...], revision?, updatedAt? }. Parsed once and indexed
+// by item key, so many watches on one feed cost one parse.
+export function indexFeed(feedText, itemKey) {
   let feed;
   try {
     feed = JSON.parse(feedText);
@@ -46,11 +47,24 @@ export function readFeedItem(feedText, itemKey, itemValue, field) {
   }
   const items = Array.isArray(feed) ? feed : Array.isArray(feed?.items) ? feed.items : null;
   if (!items) return { ok: false, reason: "invalid_feed" };
-  const item = items.find((it) => isObj(it) && it[itemKey] !== undefined && String(it[itemKey]) === String(itemValue));
+  const byKey = new Map();
+  for (const it of items) {
+    if (isObj(it) && it[itemKey] !== undefined && !byKey.has(String(it[itemKey]))) byKey.set(String(it[itemKey]), it);
+  }
+  return { ok: true, top: Array.isArray(feed) ? {} : feed, byKey };
+}
+
+export function readFeedItem(feedText, itemKey, itemValue, field) {
+  return itemFrom(indexFeed(feedText, itemKey), itemValue, field);
+}
+
+export function itemFrom(index, itemValue, field) {
+  if (!index.ok) return index;
+  const item = index.byKey.get(String(itemValue));
   if (!item) return { ok: false, reason: "item_not_found" };
   const value = item[field];
   if (typeof value !== "number" || !Number.isFinite(value)) return { ok: false, reason: "field_missing" };
-  const top = Array.isArray(feed) ? {} : feed;
+  const top = index.top;
   const time = item.updatedAt ?? top.updatedAt;
   return { ok: true, value, revision: text(item.revision ?? top.revision), sourceTime: typeof time === "string" ? time.slice(0, 40) : null };
 }

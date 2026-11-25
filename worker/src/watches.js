@@ -153,7 +153,13 @@ export async function watchesRoute(db, ws, request, path, now, env = {}) {
     const w = await own(db, ws, one[1]);
     if (!w) return err("watch_not_found", 404);
     const events = (await db.prepare("SELECT * FROM watch_events WHERE watch_id=? AND workspace_id=? ORDER BY created_at DESC LIMIT 50").bind(w.id, ws.id).all()).results;
-    return json({ ok: true, watch: toWatch(w, Date.parse(now)), events: events.map(toEvent) });
+    // Each alert's latest outcome, so its page stays locked after a reload.
+    const out = [];
+    for (const e of events) {
+      const a = await db.prepare("SELECT status, provider_reference FROM action_attempts WHERE watch_event_id=? AND workspace_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1").bind(e.id, ws.id).first();
+      out.push({ ...toEvent(e), latestAttempt: a ? { status: a.status, providerReference: a.provider_reference } : null });
+    }
+    return json({ ok: true, watch: toWatch(w, Date.parse(now)), events: out });
   }
   if (one && m === "DELETE") {
     const w = await own(db, ws, one[1]);

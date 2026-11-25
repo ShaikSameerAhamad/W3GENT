@@ -60,8 +60,9 @@ export async function unsubscribe({ win = globalThis, fetchImpl = (...a) => fetc
   return { ok: true };
 }
 
-// "on" when this browser holds a subscription W3GENT stored.
-export async function pushState(win = globalThis) {
+// "on" only when this browser holds a subscription and W3GENT's server still has it for this
+// workspace (a cleared workspace or a dropped subscription means "off").
+export async function pushState(win = globalThis, { fetchImpl = (...a) => fetch(...a) } = {}) {
   const support = pushSupport(win);
   if (support !== "supported") return support;
   const reg = await win.navigator.serviceWorker.getRegistration("/").catch(() => null);
@@ -70,5 +71,7 @@ export async function pushState(win = globalThis) {
   try {
     id = win.localStorage.getItem(STORE);
   } catch {}
-  return sub && id ? "on" : "off";
+  if (!sub || !id) return "off";
+  const held = await fetchJson(fetchImpl, "/api/push/subscriptions");
+  return held.ok && (held.data?.subscriptions || []).some((s) => s.id === id) ? "on" : "off";
 }

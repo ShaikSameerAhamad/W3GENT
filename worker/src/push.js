@@ -26,11 +26,15 @@ async function unseal(env, sealed) {
   return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64uDecode(iv) }, await storeKey(env), b64uDecode(ct)));
 }
 
-const validKeys = (k) => {
+// The browser's key must be a real P-256 point: a key that can't be imported would fail every
+// send later (and used to sit at the head of the push queue).
+const validKeys = async (k) => {
   try {
     const p = b64uDecode(k?.p256dh ?? "");
     const a = b64uDecode(k?.auth ?? "");
-    return p.length === 65 && p[0] === 4 && a.length === 16;
+    if (p.length !== 65 || p[0] !== 4 || a.length !== 16) return false;
+    await crypto.subtle.importKey("raw", p, { name: "ECDH", namedCurve: "P-256" }, false, []);
+    return true;
   } catch {
     return false;
   }
@@ -39,7 +43,7 @@ const validKeys = (k) => {
 async function subscribe(db, ws, request, now, env) {
   if (!pushReady(env)) return err("push_unavailable", 503);
   const b = await request.json().catch(() => null);
-  if (!b || typeof b.endpoint !== "string" || b.endpoint.length > 2048 || !validKeys(b.keys)) return err("invalid_subscription", 400);
+  if (!b || typeof b.endpoint !== "string" || b.endpoint.length > 2048 || !(await validKeys(b.keys))) return err("invalid_subscription", 400);
   if (!allowedEndpoint(b.endpoint, { allowLoopback: loopback(env) })) return err("push_endpoint_not_allowed", 422);
   const day = utcDay(Date.parse(now));
   if (!(await hit(db, `wpush:${day}`, ws.id, limit(env, "WS_PUSH_WRITES_DAY", 20), day)).ok) return err("rate_limited", 429);
@@ -84,7 +88,7 @@ export async function sendToWorkspace(db, env, workspaceId, payload, now, { fetc
   let sent = 0;
   let failed = 0;
   for (const s of await subscriptionsFor(db, env, workspaceId)) {
-    const r = await sendPush(s, payload, env, fetchImpl ? { fetchImpl } : {});
+    const r = await sendPush(s, payload, env, { allowLoopback: loopback(env), ...(fetchImpl ? { fetchImpl } : {}) });
     if (r.ok) {
       sent++;
       await db.prepare("UPDATE push_subscriptions SET last_ok_at=? WHERE id=?").bind(now, s.id).run();

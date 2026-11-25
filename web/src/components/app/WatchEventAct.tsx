@@ -31,7 +31,11 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
   const [state, setState] = useState<{ ok: true; value: number; trueNow: boolean; sourceTime: string | null } | { ok: false; reason: string } | null>(null);
   const [Client, setClient] = useState<BridgeClientClass | null>(null);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<WriteResult | null>(null);
+  // An earlier visit's confirmed or unknown outcome stays in force after a reload or a second click.
+  const [result, setResult] = useState<WriteResult | null>(() => {
+    const a = ev.latestAttempt;
+    return a && (a.status === "confirmed" || a.status === "unknown") ? { outcome: a.status, ...(a.providerReference ? { reference: a.providerReference } : {}) } : null;
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const form = useMemo(() => (followup ? formFields(followup.inputSchema) : null), [followup]);
   const fields = form?.ok ? viewerFields(form.fields) : [];
