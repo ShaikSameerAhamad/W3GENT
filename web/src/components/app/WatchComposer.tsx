@@ -45,6 +45,8 @@ export default function WatchComposer({ cap, ask, onActivated }: { cap: Capabili
   }, [cap.id]);
 
   if (!decl) return <p className="text-sm">This site doesn&apos;t declare any feed that can be watched.</p>;
+  // An empty box is not 0 (Plan 6 minor): only a written, finite number can be watched.
+  const valueOk = form.value.trim() !== "" && Number.isFinite(Number(form.value));
   const body = () => ({ capabilityId: cap.id, itemValue: form.itemValue, field: form.field, op: form.op, value: Number(form.value), cadence: Number(form.cadence) });
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => {
     setForm({ ...form, [k]: e.target.value });
@@ -117,8 +119,9 @@ export default function WatchComposer({ cap, ask, onActivated }: { cap: Capabili
                 </option>
               ))}
             </select>
-            <input aria-label="Value" inputMode="decimal" value={form.value} onChange={set("value")} className="w-full rounded-md border border-divider bg-charcoal px-2 py-1.5" />
+            <input aria-label="Value" inputMode="decimal" value={form.value} onChange={set("value")} aria-invalid={!valueOk} className="w-full rounded-md border border-divider bg-charcoal px-2 py-1.5" />
           </span>
+          {!valueOk ? <span className="block text-xs text-vermilion">Enter a number.</span> : null}
         </label>
         <label className="block space-y-1">
           <span>How often W3GENT checks</span>
@@ -131,7 +134,7 @@ export default function WatchComposer({ cap, ask, onActivated }: { cap: Capabili
           </select>
         </label>
       </div>
-      <button type="button" disabled={busy || !form.itemValue || !form.field || !Number.isFinite(Number(form.value))} onClick={() => void preview()} className="rounded-md border border-divider px-3 py-1.5 hover:border-vermilion disabled:opacity-50">
+      <button type="button" disabled={busy || !form.itemValue || !form.field || !valueOk} onClick={() => void preview()} className="rounded-md border border-divider px-3 py-1.5 hover:border-vermilion disabled:opacity-50">
         Preview
       </button>
       {problem ? (

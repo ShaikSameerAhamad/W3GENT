@@ -103,10 +103,19 @@ test("limit is passed through", async () => {
   assert.ok(calls[0].url.endsWith("?limit=5"));
 });
 
-test("every agentTools action is registered", () => {
+test("every agentTools action is registered by the page or the bridge", async () => {
   const manifest = JSON.parse(readFileSync(new URL("../agent/agent-manifest.template.json", import.meta.url), "utf8"));
-  const names = [...collect().keys()];
+  // The bridge's actions run only for other sites (Plan 7): their names are in agentTools too.
+  const { writeFileSync } = await import("node:fs");
+  const { renderCallers, DEFAULT_WATCH_CALLERS } = await import("../agent/callers.mjs");
+  writeFileSync(new URL("../public/bridge/callers.js", import.meta.url), // The production list, as bridge-actions.test.mjs writes it: test files run in parallel.
+    renderCallers(DEFAULT_WATCH_CALLERS, { origin: "https://w3gent.vercel.app" }));
+  const bridge = new Map();
+  (await import("../public/bridge/bridge-actions.js")).registerActions({ register: (a) => bridge.set(a.name, a) });
+  const names = [...collect().keys(), ...bridge.keys()];
   for (const tool of manifest.actions.agentTools) assert.ok(names.includes(tool), tool + " is not registered");
+  assert.ok(manifest.actions.agentTools.includes("list_public_watchable") && manifest.actions.agentTools.includes("start_watch"));
+  assert.equal(names.includes("not_an_action"), false);
 });
 
 // Plan 4 Task 7: W3GENT's agent searches the open index in the visitor's own order.

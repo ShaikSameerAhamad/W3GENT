@@ -55,5 +55,11 @@ const pushKeyBody = await pushKey.json().catch(() => ({}));
 check("/api/push/key 200 with a 65-byte key", pushKey.status === 200 && Buffer.from(String(pushKeyBody.publicKey || ""), "base64url").length === 65, `status ${pushKey.status}`);
 const sw = await get("/sw.js");
 check("/sw.js 200 no-cache", sw.status === 200 && (sw.headers.get("cache-control") || "").includes("no-cache"), `status ${sw.status}, ${sw.headers.get("cache-control")}`);
+// Plan 7: being called by other sites.
+const bridge = await (await get("/bridge/agent-manifest.json")).json().catch(() => ({}));
+check("/bridge/agent-manifest.json names bridge-actions.js", bridge.actions?.module === "./bridge-actions.js", String(bridge.actions?.module));
+const watchable = await get("/api/public/watchable?origin=" + encodeURIComponent("https://voltparts-agentic.vercel.app"));
+const watchableBody = await watchable.json().catch(() => ({}));
+check("/api/public/watchable lists VoltParts' get_part_availability", watchable.status === 200 && (watchableBody.feeds || []).some((f) => f.actionName === "get_part_availability"), `status ${watchable.status}, cache ${watchable.headers.get("cache-control")}`);
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

@@ -86,6 +86,21 @@ export default function Docs() {
           Add a <span className="font-mono">watch</span> block to a read action in your <span className="font-mono">/.well-known/w3gent.json</span> declaration: the feed&apos;s URL on your own origin, the item key, the safe fields with their types, the minimum time between checks (at least 60 seconds), and optionally the action to offer on a match. The feed is public JSON with CORS <span className="font-mono">*</span>: an array of items, or <span className="font-mono">{"{ items, revision, updatedAt }"}</span>. See the <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/community/README.md">community pieces</a> and the <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/community/schemas/watch-condition.v1.schema.json">condition schema</a>.
         </p>
       </section>
+      <section id="called-by-others" className="space-y-2">
+        <h2 className="font-semibold">Calling W3GENT from your site</h2>
+        <p className="text-muted">
+          W3GENT is an agentic site other sites can call. Add the partner network <span className="font-mono">https://w3gent.vercel.app/w3gent</span> to your agent&apos;s tools and its origin to your <span className="font-mono">allowed_peers</span>. After your visitor allows it on the consent card, W3GENT&apos;s bridge shares two actions with your page:
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-muted">
+          <li>
+            <span className="font-mono">list_public_watchable</span>, for every site: what a provider lets people watch, read only from the provider&apos;s own public declaration.
+          </li>
+          <li>
+            <span className="font-mono">start_watch</span>, only for the sites W3GENT lists (Mendwell and VoltParts today; adding one is a configuration change). It opens in W3GENT&apos;s own window, which names your site, shows what will be checked and asks the visitor to confirm. Your agent gets back only the watch&apos;s id and a summary, never the visitor&apos;s W3GENT workspace, and nothing is reserved.
+          </li>
+        </ul>
+        <p className="text-muted">The watch then works like any other: W3GENT&apos;s server checks it with every tab closed, and the visitor&apos;s alert opens in W3GENT, where it rechecks before anything is offered.</p>
+      </section>
       <section className="space-y-2">
         <h2 className="font-semibold">Security model, in brief</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">

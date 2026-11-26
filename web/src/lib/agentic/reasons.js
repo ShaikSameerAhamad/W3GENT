@@ -45,6 +45,8 @@ export function reasonSentence(reason, detail, networkName) {
       return "The site's network changed since you imported it. Import it again to review the change, then test it.";
     case "rate_limited":
       return "This workspace reached today's limit for this. Try again tomorrow.";
+    case "workspace_limit":
+      return "Too many new workspaces were created from your network today. Try again tomorrow, or use the browser where you already have one.";
     case "too_many_sites":
       return "This workspace holds the maximum number of sites. Remove one first.";
     case "snapshot_too_large":

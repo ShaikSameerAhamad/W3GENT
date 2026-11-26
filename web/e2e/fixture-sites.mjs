@@ -11,11 +11,14 @@ import http from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const SITES = { good: 8790, nocors: 8791, malformed: 8792, cycle_a: 8793, cycle_b: 8794, loop: 8795, outbound: 8796, never: 8797, nested: 8798, split: 8799, changing: 8800, verified: 8801, shop: 8802, host: 8803, otherhost: 8804 };
-const FOLDER = { otherhost: "host" };
+const SITES = { good: 8790, nocors: 8791, malformed: 8792, cycle_a: 8793, cycle_b: 8794, loop: 8795, outbound: 8796, never: 8797, nested: 8798, split: 8799, changing: 8800, verified: 8801, shop: 8802, host: 8803, otherhost: 8804, repairs: 8806, repairs_other: 8807 };
+// "repairs" calls W3GENT's network (Plan 7); "repairs_other" is the same caller on an origin W3GENT
+// doesn't list for start_watch.
+const FOLDER = { otherhost: "host", repairs_other: "repairs" };
+const RUNTIME_SITES = ["shop", "repairs", "repairs_other"];
 const root = fileURLToPath(new URL("./fixtures/sites/", import.meta.url));
 const runtimeRoot = fileURLToPath(new URL("../public/runtime/", import.meta.url));
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".txt": "text/plain" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".txt": "text/plain" };
 const typeOf = (file) => TYPES[file.slice(file.lastIndexOf("."))] || "application/json";
 
 for (const [name, port] of Object.entries(SITES)) {
@@ -88,7 +91,21 @@ for (const [name, port] of Object.entries(SITES)) {
           return res.end(declaration);
         }
       }
-      if (name === "shop" && req.method === "GET" && req.url.startsWith("/runtime/")) {
+      // The caller sites' own free router (same origin, as the runtime requires for no key),
+      // forwarded to the deterministic stub router on 8789.
+      if ((FOLDER[name] || name) === "repairs" && req.url.startsWith("/api/llm/")) {
+        const up = http.request({ host: "127.0.0.1", port: 8789, path: req.url.slice("/api/llm".length), method: req.method, headers: { "content-type": req.headers["content-type"] || "application/json" } }, (r) => {
+          res.writeHead(r.statusCode || 502, { "content-type": r.headers["content-type"] || "application/json", "cache-control": "no-store" });
+          r.pipe(res);
+        });
+        up.on("error", () => {
+          res.writeHead(502);
+          res.end("stub router down");
+        });
+        req.pipe(up);
+        return;
+      }
+      if (RUNTIME_SITES.includes(name) && req.method === "GET" && req.url.startsWith("/runtime/")) {
         const file = runtimeRoot + decodeURIComponent(new URL(req.url, "http://x").pathname.slice("/runtime/".length));
         if (existsSync(file) && !file.endsWith("/")) {
           res.writeHead(200, { "content-type": typeOf(file), ...cors });
@@ -114,7 +131,7 @@ for (const [name, port] of Object.entries(SITES)) {
         return res.end(verifyText);
       }
       let pathname = decodeURIComponent(new URL(req.url, "http://x").pathname);
-      if (pathname === "/" && (FOLDER[name] || name) === "host") pathname = "/index.html";
+      if (pathname === "/" && ["host", "repairs"].includes(FOLDER[name] || name)) pathname = "/index.html";
       const file = root + (FOLDER[name] || name) + pathname;
       if (req.method === "GET" && existsSync(file) && !file.endsWith("/")) {
         res.writeHead(200, { "content-type": typeOf(file), ...cors });

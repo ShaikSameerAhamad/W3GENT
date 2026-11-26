@@ -6,9 +6,10 @@ import { json, err } from "./http.js";
 import { recordActivity } from "./activity.js";
 import { hit, utcDay } from "./limits.js";
 import { safeFetchText } from "./safe-fetch.js";
-import { fetchDeclaration, reuseFor } from "./declaration.js";
+import { fetchDeclaration, reuseFor, exactOrigin } from "./declaration.js";
+import { hashId } from "./crypto.js";
 import { loopback } from "./capabilities.js";
-import { parseCondition, evaluate, readFeedItem, validCadence, isStale, describe } from "./watch-core.js";
+import { parseCondition, evaluate, readFeedItem, validCadence, isStale, describe, CADENCES } from "./watch-core.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const limit = (env, name, fallback) => Number(env?.[name] || fallback);
@@ -16,6 +17,9 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 export const FEED_MAX_BYTES = 262144;
 const ORIGIN = "https://w3gent.vercel.app";
 const BODY_KEYS = ["capabilityId", "itemValue", "field", "op", "value", "cadence"];
+const EXTERNAL_KEYS = ["provider", "actionName", "item", "field", "op", "value", "cadence", "requestedBy"];
+const ACTION = /^[a-z][a-z0-9_]{0,63}$/;
+const hostOf = (origin) => (origin ? new URL(origin).host : null);
 
 export async function fetchFeed(url, env, { fetchImpl } = {}) {
   return safeFetchText(url, { maxBytes: FEED_MAX_BYTES, allowLoopback: loopback(env), headers: { origin: ORIGIN, accept: "application/json" }, ...(fetchImpl ? { fetchImpl } : {}) });
@@ -24,8 +28,9 @@ export async function fetchFeed(url, env, { fetchImpl } = {}) {
 export function toWatch(r, nowMs = Date.now()) {
   return {
     id: r.id,
-    siteId: r.site_id,
-    capabilityId: r.capability_id,
+    siteId: r.site_id || null,
+    capabilityId: r.capability_id || null,
+    requestedBy: hostOf(r.requested_by),
     provider: { name: r.provider_name, origin: r.origin },
     actionName: r.action_name,
     followupAction: r.followup_action,
@@ -52,21 +57,31 @@ export function toWatch(r, nowMs = Date.now()) {
   };
 }
 const toEvent = (r) => ({ id: r.id, watchId: r.watch_id, observed: r.observed, revision: r.revision, sourceTime: r.source_time, createdAt: r.created_at, pushedAt: r.pushed_at, seenAt: r.seen_at });
+// An alert with its latest outcome, so its page stays locked after a reload.
+async function withAttempt(db, ws, e) {
+  const a = await db.prepare("SELECT status, provider_reference FROM action_attempts WHERE watch_event_id=? AND workspace_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1").bind(e.id, ws.id).first();
+  return { ...toEvent(e), latestAttempt: a ? { status: a.status, providerReference: a.provider_reference } : null };
+}
 
-// Everything a draft and an activation check, fresh from the provider. Returns { draft, row } or a Response.
-async function resolve(db, ws, request, env) {
-  const b = await request.json().catch(() => null);
-  if (!isObj(b) || Object.keys(b).some((k) => !BODY_KEYS.includes(k)) || typeof b.capabilityId !== "string" || typeof b.itemValue !== "string" || !b.itemValue || b.itemValue.length > 100 || !Number.isInteger(b.cadence)) {
-    return err("invalid_watch", 400);
-  }
-  const cap = await db.prepare("SELECT * FROM capabilities WHERE id=? AND workspace_id=?").bind(b.capabilityId, ws.id).first();
-  if (!cap) return err("capability_not_found", 404);
-  const site = await db.prepare("SELECT * FROM sites WHERE id=? AND workspace_id=?").bind(cap.site_id, ws.id).first();
-  if (!site) return err("capability_not_found", 404);
-  const fetched = await fetchDeclaration(site.origin, { allowLoopback: loopback(env) });
+// The declared watchable actions of a declaration: reads with a watch block.
+const watchable = (declaration) => Object.values(declaration.capabilities).filter((c) => c.effect === "read" && c.watch);
+
+// Everything a draft and an activation check, fresh from the provider: the declaration at origin
+// (it must name origin itself), the action's watch block, the condition, the cadence and the
+// feed's item. `actionName` null means "the provider's only watchable action". Returns
+// { draft, row } or a Response.
+async function resolveSource({ origin, actionName, networkUrl = null, effect = "read" }, b, env) {
+  const fetched = await fetchDeclaration(origin, { allowLoopback: loopback(env) });
   if (fetched.status === "unavailable") return err("declaration_unavailable", 503);
-  const allowed = reuseFor({ actionName: cap.action_name, effect: cap.effect }, fetched, site.network_url);
-  const entry = allowed.basis === "declared" && cap.effect === "read" ? fetched.declaration.capabilities[cap.action_name] : null;
+  if (fetched.status !== "declared" || fetched.declaration.provider.origin !== origin) return err("not_watchable", 409);
+  let name = actionName;
+  if (!name) {
+    const all = watchable(fetched.declaration);
+    if (all.length !== 1) return err("not_watchable", 422);
+    name = all[0].actionName;
+  }
+  const allowed = reuseFor({ actionName: name, effect }, fetched, networkUrl ?? fetched.declaration.provider.networkUrl);
+  const entry = allowed.basis === "declared" && effect === "read" ? fetched.declaration.capabilities[name] : null;
   if (!entry?.watch) return err("not_watchable", 409);
   const cond = parseCondition({ field: b.field, op: b.op, value: b.value }, entry.watch);
   if (!cond.ok) return err(cond.reason, cond.reason === "invalid_watch" ? 400 : 422);
@@ -80,7 +95,7 @@ async function resolve(db, ws, request, env) {
   const d = describe({ providerName, itemValue: b.itemValue, ...cond.condition });
   return {
     draft: {
-      provider: { name: providerName, origin: site.origin },
+      provider: { name: providerName, origin },
       item: b.itemValue,
       field: cond.condition.field,
       op: cond.condition.op,
@@ -91,43 +106,145 @@ async function resolve(db, ws, request, env) {
       followupAction: entry.watch.followup_action ?? null,
       describe: d,
     },
-    row: { cap, site, entry, cond: cond.condition, item, trueNow, providerName, cadence: b.cadence, itemValue: b.itemValue },
+    row: { entry, actionName: name, cond: cond.condition, item, trueNow, providerName, cadence: b.cadence, itemValue: b.itemValue },
   };
 }
 
-async function create(db, ws, request, now, env) {
-  const day = utcDay(Date.parse(now));
-  if (!(await hit(db, `wwatch:${day}`, ws.id, limit(env, "WS_WATCH_WRITES_DAY", 50), day)).ok) return err("rate_limited", 429);
+const validItem = (v) => typeof v === "string" && v.length > 0 && v.length <= 100;
+
+// A body from W3GENT's own app: a capability record of this workspace.
+function appBody(b) {
+  if (!isObj(b) || Object.keys(b).some((k) => !BODY_KEYS.includes(k)) || typeof b.capabilityId !== "string" || !validItem(b.itemValue) || !Number.isInteger(b.cadence)) return null;
+  return b;
+}
+
+// A body from W3GENT's start_watch window: the provider's origin and who asked (both exact origins).
+function externalBody(b, env) {
+  const allowLoopback = loopback(env);
+  if (!isObj(b) || Object.keys(b).some((k) => !EXTERNAL_KEYS.includes(k))) return null;
+  if (!exactOrigin(b.provider, { allowLoopback }) || !exactOrigin(b.requestedBy, { allowLoopback })) return null;
+  if (b.actionName !== undefined && !(typeof b.actionName === "string" && ACTION.test(b.actionName))) return null;
+  if (!validItem(b.item) || !Number.isInteger(b.cadence)) return null;
+  return { ...b, itemValue: b.item };
+}
+
+async function resolveApp(db, ws, b, env) {
+  const cap = await db.prepare("SELECT * FROM capabilities WHERE id=? AND workspace_id=?").bind(b.capabilityId, ws.id).first();
+  if (!cap) return err("capability_not_found", 404);
+  const site = await db.prepare("SELECT * FROM sites WHERE id=? AND workspace_id=?").bind(cap.site_id, ws.id).first();
+  if (!site) return err("capability_not_found", 404);
+  const r = await resolveSource({ origin: site.origin, actionName: cap.action_name, networkUrl: site.network_url, effect: cap.effect }, b, env);
+  if (r instanceof Response) return r;
+  return { ...r, link: { siteId: site.id, capabilityId: cap.id }, origin: site.origin };
+}
+
+// A watch started elsewhere links to this workspace's own records of the same provider network
+// and action when they exist; otherwise it is unlinked ('' ids, null in the API).
+async function resolveExternal(db, ws, b, env) {
+  const r = await resolveSource({ origin: b.provider, actionName: b.actionName ?? null }, b, env);
+  if (r instanceof Response) return r;
+  const cap = await db
+    .prepare("SELECT c.id AS cap_id, s.id AS site_id FROM capabilities c JOIN sites s ON s.id=c.site_id WHERE c.workspace_id=? AND s.workspace_id=? AND s.origin=? AND c.action_name=? ORDER BY c.rowid LIMIT 1")
+    .bind(ws.id, ws.id, b.provider, r.row.actionName)
+    .first();
+  return { ...r, link: cap ? { siteId: cap.site_id, capabilityId: cap.cap_id } : { siteId: "", capabilityId: "" }, origin: b.provider, requestedBy: b.requestedBy };
+}
+
+const day = (now) => utcDay(Date.parse(now));
+// Each draft or activation makes up to two outbound fetches, so both share a daily allowance.
+const draftAllowed = async (db, ws, now, env) => (await hit(db, `wdraft:${day(now)}`, ws.id, limit(env, "WS_WATCH_DRAFTS_DAY", 100), day(now))).ok;
+const writeAllowed = async (db, ws, now, env) => (await hit(db, `wwatch:${day(now)}`, ws.id, limit(env, "WS_WATCH_WRITES_DAY", 50), day(now))).ok;
+
+async function draft(db, ws, request, now, env, external) {
+  const raw = await request.json().catch(() => null);
+  const b = external ? externalBody(raw, env) : appBody(raw);
+  if (!b) return err("invalid_watch", 400);
+  if (!(await draftAllowed(db, ws, now, env))) return err("rate_limited", 429);
+  const r = external ? await resolveExternal(db, ws, b, env) : await resolveApp(db, ws, b, env);
+  return r instanceof Response ? r : json({ ok: true, draft: r.draft });
+}
+
+async function create(db, ws, request, now, env, external) {
+  const raw = await request.json().catch(() => null);
+  const b = external ? externalBody(raw, env) : appBody(raw);
+  if (!b) return err("invalid_watch", 400);
+  if (!(await draftAllowed(db, ws, now, env))) return err("rate_limited", 429);
+  const r = external ? await resolveExternal(db, ws, b, env) : await resolveApp(db, ws, b, env);
+  if (r instanceof Response) return r;
+  const { entry, actionName, cond, item, trueNow, providerName, cadence, itemValue } = r.row;
+  if (external) {
+    const same = await db
+      .prepare("SELECT * FROM watches WHERE workspace_id=? AND origin=? AND action_name=? AND item_value=? AND field=? AND op=? AND value=? AND status IN ('active','paused') ORDER BY created_at LIMIT 1")
+      .bind(ws.id, r.origin, actionName, itemValue, cond.field, cond.op, cond.value)
+      .first();
+    if (same) {
+      // The visitor confirmed watching it in W3GENT's window, so a paused copy is resumed;
+      // a withdrawn one doesn't count, and a fresh watch is started below.
+      if (same.status === "paused") {
+        await db.prepare("UPDATE watches SET status='active', due_at=? WHERE id=?").bind(now, same.id).run();
+        await recordActivity(db, ws.id, "watch.resumed", { watch: same.id, via: new URL(r.requestedBy).host }, now);
+      }
+      return json({ ok: true, existing: true, ...(same.status === "paused" ? { resumed: true } : {}), watch: toWatch(await own(db, ws, same.id), Date.parse(now)) });
+    }
+  }
   const n = await db.prepare("SELECT COUNT(*) AS n FROM watches WHERE workspace_id=?").bind(ws.id).first();
   if (Number(n.n) >= limit(env, "WS_MAX_WATCHES", 20)) return err("too_many_watches", 409);
-  const r = await resolve(db, ws, request, env);
-  if (r instanceof Response) return r;
-  const { cap, site, entry, cond, item, trueNow, providerName, cadence, itemValue } = r.row;
+  if (!(await writeAllowed(db, ws, now, env))) return err("rate_limited", 429);
   const id = "wat_" + hex(6);
   const due = new Date(Date.parse(now) + cadence * 1000).toISOString();
   await db
     .prepare(
-      "INSERT INTO watches(id, workspace_id, site_id, capability_id, origin, provider_name, action_name, followup_action, feed_url, item_key, item_value, field, op, value, cadence, status, last_match, last_value, last_revision, last_source_time, last_checked_at, last_ok_at, failures, due_at, created_at) " +
-        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)",
+      "INSERT INTO watches(id, workspace_id, site_id, capability_id, origin, provider_name, action_name, followup_action, feed_url, item_key, item_value, field, op, value, cadence, status, last_match, last_value, last_revision, last_source_time, last_checked_at, last_ok_at, failures, due_at, created_at, requested_by) " +
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?)",
     )
-    .bind(id, ws.id, site.id, cap.id, site.origin, providerName, cap.action_name, entry.watch.followup_action ?? null, entry.watch.feed_url, entry.watch.item_key, itemValue, cond.field, cond.op, cond.value, cadence, "active", trueNow ? 1 : 0, item.value, item.revision, item.sourceTime, now, now, due, now)
+    .bind(id, ws.id, r.link.siteId, r.link.capabilityId, r.origin, providerName, actionName, entry.watch.followup_action ?? null, entry.watch.feed_url, entry.watch.item_key, itemValue, cond.field, cond.op, cond.value, cadence, "active", trueNow ? 1 : 0, item.value, item.revision, item.sourceTime, now, now, due, now, r.requestedBy ?? null)
     .run();
-  await recordActivity(db, ws.id, "watch.activated", { watch: id, origin: site.origin, condition: describe({ providerName, itemValue, ...cond }).condition }, now);
+  const via = r.requestedBy ? { via: new URL(r.requestedBy).host } : {};
+  await recordActivity(db, ws.id, "watch.activated", { watch: id, origin: r.origin, condition: describe({ providerName, itemValue, ...cond }).condition, ...via }, now);
   return json({ ok: true, watch: toWatch(await db.prepare("SELECT * FROM watches WHERE id=?").bind(id).first(), Date.parse(now)) });
 }
 
 const own = (db, ws, id) => db.prepare("SELECT * FROM watches WHERE id=? AND workspace_id=?").bind(id, ws.id).first();
 
-async function act(db, ws, id, verb, now) {
+// Pause and resume count as writes; one that changes nothing records nothing.
+async function act(db, ws, id, verb, now, env) {
   const w = await own(db, ws, id);
   if (!w) return err("watch_not_found", 404);
-  if (verb === "pause" && w.status === "active") await db.prepare("UPDATE watches SET status='paused' WHERE id=?").bind(id).run();
-  if (verb === "resume") {
-    if (w.status === "withdrawn") return err("not_watchable", 409);
-    if (w.status === "paused") await db.prepare("UPDATE watches SET status='active', due_at=? WHERE id=?").bind(now, id).run();
+  if (verb === "resume" && w.status === "withdrawn") return err("not_watchable", 409);
+  const changes = (verb === "pause" && w.status === "active") || (verb === "resume" && w.status === "paused");
+  if (changes) {
+    if (!(await writeAllowed(db, ws, now, env))) return err("rate_limited", 429);
+    if (verb === "pause") await db.prepare("UPDATE watches SET status='paused' WHERE id=?").bind(id).run();
+    else await db.prepare("UPDATE watches SET status='active', due_at=? WHERE id=?").bind(now, id).run();
+    await recordActivity(db, ws.id, verb === "pause" ? "watch.paused" : "watch.resumed", { watch: id }, now);
   }
-  await recordActivity(db, ws.id, verb === "pause" ? "watch.paused" : "watch.resumed", { watch: id }, now);
   return json({ ok: true, watch: toWatch(await own(db, ws, id), Date.parse(now)) });
+}
+
+// What a provider lets people watch, from its public declaration only: no workspace, no feed read.
+export async function publicWatchableRoute(db, request, env, now) {
+  const origin = new URL(request.url).searchParams.get("origin");
+  if (!exactOrigin(origin, { allowLoopback: loopback(env) })) return err("invalid_origin", 400);
+  const ip = await hashId(env.BACKEND_KEY ?? "", request.headers.get("x-client-ip") || "unknown");
+  if (!(await hit(db, `ipwatchable:${day(now)}`, ip, limit(env, "IP_WATCHABLE_READS_DAY", 300), day(now))).ok) return err("rate_limited", 429);
+  const fetched = await fetchDeclaration(origin, { allowLoopback: loopback(env) });
+  if (fetched.status === "unavailable") return err("declaration_unavailable", 503);
+  const cached = (body) => {
+    const res = json(body);
+    res.headers.set("cache-control", "private, max-age=300");
+    return res;
+  };
+  if (fetched.status !== "declared" || fetched.declaration.provider.origin !== origin) {
+    return cached({ ok: true, provider: null, feeds: [], basis: fetched.status === "none" ? "none" : "declaration_invalid" });
+  }
+  const feeds = watchable(fetched.declaration).map((c) => ({
+    actionName: c.actionName,
+    itemKey: c.watch.item_key,
+    fields: c.watch.safe_fields.filter((f) => f.type === "integer" || f.type === "number").map((f) => f.name),
+    cadences: CADENCES.filter((s) => s >= c.watch.min_poll_interval_seconds),
+    followupAction: c.watch.followup_action ?? null,
+  }));
+  return cached({ ok: true, provider: { name: fetched.declaration.provider.name, origin }, feeds, basis: "declared" });
 }
 
 export const removeSiteWatches = (db, ws, siteId) => [
@@ -138,11 +255,10 @@ export const forgetWatches = (db, ws) => ["watch_events", "watches"].map((t) => 
 
 export async function watchesRoute(db, ws, request, path, now, env = {}) {
   const m = request.method;
-  if (path === "/watches/draft" && m === "POST") {
-    const r = await resolve(db, ws, request, env);
-    return r instanceof Response ? r : json({ ok: true, draft: r.draft });
-  }
-  if (path === "/watches" && m === "POST") return create(db, ws, request, now, env);
+  if (path === "/watches/draft" && m === "POST") return draft(db, ws, request, now, env, false);
+  if (path === "/watches/external/draft" && m === "POST") return draft(db, ws, request, now, env, true);
+  if (path === "/watches" && m === "POST") return create(db, ws, request, now, env, false);
+  if (path === "/watches/external" && m === "POST") return create(db, ws, request, now, env, true);
   if (path === "/watches" && m === "GET") {
     const rows = (await db.prepare("SELECT * FROM watches WHERE workspace_id=? ORDER BY created_at DESC").bind(ws.id).all()).results;
     const unread = await db.prepare("SELECT COUNT(*) AS n FROM watch_events WHERE workspace_id=? AND seen_at IS NULL").bind(ws.id).first();
@@ -153,23 +269,27 @@ export async function watchesRoute(db, ws, request, path, now, env = {}) {
     const w = await own(db, ws, one[1]);
     if (!w) return err("watch_not_found", 404);
     const events = (await db.prepare("SELECT * FROM watch_events WHERE watch_id=? AND workspace_id=? ORDER BY created_at DESC LIMIT 50").bind(w.id, ws.id).all()).results;
-    // Each alert's latest outcome, so its page stays locked after a reload.
     const out = [];
-    for (const e of events) {
-      const a = await db.prepare("SELECT status, provider_reference FROM action_attempts WHERE watch_event_id=? AND workspace_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1").bind(e.id, ws.id).first();
-      out.push({ ...toEvent(e), latestAttempt: a ? { status: a.status, providerReference: a.provider_reference } : null });
-    }
+    for (const e of events) out.push(await withAttempt(db, ws, e));
     return json({ ok: true, watch: toWatch(w, Date.parse(now)), events: out });
+  }
+  const ev = path.match(/^\/watches\/(wat_[0-9a-f]{12})\/events\/(wev_[0-9a-f]{12})$/);
+  if (ev && m === "GET") {
+    const w = await own(db, ws, ev[1]);
+    const e = w && (await db.prepare("SELECT * FROM watch_events WHERE id=? AND watch_id=? AND workspace_id=?").bind(ev[2], w.id, ws.id).first());
+    if (!e) return err("watch_not_found", 404);
+    return json({ ok: true, watch: toWatch(w, Date.parse(now)), event: await withAttempt(db, ws, e) });
   }
   if (one && m === "DELETE") {
     const w = await own(db, ws, one[1]);
     if (!w) return err("watch_not_found", 404);
+    if (!(await writeAllowed(db, ws, now, env))) return err("rate_limited", 429);
     await db.batch([db.prepare("DELETE FROM watch_events WHERE watch_id=? AND workspace_id=?").bind(w.id, ws.id), db.prepare("DELETE FROM watches WHERE id=?").bind(w.id)]);
     await recordActivity(db, ws.id, "watch.deleted", { watch: w.id }, now);
     return json({ ok: true });
   }
   const verb = path.match(/^\/watches\/(wat_[0-9a-f]{12})\/(pause|resume)$/);
-  if (verb && m === "POST") return act(db, ws, verb[1], verb[2], now);
+  if (verb && m === "POST") return act(db, ws, verb[1], verb[2], now, env);
   const seen = path.match(/^\/watches\/(wat_[0-9a-f]{12})\/events\/(wev_[0-9a-f]{12})\/seen$/);
   if (seen && m === "POST") {
     const r = await db.prepare("UPDATE watch_events SET seen_at=COALESCE(seen_at, ?) WHERE id=? AND watch_id=? AND workspace_id=?").bind(now, seen[2], seen[1], ws.id).run();

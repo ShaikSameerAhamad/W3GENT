@@ -55,6 +55,7 @@ export default function WatchCard({ watch: w, onChanged, link = true }: { watch:
           Last check failed: {ERROR_WORDS[w.lastError] ?? w.lastError}. W3GENT retries less often until it works again.
         </p>
       ) : null}
+      {w.requestedBy ? <p className="text-xs">Started from {w.requestedBy}, in W3GENT&apos;s own window.</p> : null}
       <p className="break-all text-xs text-muted">
         Feed: {w.feedUrl} · {w.provider.origin}
         {w.followupAction ? ` · offers ${w.followupAction} on a match` : ""}

@@ -75,3 +75,12 @@ test("partner bridge pages of any approved https site may load in a frame", () =
   assert.ok(!frameOf(buildCsp("abc", { scope: "app" })).some((s) => s.startsWith("http://")));
   assert.ok(frameOf(buildCsp("abc", { scope: "app", localHost: true })).includes("http://127.0.0.1:*"));
 });
+
+test("the bridge allows its own styles and service worker and still frames nothing", () => {
+  const csp = headersFor("/bridge/action-bridge.html")["content-security-policy"];
+  assert.match(csp, /style-src 'self'/);
+  assert.match(csp, /worker-src 'self'/);
+  assert.match(csp, /frame-src 'none'/);
+  assert.match(csp, /connect-src 'self'(;|$)/);
+  assert.equal(/frame-ancestors/.test(csp), false, "other sites must be able to frame the bridge");
+});

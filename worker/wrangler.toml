@@ -26,6 +26,7 @@ WS_NEW_IP_DAY = "50"
 WATCH_FEEDS_PER_RUN = "10"
 WATCH_EVALS_PER_RUN = "200"
 PUSH_PER_RUN = "3"
+IP_WATCHABLE_READS_DAY = "300"
 # Web Push (Plan 6): the public VAPID key; its private half is the secret VAPID_PRIVATE_JWK.
 VAPID_PUBLIC_KEY = "BNh9oVKZG5S-BbwklEw40r_VrNAP8tml2f_cXJGOTh6-hQrL4Q9wa1EbznR6l8B8ByTx8kLo0OJMglcycNQs2NQ"
 

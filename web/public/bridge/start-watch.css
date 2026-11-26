@@ -1,0 +1,18 @@
+/* W3GENT's start_watch window, in W3GENT's colours. */
+:root { color-scheme: dark; }
+body { margin: 0; background: #121212; color: #ececec; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.sw { display: grid; place-items: center; min-height: 100vh; padding: 16px; box-sizing: border-box; }
+.sw-card { width: 100%; max-width: 520px; background: #1b1b1b; border: 1px solid #2c2c2c; border-radius: 12px; padding: 20px; }
+.sw-card h1 { font-size: 20px; margin: 0 0 8px; outline: none; }
+.sw-intro { color: #b5b5b5; }
+.sw-title { font-weight: 600; }
+.sw-note { color: #b5b5b5; font-size: 13px; }
+.sw-alerts { display: block; margin: 12px 0; }
+.sw-actions { display: flex; gap: 8px; margin-top: 16px; }
+.sw-primary { background: #e94a23; color: #121212; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+.sw-secondary { background: transparent; color: #ececec; border: 1px solid #3a3a3a; border-radius: 8px; padding: 9px 16px; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #e94a23; outline-offset: 2px; }
+a { color: #ff7a59; }
+.sw-status { min-height: 1.5em; margin: 12px 0 0; }
+@media (max-width: 360px) { .sw-card { padding: 14px; } .sw-actions { flex-direction: column; } }

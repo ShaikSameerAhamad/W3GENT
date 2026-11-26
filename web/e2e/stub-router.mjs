@@ -35,8 +35,11 @@ function answerFrom(result) {
   return id ? `Workspace ${id} has ${n ?? 0} activity items.` : "I could not read the workspace.";
 }
 
+// The fixture caller site (Plan 7) calls this router from the browser, so it answers CORS.
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, GET, OPTIONS" };
+
 function sse(res, chunks) {
-  res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store" });
+  res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", ...CORS });
   for (const c of chunks) res.write("data: " + JSON.stringify(c) + "\n\n");
   res.end("data: [DONE]\n\n");
 }
@@ -65,6 +68,10 @@ http
       return res.end(JSON.stringify(log));
     }
     if (req.method === "GET" && req.url === "/health") return res.end("ok");
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, CORS);
+      return res.end();
+    }
     if (req.method !== "POST" || !req.url.endsWith("/chat/completions")) {
       res.writeHead(404);
       return res.end();
@@ -86,7 +93,7 @@ http
     if (loop) return toolCall(res, model, loop, { request: "again" });
     const fixtureTool = names.find((n) => /(^|_)fixture_/.test(n) && !calledWithResult(body, n));
     if (fixtureTool) return toolCall(res, model, fixtureTool, { request: "hello" });
-    if (names.some((n) => /(^|_)fixture_/.test(n)) || /Fixture/.test(JSON.stringify(body.messages?.[0] ?? ""))) return text(res, model, "Fixture site reply.");
+    if (!userText.includes("called-by") && (names.some((n) => /(^|_)fixture_/.test(n)) || /Fixture/.test(JSON.stringify(body.messages?.[0] ?? "")))) return text(res, model, "Fixture site reply.");
     // "index-test": delegate, call website_search_index, then name what it found (Plan 4).
     if (userText.includes("index-test")) {
       const sp = offered(body, "network_specialist");
@@ -133,6 +140,30 @@ http
       if (activate && capId && !calledWithResult(body, activate)) return toolCall(res, model, activate, args);
       const id = lastToolResult(body).match(/wat_[0-9a-f]{12}/)?.[0];
       return text(res, model, id ? "Watch activated: " + id : "The watch was not activated.");
+    }
+    // "called-by": the fixture repairs site's agent asks W3GENT (a partner network); W3GENT's
+    // front agent delegates to watch_specialist, which reads what the shop lets people watch and
+    // starts a watch through W3GENT's window, then everyone passes on the answer (Plan 7).
+    if (userText.includes("called-by")) {
+      const partner = offered(body, "w3gent");
+      if (partner && !calledWithResult(body, partner)) return toolCall(res, model, partner, { request: "called-by: Tell me when BAT-1 is back in stock at http://127.0.0.1:8802" });
+      if (partner) return text(res, model, lastToolResult(body) || "W3GENT didn't answer.");
+      const sp = offered(body, "watch_specialist");
+      if (sp && !calledWithResult(body, sp)) return toolCall(res, model, sp, { request: "called-by: watch BAT-1 stock > 0 at http://127.0.0.1:8802" });
+      if (sp) return text(res, model, lastToolResult(body) || "No watch was started.");
+      const list = offered(body, "website_list_public_watchable");
+      if (list && !calledWithResult(body, list)) return toolCall(res, model, list, { provider: "http://127.0.0.1:8802" });
+      const start = offered(body, "website_start_watch");
+      if (!start) return text(res, model, "W3GENT can't start a watch from this site.");
+      if (!calledWithResult(body, start)) return toolCall(res, model, start, { provider: "http://127.0.0.1:8802", item: "BAT-1", field: "stock", op: "gt", value: 0, cadence: 60 });
+      const out = lastToolResult(body);
+      try {
+        const r = JSON.parse(out);
+        const v = r.result ?? r.output ?? r;
+        return text(res, model, v.ok ? `${v.summary} (${v.watchId})` : `No watch was started: ${v.reason}`);
+      } catch {
+        return text(res, model, out ? `No watch was started: ${out}` : "No watch was started.");
+      }
     }
     const specialist = offered(body, "network_specialist");
     if (specialist && !calledWithResult(body, specialist)) return toolCall(res, model, specialist, { request: "workspace state" });

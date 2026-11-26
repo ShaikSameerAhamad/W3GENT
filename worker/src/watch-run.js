@@ -168,12 +168,15 @@ export async function recheckWatchDeclarations(db, env, now, { limit: max = 6 } 
     if (fetched.status === "unavailable") continue;
     const rows = (
       await db
-        .prepare("SELECT w.*, s.network_url FROM watches w JOIN sites s ON s.id=w.site_id AND s.workspace_id=w.workspace_id WHERE w.origin=? AND w.status IN ('active','paused')")
+        // LEFT JOIN: a watch started from another site's window may have no site record (Plan 7);
+        // it is judged against the declaration's own network, as it was when it started.
+        .prepare("SELECT w.*, s.network_url FROM watches w LEFT JOIN sites s ON s.id=w.site_id AND s.workspace_id=w.workspace_id WHERE w.origin=? AND w.status IN ('active','paused')")
         .bind(origin)
         .all()
     ).results;
     for (const w of rows) {
-      const allowed = reuseFor({ actionName: w.action_name, effect: "read" }, fetched, w.network_url);
+      const network = w.network_url ?? (fetched.status === "declared" ? fetched.declaration.provider.networkUrl : null);
+      const allowed = reuseFor({ actionName: w.action_name, effect: "read" }, fetched, network);
       const watch = allowed.basis === "declared" ? fetched.declaration.capabilities[w.action_name]?.watch : null;
       const field = watch?.safe_fields.find((f) => f.name === w.field);
       const still = watch && watch.feed_url === w.feed_url && watch.item_key === w.item_key && field && ["integer", "number"].includes(field.type);

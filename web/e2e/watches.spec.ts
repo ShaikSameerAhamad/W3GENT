@@ -223,3 +223,60 @@ test("the agent drafts a watch and activates it only after confirmation", async 
   expect(watches.length).toBe(1);
   expect(watches[0].describe.title).toBe("Fixture shop: BAT-1 stock > 0");
 });
+
+// Plan 7 Task 5: a watch started from another site's window, as W3GENT's own app shows it.
+async function unlinkedWatch(page: Page) {
+  await page.request.get(SHOP + "/__reset");
+  await page.request.get(SHOP + "/__stock?n=0&rev=1");
+  await page.goto("/app/watches");
+  await expect(page.getByText("No watches yet.")).toBeVisible();
+  const made = await post(page, "/api/watches/external", { provider: SHOP, item: "BAT-1", field: "stock", op: "gt", value: 0, cadence: 60, requestedBy: "http://127.0.0.1:8806" });
+  expect(made.status(), await made.text()).toBe(200);
+  return (await made.json()).watch as { id: string; siteId: string | null };
+}
+
+test("a watch started elsewhere shows who asked for it", async ({ page }) => {
+  const w = await unlinkedWatch(page);
+  expect(w.siteId).toBeNull();
+  await page.goto("/app/watches");
+  await expect(page.getByTestId("watch-card")).toContainText("Started from 127.0.0.1:8806");
+});
+
+test("an unlinked watch's alert points to the provider and to Discover, and offers no W3GENT action", async ({ page }) => {
+  const w = await unlinkedWatch(page);
+  await page.request.get(SHOP + "/__stock?n=3&rev=7");
+  await runCron(page.request, w.id);
+  await expect.poll(async () => (await (await page.request.get(`/api/watches/${w.id}`)).json()).events.length, { timeout: 20_000 }).toBe(1);
+  await openAlert(page, await alertUrl(page.request, w.id));
+  await expect(page.getByTestId("alert-still-true")).toContainText("stock is 3", { timeout: 20_000 });
+  const note = page.getByTestId("alert-unlinked");
+  await expect(note).toContainText("To act, open Fixture shop");
+  await expect(note.getByRole("link", { name: "Fixture shop" })).toHaveAttribute("href", SHOP);
+  await expect(note.getByRole("link", { name: "Discover" })).toHaveAttribute("href", "/app/discover");
+  await expect(page.getByRole("button", { name: /Continue at/ })).toHaveCount(0);
+});
+
+test("the alert page reads its event by id", async ({ page }) => {
+  const w = await unlinkedWatch(page);
+  await page.request.get(SHOP + "/__stock?n=3&rev=7");
+  await runCron(page.request, w.id);
+  await expect.poll(async () => (await (await page.request.get(`/api/watches/${w.id}`)).json()).events.length, { timeout: 20_000 }).toBe(1);
+  const url = await alertUrl(page.request, w.id);
+  const eid = url.split("/").pop();
+  const read = page.waitForRequest((r) => r.url().endsWith(`/api/watches/${w.id}/events/${eid}`));
+  await page.goto(url);
+  await read;
+  await page.goto(`/app/watches/${w.id}/event/wev_${"0".repeat(12)}`);
+  await expect(page.getByText("This alert isn't in this browser's workspace.")).toBeVisible();
+});
+
+test("an empty condition value is refused, not read as 0", async ({ page }) => {
+  const { stock } = await shopWithCapabilities(page);
+  await page.goto(`/app/watches?capability=${stock.id}`);
+  const composer = page.getByTestId("watch-composer");
+  const consent = page.getByRole("dialog");
+  if (await consent.isVisible().catch(() => false)) await consent.getByRole("button", { name: "Allow", exact: true }).click();
+  await composer.getByLabel("Value").fill("");
+  await expect(composer.getByText("Enter a number.")).toBeVisible();
+  await expect(composer.getByRole("button", { name: "Preview" })).toBeDisabled();
+});

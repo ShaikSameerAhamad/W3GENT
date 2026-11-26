@@ -15,7 +15,7 @@ import { listingsRoute, indexRoute, recheckListings, expireHiddenListings } from
 import { capabilitiesRoute } from "./capabilities.js";
 import { capabilitySharesRoute, embedViewRoute, embedEventRoute } from "./shares.js";
 import { pushRoute, pushKeyRoute } from "./push.js";
-import { watchesRoute } from "./watches.js";
+import { watchesRoute, publicWatchableRoute } from "./watches.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
 
 export async function backendAuthorized(request, env) {
@@ -93,6 +93,7 @@ export default {
       if (path === "/nanda/search" && request.method === "GET") return nandaSearchRoute(request);
       if (path === "/index" && request.method === "GET") return indexRoute(env.DB);
       if (path === "/push/key" && request.method === "GET") return pushKeyRoute(env);
+      if (path === "/public/watchable" && request.method === "GET") return publicWatchableRoute(env.DB, request, env, new Date().toISOString());
       const embed = path.match(/^\/embeds\/([^/]+)(\/events)?$/);
       if (embed && !embed[2] && request.method === "GET") return embedViewRoute(env.DB, embed[1], new Date().toISOString(), env);
       if (embed && embed[2] && request.method === "POST") return embedEventRoute(env.DB, embed[1], request, new Date().toISOString(), env);
