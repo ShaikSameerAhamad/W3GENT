@@ -52,11 +52,13 @@ export function unsafeHost(hostname) {
   return v4 ? privateV4(v4) : false;
 }
 
-async function readCapped(res, maxBytes) {
+async function readCappedBytes(res, maxBytes) {
+  // A declared size over the cap is refused before anything is read.
+  if (Number(res.headers?.get?.("content-length")) > maxBytes) return null;
   const reader = res.body?.getReader?.();
   if (!reader) {
-    const text = await res.text();
-    return new TextEncoder().encode(text).length > maxBytes ? null : text;
+    const buf = new Uint8Array(await res.arrayBuffer());
+    return buf.length > maxBytes ? null : buf;
   }
   const chunks = [];
   let size = 0;
@@ -77,10 +79,24 @@ async function readCapped(res, maxBytes) {
     bytes.set(c, at);
     at += c.length;
   }
-  return new TextDecoder().decode(bytes);
+  return bytes;
 }
 
-export async function safeFetchText(url, { fetchImpl = fetch, timeoutMs = 8000, maxBytes = 4096, allowLoopback = false, headers = {} } = {}) {
+async function readCapped(res, maxBytes) {
+  const bytes = await readCappedBytes(res, maxBytes);
+  return bytes === null ? null : new TextDecoder().decode(bytes);
+}
+
+export function safeFetchText(url, opts = {}) {
+  return safeFetch(url, opts, false);
+}
+
+// The same rules, for binary files such as a WebAgentica agent.pkg (Plan 7b): { ok, bytes, headers }.
+export function safeFetchBytes(url, opts = {}) {
+  return safeFetch(url, { accept: "application/octet-stream", ...opts }, true);
+}
+
+async function safeFetch(url, { fetchImpl = fetch, timeoutMs = 8000, maxBytes = 4096, allowLoopback = false, headers = {}, accept = "text/plain" } = {}, asBytes) {
   let u;
   try {
     u = new URL(url);
@@ -93,10 +109,14 @@ export async function safeFetchText(url, { fetchImpl = fetch, timeoutMs = 8000, 
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);
   try {
-    const res = await fetchImpl(u.href, { redirect: "manual", signal: abort.signal, headers: { accept: "text/plain", ...headers } });
+    const res = await fetchImpl(u.href, { redirect: "manual", signal: abort.signal, headers: { accept, ...headers } });
     if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) return { ok: false, reason: "redirects" };
     if (res.status === 404) return { ok: false, reason: "not_found" };
     if (!res.ok) return { ok: false, reason: "http_error", status: res.status };
+    if (asBytes) {
+      const bytes = await readCappedBytes(res, maxBytes);
+      return bytes === null ? { ok: false, reason: "too_large" } : { ok: true, bytes, headers: res.headers };
+    }
     const text = await readCapped(res, maxBytes);
     return text === null ? { ok: false, reason: "too_large" } : { ok: true, text, headers: res.headers };
   } catch (e) {

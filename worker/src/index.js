@@ -17,6 +17,7 @@ import { capabilitySharesRoute, embedViewRoute, embedEventRoute } from "./shares
 import { pushRoute, pushKeyRoute } from "./push.js";
 import { watchesRoute, publicWatchableRoute } from "./watches.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
+import { packagesRoute, forgetPackages } from "./packages.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -49,6 +50,7 @@ async function workspaceRoute(request, env, path, now) {
   if (request.method === "POST" && path === "/workspace/forget") {
     await db.batch([
       ...(await forgetSites(db, ws)),
+      forgetPackages(db, ws),
       db.prepare("DELETE FROM activity WHERE workspace_id=?").bind(ws.id),
       db.prepare("DELETE FROM workspaces WHERE id=?").bind(ws.id),
     ]);
@@ -77,6 +79,7 @@ async function workspaceRoute(request, env, path, now) {
     (await capabilitySharesRoute(db, ws, request, path, now, env)) ??
     (await pushRoute(db, ws, request, path, now, env)) ??
     (await watchesRoute(db, ws, request, path, now, env)) ??
+    (await packagesRoute(db, ws, request, path, now, env)) ??
     sitesRoute(db, ws, request, path, now, env)
   );
 }
@@ -100,7 +103,7 @@ export default {
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/")) {
+      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }
