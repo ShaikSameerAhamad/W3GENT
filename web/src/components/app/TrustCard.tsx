@@ -74,10 +74,11 @@ export default function TrustCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">Trust card</h2>
         {agentPackage ? (
+          // A neutral pointer: what the package proves (and doesn't) is said on its card on Discover.
           <p data-testid="trust-agent-package" className="w-full">
-            Publishes an agent package: {agentPackage.status} ·{" "}
+            Links an agent package ·{" "}
             <a href="/app/discover" className="underline">
-              see it on Discover
+              see what W3GENT found on Discover
             </a>
           </p>
         ) : null}

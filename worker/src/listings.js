@@ -202,7 +202,7 @@ export async function recheckListings(db, env, now, { limit } = {}) {
       // hidden_at: when it was first hidden in a row (expireHiddenListings deletes long-gone proofs).
       const hiddenAt = status === "hidden" ? r.hidden_at ?? now : null;
       await db.prepare("UPDATE listings SET status=?, failures=?, checked_at=?, files_check=?, hidden_at=? WHERE id=?").bind(status, failures, now, checks, hiddenAt, r.id).run();
-      if (status === "listed") await checkListedPackages(db, r.origin, now, env);
+      if (status === "listed" && (await checkListedPackages(db, r.origin, now, env)).stop) break;
       done += 1;
     } catch (e) {
       console.error("listing recheck stopped:", r.id, String(e?.message || e).slice(0, 200));

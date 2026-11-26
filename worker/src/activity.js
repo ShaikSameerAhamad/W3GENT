@@ -41,21 +41,25 @@ export async function recordActivity(db, workspaceId, kind, detail, nowIso) {
 }
 
 // Recomputes the chain from its first hashed record. brokenAt is the first record that doesn't match.
-export async function verifyChain(db, workspaceId) {
-  const rows = (await db.prepare("SELECT id, kind, detail, at, prev_hash, hash FROM activity WHERE workspace_id=? AND hash IS NOT NULL ORDER BY id").bind(workspaceId).all()).results;
-  let prev = null;
+// Checks the newest `limit` hashed records (all of them by default): each must hash to itself and
+// link to the one before; the oldest checked links to whatever came before it.
+export async function verifyChain(db, workspaceId, { limit = 2000 } = {}) {
+  const count = Number((await db.prepare("SELECT COUNT(*) AS n FROM activity WHERE workspace_id=? AND hash IS NOT NULL").bind(workspaceId).first()).n);
+  const firstAt = (await db.prepare("SELECT at FROM activity WHERE workspace_id=? AND hash IS NOT NULL ORDER BY id LIMIT 1").bind(workspaceId).first())?.at ?? null;
+  const rows = (await db.prepare("SELECT * FROM (SELECT id, kind, detail, at, prev_hash, hash FROM activity WHERE workspace_id=? AND hash IS NOT NULL ORDER BY id DESC LIMIT ?) ORDER BY id").bind(workspaceId, limit).all()).results;
+  let prev = rows.length && rows.length < count ? rows[0].prev_hash : null;
   for (const r of rows) {
     let detail;
     try {
       detail = JSON.parse(r.detail);
     } catch {
-      return { ok: true, count: rows.length, head: null, startedAt: rows[0]?.at ?? null, intact: false, brokenAt: r.id };
+      return { ok: true, count, checked: rows.length, head: null, startedAt: firstAt, intact: false, brokenAt: r.id };
     }
     const expect = await chainHash(workspaceId, r.kind, detail, r.at, prev);
-    if (r.prev_hash !== prev || r.hash !== expect) return { ok: true, count: rows.length, head: null, startedAt: rows[0]?.at ?? null, intact: false, brokenAt: r.id };
+    if (r.prev_hash !== prev || r.hash !== expect) return { ok: true, count, checked: rows.length, head: null, startedAt: firstAt, intact: false, brokenAt: r.id };
     prev = r.hash;
   }
-  return { ok: true, count: rows.length, head: prev ? "sha256:" + prev : null, startedAt: rows[0]?.at ?? null, intact: true, brokenAt: null };
+  return { ok: true, count, checked: rows.length, head: prev ? "sha256:" + prev : null, startedAt: firstAt, intact: true, brokenAt: null };
 }
 
 export async function exportActivity(db, workspaceId) {

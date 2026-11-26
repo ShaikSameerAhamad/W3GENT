@@ -111,9 +111,17 @@ function capped(list, map, truncated, key) {
 }
 const strings = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, MAX_LIST).map(text) : []);
 
-function json(files, name) {
+// A member as JSON, parsed at most once per summary (memo), and only when it's small enough: a
+// tool or policy contract over 64 KiB is ignored, so one archive can't cost a Worker's CPU budget.
+export const CONTRACT_MAX = 64 * 1024;
+function json(files, name, memo, max = Infinity) {
+  if (memo?.has(name)) return memo.get(name);
   const b = typeof name === "string" ? files.get(name) : null;
-  if (!b) return null;
+  const out = !b || b.length > max ? null : parse(b);
+  memo?.set(name, out);
+  return out;
+}
+function parse(b) {
   try {
     return JSON.parse(dec.decode(b));
   } catch {
@@ -123,13 +131,14 @@ function json(files, name) {
 
 // What the package says about itself, as data. Paths come from the manifest and must be members.
 export function summarise(files) {
+  const memo = new Map();
   const m = json(files, "MANIFEST.agent") ?? {};
-  const policy = json(files, m.policy) ?? {};
+  const policy = json(files, m.policy, memo, CONTRACT_MAX) ?? {};
   const truncated = {};
   const tools = capped(
     m.tools,
     (t) => {
-      const c = isObj(t) ? json(files, t.path) ?? {} : {};
+      const c = isObj(t) ? json(files, t.path, memo, CONTRACT_MAX) ?? {} : {};
       return { id: text(t?.id), sideEffects: text(c.side_effects), approvalRequired: c.approval_required === true, domains: strings(c.domains) };
     },
     truncated,

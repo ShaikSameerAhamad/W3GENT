@@ -74,6 +74,10 @@ export function reasonSentence(reason, detail, networkName) {
       return "This package uses a format version W3GENT doesn't read (it reads agent.pkg 0.1).";
     case "package_manifest_invalid":
       return "The package's MANIFEST.agent is missing or incomplete.";
+    case "package_redirects":
+      return "The package address redirects, which W3GENT doesn't follow. Check the address it redirects to instead.";
+    case "package_http_error":
+      return "The site refused to send the package.";
     case "package_too_large":
       return "The package is larger than W3GENT reads (4 MiB).";
     case "too_many_sites":

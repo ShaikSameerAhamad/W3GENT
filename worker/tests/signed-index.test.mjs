@@ -28,7 +28,7 @@ async function listed(e, origin, { packageStatus = "verified", listingStatus = "
   await e.DB.prepare("INSERT INTO listings(id, base, network_name, network_url, origin, name, description, owner_workspace_id, status, verified_at, checked_at, files_check, failures, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0,?)")
     .bind("lst_" + Math.random().toString(16).slice(2, 14), origin, "net", origin + "/net", origin, "Shop", "d", "ws_x", listingStatus, now, now, "[]", now).run();
   await e.DB.prepare("INSERT INTO package_checks(id, workspace_id, origin, package_url, status, reason, summary_json, digest, archive_sha256, signer_fingerprint, checked_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
-    .bind("pkc_" + Math.random().toString(16).slice(2, 14), "", origin, url, packageStatus, null, JSON.stringify({ packageId: "org.example." + name.length, name, version: "1.0.0", description: "Finds parts.", publisher: { id: "ex", name: "Example" } }), "d".repeat(64), "a".repeat(64), "sha256:" + "f".repeat(64), now).run();
+    .bind("pkc_" + Math.random().toString(16).slice(2, 14), "", origin, url, packageStatus, null, JSON.stringify({ packageId: "org.example." + new URL(origin).hostname.split(".")[0], name, version: "1.0.0", description: "Finds parts.", publisher: { id: "ex", name: "Example" } }), "d".repeat(64), "a".repeat(64), "sha256:" + "f".repeat(64), now).run();
 }
 
 test("the envelope verifies with WebAgentica's transcript and the published key, and not as another content type", async () => {

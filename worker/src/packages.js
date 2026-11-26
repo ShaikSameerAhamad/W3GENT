@@ -68,23 +68,27 @@ export async function checkPackageUrl(url, env) {
   const got = await safeFetchBytes(url, { maxBytes: MAX_ARCHIVE, allowLoopback: loopback(env), headers: { origin: ORIGIN }, accept: "application/vnd.webagents.agent-package, application/zip" });
   if (!got.ok) {
     if (got.reason === "too_large") return { status: "invalid", reason: "package_too_large" };
-    if (TRANSIENT.includes(got.reason)) return { status: "unavailable", reason: got.reason };
-    return { status: "invalid", reason: got.reason === "not_found" ? "package_not_found" : "package_not_zip" };
+    // A server error or rate limit says nothing about the package: try again later.
+    if (TRANSIENT.includes(got.reason) || (got.reason === "http_error" && (got.status >= 500 || got.status === 429))) return { status: "unavailable", reason: got.reason };
+    if (got.reason === "not_found") return { status: "invalid", reason: "package_not_found" };
+    if (got.reason === "redirects") return { status: "invalid", reason: "package_redirects" };
+    if (got.reason === "unsafe_url") return { status: "invalid", reason: "invalid_url" };
+    return { status: "invalid", reason: "package_http_error" };
   }
   return verifyPackage(got.bytes);
 }
 
 // The package URLs a site names: a pasted .agent.pkg URL itself, or the page's same-origin links.
-export async function packageUrlsFor(u, env) {
+export async function packageUrlsFor(u, env, { maxLinks = MAX_LINKS } = {}) {
   // "/agent.pkg" (WebAir's own path) and "<name>.agent.pkg" are package URLs, not pages.
   if (/(^|\/|\.)agent\.pkg$/.test(u.pathname)) return { urls: [u.href] };
   const page = await safeFetchText(u.href, { maxBytes: PAGE_MAX, allowLoopback: loopback(env), headers: { origin: ORIGIN, accept: "text/html" } });
-  if (!page.ok) return { reason: page.reason === "unsafe_url" ? "invalid_url" : "package_page_unavailable" };
+  if (!page.ok) return { reason: page.reason === "unsafe_url" ? "invalid_url" : "package_page_unavailable", fetch: page.reason };
   const links = findPackageLinks(page.text, u.href);
   if (!links.length) return { reason: "no_agent_package" };
   const same = links.filter((l) => new URL(l).origin === u.origin);
   if (!same.length) return { reason: "package_link_offsite" };
-  return { urls: [...new Set(same)].slice(0, MAX_LINKS) };
+  return { urls: [...new Set(same)].slice(0, maxLinks) };
 }
 
 async function store(db, workspaceId, origin, url, r, now) {
@@ -133,18 +137,28 @@ export async function packagesRoute(db, ws, request, path, now, env = {}) {
   return null;
 }
 
-// A listed site's packages, as public rows ('' workspace) for W3GENT's signed index. Replaces the
-// site's earlier public rows. Never throws.
+// A listed site's packages, as public rows ('' workspace) for W3GENT's signed index: its first
+// linked package only, to keep the daily run within budget. Rows are replaced only on a definite
+// answer; a check that can't run now keeps the earlier rows. { checked, stop } — stop means the
+// Worker ran out of subrequests, so the caller's loop should end. Never throws.
 export async function checkListedPackages(db, origin, now, env) {
   try {
-    const found = await packageUrlsFor(new URL(origin + "/"), env);
-    const stmts = [db.prepare("DELETE FROM package_checks WHERE workspace_id='' AND origin=?").bind(origin)];
-    await db.batch(stmts);
-    if (found.reason) return 0;
-    for (const url of found.urls) await store(db, "", origin, url, await checkPackageUrl(url, env), now);
-    return found.urls.length;
+    const found = await packageUrlsFor(new URL(origin + "/"), env, { maxLinks: 1 });
+    if (found.fetch === "subrequest_limit") return { checked: 0, stop: true };
+    if (found.reason === "package_page_unavailable" || found.reason === "invalid_url") return { checked: 0, stop: false };
+    if (found.reason) {
+      await db.prepare("DELETE FROM package_checks WHERE workspace_id='' AND origin=?").bind(origin).run();
+      return { checked: 0, stop: false };
+    }
+    const results = [];
+    for (const url of found.urls) results.push([url, await checkPackageUrl(url, env)]);
+    if (results.some(([, r]) => r.reason === "subrequest_limit")) return { checked: 0, stop: true };
+    if (results.some(([, r]) => r.status === "unavailable")) return { checked: 0, stop: false };
+    await db.prepare("DELETE FROM package_checks WHERE workspace_id='' AND origin=?").bind(origin).run();
+    for (const [url, r] of results) await store(db, "", origin, url, r, now);
+    return { checked: results.length, stop: false };
   } catch (e) {
     console.error("listed package check stopped:", origin, String(e?.message || e).slice(0, 200));
-    return 0;
+    return { checked: 0, stop: false };
   }
 }

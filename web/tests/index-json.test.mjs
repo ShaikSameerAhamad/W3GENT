@@ -57,3 +57,17 @@ test("the signed index and its key are public, CORS * and cached an hour; a back
   assert.equal(down.status, 503);
   assert.equal((await down.json()).reason, "index_unavailable");
 });
+
+// Plan 7b final review: "*.pem" in .gitignore once hid this route from git (and so from any clone).
+test("the public key route is not ignored by git", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { fileURLToPath } = await import("node:url");
+  const web = fileURLToPath(new URL("..", import.meta.url));
+  let ignored = true;
+  try {
+    execFileSync("git", ["check-ignore", "-q", "src/app/index.agents.pub.pem/route.ts"], { cwd: web });
+  } catch (e) {
+    ignored = e.status === 0;
+  }
+  assert.equal(ignored, false);
+});
