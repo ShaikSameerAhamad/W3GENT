@@ -1,3 +1,5 @@
+import { jcs } from "./jcs.js";
+
 // The activity log: what happened in a workspace, with secrets and personal data removed.
 const SENSITIVE = /key|token|secret|password|auth|cookie|email|phone|proof/i;
 const MAX_STRING = 200;
@@ -15,11 +17,50 @@ export function sanitizeDetail(obj) {
   return out;
 }
 
+// Each record's hash covers the one before (Plan 7b, design §7.14): SHA-256 of
+// JCS({ workspace, kind, detail, at, prev }). A change to an earlier record then shows. It is
+// W3GENT's own record, not a third-party attestation.
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+export const chainHash = async (workspace, kind, detail, at, prev) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(jcs({ workspace, kind, detail, at, prev }))));
+const LAST = "SELECT hash FROM activity WHERE workspace_id=? AND hash IS NOT NULL ORDER BY id DESC LIMIT 1";
+
 export async function recordActivity(db, workspaceId, kind, detail, nowIso) {
-  await db
-    .prepare("INSERT INTO activity(workspace_id, kind, detail, at) VALUES(?,?,?,?)")
-    .bind(workspaceId, String(kind), JSON.stringify(sanitizeDetail(detail)), nowIso)
-    .run();
+  const clean = sanitizeDetail(detail);
+  const text = JSON.stringify(clean);
+  // The insert lands only if no other record was chained meanwhile; otherwise read again and retry.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const prev = (await db.prepare(LAST).bind(workspaceId).first())?.hash ?? null;
+    const hash = await chainHash(workspaceId, String(kind), clean, nowIso, prev);
+    const r = await db
+      .prepare(`INSERT INTO activity(workspace_id, kind, detail, at, prev_hash, hash) SELECT ?,?,?,?,?,? WHERE (${LAST}) IS ?`)
+      .bind(workspaceId, String(kind), text, nowIso, prev, hash, workspaceId, prev)
+      .run();
+    if (r.meta.changes) return;
+  }
+  throw new Error("activity chain busy");
+}
+
+// Recomputes the chain from its first hashed record. brokenAt is the first record that doesn't match.
+export async function verifyChain(db, workspaceId) {
+  const rows = (await db.prepare("SELECT id, kind, detail, at, prev_hash, hash FROM activity WHERE workspace_id=? AND hash IS NOT NULL ORDER BY id").bind(workspaceId).all()).results;
+  let prev = null;
+  for (const r of rows) {
+    let detail;
+    try {
+      detail = JSON.parse(r.detail);
+    } catch {
+      return { ok: true, count: rows.length, head: null, startedAt: rows[0]?.at ?? null, intact: false, brokenAt: r.id };
+    }
+    const expect = await chainHash(workspaceId, r.kind, detail, r.at, prev);
+    if (r.prev_hash !== prev || r.hash !== expect) return { ok: true, count: rows.length, head: null, startedAt: rows[0]?.at ?? null, intact: false, brokenAt: r.id };
+    prev = r.hash;
+  }
+  return { ok: true, count: rows.length, head: prev ? "sha256:" + prev : null, startedAt: rows[0]?.at ?? null, intact: true, brokenAt: null };
+}
+
+export async function exportActivity(db, workspaceId) {
+  const rows = (await db.prepare("SELECT id, kind, detail, at, prev_hash, hash FROM (SELECT * FROM activity WHERE workspace_id=? ORDER BY id DESC LIMIT 1000) ORDER BY id").bind(workspaceId).all()).results;
+  return { workspace: workspaceId, records: rows.map((r) => ({ id: r.id, kind: r.kind, detail: JSON.parse(r.detail), at: r.at, prev_hash: r.prev_hash, hash: r.hash })) };
 }
 
 export async function listActivity(db, workspaceId, limit) {

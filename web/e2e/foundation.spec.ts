@@ -144,3 +144,13 @@ test("the agent finds a site in the open index", async ({ page }) => {
   await ask(page, "index-test: which agentic sites are there?");
   await expect(page.locator('[data-ns-slot="chat"]')).toContainText("Index site", { timeout: 60_000 });
 });
+
+// Plan 7b: the activity trail is hash-linked.
+test("Activity shows the chain intact with its head hash", async ({ page }) => {
+  await page.goto("/app/activity");
+  const chain = page.getByTestId("activity-chain");
+  await expect(chain).toContainText("Chain intact", { timeout: 20_000 });
+  await expect(chain).toContainText(/sha256:[0-9a-f]{12}/);
+  await expect(chain).toContainText("It is W3GENT's own record, not a third-party attestation.");
+  await expect(chain.getByRole("link", { name: "Download audit (JSON)" })).toHaveAttribute("href", "/api/activity/export");
+});
