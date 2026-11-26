@@ -114,7 +114,10 @@ test("limits apply", async () => {
   const second = await call(e, "POST", "/watches", { body: body(caps) });
   assert.equal(second.status, 409);
   assert.equal(second.json.reason, "too_many_watches");
-  assert.equal((await call(e, "POST", "/watches", { body: body(caps) })).status, 429);
+  // A refused create uses no allowance (Plan 7); the second real write today is the limit.
+  const w = (await call(e, "GET", "/watches")).json.watches[0];
+  assert.equal((await call(e, "POST", `/watches/${w.id}/pause`)).status, 200);
+  assert.equal((await call(e, "POST", `/watches/${w.id}/resume`)).status, 429);
 });
 
 test("removing the site or forgetting the workspace deletes watches and events", async () => {
