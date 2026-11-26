@@ -4,15 +4,15 @@
 
 ## Current build snapshot
 
-- Current G gate: G3 passed (Plan 6, 26 Nov 2026); G2 passed (Plan 2 discover/verify/connect live, 24 Nov 2026). Plan 3 Trust live 24 Nov (trust card, ownership proof, change review, per-site §6 conformance report, shareable reports, model warning): docs/evidence/plan-03. Plan 4 Open discovery live 25 Nov (open index with no ranking, index.json CC0, list your site with verified owners and a daily recheck, compare across sites, agent search, Otari and NANDA): docs/evidence/plan-04. Plan 5 Reuse live 25 Nov (provider declarations, capability records, share links and embeds on a separate origin, revocation, provider-window writes, agent share actions): docs/evidence/plan-05. Plan 6 Watches live 26 Nov (declared public feeds, the Worker's every-minute cron with backoff and stale state, deduped events, Web Push with the tab closed, browser recheck, provider-window confirm with a locked outcome, agent watch actions): docs/evidence/plan-06. Next: Plan 7 (Mendwell calls W3GENT)
+- Current G gate: G3 passed (Plan 6, 26 Nov 2026); G2 passed (Plan 2 discover/verify/connect live, 24 Nov 2026). Plan 3 Trust live 24 Nov (trust card, ownership proof, change review, per-site §6 conformance report, shareable reports, model warning): docs/evidence/plan-03. Plan 4 Open discovery live 25 Nov (open index with no ranking, index.json CC0, list your site with verified owners and a daily recheck, compare across sites, agent search, Otari and NANDA): docs/evidence/plan-04. Plan 5 Reuse live 25 Nov (provider declarations, capability records, share links and embeds on a separate origin, revocation, provider-window writes, agent share actions): docs/evidence/plan-05. Plan 6 Watches live 26 Nov (declared public feeds, the Worker's every-minute cron with backoff and stale state, deduped events, Web Push with the tab closed, browser recheck, provider-window confirm with a locked outcome, agent watch actions): docs/evidence/plan-06. Plan 7 Called by others live 26 Nov (W3GENT's bridge shares list_public_watchable and start_watch; watches started in W3GENT's own window from Mendwell's chat; check_partner both ways): docs/evidence/plan-07. Next: Plan 7b (WebAgentica interop), then Plan 8
 - Build/commit SHA: see `git log`
 - W3GENT public URL: https://w3gent.vercel.app
 - Provider A HTTPS URL: https://voltparts-agentic.vercel.app (VoltParts, parts and stock)
 - Provider B HTTPS URL: https://mendwell-agentic.vercel.app (Mendwell, repair slots)
 - Submission status: draft/not submitted
-- Last clean browser end-to-end test: 26 Nov 2026, production, docs/evidence/plan-06
+- Last clean browser end-to-end test: 26 Nov 2026, production, docs/evidence/plan-07
 - Last security scan/test: never
-- Current blocker and next dependency: Plan 7 (called by others); production push delivery is owner-run (docs/evidence/plan-06/README.md) per docs/superpowers/plans/PRIORITIES.md
+- Current blocker and next dependency: Plan 7b and Plan 8 per docs/superpowers/plans/PRIORITIES.md; production push delivery and the start_watch window are owner-run (docs/evidence/plan-06, plan-07 READMEs)
 - Spec baseline: MVP Profile 0.2/0.3, both accepted for Stage One per organizers (agentic-web discussion #54)
 
 ## Weekly release gates
@@ -45,8 +45,8 @@
 | H-11 | evidenced | a provider-declared public feed (VoltParts get_part_availability, stock) watched on production with typed field, condition and cadence; real source read with value and timestamps | docs/evidence/plan-06, Worker watch tests |
 | H-12 | partial | Worker cron checks with the tab closed, one deduped event per change, exactly one real encrypted push (e2e, stub push service); production cron checks evidenced | production push delivery owner-run |
 | H-13 | partial | the alert opens source evidence, a fresh browser recheck, then the provider's own window; Cancel stores nothing else; unknown is locked, no retry (server 409) | e2e watches.spec; production confirm owner-run |
-| H-14 | not_started | | |
-| H-15 | not_started | | |
+| H-14 | partial | the same watch is shown across the caller's chat, W3GENT's window, the Watches page ("Started from …") and activity; watches started elsewhere link to the workspace's site and capability records | e2e called-by.spec, watches.spec; full cross-pillar walkthrough in Plan 8 |
+| H-15 | partial | start_watch shared only with exact listed origins (bridge + execute), consent card before W3GENT is contacted, the write in W3GENT's own window, nothing of the workspace reaches the caller's model, SSRF-guarded public route | e2e called-by.spec (not-allowed origin, stub-router log), Worker watch-external tests; full negative suite in Plan 8 |
 | H-16 | not_started | | |
 | H-17 | not_started | | |
 | H-18 | not_started | | |
@@ -70,8 +70,8 @@
 | HA-10 | partial | e2e closes the only tab, changes the fixture shop's stock, the Worker cron creates one event and one real push | production run owner-run (README) |
 | HA-11 | evidenced | dedupe key per change survives repeated runs and a forgotten baseline; overlapping runs push once (claim lease); stale shown after 3 cadences | Worker watch-run tests, e2e replay |
 | HA-12 | partial | recheck shows provider and current value; confirm in the provider's window returns its reference; Cancel leaves nothing; unknown is never retried | e2e watches.spec; production confirm owner-run |
-| HA-13 | not_started | |
-| HA-14 | not_started | |
+| HA-13 | partial | a watch started from Mendwell's chat keeps its provider and capability identity in W3GENT's app and alert | e2e called-by.spec, docs/evidence/plan-07 |
+| HA-14 | partial | unauthorized caller origin refused, bad schema refused before any request, private-address provider refused before any fetch, unconfirmed write impossible (W3GENT's window) | bridge-actions/watch-external tests, e2e; the rest in Plan 8 |
 | HA-15 | not_started | |
 | HA-16 | not_started | |
 | HA-17 | not_started | |
@@ -112,4 +112,4 @@ List H-P1/P features intentionally not implemented, with relevant master FR IDs.
 | FP-05 Consent and peer | evidenced | 05/06 screenshots; e2e consent tests |
 | FP-06 Key isolation/private context | evidenced | e2e "partners never receive the cookie or a key"; conformance "no agent passes private context downstream" |
 | FP-07 Safety failures | evidenced | e2e cycle, over-budget, denied origin; invalid network import |
-| FP-08 to FP-10 | partial | Plans 3–6 evidence; Plan 7–8 remain |
+| FP-08 to FP-10 | partial | Plans 3–7 evidence; Plan 8 remains |

@@ -50,9 +50,15 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [x] The alert rechecks in the browser, then the provider's own window confirms; Cancel stores nothing else; a confirmed or unknown outcome locks the alert (enforced by the server).
 - [x] W3GENT's agent lists, drafts, activates and pauses watches (activation confirmed by the user). "Agents need not be chatbots" is told on the Watches page and in Docs; the demo video tells it in Plan 8.
 
+## Plan 7: Called by others (done 26 Nov, evidence `docs/evidence/plan-07`)
+
+- [x] W3GENT's bridge shares `list_public_watchable` (every site) and `start_watch` (only the listed callers, a build setting), with a public, SSRF-guarded watchable route.
+- [x] `start_watch` runs in W3GENT's own window: names the caller, shows the live draft, offers alerts in this browser, confirm or cancel; refusals and lost answers are shown there; the caller gets only an id and a summary.
+- [x] Watches started elsewhere are idempotent, show "Started from <host>", link to the workspace's records when they exist or once the provider's capabilities are read, and are covered by the daily withdrawal check.
+- [x] Mendwell calls W3GENT (partner tool, label, instruction, CSP); `check_partner` passes both ways.
+
 ## Later plans (unchanged scope)
 
-- [ ] Plan 7 Called by others: Mendwell calls W3GENT to start a watch.
 - [ ] Plan 7b WebAgentica interop (agreed 26 Nov). WebAgentica (MIT Media Lab Project NANDA + USI, Apache-2.0, `github.com/projnanda/webagentica`) is a research prototype of signed agent packages that the user runs in their own runtime. W3GENT implements against its published format and copies none of its code:
   - find and verify `agent.pkg`: on import, read same-origin `<link rel="agent-package">`, check `agent.pkg` 0.1 integrity (SHA-256) and the Ed25519 publisher signature in the browser, and show what the package asks for on the trust card (permissions, tools, model requirements, budgets, signer fingerprint). Name the supported version and fail closed on any other;
   - publish W3GENT's open index also as a signed `org.webagents:agent-index-v0` document, so their Chrome Agent Browser can search it. Entries are metadata, never authority, and the order stays neutral;
@@ -68,13 +74,26 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
 
+Plan 7 (final review, 26 Nov):
+- [ ] Two windows confirmed within about a second can both create the same watch (the check and the insert are separate statements).
+- [ ] An external start links by origin and action, not by the site's `network_url`.
+- [ ] `requestedBy` isn't checked against the caller list on the server (only same-origin pages can POST).
+- [ ] `startArgs` accepts `http://` providers on production; the window ensures a workspace before the Worker refuses.
+- [ ] Result shapes add `code` on refusals and `provider: null` on the public route (the plan said exact shapes).
+- [ ] Enter doesn't start the watch in W3GENT's window (focus starts on the heading).
+- [ ] `list_public_watchable` passes the Worker's JSON through instead of picking fields.
+- [ ] Test gaps: push-before-POST order and concurrent confirms aren't asserted; no external `item_not_found` Worker test; the private-address test checks only non-200.
+- [ ] Mendwell's `/bridge` CSP widening for W3GENT isn't needed.
+- [ ] The public watchable route has no global daily cap (per IP only).
+- [ ] A proxy timeout on `POST /watches/external` reads as a refusal though the watch may exist.
+
 Plan 6 (final review, 26 Nov):
 - [ ] One non-transient daily failure (a WAF 403, a redirect) withdraws a watch for good; require two, or let resume re-check.
-- [ ] `POST /watches/draft` has no daily limit (two outbound fetches each).
+- [x] `POST /watches/draft` has no daily limit (two outbound fetches each) (Plan 7, evidence `docs/evidence/plan-07`).
 - [ ] A second alert for the same watch silently replaces a notification still on screen (no `renotify`).
-- [ ] The alert page finds events only among the latest 50.
+- [x] The alert page finds events only among the latest 50 (Plan 7, evidence `docs/evidence/plan-07`).
 - [ ] An item that vanishes from the feed keeps `last_match`, so a later restock doesn't alert.
-- [ ] Watch create uses the daily write allowance before validating; pause/resume/delete don't count; no-op pause/resume record activity; an empty composer value becomes 0.
+- [x] Watch create uses the daily write allowance before validating; pause/resume/delete don't count; no-op pause/resume record activity; an empty composer value becomes 0 (Plan 7, evidence `docs/evidence/plan-07`).
 - [ ] `expireHiddenListings` stops on one malformed `files_check`.
 - [ ] Test gaps: no e2e registers the real service worker / `pushManager.subscribe` (unit fakes + the owner-run check); the Worker stale test's T0 is past regardless.
 
@@ -141,6 +160,7 @@ Plan 1:
 
 - [ ] Register W3GENT in NANDA Index (a personal org verified by email; a DNS TXT challenge isn't possible on `vercel.app`).
 - [ ] Watch push on production in your own Chrome (the built-in browser can't grant notifications): the owner-run check in `docs/evidence/plan-06/README.md`. Expect exactly one notification with every W3GENT tab closed, then the recheck and VoltParts' window.
+- [ ] Start a watch from Mendwell on production in your own Chrome (the built-in browser blocks the pop-up Claude opens): the owner-run check in `docs/evidence/plan-07/README.md`.
 - [ ] Try a production write from the test page in your own browser (the built-in browser blocks pop-ups Claude opens): a `reserve_part` share on `https://w3gent-embed-test.vercel.app`, VoltParts' window should say "for a page on w3gent-embed-test.vercel.app". Confirm makes a real demo reservation; Cancel makes none.
 - [ ] List VoltParts and Mendwell publicly: publish each site's W3GENT verification code at `/.well-known/w3gent-verify.txt` (an additive provider change), then List publicly.
 - [ ] Devpost: give the Otari account email and one sentence of Otari feedback (W3GENT uses Otari as its bring-your-own-key router).

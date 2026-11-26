@@ -355,7 +355,11 @@ The demo story itself is chosen after the product is built (owner's decision).
    - Scenario: when a visitor needs a part VoltParts doesn't have in stock, Mendwell offers "tell me when it arrives". After a consent card it calls W3GENT, which sets the watch in W3GENT's own window.
    - This proves W3GENT is callable by other sites, not only a caller. W3GENT's bridge must allow Mendwell's origin for `start_watch`.
    - It is tested both ways with `check_partner.mjs` and in a browser.
-   - *(26 Nov, Plan 7)* Mendwell's only change is its network file: the partner tool `https://w3gent.vercel.app/w3gent`, its label, and the offer instruction. Its `allowed_peers` already has W3GENT. W3GENT's list of who may call `start_watch` is a build-time config (`W3GENT_WATCH_CALLERS`).
+   - *(26 Nov, Plan 7)* Mendwell changes only its site, with no Worker, D1 or record changes:
+     - its network file gets the partner tool `https://w3gent.vercel.app/w3gent`, its label and the offer instruction;
+     - its page and `/bridge` CSP add `https://w3gent.vercel.app` to `connect-src` and `frame-src`, so its runtime can read W3GENT's files and frame W3GENT's bridge.
+
+     Its `allowed_peers` already has W3GENT. W3GENT's list of who may call `start_watch` is a build-time config (`W3GENT_WATCH_CALLERS`).
 4. Deploy in the providers' documented order (migrations → Workers → sites, preview → promote), with smoke tests before and after. No record changes.
 
 ### 7.13 Open and trusted: the initiative's priorities (amendment, 24 Nov)
