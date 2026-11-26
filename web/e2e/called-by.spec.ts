@@ -53,6 +53,8 @@ test("another site's agent starts a W3GENT watch in W3GENT's window", async ({ p
   const w = await watches(page);
   expect(w.length).toBe(1);
   expect(w[0].requestedBy).toBe("127.0.0.1:8806");
+  await page.goto("/app/watches");
+  await expect(page.getByText("Started from 127.0.0.1:8806")).toBeVisible();
   // Nothing of the visitor's W3GENT workspace reached the caller's model.
   const log = ((await (await page.request.get("http://127.0.0.1:8789/log")).json()) as Array<{ headers: Record<string, string>; body: string }>).slice(logBefore);
   const sent = JSON.stringify(log);

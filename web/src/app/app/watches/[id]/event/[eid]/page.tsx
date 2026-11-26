@@ -15,11 +15,12 @@ export default function WatchEventPage() {
 
   useEffect(() => {
     void (async () => {
-      const [w, c] = await Promise.all([apiJson(`/api/watches/${encodeURIComponent(id)}`), apiJson("/api/capabilities")]);
+      // The alert itself, read by id (not searched among the watch's latest events).
+      const [w, c] = await Promise.all([apiJson(`/api/watches/${encodeURIComponent(id)}/events/${encodeURIComponent(eid)}`), apiJson("/api/capabilities")]);
       const watch = w.data?.watch as Watch | undefined;
-      const event = ((w.data?.events as WatchEvent[]) ?? []).find((e) => e.id === eid);
+      const event = w.data?.event as WatchEvent | undefined;
       if (!w.ok || !watch || !event) return setData("missing");
-      const followup = ((c.data?.capabilities as Capability[]) ?? []).find((x) => x.siteId === watch.siteId && x.actionName === watch.followupAction) ?? null;
+      const followup = watch.siteId ? (((c.data?.capabilities as Capability[]) ?? []).find((x) => x.siteId === watch.siteId && x.actionName === watch.followupAction) ?? null) : null;
       setData({ watch, event, followup });
       if (!event.seenAt) void apiJson(`/api/watches/${watch.id}/events/${event.id}/seen`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     })();

@@ -148,8 +148,20 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
             </div>
           </section>
         ) : (
-          <p className="text-sm">
-            {w.followupAction ? (
+          <p className="text-sm" data-testid={w.siteId ? undefined : "alert-unlinked"}>
+            {!w.siteId ? (
+              <>
+                To act, open{" "}
+                <a href={w.provider.origin} target="_blank" rel="noopener" className="underline">
+                  {provider}
+                </a>
+                , or add {provider} on{" "}
+                <Link href="/app/discover" className="underline">
+                  Discover
+                </Link>{" "}
+                and read its capabilities to act from here.
+              </>
+            ) : w.followupAction ? (
               <>
                 To act, read {provider}&apos;s capabilities first on <Link href="/app/capabilities" className="underline">Capabilities</Link>, then come back to this alert.
               </>

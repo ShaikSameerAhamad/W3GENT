@@ -1,8 +1,11 @@
 // Shared types and words for watches (Worker shapes, Plan 6 Task 3).
 export type Watch = {
   id: string;
-  siteId: string;
-  capabilityId: string;
+  // null for a watch started from another site's window that this workspace's records don't hold.
+  siteId: string | null;
+  capabilityId: string | null;
+  // The host of the site whose visitor started it in W3GENT's window (Plan 7), or null.
+  requestedBy: string | null;
   provider: { name: string; origin: string };
   actionName: string;
   followupAction: string | null;
