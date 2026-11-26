@@ -101,6 +101,17 @@ await check("VoltParts public availability feed has the watch shape", async () =
   return `${r.json.items.length} items, revision ${r.json.revision}`;
 });
 
+// Plan 7: Mendwell calls W3GENT, whose bridge shares its watch actions.
+await check("Mendwell's network names W3GENT as a partner", async () => {
+  const r = await get(`${MEND}/repair_service.network.json`);
+  const front = (r.json?.tools || []).find((t) => t.name === "repair_assistant");
+  expect(front?.tools?.includes("https://w3gent.vercel.app/w3gent"), "no W3GENT partner tool");
+});
+await check("W3GENT's bridge manifest names bridge-actions.js", async () => {
+  const r = await get("https://w3gent.vercel.app/bridge/agent-manifest.json");
+  expect(r.json?.actions?.module === "./bridge-actions.js", `module ${r.json?.actions?.module}`);
+});
+
 const checker = join(ROOT, ".build", "voltparts", ".official", "skills", "agentify-website", "scripts", "check_partner.mjs");
 for (const [s, other] of [[SITES[0], SITES[1]], [SITES[1], SITES[0]]]) {
   await check(`check_partner: ${s.name} can be called from ${other.name}`, async () => {
