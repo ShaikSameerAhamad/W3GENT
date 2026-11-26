@@ -91,8 +91,9 @@ export function registerActions(x) {
       }
       const a = startArgs(args);
       if (!a) return { ok: false, code: "invalid_watch", reason: "W3GENT couldn't start that watch: check the provider, item, number and condition." };
-      const { StartWatch } = await import("../w3gent/start-watch.js");
-      return StartWatch.start(a, context);
+      // Loaded only in the window: the hidden read frame never fetches the window's code.
+      const [{ StartWatch }, { renderStartWatch }] = await Promise.all([import("../w3gent/start-watch.js"), import("./start-watch-window.js")]);
+      return StartWatch.start(a, context, { render: renderStartWatch });
     },
   });
 }

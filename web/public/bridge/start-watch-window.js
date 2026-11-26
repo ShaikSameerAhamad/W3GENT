@@ -1,0 +1,86 @@
+// The start_watch window's view, in W3GENT's own window (the bridge page, opened by the caller's
+// runtime). renderStartWatch(spec, { onConfirm, onCancel }) → { showDone, showError }.
+const el = (tag, props = {}, ...children) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") n.className = v;
+    else if (k.startsWith("data-")) n.setAttribute(k, v);
+    else n[k] = v;
+  }
+  for (const c of children) if (c != null) n.append(c);
+  return n;
+};
+
+export function renderStartWatch(spec, { onConfirm, onCancel }) {
+  document.title = "Watch with W3GENT";
+  if (!document.querySelector('link[href$="start-watch.css"]')) document.head.append(el("link", { rel: "stylesheet", href: new URL("./start-watch.css", import.meta.url).href }));
+  const status = el("p", { class: "sw-status", role: "status", "data-testid": "start-watch-status" });
+  const heading = el("h1", { tabIndex: -1 }, spec.heading);
+  const box = spec.alerts === "offer" ? el("input", { type: "checkbox", id: "sw-alert", checked: true }) : null;
+  const alerts =
+    spec.alerts === "offer"
+      ? el("label", { class: "sw-alerts", htmlFor: "sw-alert" }, box, " Also alert me in this browser")
+      : el("p", { class: "sw-alerts" }, spec.alerts === "on" ? "Alerts are on in this browser." : "Alerts will show on W3GENT's Watches page.");
+  const start = el("button", { type: "submit", class: "sw-primary" }, "Start watch");
+  const cancel = el("button", { type: "button", class: "sw-secondary" }, "Cancel");
+  const form = el(
+    "form",
+    { class: "sw-card", "data-testid": "start-watch" },
+    heading,
+    el("p", { class: "sw-intro" }, spec.intro),
+    el("p", { class: "sw-title" }, spec.title),
+    el("p", {}, spec.current),
+    spec.baseline ? el("p", { class: "sw-note" }, spec.baseline) : null,
+    alerts,
+    el("div", { class: "sw-actions" }, start, cancel),
+    status,
+  );
+  let final = false;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (final) return;
+    start.disabled = true;
+    status.textContent = "Starting the watch…";
+    void Promise.resolve(onConfirm({ alertMe: box ? box.checked : false })).finally(() => {
+      if (!final) start.disabled = false;
+    });
+  });
+  cancel.addEventListener("click", () => {
+    if (final) return;
+    final = true;
+    status.textContent = "Cancelled. No watch was started.";
+    start.disabled = cancel.disabled = true;
+    onCancel();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !final) cancel.click();
+  });
+  document.body.replaceChildren(el("main", { class: "sw" }, form));
+  heading.focus();
+
+  return {
+    showError(message, { final: isFinal } = {}) {
+      status.textContent = message;
+      if (isFinal) {
+        final = true;
+        start.disabled = cancel.disabled = true;
+      }
+    },
+    showDone({ title, describe, manage, alertsOn }, onClose) {
+      final = true;
+      const close = el("button", { type: "button", class: "sw-primary" }, "Close");
+      close.addEventListener("click", onClose);
+      const done = el(
+        "section",
+        { class: "sw-card", "data-testid": "start-watch-done", role: "status" },
+        el("h1", { tabIndex: -1 }, title),
+        el("p", { class: "sw-title" }, describe.title),
+        el("p", {}, alertsOn ? "You'll get one notification in this browser when it becomes true." : "When it becomes true, the alert shows on W3GENT's Watches page."),
+        el("p", {}, el("a", { href: manage, target: "_blank", rel: "noopener" }, "Manage on W3GENT")),
+        el("div", { class: "sw-actions" }, close),
+      );
+      document.body.replaceChildren(el("main", { class: "sw" }, done));
+      done.querySelector("h1").focus();
+    },
+  };
+}

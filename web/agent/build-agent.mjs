@@ -26,7 +26,8 @@ function head(dir) {
 }
 
 // Plain browser modules W3GENT's public files import (served from /w3gent/), copied from src/.
-const BROWSER_MODULES = ["export.js", "order.js"];
+// start-watch.js and what it imports serve W3GENT's start_watch window (Plan 7).
+const BROWSER_MODULES = ["export.js", "order.js", "start-watch.js", "push-client.js", "reasons.js"];
 const SRC_AGENTIC = fileURLToPath(new URL("../src/lib/agentic/", import.meta.url));
 
 export function copyBrowserModules(webRoot) {
