@@ -5,6 +5,7 @@ import { useConsent } from "@/components/app/useConsent";
 import { useWorkspace, STATUS_MESSAGES } from "@/components/app/useWorkspace";
 import { runLiveTest, createBrowserEngine } from "@/lib/agentic/live-test.js";
 import { runCompare, type CompareResult } from "@/lib/agentic/compare.js";
+import { limitsLine } from "@/lib/agentic/limits-line.js";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
 
 type Site = { id: string; networkUrl: string; networkName: string; origin: string; status: string };
@@ -88,6 +89,7 @@ export default function Compare() {
               {question.length} / {MAX_QUESTION}
             </span>
           </label>
+          <p data-testid="limits-line" className="w-full text-xs text-muted">{limitsLine()} Each site you compare runs as its own message.</p>
           <button type="button" disabled={!canRun} onClick={() => void compare()} className="rounded-md bg-vermilion px-4 py-2 font-medium text-charcoal disabled:opacity-50">
             {running ? "Comparing…" : "Compare"}
           </button>

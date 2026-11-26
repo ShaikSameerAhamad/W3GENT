@@ -13,3 +13,14 @@ This product includes third-party software:
    It is a copy of nsdeploy (https://github.com/cognizant-ai-lab/nsdeploy, Apache License 2.0).
    W3GENT copies these files at build time and changes them only through the
    documented patch scripts in web/agent/patches/ and provider-sites/*/patch-*.mjs.
+
+Formats implemented from published specifications (no code copied):
+
+2. WebAgentica agent.pkg 0.1, signed documents v0 and agent index v0
+   Source: https://github.com/projnanda/webagentica (spec/agent-pkg-v0.md,
+   spec/extensions/signed-document-v0.md, spec/extensions/agent-index-v0.md), read 26 Nov 2026
+   License: Apache License 2.0
+   W3GENT's reader (worker/src/agent-pkg.js), signer (worker/src/signed-index.js) and test-only
+   package builder (worker/tests/pkg-helpers.mjs) are written from these specifications.
+   WebAgentica is a research prototype by MIT Media Lab's Project NANDA and USI; W3GENT is
+   independent of it.

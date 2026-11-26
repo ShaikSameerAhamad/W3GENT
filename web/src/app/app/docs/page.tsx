@@ -38,9 +38,15 @@ export default function Docs() {
           <li>Filters only hide entries; they never reorder the rest. Each entry says why it&apos;s there: in the official directory, listed by its verified owner, files checked by W3GENT&apos;s server, also in NANDA Index.</li>
           <li>A site is listed only when its owner proves control (a code at its <span className="font-mono">/.well-known/w3gent-verify.txt</span>) and W3GENT&apos;s server checks its files: public, valid, readable by other sites (CORS), with a front agent and at least two agents.</li>
           <li>Listings are rechecked daily. A site whose code is gone is hidden at once; one whose files fail twice in a row is hidden until they pass again.</li>
-          <li>The whole index is public at <a href="/index.json" className="font-mono text-vermilion underline underline-offset-4">/index.json</a> under CC0: anyone may copy, filter or rank it their own way.</li>
+          <li>The whole index is public at <a href="/index.json" className="font-mono text-vermilion underline underline-offset-4">/index.json</a> under CC0: anyone may copy, filter or rank it their own way. The order of entries in that file has no meaning. A directory entry&apos;s network URL marked <span className="font-mono">networkUrlGuessed</span> comes from the directory&apos;s link, not from the site.</li>
           <li>There is no paid placement, ever.</li>
         </ul>
+      </section>
+      <section id="signed-index" className="space-y-2">
+        <h2 className="font-semibold">W3GENT&apos;s signed agent index (WebAgentica)</h2>
+        <p className="text-muted">
+          W3GENT also publishes its index of verified WebAgentica agent packages as a signed agent index, in WebAgentica&apos;s own format: <a href="/index.agents.json" className="font-mono text-vermilion underline underline-offset-4">/index.agents.json</a>, signed with W3GENT&apos;s Ed25519 key at <a href="/index.agents.pub.pem" className="font-mono text-vermilion underline underline-offset-4">/index.agents.pub.pem</a>. It lists only packages that verified, on sites in W3GENT&apos;s public listing, in neutral order. The key&apos;s fingerprint is <span className="font-mono break-all">sha256:a14f8986018d38713e3f5ee2c969dfd92ebaba7422c844c949fa79df4709a2ec</span>. To search it from the WebAgentica Chrome Agent Browser, add the index URL in Settings → Search and pin that key. An index is metadata, never authority: the browser verifies each package itself when it opens it.
+        </p>
       </section>
       <section id="nanda" className="space-y-2">
         <h2 className="font-semibold">Registering in NANDA Index</h2>
@@ -114,6 +120,17 @@ export default function Docs() {
       <section className="space-y-2">
         <h2 className="font-semibold">Coming next</h2>
         <p className="text-muted">Other agentic sites calling W3GENT: for example a repair shop&apos;s assistant setting a watch for a part it&apos;s waiting on, in W3GENT&apos;s own window.</p>
+      </section>
+      <section id="interop" className="space-y-2">
+        <h2 className="font-semibold">Credits and interoperability</h2>
+        <p data-testid="webagentica-credit" className="text-muted">
+          W3GENT reads WebAgentica agent packages (format 0.1) and publishes a WebAgentica signed agent index. WebAgentica is a research prototype by MIT Media Lab&apos;s Project NANDA and USI (Apache-2.0,{" "}
+          <a href="https://github.com/projnanda/webagentica" className="underline" rel="noopener">
+            github.com/projnanda/webagentica
+          </a>
+          ). W3GENT is independent: not official, not partnered, and it runs no packages. Concepts such as signed packages, run plans and &apos;requirements are not permissions&apos; are theirs.
+        </p>
+        <p className="text-muted">W3GENT runs on Cognizant&apos;s Open Agentic Web runtime and cross-references the NANDA Index. Third-party notices are in the repository&apos;s NOTICE file.</p>
       </section>
       <section id="specs" className="space-y-2">
         <h2 className="font-semibold">Specifications</h2>

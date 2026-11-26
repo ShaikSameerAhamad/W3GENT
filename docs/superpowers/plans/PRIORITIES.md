@@ -57,13 +57,15 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [x] Watches started elsewhere are idempotent, show "Started from <host>", link to the workspace's records when they exist or once the provider's capabilities are read, and are covered by the daily withdrawal check.
 - [x] Mendwell calls W3GENT (partner tool, label, instruction, CSP); `check_partner` passes both ways.
 
+## Plan 7b: WebAgentica interop (done 26 Nov, evidence `docs/evidence/plan-07b`)
+
+- [x] Find and verify `agent.pkg` 0.1 (stored ZIP, canonical integrity, Ed25519 publisher signature) from a pasted site or package address, read by W3GENT's server after consent; what it asks for shown with the trust words. Checked on WebAir's real package: verified, signer `sha256:2e53acce…`.
+- [x] W3GENT's open index as a WebAgentica signed agent index (`/index.agents.json`, key `/index.agents.pub.pem`, fingerprint `sha256:a14f8986…`), one content per version, entries a reader would refuse left out. Empty until a publicly listed site publishes a package.
+- [x] Hash-linked activity with verify and export; an "at most" line before live tests and Compare, checked against the pinned runtime.
+- [x] Credits in Docs, README and NOTICE: independent, not official or partnered, runs no packages.
+
 ## Later plans (unchanged scope)
 
-- [ ] Plan 7b WebAgentica interop (agreed 26 Nov). WebAgentica (MIT Media Lab Project NANDA + USI, Apache-2.0, `github.com/projnanda/webagentica`) is a research prototype of signed agent packages that the user runs in their own runtime. W3GENT implements against its published format and copies none of its code:
-  - find and verify `agent.pkg`: on import, read same-origin `<link rel="agent-package">`, check `agent.pkg` 0.1 integrity (SHA-256) and the Ed25519 publisher signature in the browser, and show what the package asks for on the trust card (permissions, tools, model requirements, budgets, signer fingerprint). Name the supported version and fail closed on any other;
-  - publish W3GENT's open index also as a signed `org.webagents:agent-index-v0` document, so their Chrome Agent Browser can search it. Entries are metadata, never authority, and the order stays neutral;
-  - hash-linked audit for W3GENT's own records (live tests, watch events, action attempts), and an "at most" cost line before runs;
-  - Docs "Credits and interoperability": cite the WebAgents paper and repo, say "can read WebAgentica packages" (never "official" or "partnered", no logo), and credit concepts such as Run Plans and "requirements are not permissions" to them.
 - [ ] Plan 8 Hardening and submission. Includes:
   - propose the `model_policy` format in the spec §7 discussion;
   - add W3GENT to `docs/agentic_websites.md` (the owner sends the PR);
@@ -73,6 +75,19 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [ ] After all hackathon gates: agentify workspace (owner wants it started if time allows).
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
+
+Plan 7b (final review, 26 Nov):
+- [ ] A UTF-8 BOM before integrity.json is accepted.
+- [ ] Spec §2 rules not enforced (payload types, UTF-8/no NUL, Windows-reserved names, the 256-payload count, local-header-only data-descriptor flag, CRC-32, manifest schema), so "Verified" may show for a package a WebAgentica reader refuses.
+- [ ] `atob` accepts unpadded base64 and whitespace for the key and signature.
+- [ ] The agent-package link regex matches data-rel/data-href, counts links in comments and scripts, ignores `<base href>`, and doesn't check the page's content type.
+- [ ] The consent copy says "home page" though a deep page or the package itself may be read.
+- [ ] "90 seconds" is the runtime's start deadline, not a hard cap.
+- [ ] PackageCard shows unknown sideEffects as "reads", has no tools-truncated note, and list keys can repeat.
+- [ ] safeFetch returns on an over-cap content-length without cancelling the body.
+- [ ] The signed index has no entry cap against WebAgentica's 1 MiB reader limit; importSigningKey doesn't check x against d.
+- [ ] A package check whose activity write fails returns 500 after storing the check.
+- [ ] Test gaps: no local/central name-mismatch test, no cross-implementation golden vector, no real-concurrency index test, the activity retry path isn't asserted.
 
 Plan 7 (final review, 26 Nov):
 - [ ] Two windows confirmed within about a second can both create the same watch (the check and the insert are separate statements).
@@ -111,8 +126,8 @@ Plan 5 (final review, 25 Nov):
 
 Plan 4 (final review, 25 Nov):
 - [ ] NANDA flag matches by host: a sub-path listing inherits its host's flag; apply it only to bare-origin entries.
-- [ ] `index.json` order is listed-first by date: say in Docs that the file's order has no meaning, or sort neutrally.
-- [ ] Directory network URLs are guessed from `<name>.network.json` and published; mark them as guessed or drop them.
+- [x] `index.json` order is listed-first by date: say in Docs that the file's order has no meaning, or sort neutrally (Plan 7b, evidence `docs/evidence/plan-07b`).
+- [x] Directory network URLs are guessed from `<name>.network.json` and published; mark them as guessed or drop them (Plan 7b: `networkUrlGuessed`, evidence `docs/evidence/plan-07b`).
 - [x] Listing a slow site can outlast the 8 s proxy timeout: slow routes get 25 s (Plan 5, evidence `docs/evidence/plan-05`).
 - [ ] The recheck picks the owner's verification row by base, not by the listed network.
 - [x] Hidden listings never expire; delete a proof-gone row after N days (Plan 6: 30 days from `hidden_at`, evidence `docs/evidence/plan-06`).
@@ -160,6 +175,7 @@ Plan 1:
 
 - [ ] Register W3GENT in NANDA Index (a personal org verified by email; a DNS TXT challenge isn't possible on `vercel.app`).
 - [ ] Watch push on production in your own Chrome (the built-in browser can't grant notifications): the owner-run check in `docs/evidence/plan-06/README.md`. Expect exactly one notification with every W3GENT tab closed, then the recheck and VoltParts' window.
+- [ ] Add W3GENT's signed index in the WebAgentica Chrome Agent Browser (Settings → Search: `https://w3gent.vercel.app/index.agents.json`, pin the key at `/index.agents.pub.pem`) and confirm it loads; see `docs/evidence/plan-07b/README.md`.
 - [ ] Start a watch from Mendwell on production in your own Chrome (the built-in browser blocks the pop-up Claude opens): the owner-run check in `docs/evidence/plan-07/README.md`.
 - [ ] Try a production write from the test page in your own browser (the built-in browser blocks pop-ups Claude opens): a `reserve_part` share on `https://w3gent-embed-test.vercel.app`, VoltParts' window should say "for a page on w3gent-embed-test.vercel.app". Confirm makes a real demo reservation; Cancel makes none.
 - [ ] List VoltParts and Mendwell publicly: publish each site's W3GENT verification code at `/.well-known/w3gent-verify.txt` (an additive provider change), then List publicly.

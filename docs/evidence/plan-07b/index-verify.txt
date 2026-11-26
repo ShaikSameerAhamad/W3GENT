@@ -1,0 +1,3 @@
+Verified on 2026-11-26T13:20:48Z with WebAgentica's signed-document-v0 transcript:
+PASS  /index.agents.pub.pem is a 32-byte Ed25519 key  — 44 bytes
+PASS  /index.agents.json verifies with /index.agents.pub.pem  — version 1.1, 0 entries

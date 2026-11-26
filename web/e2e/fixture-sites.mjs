@@ -11,11 +11,17 @@ import http from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const SITES = { good: 8790, nocors: 8791, malformed: 8792, cycle_a: 8793, cycle_b: 8794, loop: 8795, outbound: 8796, never: 8797, nested: 8798, split: 8799, changing: 8800, verified: 8801, shop: 8802, host: 8803, otherhost: 8804, repairs: 8806, repairs_other: 8807 };
+const SITES = { good: 8790, nocors: 8791, malformed: 8792, cycle_a: 8793, cycle_b: 8794, loop: 8795, outbound: 8796, never: 8797, nested: 8798, split: 8799, changing: 8800, verified: 8801, shop: 8802, host: 8803, otherhost: 8804, repairs: 8806, repairs_other: 8807, pkgsite: 8808 };
 // "repairs" calls W3GENT's network (Plan 7); "repairs_other" is the same caller on an origin W3GENT
 // doesn't list for start_watch.
 const FOLDER = { otherhost: "host", repairs_other: "repairs" };
 const RUNTIME_SITES = ["shop", "repairs", "repairs_other"];
+// "pkgsite" (Plan 7b) publishes WebAgentica agent packages built here with the Worker's test-only
+// builder: a signed one, an unsigned one, and a link to another origin that must not be followed.
+// "shop" also serves its own signed package at /agent.pkg.
+const { buildPackage } = await import(new URL("../../worker/tests/pkg-helpers.mjs", import.meta.url).href);
+const PACKAGES = { signed: await buildPackage(), unsigned: await buildPackage({ sign: false }) };
+const PKG_PAGE = '<!doctype html><html><head><title>Package site</title><link rel="agent-package" type="application/vnd.webagents.agent-package" href="/agent.pkg"><link rel="agent-package" href="/other.agent.pkg"><link rel="agent-package" href="http://127.0.0.1:8790/elsewhere.agent.pkg"></head><body>A site that publishes agent packages.</body></html>';
 const root = fileURLToPath(new URL("./fixtures/sites/", import.meta.url));
 const runtimeRoot = fileURLToPath(new URL("../public/runtime/", import.meta.url));
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".txt": "text/plain" };
@@ -104,6 +110,18 @@ for (const [name, port] of Object.entries(SITES)) {
         });
         req.pipe(up);
         return;
+      }
+      if (name === "pkgsite" && req.method === "GET" && (req.url === "/" || req.url === "/agent.pkg" || req.url === "/other.agent.pkg")) {
+        if (req.url === "/") {
+          res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+          return res.end(PKG_PAGE);
+        }
+        res.writeHead(200, { "content-type": "application/vnd.webagents.agent-package" });
+        return res.end(Buffer.from(req.url === "/agent.pkg" ? PACKAGES.signed : PACKAGES.unsigned));
+      }
+      if (name === "shop" && req.method === "GET" && req.url === "/agent.pkg") {
+        res.writeHead(200, { "content-type": "application/vnd.webagents.agent-package", ...cors });
+        return res.end(Buffer.from(PACKAGES.signed));
       }
       if (RUNTIME_SITES.includes(name) && req.method === "GET" && req.url.startsWith("/runtime/")) {
         const file = runtimeRoot + decodeURIComponent(new URL(req.url, "http://x").pathname.slice("/runtime/".length));

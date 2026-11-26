@@ -47,6 +47,39 @@ export function reasonSentence(reason, detail, networkName) {
       return "This workspace reached today's limit for this. Try again tomorrow.";
     case "workspace_limit":
       return "Too many new workspaces were created from your network today. Try again tomorrow, or use the browser where you already have one.";
+    // Plan 7b: WebAgentica agent packages.
+    case "no_agent_package":
+      return "This page links no agent package (no <link rel=\"agent-package\">).";
+    case "package_link_offsite":
+      return "This page's agent package is on another site, so W3GENT didn't follow it. Check that site's address instead.";
+    case "package_page_unavailable":
+      return "W3GENT couldn't read that page right now.";
+    case "package_not_found":
+      return "The package the page links isn't there (404).";
+    case "package_not_zip":
+      return "That file isn't a valid agent package archive.";
+    case "package_entry_unsupported":
+      return "The archive uses something agent packages don't allow (compression, extra fields, folders or links).";
+    case "package_path_unsafe":
+      return "The archive holds a file with an unsafe name.";
+    case "package_integrity_mismatch":
+      return "A file in the package doesn't match its recorded hash, or files are missing or extra.";
+    case "package_integrity_not_canonical":
+      return "The package's integrity statement isn't in canonical form.";
+    case "package_signature_invalid":
+      return "The publisher signature doesn't verify for these files.";
+    case "package_fingerprint_mismatch":
+      return "The package's signing key doesn't match the fingerprint it names.";
+    case "package_version_unsupported":
+      return "This package uses a format version W3GENT doesn't read (it reads agent.pkg 0.1).";
+    case "package_manifest_invalid":
+      return "The package's MANIFEST.agent is missing or incomplete.";
+    case "package_redirects":
+      return "The package address redirects, which W3GENT doesn't follow. Check the address it redirects to instead.";
+    case "package_http_error":
+      return "The site refused to send the package.";
+    case "package_too_large":
+      return "The package is larger than W3GENT reads (4 MiB).";
     case "too_many_sites":
       return "This workspace holds the maximum number of sites. Remove one first.";
     case "snapshot_too_large":

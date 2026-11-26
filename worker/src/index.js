@@ -3,7 +3,7 @@
 import { json, err } from "./http.js";
 import { safeEqual } from "./crypto.js";
 import { validSecret, ensureWorkspace, resolveWorkspace } from "./workspace.js";
-import { recordActivity, listActivity, clampLimit } from "./activity.js";
+import { recordActivity, listActivity, clampLimit, verifyChain, exportActivity } from "./activity.js";
 import { handleChat, handleModels } from "./llm.js";
 import { hit, utcDay } from "./limits.js";
 import { hashId } from "./crypto.js";
@@ -17,6 +17,8 @@ import { capabilitySharesRoute, embedViewRoute, embedEventRoute } from "./shares
 import { pushRoute, pushKeyRoute } from "./push.js";
 import { watchesRoute, publicWatchableRoute } from "./watches.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
+import { packagesRoute, forgetPackages } from "./packages.js";
+import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -49,6 +51,7 @@ async function workspaceRoute(request, env, path, now) {
   if (request.method === "POST" && path === "/workspace/forget") {
     await db.batch([
       ...(await forgetSites(db, ws)),
+      forgetPackages(db, ws),
       db.prepare("DELETE FROM activity WHERE workspace_id=?").bind(ws.id),
       db.prepare("DELETE FROM workspaces WHERE id=?").bind(ws.id),
     ]);
@@ -65,6 +68,8 @@ async function workspaceRoute(request, env, path, now) {
     await recordActivity(db, ws.id, "compare.run", { sites, passed }, now);
     return json({ ok: true });
   }
+  if (request.method === "GET" && path === "/activity/verify") return json(await verifyChain(db, ws.id));
+  if (request.method === "GET" && path === "/activity/export") return json(await exportActivity(db, ws.id));
   if (request.method === "GET" && path === "/activity") {
     const limit = clampLimit(new URL(request.url).searchParams.get("limit"));
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });
@@ -77,6 +82,7 @@ async function workspaceRoute(request, env, path, now) {
     (await capabilitySharesRoute(db, ws, request, path, now, env)) ??
     (await pushRoute(db, ws, request, path, now, env)) ??
     (await watchesRoute(db, ws, request, path, now, env)) ??
+    (await packagesRoute(db, ws, request, path, now, env)) ??
     sitesRoute(db, ws, request, path, now, env)
   );
 }
@@ -93,6 +99,13 @@ export default {
       if (path === "/nanda/search" && request.method === "GET") return nandaSearchRoute(request);
       if (path === "/index" && request.method === "GET") return indexRoute(env.DB);
       if (path === "/push/key" && request.method === "GET") return pushKeyRoute(env);
+      // Plan 7b: W3GENT's signed agent index and its public key (public).
+      if ((path === "/index/agents" || path === "/index/agents/key") && request.method === "GET") {
+        if (!env.INDEX_SIGNING_JWK) return err("index_unavailable", 503);
+        const key = await importSigningKey(env.INDEX_SIGNING_JWK);
+        if (path === "/index/agents/key") return new Response(publicKeyPem(key.raw), { headers: { "content-type": "application/x-pem-file", "x-key-fingerprint": await keyFingerprint(key.raw) } });
+        return json(await signIndex(await buildIndexContent(env.DB, new Date().toISOString()), key));
+      }
       if (path === "/public/watchable" && request.method === "GET") return publicWatchableRoute(env.DB, request, env, new Date().toISOString());
       const embed = path.match(/^\/embeds\/([^/]+)(\/events)?$/);
       if (embed && !embed[2] && request.method === "GET") return embedViewRoute(env.DB, embed[1], new Date().toISOString(), env);
@@ -100,7 +113,7 @@ export default {
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/")) {
+      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }

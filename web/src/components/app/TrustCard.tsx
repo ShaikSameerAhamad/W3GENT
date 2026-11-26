@@ -52,6 +52,7 @@ export default function TrustCard({
   shared,
   nanda,
   reuseDeclaration,
+  agentPackage,
 }: {
   snapshot: Snapshot;
   verification: Verification | null;
@@ -63,6 +64,8 @@ export default function TrustCard({
   shared?: boolean;
   nanda?: { listed: boolean; domainVerified: boolean } | null;
   reuseDeclaration?: string | null;
+  // This workspace's latest WebAgentica package check for the site's origin (Plan 7b).
+  agentPackage?: { status: string; packageUrl: string } | null;
 }) {
   const verified = verification?.status === "verified";
   const card = s.agentCard;
@@ -70,6 +73,15 @@ export default function TrustCard({
     <section data-testid="trust-card" className="space-y-4 rounded-lg border border-divider bg-surface p-4 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">Trust card</h2>
+        {agentPackage ? (
+          // A neutral pointer: what the package proves (and doesn't) is said on its card on Discover.
+          <p data-testid="trust-agent-package" className="w-full">
+            Links an agent package ·{" "}
+            <a href="/app/discover" className="underline">
+              see what W3GENT found on Discover
+            </a>
+          </p>
+        ) : null}
         <span data-testid="owner-status" className={verified ? "font-medium text-vermilion" : "text-muted"}>
           {verified ? `verified owner (${shared ? "proved" : "this workspace,"} ${new Date(verification!.verifiedAt!).toLocaleDateString()})` : "not verified"}
         </span>

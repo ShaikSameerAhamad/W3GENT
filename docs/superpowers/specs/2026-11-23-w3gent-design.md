@@ -404,6 +404,30 @@ W3GENT must serve them without becoming the gatekeeper it warns about.
 - **A public listing needs server-side evidence.** The Worker re-reads the owner's verification file and checks the site's files (public, valid JSON, CORS, front agent, two agents) through the safe fetch. A daily Cron Trigger rechecks listings and hides one whose code is gone or whose files fail twice. Browser test results stay labeled as reported by a browser.
 - **Otari is already in place.** W3GENT's manifest sets `byok_router: https://api.otari.ai/api/v1`, the runtime's AI settings panel lists Otari, and `api.otari.ai` answers CORS `*` (checked 24 Nov). So no proxy is needed.
 
+### 7.14 Interop with WebAgentica (amendment, 26 Nov)
+
+WebAgentica (MIT Media Lab's Project NANDA and USI, Apache-2.0, `github.com/projnanda/webagentica`) proposes signed agent packages that a site publishes and the visitor runs in their own runtime. It lists NANDA-based discovery, independent evaluators and persistent agents as future work. W3GENT supplies discovery and evaluation for those packages. It implements against WebAgentica's published specs, copies none of its code, and runs no packages.
+
+- **Supported format, fail closed:** `agent.pkg` `spec_version` `0.1`, with integrity format `agent.pkg-integrity-v0.1` and signature format `agent.pkg-signature-v0.1` (Ed25519). Any other version is refused (`package_version_unsupported`).
+- **Reading.** W3GENT's server reads the site's home page and same-origin `<link rel="agent-package">` packages, after a consent card naming the origin. The server does this because publishers such as WebAir send no CORS. It never follows a link to another origin. It applies the archive rules (stored ZIP only, safe paths) and its own size limits (4 MiB per archive).
+- **Verification.**
+  - Every member is re-hashed against `integrity.json`, which must be canonical JSON (RFC 8785).
+  - The digest is SHA-256 of that canonical statement.
+  - The Ed25519 signature covers `"Agent Package v0.1 publisher signature" || 0x00 || JCS(integrity)`, and the embedded key must match its fingerprint.
+  - The statuses are `verified`, `unsigned`, `invalid` (with a stable reason) and `unavailable`.
+- **Trust words.** A signature proves who signed these exact files, not that the publisher is who it says or that the agent is safe. The publisher's name is shown as the package's own claim.
+- **What's shown:**
+  - the package's identity;
+  - what it asks for (permissions with their kinds and whether each is required);
+  - its tools (read or write, and where they connect);
+  - its budget upper bounds;
+  - the model capabilities it needs;
+  - its digest, archive hash and signer fingerprint.
+- **The signed index.** W3GENT publishes `/index.agents.json`, an `org.webagents:agent-index-v0` document inside an `org.webagents:signed-document-v0` envelope, signed with W3GENT's own Ed25519 key. The public key is at `/index.agents.pub.pem` with its fingerprint in Docs. Entries are only verified packages of sites in W3GENT's public listing, in neutral order. The version grows whenever the entries change and stays the same, with the same `issued_at`, otherwise. Like every index, it is metadata, never authority.
+- **The audit trail.** W3GENT's activity becomes hash-linked: each record's hash includes the one before, and a verify route recomputes the chain. It is W3GENT's own record, not a third-party attestation.
+- **"At most."** Before a live test or Compare, W3GENT says what the pinned runtime allows per message: 24 agent calls, 4 partner calls (1 per partner site) and 90 seconds.
+- **Credits and independence.** Docs and the README credit WebAgentica. W3GENT says it "reads" their packages and publishes an index in their format, and never says "official" or "partnered". Concepts such as signed packages, run plans and "requirements are not permissions" are credited to them.
+
 ## 8. Decided by the owner (23 Nov)
 
 - Keep the whole product scope and present W3GENT as one whole; the hackathon is a milestone.

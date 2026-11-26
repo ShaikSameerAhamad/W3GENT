@@ -6,6 +6,7 @@ import { json, err } from "./http.js";
 import { recordActivity } from "./activity.js";
 import { hit, utcDay } from "./limits.js";
 import { checkSiteFiles } from "./site-check.js";
+import { checkListedPackages } from "./packages.js";
 import { recheckVerificationRow } from "./trust.js";
 import { loadDirectory, nandaIndexDomains, resetDiscoveryMemo } from "./discovery.js";
 
@@ -48,6 +49,8 @@ async function list(db, ws, siteId, now, env) {
     .bind("lst_" + hex(6), base, site.network_name, site.network_url, site.origin, name, clip(entry.description, 300), ws.id, "listed", verifiedAt, now, JSON.stringify(files.checks), now)
     .run();
   await recordActivity(db, ws.id, "site.listed", { networkName: site.network_name, origin: site.origin }, now);
+  // Its WebAgentica packages, for W3GENT's signed index (Plan 7b).
+  await checkListedPackages(db, site.origin, now, env);
   return json({ ok: true, listing: await listingFor(db, ws, site) });
 }
 
@@ -127,6 +130,8 @@ export async function indexRoute(db, { nandaTimeoutMs = 3000, directoryTimeoutMs
       name: clip(d.name, 100),
       url,
       networkUrls: net ? [net] : [],
+      // Taken from the directory's agent-file link, not read from the site (Plan 4 minor).
+      ...(net ? { networkUrlGuessed: true } : {}),
       description: clip(d.description, 300),
       sources: ["directory"],
       ownerVerified: false,
@@ -197,6 +202,7 @@ export async function recheckListings(db, env, now, { limit } = {}) {
       // hidden_at: when it was first hidden in a row (expireHiddenListings deletes long-gone proofs).
       const hiddenAt = status === "hidden" ? r.hidden_at ?? now : null;
       await db.prepare("UPDATE listings SET status=?, failures=?, checked_at=?, files_check=?, hidden_at=? WHERE id=?").bind(status, failures, now, checks, hiddenAt, r.id).run();
+      if (status === "listed" && (await checkListedPackages(db, r.origin, now, env)).stop) break;
       done += 1;
     } catch (e) {
       console.error("listing recheck stopped:", r.id, String(e?.message || e).slice(0, 200));

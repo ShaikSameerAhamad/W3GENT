@@ -37,6 +37,12 @@ npm --prefix web run dev       # builds the agent bundle, then http://localhost:
 
 Design: `docs/superpowers/specs/2026-11-23-w3gent-design.md`. Build roadmap: `docs/superpowers/plans/2026-11-23-w3gent-roadmap.md`.
 
+## Interoperability and credits
+
+W3GENT reads WebAgentica agent packages (format 0.1) and publishes a WebAgentica signed agent index. WebAgentica is a research prototype by MIT Media Lab's Project NANDA and USI (Apache-2.0, github.com/projnanda/webagentica). W3GENT is independent: not official, not partnered, and it runs no packages. Concepts such as signed packages, run plans and 'requirements are not permissions' are theirs.
+
+W3GENT runs on Cognizant's Open Agentic Web runtime (pinned; see `NOTICE`) and cross-references the NANDA Index.
+
 ## License
 
 Apache License 2.0; see `LICENSE` and `NOTICE`. The vendored browser runtime keeps its own Apache-2.0 licence. Contributions are accepted under the agreement in `CONTRIBUTING.md`.
