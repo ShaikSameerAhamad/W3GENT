@@ -53,10 +53,17 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 ## Later plans (unchanged scope)
 
 - [ ] Plan 7 Called by others: Mendwell calls W3GENT to start a watch.
+- [ ] Plan 7b WebAgentica interop (agreed 26 Nov). WebAgentica (MIT Media Lab Project NANDA + USI, Apache-2.0, `github.com/projnanda/webagentica`) is a research prototype of signed agent packages that the user runs in their own runtime. W3GENT implements against its published format and copies none of its code:
+  - find and verify `agent.pkg`: on import, read same-origin `<link rel="agent-package">`, check `agent.pkg` 0.1 integrity (SHA-256) and the Ed25519 publisher signature in the browser, and show what the package asks for on the trust card (permissions, tools, model requirements, budgets, signer fingerprint). Name the supported version and fail closed on any other;
+  - publish W3GENT's open index also as a signed `org.webagents:agent-index-v0` document, so their Chrome Agent Browser can search it. Entries are metadata, never authority, and the order stays neutral;
+  - hash-linked audit for W3GENT's own records (live tests, watch events, action attempts), and an "at most" cost line before runs;
+  - Docs "Credits and interoperability": cite the WebAgents paper and repo, say "can read WebAgentica packages" (never "official" or "partnered", no logo), and credit concepts such as Run Plans and "requirements are not permissions" to them.
 - [ ] Plan 8 Hardening and submission. Includes:
   - propose the `model_policy` format in the spec §7 discussion;
   - add W3GENT to `docs/agentic_websites.md` (the owner sends the PR);
-  - Otari feedback for the Devpost form.
+  - Otari feedback for the Devpost form;
+  - a published negative test suite with refusal counts for W3GENT's guarantees (consent, feed origin fixed by the provider, locked outcomes, no private fields to partners), as WebAgentica does for its contract;
+  - the demo story: no install, works while you're away, real provider receipts.
 - [ ] After all hackathon gates: agentify workspace (owner wants it started if time allows).
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
