@@ -41,8 +41,8 @@
             { "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "$ref": "#/$defs/origin" } }
           ]
         },
-        "name": { "type": "string", "maxLength": 100 },
-        "description": { "type": "string", "maxLength": 300 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 300 },
         "version": { "type": "string", "pattern": "^[0-9]+[.][0-9]+[.][0-9]+$" },
         "watch": { "$ref": "#/$defs/watch" }
       },
@@ -57,7 +57,7 @@
       "additionalProperties": false,
       "required": ["feed_url", "item_key", "safe_fields", "min_poll_interval_seconds"],
       "properties": {
-        "feed_url": { "type": "string", "pattern": "^https://" },
+        "feed_url": { "type": "string", "pattern": "^https://", "description": "On the provider's own origin. JSON: an array of items, or { items, revision?, updatedAt? }, at most 256 KB." },
         "item_key": { "type": "string", "pattern": "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" },
         "safe_fields": {
           "type": "array",

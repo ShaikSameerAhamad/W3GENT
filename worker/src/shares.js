@@ -138,24 +138,40 @@ async function siteShares(db, ws, siteId) {
 
 async function attempt(db, ws, request, now, env) {
   const b = await request.json().catch(() => null);
+  // An outcome comes from a share (embed or full-page) or from a watch alert of this workspace: exactly one.
+  const fromShare = isObj(b) && b.shareToken !== undefined;
+  const fromWatch = isObj(b) && b.watchEventId !== undefined;
   const valid =
     isObj(b) &&
-    typeof b.shareToken === "string" &&
-    TOKEN.test(b.shareToken) &&
+    fromShare !== fromWatch &&
+    (fromShare ? typeof b.shareToken === "string" && TOKEN.test(b.shareToken) : typeof b.watchEventId === "string" && /^wev_[0-9a-f]{12}$/.test(b.watchEventId)) &&
     ATTEMPT_STATUSES.includes(b.status) &&
     (b.providerReference === undefined || (typeof b.providerReference === "string" && REFERENCE.test(b.providerReference))) &&
     (b.summary === undefined || (typeof b.summary === "string" && b.summary.length <= 200));
-  const share = valid ? await db.prepare("SELECT id, origin, action_name FROM shares WHERE token=?").bind(b.shareToken).first() : null;
-  if (!share) return err("invalid_attempt", 400);
+  let share = null;
+  let event = null;
+  if (valid && fromShare) share = await db.prepare("SELECT id, origin, action_name FROM shares WHERE token=?").bind(b.shareToken).first();
+  if (valid && fromWatch)
+    event = await db
+      .prepare("SELECT e.id, w.origin, w.followup_action AS action_name FROM watch_events e JOIN watches w ON w.id=e.watch_id WHERE e.id=? AND e.workspace_id=? AND w.workspace_id=?")
+      .bind(b.watchEventId, ws.id, ws.id)
+      .first();
+  const source = share ?? (event?.action_name ? event : null);
+  if (!source) return err("invalid_attempt", 400);
+  // An alert whose action was confirmed, or whose outcome is unknown, is never offered again.
+  if (event) {
+    const prior = await db.prepare("SELECT 1 AS x FROM action_attempts WHERE watch_event_id=? AND workspace_id=? AND status IN ('confirmed','unknown') LIMIT 1").bind(event.id, ws.id).first();
+    if (prior) return err("already_attempted", 409);
+  }
   const day = utcDay(Date.parse(now));
   if (!(await hit(db, `wattempt:${day}`, ws.id, limit(env, "WS_ATTEMPTS_DAY", 200), day)).ok) return err("rate_limited", 429);
   const id = "att_" + hex(6);
   await db
-    .prepare("INSERT INTO action_attempts(id, workspace_id, share_id, origin, action_name, status, provider_reference, summary, created_at) VALUES(?,?,?,?,?,?,?,?,?)")
-    .bind(id, ws.id, share.id, share.origin, share.action_name, b.status, b.providerReference ?? null, b.summary ?? null, now)
+    .prepare("INSERT INTO action_attempts(id, workspace_id, share_id, watch_event_id, origin, action_name, status, provider_reference, summary, created_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
+    .bind(id, ws.id, share?.id ?? null, event?.id ?? null, source.origin, source.action_name, b.status, b.providerReference ?? null, b.summary ?? null, now)
     .run();
-  await recordActivity(db, ws.id, "action.attempt", { action: share.action_name, origin: share.origin, status: b.status }, now);
-  return json({ ok: true, attempt: { id, actionName: share.action_name, origin: share.origin, status: b.status, providerReference: b.providerReference ?? null, summary: b.summary ?? null, createdAt: now } });
+  await recordActivity(db, ws.id, "action.attempt", { action: source.action_name, origin: source.origin, status: b.status, via: share ? "share" : "watch" }, now);
+  return json({ ok: true, attempt: { id, actionName: source.action_name, origin: source.origin, status: b.status, providerReference: b.providerReference ?? null, summary: b.summary ?? null, createdAt: now } });
 }
 
 // Removing a site ends its links (the embed then says "revoked"); forgetting the workspace deletes them.

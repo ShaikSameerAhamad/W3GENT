@@ -116,6 +116,24 @@ http
       const link = last.match(/https?:\/\/[^"\s]+\/embed\/[A-Za-z0-9_-]{43}/)?.[0];
       return text(res, model, link ? "Published the share: " + link : "The share was not published.");
     }
+    // "watch-test": the watch specialist finds the shop's watchable capability, drafts a watch on
+    // BAT-1 stock > 0, then activates it (the runtime asks the user first), and reports (Plan 6).
+    if (userText.includes("watch-test")) {
+      const sp = offered(body, "watch_specialist");
+      if (sp && !calledWithResult(body, sp)) return toolCall(res, model, sp, { request: "watch-test: tell me when BAT-1 is in stock" });
+      if (sp) return text(res, model, lastToolResult(body) || "The watch was not activated.");
+      const list = offered(body, "website_list_capabilities");
+      if (list && !calledWithResult(body, list)) return toolCall(res, model, list, {});
+      const listed = (body.messages || []).filter((m) => m.role === "tool").map((m) => String(m.content ?? "")).join("\n");
+      const capId = listed.match(/cap_[0-9a-f]{12}(?=[^}]*get_stock)/)?.[0];
+      const args = { capabilityId: capId, itemValue: "BAT-1", field: "stock", op: "gt", value: 0, cadence: 60 };
+      const prepare = offered(body, "website_prepare_watch");
+      if (prepare && capId && !calledWithResult(body, prepare)) return toolCall(res, model, prepare, args);
+      const activate = offered(body, "website_activate_watch");
+      if (activate && capId && !calledWithResult(body, activate)) return toolCall(res, model, activate, args);
+      const id = lastToolResult(body).match(/wat_[0-9a-f]{12}/)?.[0];
+      return text(res, model, id ? "Watch activated: " + id : "The watch was not activated.");
+    }
     const specialist = offered(body, "network_specialist");
     if (specialist && !calledWithResult(body, specialist)) return toolCall(res, model, specialist, { request: "workspace state" });
     const stateTool = offered(body, "website_get_workspace_state");

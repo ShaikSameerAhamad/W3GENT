@@ -10,6 +10,9 @@ export const DECL_URL = BASE + "/.well-known/w3gent.json";
 export const VERIFY = BASE + "/.well-known/w3gent-verify.txt";
 export const VOLT_DECL = JSON.parse(readFileSync(new URL("../../community/examples/voltparts.w3gent.json", import.meta.url), "utf8"));
 export const BRIDGE = BASE + "/bridge/action-bridge.html";
+export const FEED_URL = BASE + "/api/public/availability.json";
+// The live feed's shape: items carry their own revision; the feed carries updatedAt.
+export const feed = (stock, revision = 4, updatedAt = "2026-11-25T05:19:23.285Z") => ({ ok: true, revision: 6, updatedAt, items: [{ sku: "BAT-OP11-01", stock: 9, price: 1390, revision: 3 }, { sku: "BAT-PXL7A-01", stock, price: 1250, revision }] });
 const obj = (properties = {}, required = []) => ({ type: "object", properties, required, additionalProperties: false });
 export const CATALOG = [
   { name: "get_parts_catalog", description: "Public catalogue.", effect: "read", availability: "bridge", inputSchema: obj() },
@@ -37,6 +40,19 @@ export function serve(state) {
       return new Response(typeof d === "string" ? d : JSON.stringify(d), { status: 200 });
     }
     if (u === VERIFY) return state.code == null ? new Response("no", { status: 404 }) : new Response(state.code, { status: 200 });
+    if (u.startsWith("https://fcm.googleapis.com/")) {
+      (state.pushes ||= []).push({ url: u, body: init?.body, headers: init?.headers });
+      return new Response("", { status: typeof state.pushStatus === "function" ? state.pushStatus(u) : state.pushStatus ?? 201 });
+    }
+    if (u === FEED_URL) {
+      if (state.feedHang) return new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+      state.feedRequests = (state.feedRequests || 0) + 1;
+      const f = state.feed;
+      if (f === undefined || f === null) return new Response("no", { status: 404 });
+      if (f === "timeout") throw new TypeError("network down");
+      if (typeof f === "number") return new Response("x", { status: f });
+      return new Response(typeof f === "string" ? f : JSON.stringify(f), { status: 200, headers: { "access-control-allow-origin": "*" } });
+    }
     return new Response("not found", { status: 404 });
   };
 }

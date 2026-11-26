@@ -42,9 +42,16 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [x] W3GENT in both providers' callers and `allowed_peers`; VoltParts and Mendwell declarations; separate-origin test page `https://w3gent-embed-test.vercel.app`.
 - [x] W3GENT's agent lists capabilities and drafts, publishes and revokes shares (confirmed by the user).
 
+## Plan 6: Watches (done 26 Nov, evidence `docs/evidence/plan-06`)
+
+- [x] Watches on a public number a provider declares (a `watch` block on a read in `/.well-known/w3gent.json`, its feed on the provider's own origin), with a typed condition, a cadence and a baseline at activation.
+- [x] Durable checks by the Worker's every-minute cron, with backoff and a visible stale state; one event per false→true change, deduped across retries and restarts.
+- [x] Web Push (RFC 8291/8292, no third-party service) to every browser the workspace turned on, with every tab closed; subscriptions stored encrypted.
+- [x] The alert rechecks in the browser, then the provider's own window confirms; Cancel stores nothing else; a confirmed or unknown outcome locks the alert (enforced by the server).
+- [x] W3GENT's agent lists, drafts, activates and pauses watches (activation confirmed by the user). "Agents need not be chatbots" is told on the Watches page and in Docs; the demo video tells it in Plan 8.
+
 ## Later plans (unchanged scope)
 
-- [ ] Plan 6 Watches: background watch → push → recheck → provider's own approval → receipt. Tell the story as "agents need not be chatbots".
 - [ ] Plan 7 Called by others: Mendwell calls W3GENT to start a watch.
 - [ ] Plan 8 Hardening and submission. Includes:
   - propose the `model_policy` format in the spec §7 discussion;
@@ -54,16 +61,26 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
 
+Plan 6 (final review, 26 Nov):
+- [ ] One non-transient daily failure (a WAF 403, a redirect) withdraws a watch for good; require two, or let resume re-check.
+- [ ] `POST /watches/draft` has no daily limit (two outbound fetches each).
+- [ ] A second alert for the same watch silently replaces a notification still on screen (no `renotify`).
+- [ ] The alert page finds events only among the latest 50.
+- [ ] An item that vanishes from the feed keeps `last_match`, so a later restock doesn't alert.
+- [ ] Watch create uses the daily write allowance before validating; pause/resume/delete don't count; no-op pause/resume record activity; an empty composer value becomes 0.
+- [ ] `expireHiddenListings` stops on one malformed `files_check`.
+- [ ] Test gaps: no e2e registers the real service worker / `pushManager.subscribe` (unit fakes + the owner-run check); the Worker stale test's T0 is past regardless.
+
 Plan 5 (final review, 25 Nov):
 - [ ] An `unavailable` embed view sends `frame-ancestors 'none'`, so hosts see a refused frame instead of "couldn't check".
 - [ ] The embed view's declaration fetch uses the 8 s default while the middleware waits 3 s.
-- [ ] `buildCsp` defaults to scope "app" (the permissive one); default to "page".
+- [x] `buildCsp` defaults to scope "app" (the permissive one); default to "page" (Plan 6, evidence `docs/evidence/plan-06`).
 - [ ] Requests with `next-router-prefetch` skip the middleware on `/embed` (no CSP; the page trusts a client `x-w3g-embed` for that response only).
 - [ ] No-op pause/resume still record activity; share controls have no daily limit.
 - [ ] Embed events for write kinds are accepted on read shares.
-- [ ] Schema and parser differ on empty name/description and duplicate `embed_origins`.
+- [x] Schema and parser differ on empty name/description and duplicate `embed_origins` (Plan 6, evidence `docs/evidence/plan-06`).
 - [ ] The snippet takes W3GENT's origin from its own `src`, so a self-hosted copy frames the wrong origin.
-- [ ] Test gap: the unknown write outcome is covered by one e2e (window closed) only.
+- [x] Test gap: the unknown write outcome is covered by one e2e (window closed) only (Plan 6: a second path on the alert page, evidence `docs/evidence/plan-06`).
 - [ ] Embed result rows stack label above value (`grid-cols-[auto,1fr]` isn't a Tailwind v4 class; use `[auto_1fr]`).
 
 Plan 4 (final review, 25 Nov):
@@ -72,7 +89,7 @@ Plan 4 (final review, 25 Nov):
 - [ ] Directory network URLs are guessed from `<name>.network.json` and published; mark them as guessed or drop them.
 - [x] Listing a slow site can outlast the 8 s proxy timeout: slow routes get 25 s (Plan 5, evidence `docs/evidence/plan-05`).
 - [ ] The recheck picks the owner's verification row by base, not by the listed network.
-- [ ] Hidden listings never expire; delete a proof-gone row after N days.
+- [x] Hidden listings never expire; delete a proof-gone row after N days (Plan 6: 30 days from `hidden_at`, evidence `docs/evidence/plan-06`).
 - [ ] `WS_COMPARE_RUNS_DAY` limits only the activity record; the Compare page ignores its 429.
 - [ ] Compare can rely on a consent approved earlier for another purpose (spec-sanctioned); note it on the page.
 - [ ] The checklist doesn't flag a HOCON network file the server will refuse.
@@ -116,6 +133,7 @@ Plan 1:
 ## Waiting on the owner
 
 - [ ] Register W3GENT in NANDA Index (a personal org verified by email; a DNS TXT challenge isn't possible on `vercel.app`).
+- [ ] Watch push on production in your own Chrome (the built-in browser can't grant notifications): the owner-run check in `docs/evidence/plan-06/README.md`. Expect exactly one notification with every W3GENT tab closed, then the recheck and VoltParts' window.
 - [ ] Try a production write from the test page in your own browser (the built-in browser blocks pop-ups Claude opens): a `reserve_part` share on `https://w3gent-embed-test.vercel.app`, VoltParts' window should say "for a page on w3gent-embed-test.vercel.app". Confirm makes a real demo reservation; Cancel makes none.
 - [ ] List VoltParts and Mendwell publicly: publish each site's W3GENT verification code at `/.well-known/w3gent-verify.txt` (an additive provider change), then List publicly.
 - [ ] Devpost: give the Otari account email and one sentence of Otari feedback (W3GENT uses Otari as its bring-your-own-key router).

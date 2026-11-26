@@ -19,14 +19,45 @@
   "actions": {
     "version": 1,
     "bridge": "./bridge/action-bridge.html",
-    "agentTools": ["get_stock", "reserve_item"]
+    "agentTools": [
+      "get_stock",
+      "reserve_item"
+    ]
   },
   "w3gent": {
     "version": "w3gent.capabilities/v1",
-    "provider": { "name": "Fixture shop", "origin": "http://127.0.0.1:8802", "network_url": "http://127.0.0.1:8802/fixture_shop" },
+    "provider": {
+      "name": "Fixture shop",
+      "origin": "http://127.0.0.1:8802",
+      "network_url": "http://127.0.0.1:8802/fixture_shop"
+    },
     "capabilities": [
-      { "action_name": "get_stock", "effect": "read", "reuse": "read", "embed_origins": "*" },
-      { "action_name": "reserve_item", "effect": "irreversible", "reuse": "write", "embed_origins": ["http://127.0.0.1:8803"] }
+      {
+        "action_name": "get_stock",
+        "effect": "read",
+        "reuse": "read",
+        "embed_origins": "*",
+        "watch": {
+          "feed_url": "http://127.0.0.1:8802/api/stock.json",
+          "item_key": "sku",
+          "safe_fields": [
+            {
+              "name": "stock",
+              "type": "integer"
+            }
+          ],
+          "min_poll_interval_seconds": 60,
+          "followup_action": "reserve_item"
+        }
+      },
+      {
+        "action_name": "reserve_item",
+        "effect": "irreversible",
+        "reuse": "write",
+        "embed_origins": [
+          "http://127.0.0.1:8803"
+        ]
+      }
     ]
   }
 }

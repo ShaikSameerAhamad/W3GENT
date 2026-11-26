@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useWorkspace, STATUS_MESSAGES } from "@/components/app/useWorkspace";
 
 const PUBLIC_FILES = [
@@ -48,7 +49,8 @@ export default function Overview() {
         <p>This workspace belongs to this browser only. Ask the W3GENT agent about it: it reads the same records you see here.</p>
         <p>
           <a className="text-vermilion underline underline-offset-4" href="/app/discover">Discover</a> agentic sites to import, test and connect, then turn what a site allows into a share link or embed on{" "}
-          <a className="text-vermilion underline underline-offset-4" href="/app/capabilities">Capabilities</a>. Watches are being built and will appear here when they work.
+          <a className="text-vermilion underline underline-offset-4" href="/app/capabilities">Capabilities</a>, and watch a public condition a site declares on{" "}
+          <Link className="text-vermilion underline underline-offset-4" href="/app/watches">Watches</Link>: W3GENT checks it while you&apos;re away and asks you before anything happens.
         </p>
       </section>
       <section className="space-y-2">

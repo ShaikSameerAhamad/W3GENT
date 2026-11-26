@@ -11,9 +11,12 @@ import { sitesRoute, siteCounts, forgetSites } from "./sites.js";
 import { trustRoute } from "./trust.js";
 import { reportRoute, sharesRoute } from "./reports.js";
 import { directoryRoute, nandaSearchRoute } from "./discovery.js";
-import { listingsRoute, indexRoute, recheckListings } from "./listings.js";
+import { listingsRoute, indexRoute, recheckListings, expireHiddenListings } from "./listings.js";
 import { capabilitiesRoute } from "./capabilities.js";
 import { capabilitySharesRoute, embedViewRoute, embedEventRoute } from "./shares.js";
+import { pushRoute, pushKeyRoute } from "./push.js";
+import { watchesRoute } from "./watches.js";
+import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -72,6 +75,8 @@ async function workspaceRoute(request, env, path, now) {
     (await sharesRoute(db, ws, request, path, now, env)) ??
     (await capabilitiesRoute(db, ws, request, path, now, env)) ??
     (await capabilitySharesRoute(db, ws, request, path, now, env)) ??
+    (await pushRoute(db, ws, request, path, now, env)) ??
+    (await watchesRoute(db, ws, request, path, now, env)) ??
     sitesRoute(db, ws, request, path, now, env)
   );
 }
@@ -87,13 +92,14 @@ export default {
       if (path === "/directory" && request.method === "GET") return directoryRoute();
       if (path === "/nanda/search" && request.method === "GET") return nandaSearchRoute(request);
       if (path === "/index" && request.method === "GET") return indexRoute(env.DB);
+      if (path === "/push/key" && request.method === "GET") return pushKeyRoute(env);
       const embed = path.match(/^\/embeds\/([^/]+)(\/events)?$/);
       if (embed && !embed[2] && request.method === "GET") return embedViewRoute(env.DB, embed[1], new Date().toISOString(), env);
       if (embed && embed[2] && request.method === "POST") return embedEventRoute(env.DB, embed[1], request, new Date().toISOString(), env);
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts") {
+      if (path.startsWith("/workspace/") || path === "/activity" || path === "/activity/compare" || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }
@@ -103,8 +109,21 @@ export default {
       return err("Internal API error.", 500);
     }
   },
-  // Daily Cron Trigger: recheck the public listings whose check is oldest.
+  // Cron Triggers: every minute, the due watches and the push queue; daily, the public listings
+  // whose check is oldest, the watched sites' declarations, and long-hidden listings.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(recheckListings(env.DB, env, new Date().toISOString()));
+    const now = new Date().toISOString();
+    const log = (what) => (e) => console.error(what + " stopped:", String(e?.message || e).slice(0, 200));
+    if (event?.cron === "* * * * *") {
+      ctx.waitUntil(runWatches(env.DB, env, now).catch(log("watch run")));
+      return;
+    }
+    ctx.waitUntil(
+      (async () => {
+        await recheckListings(env.DB, env, now).catch(log("listing recheck"));
+        await recheckWatchDeclarations(env.DB, env, now).catch(log("watch declaration recheck"));
+        await expireHiddenListings(env.DB, now).catch(log("listing expiry"));
+      })(),
+    );
   },
 };

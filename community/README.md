@@ -32,3 +32,21 @@ Full examples: `examples/voltparts.w3gent.json`, `examples/mendwell.w3gent.json`
 - `watch` (reads only) describes a public feed others may watch: `feed_url`, `item_key`, `safe_fields` with types, `min_poll_interval_seconds` (≥ 60) and an optional `followup_action`.
 
 Your write window receives the calling site as its caller origin, and, for embeds, `requested_from`: the host page's origin as reported by W3GENT. Show it, and refuse if you want.
+
+## Watchable feeds and conditions (`schemas/watch-condition.v1.schema.json`)
+
+Put a `watch` block on a **read** action in your declaration to let people watch a public value, such as a part's stock, even when they've closed every tab:
+
+```json
+"watch": {
+  "feed_url": "https://<your origin>/api/public/availability.json",
+  "item_key": "sku",
+  "safe_fields": [{ "name": "stock", "type": "integer" }],
+  "min_poll_interval_seconds": 60,
+  "followup_action": "reserve_part"
+}
+```
+
+- The feed must be on your own origin, served as JSON with CORS `*`, at most 256 KB: an array of items, or `{ "items": [...], "revision": …, "updatedAt": "…" }`. Each item has the `item_key` field; an item's own `revision`/`updatedAt` win over the feed's.
+- A condition is one comparison on one `integer` or `number` safe field: `{ "field": "stock", "op": "gt", "value": 0 }`, with `op` one of `gt`, `gte`, `equals`, `lte`, `lt`.
+- W3GENT checks no more often than `min_poll_interval_seconds` (and at most once a minute), alerts once when the condition turns true after being false, and offers your `followup_action` in your own window. A match is never a reservation.

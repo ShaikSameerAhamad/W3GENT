@@ -1,0 +1,39 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import WatchEventAct from "@/components/app/WatchEventAct";
+import { useConsent } from "@/components/app/useConsent";
+import { apiJson, type Capability } from "@/components/app/reuse";
+import type { Watch, WatchEvent } from "@/components/app/watch";
+
+// Where a watch notification lands. It's marked seen when opened.
+export default function WatchEventPage() {
+  const { id, eid } = useParams<{ id: string; eid: string }>();
+  const { ask, dialog } = useConsent();
+  const [data, setData] = useState<{ watch: Watch; event: WatchEvent; followup: Capability | null } | "missing" | null>(null);
+
+  useEffect(() => {
+    void (async () => {
+      const [w, c] = await Promise.all([apiJson(`/api/watches/${encodeURIComponent(id)}`), apiJson("/api/capabilities")]);
+      const watch = w.data?.watch as Watch | undefined;
+      const event = ((w.data?.events as WatchEvent[]) ?? []).find((e) => e.id === eid);
+      if (!w.ok || !watch || !event) return setData("missing");
+      const followup = ((c.data?.capabilities as Capability[]) ?? []).find((x) => x.siteId === watch.siteId && x.actionName === watch.followupAction) ?? null;
+      setData({ watch, event, followup });
+      if (!event.seenAt) void apiJson(`/api/watches/${watch.id}/events/${event.id}/seen`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    })();
+  }, [id, eid]);
+
+  return (
+    <div className="space-y-4">
+      {dialog}
+      <Link href={`/app/watches/${encodeURIComponent(id)}`} className="text-sm text-muted underline-offset-4 hover:underline">
+        ← This watch
+      </Link>
+      {data === "missing" ? <p className="text-sm">This alert isn&apos;t in this browser&apos;s workspace. Alerts open in the browser that set the watch.</p> : null}
+      {data === null ? <p className="text-sm text-muted">Loading…</p> : null}
+      {data && data !== "missing" ? <WatchEventAct watch={data.watch} event={data.event} followup={data.followup} ask={ask} /> : null}
+    </div>
+  );
+}

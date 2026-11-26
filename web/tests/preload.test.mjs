@@ -17,3 +17,10 @@ test("the Overview points to Capabilities and no longer says sharing is being bu
   assert.ok(!/Sharing and watching are being built/.test(overview));
   assert.ok(overview.includes('href="/app/capabilities"'));
 });
+
+// Plan 6: watches are built; the Overview points to them and says nothing is still to come.
+test("the Overview points to Watches and no longer says watches are being built", () => {
+  const overview = read("app/page.tsx");
+  assert.ok(!/being built/.test(overview));
+  assert.ok(overview.includes('href="/app/watches"'));
+});

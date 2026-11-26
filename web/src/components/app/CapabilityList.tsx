@@ -80,7 +80,14 @@ export default function CapabilityList({ site, caps, ask, onChanged }: { site: S
               </div>
               {c.description ? <p className="text-xs">{c.description}</p> : null}
               <p className="text-xs text-muted">{basisSentence(c)}</p>
-              {c.watch ? <p className="text-xs text-muted">Also declares a public feed others may watch (watches come in a later release).</p> : null}
+              {c.watch && c.basis === "declared" && c.effect === "read" ? (
+                <p className="text-xs text-muted">
+                  Its provider declares a public feed you can watch.{" "}
+                  <a href={`/app/watches?capability=${c.id}`} className="font-medium text-vermilion underline">
+                    Watch this
+                  </a>
+                </p>
+              ) : null}
               {c.reuse !== "none" ? (
                 composing === c.id ? (
                   <ShareComposer

@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
-// Only sections that work today. Watches join when they are built.
+// Only sections that work today.
 const ITEMS = [
   { href: "/app", label: "Overview" },
   { href: "/app/discover", label: "Discover" },
@@ -10,6 +11,7 @@ const ITEMS = [
   { href: "/app/compare", label: "Compare" },
   { href: "/app/sites", label: "Sites" },
   { href: "/app/capabilities", label: "Capabilities" },
+  { href: "/app/watches", label: "Watches" },
   { href: "/app/activity", label: "Activity" },
   { href: "/app/settings", label: "Settings" },
   { href: "/app/docs", label: "Docs" },
@@ -17,6 +19,14 @@ const ITEMS = [
 
 export default function AppNav() {
   const path = usePathname();
+  // Watch alerts not seen yet, shown on the Watches entry (in-app notifications always work).
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    fetch("/api/watches", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setUnread(Number(d?.unread ?? 0)))
+      .catch(() => null);
+  }, [path]);
   return (
     <nav aria-label="W3GENT" className="flex flex-wrap gap-1 lg:flex-col">
       {ITEMS.map((item) => {
@@ -31,6 +41,11 @@ export default function AppNav() {
             }`}
           >
             {item.label}
+            {item.href === "/app/watches" && unread ? (
+              <span data-testid="nav-unread" className="ml-2 rounded-full bg-vermilion px-1.5 text-xs font-medium text-charcoal" aria-label={`${unread} new alerts`}>
+                {unread}
+              </span>
+            ) : null}
           </Link>
         );
       })}

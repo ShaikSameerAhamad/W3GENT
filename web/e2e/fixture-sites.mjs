@@ -23,6 +23,8 @@ for (const [name, port] of Object.entries(SITES)) {
   let version = "v1"; // "v1", "v2" or "cosmetic" (v1 reformatted)
   let verifyText = null;
   let declaration = null; // null: the file on disk
+  // "shop"'s public stock feed (watchable): GET /__stock?n=3&rev=7 sets it, ?fail=503 makes it fail.
+  const stock = { n: 0, rev: "1", fail: 0, at: "2026-11-25T00:00:00.000Z" };
   http
     .createServer((req, res) => {
       if (req.url === "/__log") {
@@ -42,10 +44,31 @@ for (const [name, port] of Object.entries(SITES)) {
         const file = readFileSync(root + "changing/" + (version === "v2" ? "v2" : "v1") + ".network.json", "utf8");
         return res.end(version === "cosmetic" ? JSON.stringify(JSON.parse(file)) : file);
       }
+      if (name === "shop" && req.url.startsWith("/__stock")) {
+        const q = new URL(req.url, "http://x").searchParams;
+        if (q.has("fail")) stock.fail = Number(q.get("fail"));
+        else {
+          stock.fail = 0;
+          stock.n = Number(q.get("n") ?? stock.n);
+          stock.rev = q.get("rev") ?? String(Number(stock.rev) + 1);
+          stock.at = new Date().toISOString();
+        }
+        res.writeHead(200, cors);
+        return res.end(JSON.stringify(stock));
+      }
+      if (name === "shop" && req.url === "/api/stock.json") {
+        if (stock.fail) {
+          res.writeHead(stock.fail, cors);
+          return res.end("down");
+        }
+        res.writeHead(200, { "content-type": "application/json", ...cors });
+        return res.end(JSON.stringify({ updatedAt: stock.at, items: [{ sku: "BAT-1", stock: stock.n, revision: stock.rev }, { sku: "CHR-2", stock: 9, revision: "1" }] }));
+      }
       if (name === "shop" && req.url === "/__reset") {
         declaration = null;
         verifyText = null;
         log.length = 0;
+        Object.assign(stock, { n: 0, rev: "1", fail: 0 });
         res.writeHead(200, cors);
         return res.end("reset");
       }
@@ -103,3 +126,29 @@ for (const [name, port] of Object.entries(SITES)) {
     .listen(port, "127.0.0.1");
 }
 console.log("fixture sites on " + Object.values(SITES).join(", "));
+
+// A stub push service for browser tests (port 8805): POST /push/<id> stores the encrypted body
+// and headers the Worker sent; GET /__pushes lists them (base64url bodies), ?reset=1 clears them.
+const pushes = [];
+http
+  .createServer((req, res) => {
+    const u = new URL(req.url, "http://x");
+    if (req.method === "GET" && u.pathname === "/__pushes") {
+      if (u.searchParams.has("reset")) pushes.length = 0;
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify(pushes));
+    }
+    if (req.method === "POST" && u.pathname.startsWith("/push/")) {
+      const chunks = [];
+      req.on("data", (c) => chunks.push(c));
+      req.on("end", () => {
+        pushes.push({ path: u.pathname, headers: req.headers, body: Buffer.concat(chunks).toString("base64url") });
+        res.writeHead(201);
+        res.end();
+      });
+      return;
+    }
+    res.writeHead(404);
+    res.end();
+  })
+  .listen(8805, "127.0.0.1");

@@ -1,4 +1,5 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
+import { SHOP_CATALOG } from "./shop";
 
 // Reuse in a real browser: shares of the fixture shop's capabilities, embedded on host pages on
 // other origins (127.0.0.1:8803 is allowed for writes, :8804 is not).
@@ -7,11 +8,6 @@ const SHOP_NET = SHOP + "/fixture_shop";
 const HOST = "http://127.0.0.1:8803";
 const OTHER = "http://127.0.0.1:8804";
 const W3GENT = "http://localhost:3100";
-const obj = (properties: Record<string, unknown>, required: string[]) => ({ type: "object", properties, required, additionalProperties: false });
-export const SHOP_CATALOG = [
-  { name: "get_stock", description: "Live stock for one item.", effect: "read", availability: "bridge", inputSchema: obj({ sku: { type: "string", maxLength: 40, description: "Item SKU" } }, ["sku"]) },
-  { name: "reserve_item", description: "Reserve one item, confirmed in the shop's own window.", effect: "irreversible", availability: "bridge", inputSchema: obj({ sku: { type: "string", maxLength: 40 }, quantity: { type: "integer", minimum: 1, maximum: 3 }, requested_from: { type: "string", maxLength: 200 } }, ["sku", "quantity"]) },
-];
 type Share = { id: string; token: string; status: string; counts: Record<string, number> };
 const post = (page: Page, path: string, data: unknown = {}) => page.request.post(path, { data, headers: { origin: W3GENT } });
 
