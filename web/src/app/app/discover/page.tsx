@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useConsent } from "@/components/app/useConsent";
 import { useChangeReview } from "@/components/app/ChangeReview";
 import OpenIndex from "@/components/app/OpenIndex";
+import PackageCheck from "@/components/app/PackageCheck";
 import { importSite, reasonSentence, type ImportResult } from "@/components/app/importSite";
 import { useWorkspace, STATUS_MESSAGES } from "@/components/app/useWorkspace";
 
@@ -130,6 +131,8 @@ export default function Discover() {
         disabled={busy || ws.status !== "ready"}
         onImport={(e) => void run(e.networkUrls[0] || e.url + "/", e.sources.includes("directory") ? "directory" : "url")}
       />
+
+      <PackageCheck />
 
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">Search NANDA Index</h2>

@@ -48,6 +48,14 @@ export default function SiteDetail() {
   useEffect(() => {
     void loadCaps();
   }, [loadCaps]);
+  // This workspace's WebAgentica package checks, by origin (Plan 7b), for the trust card.
+  const [packages, setPackages] = useState<{ origin: string; status: string; packageUrl: string }[]>([]);
+  useEffect(() => {
+    void fetch("/api/packages", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setPackages(Array.isArray(d?.checks) ? d.checks : []))
+      .catch(() => null);
+  }, []);
   const [nandaFlags, setNandaFlags] = useState<Map<string, { listed: boolean; domainVerified: boolean }>>(new Map());
 
   // The open index says which sites are also in NANDA Index (checked by W3GENT's server).
@@ -211,6 +219,7 @@ export default function SiteDetail() {
         onVerify={() => void verify(site, "verify")}
         onCheck={() => void verify(site, "verify/check")}
         nanda={nandaFlags.get(site.origin) ?? null}
+        agentPackage={packages.find((p) => p.origin === site.origin) ?? null}
         reuseDeclaration={declarationStatus(caps)}
       />
       {verifyError ? <p role="alert" className="text-sm text-vermilion">{verifyError}</p> : null}
