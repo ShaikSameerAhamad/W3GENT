@@ -4,15 +4,15 @@
 
 ## Current build snapshot
 
-- Current G gate: G3 passed (Plan 6, 26 Nov 2026); G2 passed (Plan 2 discover/verify/connect live, 24 Nov 2026). Plan 3 Trust live 24 Nov (trust card, ownership proof, change review, per-site §6 conformance report, shareable reports, model warning): docs/evidence/plan-03. Plan 4 Open discovery live 25 Nov (open index with no ranking, index.json CC0, list your site with verified owners and a daily recheck, compare across sites, agent search, Otari and NANDA): docs/evidence/plan-04. Plan 5 Reuse live 25 Nov (provider declarations, capability records, share links and embeds on a separate origin, revocation, provider-window writes, agent share actions): docs/evidence/plan-05. Plan 6 Watches live 26 Nov (declared public feeds, the Worker's every-minute cron with backoff and stale state, deduped events, Web Push with the tab closed, browser recheck, provider-window confirm with a locked outcome, agent watch actions): docs/evidence/plan-06. Plan 7 Called by others live 26 Nov (W3GENT's bridge shares list_public_watchable and start_watch; watches started in W3GENT's own window from Mendwell's chat; check_partner both ways): docs/evidence/plan-07. Next: Plan 7b (WebAgentica interop), then Plan 8
+- Current G gate: G3 passed (Plan 6, 26 Nov 2026); G2 passed (Plan 2 discover/verify/connect live, 24 Nov 2026). Plan 3 Trust live 24 Nov (trust card, ownership proof, change review, per-site §6 conformance report, shareable reports, model warning): docs/evidence/plan-03. Plan 4 Open discovery live 25 Nov (open index with no ranking, index.json CC0, list your site with verified owners and a daily recheck, compare across sites, agent search, Otari and NANDA): docs/evidence/plan-04. Plan 5 Reuse live 25 Nov (provider declarations, capability records, share links and embeds on a separate origin, revocation, provider-window writes, agent share actions): docs/evidence/plan-05. Plan 6 Watches live 26 Nov (declared public feeds, the Worker's every-minute cron with backoff and stale state, deduped events, Web Push with the tab closed, browser recheck, provider-window confirm with a locked outcome, agent watch actions): docs/evidence/plan-06. Plan 7 Called by others live 26 Nov (W3GENT's bridge shares list_public_watchable and start_watch; watches started in W3GENT's own window from Mendwell's chat; check_partner both ways): docs/evidence/plan-07. Plan 7b WebAgentica interop live 26 Nov (WebAgentica agent.pkg 0.1 verified by W3GENT's server, a signed agent index in WebAgentica's format, hash-linked activity, an at-most line before runs, credits): docs/evidence/plan-07b. Next: Plan 8
 - Build/commit SHA: see `git log`
 - W3GENT public URL: https://w3gent.vercel.app
 - Provider A HTTPS URL: https://voltparts-agentic.vercel.app (VoltParts, parts and stock)
 - Provider B HTTPS URL: https://mendwell-agentic.vercel.app (Mendwell, repair slots)
 - Submission status: draft/not submitted
-- Last clean browser end-to-end test: 26 Nov 2026, production, docs/evidence/plan-07
+- Last clean browser end-to-end test: 26 Nov 2026, production, docs/evidence/plan-07b
 - Last security scan/test: never
-- Current blocker and next dependency: Plan 7b and Plan 8 per docs/superpowers/plans/PRIORITIES.md; production push delivery and the start_watch window are owner-run (docs/evidence/plan-06, plan-07 READMEs)
+- Current blocker and next dependency: Plan 8 per docs/superpowers/plans/PRIORITIES.md; production push delivery and the start_watch window are owner-run (docs/evidence/plan-06, plan-07 READMEs)
 - Spec baseline: MVP Profile 0.2/0.3, both accepted for Stage One per organizers (agentic-web discussion #54)
 
 ## Weekly release gates

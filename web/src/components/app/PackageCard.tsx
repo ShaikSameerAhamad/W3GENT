@@ -53,10 +53,10 @@ export default function PackageCard({ check: c, onDelete }: { check: PackageChec
       ) : null}
       {c.status === "unsigned" ? <p>No publisher signature: the files match their hashes, but nothing says who published them.</p> : null}
       {s ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 [overflow-wrap:anywhere] xl:grid-cols-2">
           <div data-testid="package-permissions">
             <h4 className="font-semibold">Asks for</h4>
-            <ul className="list-disc pl-4">
+            <ul className="min-w-0 list-disc pl-4">
               {permissions.map((p) => (
                 <li key={p.id ?? ""}>
                   <span className="font-mono">{p.id}</span> · {p.kind} {p.required ? "(required)" : "(optional)"}
@@ -68,7 +68,7 @@ export default function PackageCard({ check: c, onDelete }: { check: PackageChec
           </div>
           <div data-testid="package-tools">
             <h4 className="font-semibold">Tools</h4>
-            <ul className="list-disc pl-4">
+            <ul className="min-w-0 list-disc pl-4">
               {s.tools.map((t) => (
                 <li key={t.id ?? ""}>
                   <span className="font-mono">{t.id}</span> · {t.sideEffects === "write" ? "changes something" : "reads"}
