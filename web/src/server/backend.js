@@ -184,7 +184,9 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
     status: upstream.status,
     headers: {
       "content-type": upstream.headers.get("content-type") || "application/json; charset=utf-8",
-      "cache-control": "no-store",
+      // What a provider lets people watch may be reused by this browser for 5 minutes; never by
+      // a shared cache, so the Worker's per-IP limit still counts each network (Plan 7).
+      "cache-control": routePath === "public/watchable" && upstream.ok ? "private, max-age=300" : "no-store",
       "x-content-type-options": "nosniff",
       ...extra,
     },

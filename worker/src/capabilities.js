@@ -102,6 +102,17 @@ async function capture(db, ws, siteId, request, now, env) {
   // the live catalog before running anything).
   statements.push(db.prepare("DELETE FROM capabilities WHERE workspace_id=? AND site_id=? AND read_at!=?").bind(ws.id, site.id, now));
   await db.batch(statements);
+  // Watches started from another site's window on this provider's declared network now link to
+  // these records, so their alerts can offer the follow-up action from here (Plan 7).
+  if (fetched.status === "declared" && fetched.declaration.provider.networkUrl === site.network_url) {
+    await db
+      .prepare(
+        "UPDATE watches SET site_id=?, capability_id=(SELECT c.id FROM capabilities c WHERE c.workspace_id=watches.workspace_id AND c.site_id=? AND c.action_name=watches.action_name) " +
+          "WHERE workspace_id=? AND site_id='' AND origin=? AND EXISTS (SELECT 1 FROM capabilities c WHERE c.workspace_id=watches.workspace_id AND c.site_id=? AND c.action_name=watches.action_name)",
+      )
+      .bind(site.id, site.id, ws.id, site.origin, site.id)
+      .run();
+  }
   await recordActivity(db, ws.id, "capability.read", { networkName: site.network_name, origin: site.origin, actions: parsed.catalog.length, declaration: fetched.status }, now);
   return json({
     ok: true,

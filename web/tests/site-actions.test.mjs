@@ -107,8 +107,9 @@ test("every agentTools action is registered by the page or the bridge", async ()
   const manifest = JSON.parse(readFileSync(new URL("../agent/agent-manifest.template.json", import.meta.url), "utf8"));
   // The bridge's actions run only for other sites (Plan 7): their names are in agentTools too.
   const { writeFileSync } = await import("node:fs");
-  const { renderCallers } = await import("../agent/callers.mjs");
-  writeFileSync(new URL("../public/bridge/callers.js", import.meta.url), renderCallers(["https://mendwell-agentic.vercel.app"], { origin: "https://w3gent.vercel.app" }));
+  const { renderCallers, DEFAULT_WATCH_CALLERS } = await import("../agent/callers.mjs");
+  writeFileSync(new URL("../public/bridge/callers.js", import.meta.url), // The production list, as bridge-actions.test.mjs writes it: test files run in parallel.
+    renderCallers(DEFAULT_WATCH_CALLERS, { origin: "https://w3gent.vercel.app" }));
   const bridge = new Map();
   (await import("../public/bridge/bridge-actions.js")).registerActions({ register: (a) => bridge.set(a.name, a) });
   const names = [...collect().keys(), ...bridge.keys()];

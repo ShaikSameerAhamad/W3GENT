@@ -48,16 +48,26 @@ const ALERTS = { on: "on", off: "offer", unsupported: "page", denied: "page" };
 
 export const StartWatch = {
   // args are already checked by bridge-actions.js (startArgs); context.callerOrigin is the runtime's.
-  async start(args, context, { fetchImpl = (...a) => fetch(...a), render, win = globalThis, holdMs = HOLD_MS, origin = globalThis.location?.origin, host = globalThis.location?.host, push } = {}) {
+  async start(args, context, { fetchImpl = (...a) => fetch(...a), render, showReason, win = globalThis, holdMs = HOLD_MS, origin = globalThis.location?.origin, host = globalThis.location?.host, push } = {}) {
+    // A refusal before the form is shown in W3GENT's window too, until closed or held, so the
+    // visitor reads it from W3GENT itself, not only through the caller's agents.
+    const refuse = async (code, reason) => {
+      if (showReason) {
+        let timer;
+        await Promise.race([showReason(reason), new Promise((r) => (timer = setTimeout(r, holdMs)))]);
+        clearTimeout(timer);
+      }
+      return { ok: false, code, reason };
+    };
     const p = push || { state: () => pushState(win, { fetchImpl }), subscribe: () => subscribe({ win, fetchImpl }) };
     const ws = await ensure(fetchImpl).catch(() => "backend_unavailable");
-    if (ws === "no_cookie") return { ok: false, code: "workspace_unavailable", reason: `W3GENT needs a first-party cookie to keep your watch. Allow cookies for ${host || "this site"}, then try again.` };
-    if (ws !== "ok") return { ok: false, code: ws, reason: reasonSentence(ws) };
+    if (ws === "no_cookie") return refuse("workspace_unavailable", `W3GENT needs a first-party cookie to keep your watch. Allow cookies for ${host || "this site"}, then try again.`);
+    if (ws !== "ok") return refuse(ws, reasonSentence(ws));
     const body = { provider: args.provider, ...(args.actionName ? { actionName: args.actionName } : {}), item: args.item, field: args.field, op: args.op, value: args.value, cadence: args.cadence, requestedBy: context.callerOrigin };
     const drafted = await call(fetchImpl, "/api/watches/external/draft", body).catch(() => null);
     if (!drafted?.ok || !drafted.data?.draft) {
       const code = drafted?.data?.reason || "backend_unavailable";
-      return { ok: false, code, reason: reasonSentence(code) };
+      return refuse(code, reasonSentence(code));
     }
     const draft = drafted.data.draft;
     const state = await p.state().catch(() => "unsupported");
@@ -83,9 +93,21 @@ export const StartWatch = {
           try {
             r = await call(fetchImpl, "/api/watches/external", body);
           } catch {
-            view.showError(UNKNOWN, { final: true });
+            // Settled now (no second submit), answered once the visitor has read it.
+            settled = true;
             busy = false;
-            return finish({ ok: false, outcome: "unknown", reason: UNKNOWN });
+            const result = { ok: false, outcome: "unknown", reason: UNKNOWN };
+            let answered = false;
+            const answer = () => {
+              if (!answered) {
+                answered = true;
+                clearTimeout(timer);
+                resolve(result);
+              }
+            };
+            const timer = setTimeout(answer, holdMs);
+            view.showError(UNKNOWN, { final: true, onClose: answer });
+            return;
           }
           busy = false;
           if (!r.ok || !r.data?.watch) return view.showError(reasonSentence(r.data?.reason || "backend_unavailable"));
@@ -95,7 +117,7 @@ export const StartWatch = {
           const result = {
             ok: true,
             watchId: w.id,
-            summary: `W3GENT is watching ${w.describe.title}, ${spec.every}. Nothing is reserved; the visitor gets one alert when it becomes true.`,
+            summary: `W3GENT is watching ${w.describe.title}, ${CADENCE_WORDS[w.cadence] || spec.every}. Nothing is reserved; the visitor gets one alert when it becomes true.`,
             alertsInThisBrowser: alertsOn,
             manage,
           };
@@ -108,11 +130,13 @@ export const StartWatch = {
             }
           };
           const timer = setTimeout(answer, holdMs);
-          view.showDone({ title: r.data.existing ? "You already watch this." : "Watch started", describe: w.describe, manage, alertsOn }, answer);
+          view.showDone({ title: r.data.resumed ? "You already had this watch, paused. It's active again." : r.data.existing ? "You already watch this." : "Watch started", describe: w.describe, manage, alertsOn }, answer);
         },
         onCancel() {
           if (!busy) finish({ ok: false, reason: CANCELLED });
         },
+        // The view keeps Cancel off while a start is in flight.
+        busy: () => busy,
       });
     });
   },

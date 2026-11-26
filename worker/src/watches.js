@@ -174,10 +174,18 @@ async function create(db, ws, request, now, env, external) {
   const { entry, actionName, cond, item, trueNow, providerName, cadence, itemValue } = r.row;
   if (external) {
     const same = await db
-      .prepare("SELECT * FROM watches WHERE workspace_id=? AND origin=? AND action_name=? AND item_value=? AND field=? AND op=? AND value=? ORDER BY created_at LIMIT 1")
+      .prepare("SELECT * FROM watches WHERE workspace_id=? AND origin=? AND action_name=? AND item_value=? AND field=? AND op=? AND value=? AND status IN ('active','paused') ORDER BY created_at LIMIT 1")
       .bind(ws.id, r.origin, actionName, itemValue, cond.field, cond.op, cond.value)
       .first();
-    if (same) return json({ ok: true, existing: true, watch: toWatch(same, Date.parse(now)) });
+    if (same) {
+      // The visitor confirmed watching it in W3GENT's window, so a paused copy is resumed;
+      // a withdrawn one doesn't count, and a fresh watch is started below.
+      if (same.status === "paused") {
+        await db.prepare("UPDATE watches SET status='active', due_at=? WHERE id=?").bind(now, same.id).run();
+        await recordActivity(db, ws.id, "watch.resumed", { watch: same.id, via: new URL(r.requestedBy).host }, now);
+      }
+      return json({ ok: true, existing: true, ...(same.status === "paused" ? { resumed: true } : {}), watch: toWatch(await own(db, ws, same.id), Date.parse(now)) });
+    }
   }
   const n = await db.prepare("SELECT COUNT(*) AS n FROM watches WHERE workspace_id=?").bind(ws.id).first();
   if (Number(n.n) >= limit(env, "WS_MAX_WATCHES", 20)) return err("too_many_watches", 409);
@@ -223,7 +231,7 @@ export async function publicWatchableRoute(db, request, env, now) {
   if (fetched.status === "unavailable") return err("declaration_unavailable", 503);
   const cached = (body) => {
     const res = json(body);
-    res.headers.set("cache-control", "public, max-age=300");
+    res.headers.set("cache-control", "private, max-age=300");
     return res;
   };
   if (fetched.status !== "declared" || fetched.declaration.provider.origin !== origin) {

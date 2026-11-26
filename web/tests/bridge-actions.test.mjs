@@ -3,14 +3,15 @@ import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { renderCallers } from "../agent/callers.mjs";
+import { renderCallers, DEFAULT_WATCH_CALLERS } from "../agent/callers.mjs";
 import { copyBrowserModules } from "../agent/build-agent.mjs";
 
 const web = fileURLToPath(new URL("..", import.meta.url));
 const MENDWELL = "https://mendwell-agentic.vercel.app";
 // The build writes callers.js; the tests write the production list.
 mkdirSync(web + "public/bridge", { recursive: true });
-writeFileSync(web + "public/bridge/callers.js", renderCallers([MENDWELL, "https://voltparts-agentic.vercel.app"], { origin: "https://w3gent.vercel.app" }));
+// The production list, as site-actions.test.mjs writes it: test files run in parallel.
+writeFileSync(web + "public/bridge/callers.js", renderCallers(DEFAULT_WATCH_CALLERS, { origin: "https://w3gent.vercel.app" }));
 copyBrowserModules(web);
 const { registerActions } = await import("../public/bridge/bridge-actions.js");
 

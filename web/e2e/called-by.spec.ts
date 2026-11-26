@@ -92,3 +92,25 @@ test("a page that isn't an allowed caller isn't offered start_watch", async ({ p
   const r = await page.request.get("/api/watches");
   expect(r.status() === 401 || ((await r.json()).watches ?? []).length === 0).toBe(true);
 });
+
+test("a provider that declares nothing watchable is refused in W3GENT's own window", async ({ page, context }) => {
+  // The shop's declaration without its watch block.
+  const decl = await (await page.request.get(SHOP + "/agent-manifest.json")).json();
+  delete decl.w3gent.capabilities[0].watch;
+  await page.request.put(SHOP + "/.well-known/w3gent.json", { data: JSON.stringify(decl.w3gent) });
+  await page.goto(REPAIRS + "/");
+  await ask(page, "called-by: tell me when BAT-1 is back");
+  const chat = page.locator('[data-ns-slot="chat"]');
+  const card = chat.locator(".ns-consent").filter({ hasText: "localhost:3100" }).last();
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await card.getByRole("button", { name: "Allow", exact: true }).click();
+  const open = chat.getByRole("button", { name: "Open W3GENT" });
+  await expect(open).toBeVisible({ timeout: 30_000 });
+  const popupPromise = context.waitForEvent("page");
+  await open.click();
+  const popup = await popupPromise;
+  const reason = popup.getByTestId("start-watch-reason");
+  await expect(reason).toContainText("This site doesn't declare any feed that can be watched.", { timeout: 30_000 });
+  await popup.getByRole("button", { name: "Close" }).click();
+  await expect(chat).toContainText("No watch was started: This site doesn't declare any feed that can be watched.", { timeout: 30_000 });
+});

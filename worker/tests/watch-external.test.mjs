@@ -33,7 +33,7 @@ test("the public list shows only declared watchable feeds, with numeric fields a
   assert.deepEqual(f.cadences, [60, 300, 900, 3600]);
   assert.equal(f.followupAction, "reserve_part");
   assert.equal(JSON.stringify(r.json).includes("availability.json"), false, "no feed URL");
-  assert.match(r.headers.get("cache-control") || "", /public, max-age=300/);
+  assert.match(r.headers.get("cache-control") || "", /private, max-age=300/);
 });
 
 test("the public list refuses a non-origin and answers feeds [] for a site with no declaration", async () => {

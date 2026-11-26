@@ -11,9 +11,25 @@ const el = (tag, props = {}, ...children) => {
   return n;
 };
 
-export function renderStartWatch(spec, { onConfirm, onCancel }) {
+const styles = () => {
   document.title = "Watch with W3GENT";
   if (!document.querySelector('link[href$="start-watch.css"]')) document.head.append(el("link", { rel: "stylesheet", href: new URL("./start-watch.css", import.meta.url).href }));
+};
+
+// Why W3GENT can't start this watch, shown before any form; resolves when the visitor closes it.
+export function showStartWatchReason(message) {
+  styles();
+  return new Promise((resolve) => {
+    const close = el("button", { type: "button", class: "sw-primary" }, "Close");
+    close.addEventListener("click", () => resolve());
+    const card = el("section", { class: "sw-card", "data-testid": "start-watch-reason", role: "alert" }, el("h1", { tabIndex: -1 }, "W3GENT can't start this watch"), el("p", {}, message), el("div", { class: "sw-actions" }, close));
+    document.body.replaceChildren(el("main", { class: "sw" }, card));
+    close.focus();
+  });
+}
+
+export function renderStartWatch(spec, { onConfirm, onCancel, busy = () => false }) {
+  styles();
   const status = el("p", { class: "sw-status", role: "status", "data-testid": "start-watch-status" });
   const heading = el("h1", { tabIndex: -1 }, spec.heading);
   const box = spec.alerts === "offer" ? el("input", { type: "checkbox", id: "sw-alert", checked: true }) : null;
@@ -39,31 +55,38 @@ export function renderStartWatch(spec, { onConfirm, onCancel }) {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (final) return;
-    start.disabled = true;
+    // Cancel stays off while the start is in flight: the watch may be being created.
+    start.disabled = cancel.disabled = true;
     status.textContent = "Starting the watch…";
     void Promise.resolve(onConfirm({ alertMe: box ? box.checked : false })).finally(() => {
-      if (!final) start.disabled = false;
+      if (!final) start.disabled = cancel.disabled = false;
     });
   });
   cancel.addEventListener("click", () => {
-    if (final) return;
+    if (final || busy()) return;
     final = true;
     status.textContent = "Cancelled. No watch was started.";
     start.disabled = cancel.disabled = true;
     onCancel();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !final) cancel.click();
+    if (e.key === "Escape" && !final && !busy()) cancel.click();
   });
   document.body.replaceChildren(el("main", { class: "sw" }, form));
   heading.focus();
 
   return {
-    showError(message, { final: isFinal } = {}) {
+    showError(message, { final: isFinal, onClose } = {}) {
       status.textContent = message;
       if (isFinal) {
         final = true;
         start.disabled = cancel.disabled = true;
+        if (onClose) {
+          const close = el("button", { type: "button", class: "sw-primary" }, "Close");
+          close.addEventListener("click", onClose);
+          form.append(el("div", { class: "sw-actions" }, close));
+          close.focus();
+        }
       }
     },
     showDone({ title, describe, manage, alertsOn }, onClose) {
