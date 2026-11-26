@@ -87,8 +87,29 @@ export function loadWindowedBridgeClient(): Promise<BridgeClientClass> {
   return windowed;
 }
 
+// A page opened directly (a notification click, a bookmark) may be the first W3GENT page this
+// browser sees. One shared ensure, as useWorkspace does: the first call sets the cookie, the
+// second creates the workspace.
+let ensuring: Promise<void> | null = null;
+function ensureWorkspace(): Promise<void> {
+  ensuring ??= (async () => {
+    const once = () => fetch("/api/workspace/ensure", { method: "POST", cache: "no-store" }).then((r) => r.json()).catch(() => null);
+    if ((await once())?.pending) await once();
+  })().finally(() => {
+    ensuring = null;
+  });
+  return ensuring;
+}
+
 export async function apiJson(path: string, init?: RequestInit): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> {
-  const r = await fetch(path, { cache: "no-store", ...init }).catch(() => null);
-  const data = r ? await r.json().catch(() => null) : null;
-  return { ok: Boolean(r?.ok), status: r?.status ?? 0, data };
+  const call = async () => {
+    const r = await fetch(path, { cache: "no-store", ...init }).catch(() => null);
+    const data = r ? await r.json().catch(() => null) : null;
+    return { ok: Boolean(r?.ok), status: r?.status ?? 0, data };
+  };
+  const first = await call();
+  // Refused before anything ran, so asking again after the workspace exists is safe.
+  if (first.status !== 401 || first.data?.reason !== "workspace_cookie_missing") return first;
+  await ensureWorkspace();
+  return call();
 }

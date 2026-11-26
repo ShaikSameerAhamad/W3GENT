@@ -22,6 +22,17 @@ export async function shopWithCapabilities(page: Page) {
   return { site, stock };
 }
 
+test("a browser whose first W3GENT page is Watches or Capabilities gets a workspace, not an error", async ({ page }) => {
+  await page.goto("/app/watches");
+  await expect(page.getByText("No watches yet.")).toBeVisible();
+  await expect(page.getByText("Backend unavailable")).toHaveCount(0);
+  await page.context().clearCookies();
+  await page.goto("/app/capabilities");
+  await expect(page.getByText("No sites yet.")).toBeVisible();
+  await expect(page.getByText("Backend unavailable")).toHaveCount(0);
+  expect((await page.context().cookies()).some((c) => c.name === "w3g_ws")).toBe(true);
+});
+
 test("a developer watches a part from a declared feed", async ({ page }) => {
   const { stock } = await shopWithCapabilities(page);
   await page.request.get(SHOP + "/__stock?n=0&rev=1");
