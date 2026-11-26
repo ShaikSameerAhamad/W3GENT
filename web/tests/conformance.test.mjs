@@ -90,6 +90,20 @@ test("the manifest offers the watch actions, and the watch specialist uses them"
   assert.match(specialist.instructions, /never a reservation/);
 });
 
+// Plan 7 Task 4: when another site calls W3GENT, its agents use the two bridge actions.
+test("agentTools has list_public_watchable and start_watch, and watch_specialist names them", { skip }, () => {
+  const manifest = JSON.parse(read("agent-manifest.json"));
+  for (const t of ["list_public_watchable", "start_watch"]) assert.ok(manifest.actions.agentTools.includes(t), t);
+  const network = JSON.parse(read("w3gent.network.json"));
+  const specialist = network.tools.find((t) => t.name === "watch_specialist");
+  assert.match(specialist.instructions, /website_list_public_watchable/);
+  assert.match(specialist.instructions, /website_start_watch/);
+  assert.match(specialist.instructions, /never send names, emails or chat text/);
+  assert.match(specialist.instructions, /never claim a watch started without its id/);
+  const front = network.tools.find((t) => t.name === "front_coordinator");
+  assert.match(front.instructions, /A request from another site to watch something goes to watch_specialist/);
+});
+
 // Plan 5 Task 7: the capability specialist works with capabilities and shares.
 test("the manifest offers the capability and share actions, and the capability specialist uses them", { skip }, () => {
   const manifest = JSON.parse(read("agent-manifest.json"));

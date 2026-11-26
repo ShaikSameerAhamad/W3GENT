@@ -1,0 +1,19 @@
+{
+  "brand": "Fixture repairs",
+  "networks": [
+    {
+      "name": "repairs",
+      "front_man": "repairs_front",
+      "hocon": "./repairs.network.json",
+      "description": "Fixture repair shop that asks W3GENT to watch a part"
+    }
+  ],
+  "llm_router": {
+    "base_url": "/api/llm/v1",
+    "mock": false
+  },
+  "allowed_peers": ["http://localhost:3100"],
+  "peer_policy": {
+    "mode": "closed"
+  }
+}
