@@ -132,3 +132,19 @@ export async function packagesRoute(db, ws, request, path, now, env = {}) {
   }
   return null;
 }
+
+// A listed site's packages, as public rows ('' workspace) for W3GENT's signed index. Replaces the
+// site's earlier public rows. Never throws.
+export async function checkListedPackages(db, origin, now, env) {
+  try {
+    const found = await packageUrlsFor(new URL(origin + "/"), env);
+    const stmts = [db.prepare("DELETE FROM package_checks WHERE workspace_id='' AND origin=?").bind(origin)];
+    await db.batch(stmts);
+    if (found.reason) return 0;
+    for (const url of found.urls) await store(db, "", origin, url, await checkPackageUrl(url, env), now);
+    return found.urls.length;
+  } catch (e) {
+    console.error("listed package check stopped:", origin, String(e?.message || e).slice(0, 200));
+    return 0;
+  }
+}

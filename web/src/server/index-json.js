@@ -32,3 +32,24 @@ export async function fetchIndexJson({ env = process.env, fetchImpl = fetch, tim
     return unavailable();
   }
 }
+
+// Plan 7b: W3GENT's WebAgentica signed agent index (/index.agents.json) and the public key to pin
+// for it (/index.agents.pub.pem). Public, CORS *, cached an hour (the index changes at most daily).
+const CACHE_HOUR = "public, max-age=3600, s-maxage=3600";
+export async function fetchSignedIndex(which, { env = process.env, fetchImpl = fetch, timeoutMs = 10000 } = {}) {
+  const target = backendConfig(env);
+  if (!target) return unavailable();
+  try {
+    const upstream = await fetchImpl(new URL(which === "key" ? "/index/agents/key" : "/index/agents", target.base), { headers: { "x-demo-auth": target.auth }, signal: AbortSignal.timeout(timeoutMs) });
+    if (!upstream.ok) return unavailable();
+    const text = await upstream.text();
+    if (which === "key") {
+      if (!text.startsWith("-----BEGIN PUBLIC KEY-----")) return unavailable();
+      return new Response(text, { status: 200, headers: { "content-type": "application/x-pem-file", "access-control-allow-origin": "*", "cache-control": CACHE_HOUR, "x-key-fingerprint": upstream.headers.get("x-key-fingerprint") || "", "x-content-type-options": "nosniff" } });
+    }
+    JSON.parse(text);
+    return new Response(text, { status: 200, headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": CACHE_HOUR, "x-content-type-options": "nosniff" } });
+  } catch {
+    return unavailable();
+  }
+}

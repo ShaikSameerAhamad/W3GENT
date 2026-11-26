@@ -38,9 +38,15 @@ export default function Docs() {
           <li>Filters only hide entries; they never reorder the rest. Each entry says why it&apos;s there: in the official directory, listed by its verified owner, files checked by W3GENT&apos;s server, also in NANDA Index.</li>
           <li>A site is listed only when its owner proves control (a code at its <span className="font-mono">/.well-known/w3gent-verify.txt</span>) and W3GENT&apos;s server checks its files: public, valid, readable by other sites (CORS), with a front agent and at least two agents.</li>
           <li>Listings are rechecked daily. A site whose code is gone is hidden at once; one whose files fail twice in a row is hidden until they pass again.</li>
-          <li>The whole index is public at <a href="/index.json" className="font-mono text-vermilion underline underline-offset-4">/index.json</a> under CC0: anyone may copy, filter or rank it their own way.</li>
+          <li>The whole index is public at <a href="/index.json" className="font-mono text-vermilion underline underline-offset-4">/index.json</a> under CC0: anyone may copy, filter or rank it their own way. The order of entries in that file has no meaning. A directory entry&apos;s network URL marked <span className="font-mono">networkUrlGuessed</span> comes from the directory&apos;s link, not from the site.</li>
           <li>There is no paid placement, ever.</li>
         </ul>
+      </section>
+      <section id="signed-index" className="space-y-2">
+        <h2 className="font-semibold">W3GENT&apos;s signed agent index (WebAgentica)</h2>
+        <p className="text-muted">
+          W3GENT also publishes its index of verified WebAgentica agent packages as a signed agent index, in WebAgentica&apos;s own format: <a href="/index.agents.json" className="font-mono text-vermilion underline underline-offset-4">/index.agents.json</a>, signed with W3GENT&apos;s Ed25519 key at <a href="/index.agents.pub.pem" className="font-mono text-vermilion underline underline-offset-4">/index.agents.pub.pem</a>. It lists only packages that verified, on sites in W3GENT&apos;s public listing, in neutral order. To search it from the WebAgentica Chrome Agent Browser, add the index URL in Settings → Search and pin that key. An index is metadata, never authority: the browser verifies each package itself when it opens it.
+        </p>
       </section>
       <section id="nanda" className="space-y-2">
         <h2 className="font-semibold">Registering in NANDA Index</h2>

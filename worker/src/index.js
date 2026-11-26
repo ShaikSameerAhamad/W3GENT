@@ -18,6 +18,7 @@ import { pushRoute, pushKeyRoute } from "./push.js";
 import { watchesRoute, publicWatchableRoute } from "./watches.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
+import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
 
 export async function backendAuthorized(request, env) {
   const given = request.headers.get("x-demo-auth");
@@ -98,6 +99,13 @@ export default {
       if (path === "/nanda/search" && request.method === "GET") return nandaSearchRoute(request);
       if (path === "/index" && request.method === "GET") return indexRoute(env.DB);
       if (path === "/push/key" && request.method === "GET") return pushKeyRoute(env);
+      // Plan 7b: W3GENT's signed agent index and its public key (public).
+      if ((path === "/index/agents" || path === "/index/agents/key") && request.method === "GET") {
+        if (!env.INDEX_SIGNING_JWK) return err("index_unavailable", 503);
+        const key = await importSigningKey(env.INDEX_SIGNING_JWK);
+        if (path === "/index/agents/key") return new Response(publicKeyPem(key.raw), { headers: { "content-type": "application/x-pem-file", "x-key-fingerprint": await keyFingerprint(key.raw) } });
+        return json(await signIndex(await buildIndexContent(env.DB, new Date().toISOString()), key));
+      }
       if (path === "/public/watchable" && request.method === "GET") return publicWatchableRoute(env.DB, request, env, new Date().toISOString());
       const embed = path.match(/^\/embeds\/([^/]+)(\/events)?$/);
       if (embed && !embed[2] && request.method === "GET") return embedViewRoute(env.DB, embed[1], new Date().toISOString(), env);

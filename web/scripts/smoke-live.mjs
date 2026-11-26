@@ -61,5 +61,19 @@ check("/bridge/agent-manifest.json names bridge-actions.js", bridge.actions?.mod
 const watchable = await get("/api/public/watchable?origin=" + encodeURIComponent("https://voltparts-agentic.vercel.app"));
 const watchableBody = await watchable.json().catch(() => ({}));
 check("/api/public/watchable lists VoltParts' get_part_availability", watchable.status === 200 && (watchableBody.feeds || []).some((f) => f.actionName === "get_part_availability"), `status ${watchable.status}, cache ${watchable.headers.get("cache-control")}`);
+// Plan 7b: the signed agent index verifies with its published key (WebAgentica's transcript).
+const pem = await (await get("/index.agents.pub.pem")).text().catch(() => "");
+const der = Buffer.from(pem.replace(/-----[^-]+-----|\s/g, ""), "base64");
+const rawKey = der.subarray(12);
+check("/index.agents.pub.pem is a 32-byte Ed25519 key", der.length === 44 && der.subarray(0, 12).toString("hex") === "302a300506032b6570032100", `${der.length} bytes`);
+const signed = await (await get("/index.agents.json")).json().catch(() => ({}));
+const jcsOf = (v) => (v === null || typeof v !== "object" ? JSON.stringify(v) : Array.isArray(v) ? "[" + v.map(jcsOf).join(",") + "]" : "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + jcsOf(v[k])).join(",") + "}");
+let indexOk = false;
+try {
+  const msg = Buffer.concat([Buffer.from("WebAgents signed document v0"), Buffer.from([0]), Buffer.from(signed.content_type), Buffer.from([0]), Buffer.from(jcsOf(signed.content))]);
+  const key = await crypto.subtle.importKey("raw", rawKey, { name: "Ed25519" }, false, ["verify"]);
+  indexOk = signed.format === "org.webagents:signed-document-v0" && (await crypto.subtle.verify({ name: "Ed25519" }, key, Buffer.from(signed.signature.value, "base64"), msg));
+} catch {}
+check("/index.agents.json verifies with /index.agents.pub.pem", indexOk, `version ${signed.content?.version}, ${(signed.content?.entries || []).length} entries`);
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);
