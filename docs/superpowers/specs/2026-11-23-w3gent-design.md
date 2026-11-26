@@ -158,6 +158,22 @@ Site actions (`site-actions.js`, all schema-validated; the server enforces works
 
 W3GENT is also **callable by other sites.** Its bridge shares the read action `list_public_watchable` and a write `start_watch` that opens in W3GENT's own window, so another agentic site's visitor can set a watch on W3GENT after a consent card. `allowed_peers` and the bridge's allowed-callers list start with VoltParts and Mendwell. Adding more origins is a config change.
 
+*Decisions, 26 Nov (Plan 7):*
+- **Who may call:**
+  - `list_public_watchable` is shared with every site (`"*"`), because it returns only what a provider's public declaration says.
+  - `start_watch` is shared only with exact origins from the build setting `W3GENT_WATCH_CALLERS`, never `"*"`. On production these are Mendwell and VoltParts.
+- **What a caller sends:** `{ provider, actionName?, item, field, op, value, cadence? }`. Never names, emails or chat text, and unknown keys are refused. The caller's origin comes only from the runtime's `context.callerOrigin`; it is stored on the watch as `requested_by` and shown as "Started from <host>".
+- **The window** is W3GENT's own top-level page, so it has the visitor's W3GENT workspace (made there if they have none) and can ask for notification permission in the click. In order:
+  1. It names the caller.
+  2. It shows the draft, read fresh from the provider's declaration and feed as in §7.8.
+  3. It offers "Also alert me in this browser".
+  4. It asks to confirm: "Start watch" or "Cancel".
+
+  The caller gets back only `{ ok, watchId, summary, alertsInThisBrowser, manage }`, a cancel reason, or `unknown`, which is never retried.
+- **Idempotent:** starting a watch the workspace already has returns that watch (`existing: true`) and creates nothing.
+- **Unlinked watches:** a watch started elsewhere links to the workspace's own site and capability records when they exist. Otherwise its alert points to the provider's site, and to Discover so the person can act from W3GENT.
+- **The public read** is limited per IP (300 a day), sends no credentials and is cached for 5 minutes.
+
 Free AI: the manifest's default router is `/api/llm/v1`, backed by the Worker with the owner's NVIDIA key (same model and limits pattern as the providers: per IP, per day, per site, `max_tokens` capped). A partner network loaded by W3GENT runs on W3GENT's router and step limits (spec §4). BYOK stays available in the runtime's settings panel.
 
 ### 7.5 The app (`/app`)
@@ -339,6 +355,7 @@ The demo story itself is chosen after the product is built (owner's decision).
    - Scenario: when a visitor needs a part VoltParts doesn't have in stock, Mendwell offers "tell me when it arrives". After a consent card it calls W3GENT, which sets the watch in W3GENT's own window.
    - This proves W3GENT is callable by other sites, not only a caller. W3GENT's bridge must allow Mendwell's origin for `start_watch`.
    - It is tested both ways with `check_partner.mjs` and in a browser.
+   - *(26 Nov, Plan 7)* Mendwell's only change is its network file: the partner tool `https://w3gent.vercel.app/w3gent`, its label, and the offer instruction. Its `allowed_peers` already has W3GENT. W3GENT's list of who may call `start_watch` is a build-time config (`W3GENT_WATCH_CALLERS`).
 4. Deploy in the providers' documented order (migrations → Workers → sites, preview → promote), with smoke tests before and after. No record changes.
 
 ### 7.13 Open and trusted: the initiative's priorities (amendment, 24 Nov)
