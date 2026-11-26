@@ -121,6 +121,17 @@ export default function Docs() {
         <h2 className="font-semibold">Coming next</h2>
         <p className="text-muted">Other agentic sites calling W3GENT: for example a repair shop&apos;s assistant setting a watch for a part it&apos;s waiting on, in W3GENT&apos;s own window.</p>
       </section>
+      <section id="interop" className="space-y-2">
+        <h2 className="font-semibold">Credits and interoperability</h2>
+        <p data-testid="webagentica-credit" className="text-muted">
+          W3GENT reads WebAgentica agent packages (format 0.1) and publishes a WebAgentica signed agent index. WebAgentica is a research prototype by MIT Media Lab&apos;s Project NANDA and USI (Apache-2.0,{" "}
+          <a href="https://github.com/projnanda/webagentica" className="underline" rel="noopener">
+            github.com/projnanda/webagentica
+          </a>
+          ). W3GENT is independent: not official, not partnered, and it runs no packages. Concepts such as signed packages, run plans and &apos;requirements are not permissions&apos; are theirs.
+        </p>
+        <p className="text-muted">W3GENT runs on Cognizant&apos;s Open Agentic Web runtime and cross-references the NANDA Index. Third-party notices are in the repository&apos;s NOTICE file.</p>
+      </section>
       <section id="specs" className="space-y-2">
         <h2 className="font-semibold">Specifications</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { limitsLine } from "@/lib/agentic/limits-line.js";
 import { useParams, useRouter } from "next/navigation";
 import SiteGraph from "@/components/app/SiteGraph";
 import TestTrace, { type Step } from "@/components/app/TestTrace";
@@ -240,6 +241,9 @@ export default function SiteDetail() {
       <section className="space-y-3 rounded-lg border border-divider bg-surface p-4 text-sm">
         <h2 className="font-semibold">Live test</h2>
         <p className="text-muted">Runs this site&apos;s agents once in your browser with a short question, on your active AI model. W3GENT asks before contacting each site involved.</p>
+        <p className="text-xs text-muted">
+          <span data-testid="limits-line">{limitsLine()}</span> W3GENT stops a live test sooner, after 60 seconds.
+        </p>
         <button type="button" disabled={live.running} onClick={() => void runTest(site)} className="rounded-md bg-vermilion px-3 py-1.5 font-medium text-charcoal outline-none focus-visible:ring-2 focus-visible:ring-ivory disabled:opacity-50">
           {live.running ? "Running…" : "Run live test"}
         </button>

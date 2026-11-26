@@ -400,3 +400,11 @@ test("the trust card shows a NANDA Index flag from the open index", async ({ pag
   await page.getByRole("link", { name: /^Open / }).click();
   await expect(page.getByTestId("nanda-flag")).toHaveText("Also in NANDA Index (domain verified by NANDA)");
 });
+
+
+// Plan 7b: before a run, the site page says at most what the pinned runtime allows.
+test("the site page shows the at-most line before Run live test", async ({ page }) => {
+  await importSite(page, "http://127.0.0.1:8790/fixture_good");
+  await page.getByRole("link", { name: /^Open / }).click();
+  await expect(page.getByTestId("limits-line")).toHaveText("At most 24 agent calls, 4 partner calls (1 per partner site) and 90 seconds per message, the pinned runtime's limits.");
+});
