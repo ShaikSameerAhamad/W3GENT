@@ -42,3 +42,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Written by agent/build-agent.mjs (Plan 7)
+public/bridge/callers.js

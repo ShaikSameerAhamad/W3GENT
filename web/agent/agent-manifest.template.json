@@ -83,7 +83,9 @@
       "list_watches",
       "prepare_watch",
       "activate_watch",
-      "pause_watch"
+      "pause_watch",
+      "list_public_watchable",
+      "start_watch"
     ]
   }
 }

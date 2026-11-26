@@ -58,6 +58,11 @@ export const ALLOWED_ROUTES = [
   { method: "GET", pattern: /^watches\/wat_[0-9a-f]{12}$/ },
   { method: "DELETE", pattern: /^watches\/wat_[0-9a-f]{12}$/ },
   { method: "POST", pattern: /^watches\/wat_[0-9a-f]{12}\/(pause|resume)$/ },
+  // Plan 7: being called by other sites.
+  { method: "GET", path: "public/watchable", public: true },
+  { method: "POST", path: "watches/external/draft", slow: true },
+  { method: "POST", path: "watches/external", slow: true },
+  { method: "GET", pattern: /^watches\/wat_[0-9a-f]{12}\/events\/wev_[0-9a-f]{12}$/ },
   { method: "POST", pattern: /^watches\/wat_[0-9a-f]{12}\/events\/wev_[0-9a-f]{12}\/seen$/ },
 ];
 

@@ -8,6 +8,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { applyFoundation } from "./patches/patch-foundation.mjs";
+import { renderCallers, callersFromEnv } from "./callers.mjs";
 
 export const RUNTIME_PIN = "e34299792cb85f6eb27fed896fdedf65880b458b";
 const REPO = "https://github.com/cognizant-ai-labs/agentic-web.git";
@@ -86,6 +87,10 @@ export function buildAgent({ webRoot, origin = process.env.W3GENT_ORIGIN || "htt
   copyBrowserModules(webRoot);
   const template = fs.readFileSync(path.join(webRoot, "agent", "agent-manifest.template.json"), "utf8");
   fs.writeFileSync(path.join(pub, "agent-manifest.json"), renderManifest(template, origin));
+
+  // Who may call start_watch (Plan 7); written before the build names bridge-actions.js.
+  fs.mkdirSync(path.join(pub, "bridge"), { recursive: true });
+  fs.writeFileSync(path.join(pub, "bridge", "callers.js"), renderCallers(callersFromEnv(process.env.W3GENT_WATCH_CALLERS), { origin }));
 
   const builder = path.join(skill, "scripts", "build_network.mjs");
   const args = [builder, path.join(pub, "w3gent.hocon"), "--manifest", path.join(pub, "agent-manifest.json")];
