@@ -20,6 +20,8 @@ import { dashboardRoute, publicDashboardRoute } from "./dashboards.js";
 import { demandRoute, publicDemandRoute } from "./demand.js";
 import { receiptsRoute } from "./receipts.js";
 import { analyticsRoute } from "./calls.js";
+import { inboxRoute } from "./inbox.js";
+import { bump } from "./stats.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
@@ -43,7 +45,10 @@ async function workspaceRoute(request, env, path, now) {
       if (!(await hit(db, "wsnew:" + day, ip, Number(env.WS_NEW_IP_DAY || 50), day)).ok) return err("workspace_limit", 429);
     }
     const ws = await ensureWorkspace(db, secret, now);
-    if (ws.created) await recordActivity(db, ws.id, "workspace.created", {}, now);
+    if (ws.created) {
+      await recordActivity(db, ws.id, "workspace.created", {}, now);
+      await bump(db, now, "workspaces_new");
+    }
     return json({ ok: true, workspaceId: ws.id, created: ws.created });
   }
   const ws = await resolveWorkspace(db, secret, now);
@@ -83,6 +88,7 @@ async function workspaceRoute(request, env, path, now) {
     (await demandRoute(db, ws, request, path, now, env)) ??
     (await receiptsRoute(db, ws, request, path, now, env)) ??
     (await analyticsRoute(db, ws, request, path, now, env)) ??
+    (await inboxRoute(db, ws, request, path, now)) ??
     (await trustRoute(db, ws, request, path, now, env)) ??
     (await listingsRoute(db, ws, request, path, now, env)) ??
     (await sharesRoute(db, ws, request, path, now, env)) ??
@@ -123,7 +129,7 @@ export default {
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/") || path === "/receipts" || path.startsWith("/receipts/")) {
+      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/") || path === "/receipts" || path.startsWith("/receipts/") || path === "/inbox" || path.startsWith("/inbox/")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }

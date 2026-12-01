@@ -9,6 +9,7 @@ import { safeFetchText } from "./safe-fetch.js";
 import { fetchDeclaration, reuseFor, exactOrigin } from "./declaration.js";
 import { hashId } from "./crypto.js";
 import { loopback } from "./capabilities.js";
+import { checkSiteFiles } from "./site-check.js";
 import { parseCondition, evaluate, readFeedItem, validCadence, isStale, describe, CADENCES } from "./watch-core.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -56,6 +57,14 @@ export function toWatch(r, nowMs = Date.now()) {
     describe: describe({ providerName: r.provider_name, itemValue: r.item_value, field: r.field, op: r.op, value: r.value }),
   };
 }
+// The single watch and its alert carry Drift Guard's fingerprints; the list doesn't (snapshots are big).
+const withDrift = (w, now) => {
+  let drift = null;
+  try {
+    drift = w.drift ? JSON.parse(w.drift) : null;
+  } catch {}
+  return { ...toWatch(w, Date.parse(now)), drift };
+};
 const toEvent = (r) => ({ id: r.id, watchId: r.watch_id, observed: r.observed, revision: r.revision, sourceTime: r.source_time, createdAt: r.created_at, pushedAt: r.pushed_at, seenAt: r.seen_at });
 // An alert with its latest outcome, so its page stays locked after a reload.
 async function withAttempt(db, ws, e) {
@@ -106,7 +115,7 @@ async function resolveSource({ origin, actionName, networkUrl = null, effect = "
       followupAction: entry.watch.followup_action ?? null,
       describe: d,
     },
-    row: { entry, actionName: name, cond: cond.condition, item, trueNow, providerName, cadence: b.cadence, itemValue: b.itemValue },
+    row: { entry, actionName: name, cond: cond.condition, item, trueNow, providerName, cadence: b.cadence, itemValue: b.itemValue, declarationHash: fetched.sha256 ?? null, networkUrl: networkUrl ?? fetched.declaration.provider.networkUrl ?? null },
   };
 }
 
@@ -135,7 +144,7 @@ async function resolveApp(db, ws, b, env) {
   if (!site) return err("capability_not_found", 404);
   const r = await resolveSource({ origin: site.origin, actionName: cap.action_name, networkUrl: site.network_url, effect: cap.effect }, b, env);
   if (r instanceof Response) return r;
-  return { ...r, link: { siteId: site.id, capabilityId: cap.id }, origin: site.origin };
+  return { ...r, link: { siteId: site.id, capabilityId: cap.id }, origin: site.origin, site };
 }
 
 // A watch started elsewhere links to this workspace's own records of the same provider network
@@ -192,16 +201,37 @@ async function create(db, ws, request, now, env, external) {
   if (!(await writeAllowed(db, ws, now, env))) return err("rate_limited", 429);
   const id = "wat_" + hex(6);
   const due = new Date(Date.parse(now) + cadence * 1000).toISOString();
+  const drift = await driftAtStart(db, ws, r, env, now);
   await db
     .prepare(
-      "INSERT INTO watches(id, workspace_id, site_id, capability_id, origin, provider_name, action_name, followup_action, feed_url, item_key, item_value, field, op, value, cadence, status, last_match, last_value, last_revision, last_source_time, last_checked_at, last_ok_at, failures, due_at, created_at, requested_by) " +
-        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?)",
+      "INSERT INTO watches(id, workspace_id, site_id, capability_id, origin, provider_name, action_name, followup_action, feed_url, item_key, item_value, field, op, value, cadence, status, last_match, last_value, last_revision, last_source_time, last_checked_at, last_ok_at, failures, due_at, created_at, requested_by, drift) " +
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?)",
     )
-    .bind(id, ws.id, r.link.siteId, r.link.capabilityId, r.origin, providerName, actionName, entry.watch.followup_action ?? null, entry.watch.feed_url, entry.watch.item_key, itemValue, cond.field, cond.op, cond.value, cadence, "active", trueNow ? 1 : 0, item.value, item.revision, item.sourceTime, now, now, due, now, r.requestedBy ?? null)
+    .bind(id, ws.id, r.link.siteId, r.link.capabilityId, r.origin, providerName, actionName, entry.watch.followup_action ?? null, entry.watch.feed_url, entry.watch.item_key, itemValue, cond.field, cond.op, cond.value, cadence, "active", trueNow ? 1 : 0, item.value, item.revision, item.sourceTime, now, now, due, now, r.requestedBy ?? null, drift)
     .run();
   const via = r.requestedBy ? { via: new URL(r.requestedBy).host } : {};
   await recordActivity(db, ws.id, "watch.activated", { watch: id, origin: r.origin, condition: describe({ providerName, itemValue, ...cond }).condition, ...via }, now);
   return json({ ok: true, watch: toWatch(await db.prepare("SELECT * FROM watches WHERE id=?").bind(id).first(), Date.parse(now)) });
+}
+
+// Drift Guard (design 7.15): the provider's file fingerprints when the watch starts. The two files are
+// read by the server's files check; the declaration's hash is from the read the activation just made.
+// A file that can't be read leaves no fingerprint, and never blocks the watch.
+async function driftAtStart(db, ws, r, env, now) {
+  const networkUrl = r.row.networkUrl;
+  if (!networkUrl || !r.row.declarationHash) return null;
+  const at = networkUrl.lastIndexOf("/");
+  const files = await checkSiteFiles(networkUrl.slice(0, at), networkUrl.slice(at + 1), { allowLoopback: loopback(env) });
+  if (!files.manifestHash) return null;
+  const site = r.site ?? null;
+  const same = site && site.network_url === networkUrl && site.manifest_hash === files.manifestHash && site.network_hash === files.networkHash;
+  let snapshot = null;
+  if (same) {
+    try {
+      snapshot = JSON.parse(site.snapshot);
+    } catch {}
+  }
+  return JSON.stringify({ networkUrl, manifestHash: files.manifestHash, networkHash: files.networkHash, declarationHash: r.row.declarationHash, snapshot, savedAt: now });
 }
 
 const own = (db, ws, id) => db.prepare("SELECT * FROM watches WHERE id=? AND workspace_id=?").bind(id, ws.id).first();
@@ -271,14 +301,14 @@ export async function watchesRoute(db, ws, request, path, now, env = {}) {
     const events = (await db.prepare("SELECT * FROM watch_events WHERE watch_id=? AND workspace_id=? ORDER BY created_at DESC LIMIT 50").bind(w.id, ws.id).all()).results;
     const out = [];
     for (const e of events) out.push(await withAttempt(db, ws, e));
-    return json({ ok: true, watch: toWatch(w, Date.parse(now)), events: out });
+    return json({ ok: true, watch: withDrift(w, now), events: out });
   }
   const ev = path.match(/^\/watches\/(wat_[0-9a-f]{12})\/events\/(wev_[0-9a-f]{12})$/);
   if (ev && m === "GET") {
     const w = await own(db, ws, ev[1]);
     const e = w && (await db.prepare("SELECT * FROM watch_events WHERE id=? AND watch_id=? AND workspace_id=?").bind(ev[2], w.id, ws.id).first());
     if (!e) return err("watch_not_found", 404);
-    return json({ ok: true, watch: toWatch(w, Date.parse(now)), event: await withAttempt(db, ws, e) });
+    return json({ ok: true, watch: withDrift(w, now), event: await withAttempt(db, ws, e) });
   }
   if (one && m === "DELETE") {
     const w = await own(db, ws, one[1]);

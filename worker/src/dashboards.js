@@ -7,6 +7,7 @@ import { base64url, hashId } from "./crypto.js";
 import { recordActivity } from "./activity.js";
 import { recheckVerificationRow } from "./trust.js";
 import { ownerAnalytics } from "./calls.js";
+import { bump } from "./stats.js";
 
 const DAY_MS = 86400000;
 
@@ -62,6 +63,7 @@ export async function dashboardRoute(db, ws, request, path, now) {
     .bind(id("dsh_"), ws.id, site.id, await tokenHash(token), now)
     .run();
   await recordActivity(db, ws.id, "dashboard.created", { origin: site.origin }, now);
+  await bump(db, now, "public_dashboards_on");
   return json({ ok: true, url: "/d/" + token });
 }
 

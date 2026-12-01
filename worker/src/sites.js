@@ -13,6 +13,7 @@ import { checkSiteFiles } from "./site-check.js";
 import { loopback } from "./capabilities.js";
 import { dashboardFor, removeDashboards, forgetDashboards } from "./dashboards.js";
 import { removeDemandKey, forgetDemandKeys } from "./demand.js";
+import { bump, sample } from "./stats.js";
 
 const MAX_SNAPSHOT = 65536;
 const MAX_STEPS = 200;
@@ -141,15 +142,18 @@ async function importSite(db, ws, request, now, env) {
     const newId = id("site_");
     await db
       .prepare(
-        "INSERT INTO sites(id, workspace_id, network_url, origin, network_name, source, status, manifest_hash, network_hash, snapshot, fetched_at, last_test_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL) " +
+        "INSERT INTO sites(id, workspace_id, network_url, origin, network_name, source, status, manifest_hash, network_hash, snapshot, fetched_at, last_test_id, added_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL,?) " +
           "ON CONFLICT(workspace_id, network_url) DO UPDATE SET source=excluded.source, manifest_hash=excluded.manifest_hash, network_hash=excluded.network_hash, snapshot=excluded.snapshot, fetched_at=excluded.fetched_at, " +
           "status=CASE WHEN sites.network_hash=excluded.network_hash AND sites.manifest_hash=excluded.manifest_hash THEN sites.status ELSE 'declared' END",
       )
-      .bind(newId, ws.id, parsed.networkUrl, parsed.origin, parsed.networkName, b.source, "declared", b.manifestHash, b.networkHash, snapshot, now)
+      .bind(newId, ws.id, parsed.networkUrl, parsed.origin, parsed.networkName, b.source, "declared", b.manifestHash, b.networkHash, snapshot, now, now)
       .run();
     const row = await db.prepare("SELECT * FROM sites WHERE workspace_id=? AND network_url=?").bind(ws.id, parsed.networkUrl).first();
     // The upsert updated a row another import inserted first: that's an update, not a new site.
-    if (row.id === newId) await recordActivity(db, ws.id, "site.added", { networkName: parsed.networkName, origin: parsed.origin, source: b.source }, now);
+    if (row.id === newId) {
+      await recordActivity(db, ws.id, "site.added", { networkName: parsed.networkName, origin: parsed.origin, source: b.source }, now);
+      await bump(db, now, "sites_added");
+    }
     else await recordActivity(db, ws.id, "site.updated", { networkName: parsed.networkName, origin: parsed.origin }, now);
     return json({ ok: true, site: toSite(row) });
   }
@@ -187,8 +191,9 @@ async function addTest(db, ws, siteId, request, now, env) {
 }
 
 // The server's files check for any added site (the same checks a public listing needs), stored on the
-// site so its Overview, the public dashboard and the daily recheck share one result. A site the Worker
-// couldn't reach keeps its last result.
+// site so its Overview, the public dashboard and the hourly owner pass (owner-pass.js) share one result.
+// A site the Worker couldn't reach keeps its last result.
+export const hashesOf = (files) => (files.manifestHash ? JSON.stringify({ manifestHash: files.manifestHash, networkHash: files.networkHash }) : null);
 const TRANSIENT = new Set(["couldn't be reached", "took too long"]);
 async function fileCheck(db, ws, siteId, now, env) {
   const site = await getSite(db, ws, siteId);
@@ -198,7 +203,9 @@ async function fileCheck(db, ws, siteId, now, env) {
   const files = await checkSiteFiles(baseOf(site.network_url), site.network_name, { allowLoopback: loopback(env) });
   const transient = files.checks.some((c) => c.status === "failed" && [...TRANSIENT].some((t) => String(c.detail).endsWith(t)));
   if (files.subrequestLimit || transient) return err("site_unreachable", 503);
-  await db.prepare("UPDATE sites SET files_check=?, files_checked_at=? WHERE id=?").bind(JSON.stringify(files.checks), now, siteId).run();
+  await db.prepare("UPDATE sites SET files_check=?, files_checked_at=?, files_hashes=? WHERE id=?").bind(JSON.stringify(files.checks), now, hashesOf(files), siteId).run();
+  // The first real number an owner sees: time from adding the site to its first stored check (design 7.15).
+  if (!site.files_check && site.added_at) await sample(db, now, "first_number_ms", Date.parse(now) - Date.parse(site.added_at));
   return json({ ok: true, filesCheck: { checks: files.checks, checkedAt: now } });
 }
 

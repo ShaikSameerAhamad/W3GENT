@@ -9,6 +9,7 @@ const ORIGIN = "https://w3gent.vercel.app";
 const MAX_BYTES = 524288;
 const REASONS = { redirects: "it redirects", not_found: "not found (404)", unsafe_url: "not a public HTTPS address", timeout: "took too long", too_large: "larger than 512 KB", http_error: "answered with an error", unreachable: "couldn't be reached" };
 
+const sha256 = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const corsOk = (headers) => {
   const v = headers?.get?.("access-control-allow-origin");
   return v === "*" || v === ORIGIN;
@@ -22,9 +23,12 @@ export async function checkSiteFiles(base, networkName, { fetchImpl = fetch, all
     if (!ok) failed = true;
     return ok;
   };
-  const finish = (extra = {}) => {
+  const texts = {};
+  const finish = async (extra = {}) => {
     for (const id of CHECK_IDS.slice(checks.length)) checks.push({ id, status: "failed", detail: "not checked" });
-    return { ok: !failed && checks.every((c) => c.status === "passed"), checks, networkUrl: base + "/" + networkName, ...(subrequestLimit ? { subrequestLimit: true } : {}), ...extra };
+    // The files' fingerprints (the same SHA-256 of the text a browser computes), when both were read.
+    const hashes = texts.manifest !== undefined && texts.network !== undefined ? { manifestHash: await sha256(texts.manifest), networkHash: await sha256(texts.network) } : {};
+    return { ok: !failed && checks.every((c) => c.status === "passed"), checks, networkUrl: base + "/" + networkName, ...hashes, ...(subrequestLimit ? { subrequestLimit: true } : {}), ...extra };
   };
   let subrequestLimit = false;
   const get = async (url) => {
@@ -44,6 +48,7 @@ export async function checkSiteFiles(base, networkName, { fetchImpl = fetch, all
   if (!mark("https", u.protocol === "https:" || loopback, u.protocol === "https:" ? "served over HTTPS" : "not served over HTTPS")) return finish();
 
   const m = await get(base + "/agent-manifest.json");
+  if (m.ok) texts.manifest = m.text;
   if (!mark("manifest_found", m.ok, m.ok ? "agent-manifest.json is public" : `agent-manifest.json ${REASONS[m.reason] || m.reason}`)) return finish();
   if (!mark("manifest_cors", corsOk(m.headers), corsOk(m.headers) ? "other sites may read it" : "no CORS header allowing other sites to read it")) return finish();
   let manifest;
@@ -65,6 +70,7 @@ export async function checkSiteFiles(base, networkName, { fetchImpl = fetch, all
     return finish({ manifest });
   }
   const n = await get(fileUrl);
+  if (n.ok) texts.network = n.text;
   if (!mark("network_found", n.ok, n.ok ? "the network file is public" : `the network file ${REASONS[n.reason] || n.reason}`)) return finish({ manifest });
   if (!mark("network_cors", corsOk(n.headers), corsOk(n.headers) ? "other sites may read it" : "no CORS header allowing other sites to read it")) return finish({ manifest });
   if (!/\.json$/i.test(new URL(fileUrl).pathname)) {

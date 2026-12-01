@@ -79,3 +79,19 @@ test("the analytics route needs the workspace and passes its days through", asyn
   await proxyApi(new Request(ORIGIN + `/api/sites/${SITE}/analytics?days=30`, { headers: cookie }), `sites/${SITE}/analytics`, { env: ENV, fetchImpl: f });
   assert.equal(f.calls[0].url, `https://backend.test/sites/${SITE}/analytics?days=30`);
 });
+
+test("inbox routes need the workspace", async () => {
+  await expectWorkspaceRoutes([
+    ["GET", "inbox"],
+    ["POST", "inbox/dismiss"],
+  ]);
+  await expectRefused([["POST", "inbox"], ["GET", "inbox/dismiss"]]);
+});
+
+// Plan 1 M4: a workspace already deleted elsewhere answers 401; the cookie still goes.
+test("forgetting an already-deleted workspace clears the cookie", async () => {
+  const gone = async () => new Response(JSON.stringify({ ok: false, reason: "workspace_cookie_missing" }), { status: 401 });
+  const r = await proxyApi(req("POST", "workspace/forget", cookie), "workspace/forget", { env: ENV, fetchImpl: gone });
+  assert.equal(r.status, 401);
+  assert.match(r.headers.get("set-cookie") ?? "", /^w3g_ws=; .*Max-Age=0/);
+});

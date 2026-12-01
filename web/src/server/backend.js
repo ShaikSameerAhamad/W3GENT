@@ -85,6 +85,8 @@ export const ALLOWED_ROUTES = [
   { method: "POST", pattern: /^receipts\/att_[0-9a-f]{12}\/check$/, slow: true },
   { method: "GET", path: "receipts/export" },
   { method: "GET", pattern: new RegExp(`^sites/${SITE}/analytics$`) },
+  { method: "GET", path: "inbox" },
+  { method: "POST", path: "inbox/dismiss" },
 ];
 
 const matches = (r, method, routePath) => r.method === method && (r.path ? r.path === routePath : r.pattern.test(routePath));
@@ -200,7 +202,8 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
   } catch {
     return reply({ ok: false, reason: "backend_unavailable" }, 503);
   }
-  if (routePath === "workspace/forget" && upstream.ok) setCookie = clearedWorkspaceCookie();
+  // A workspace already gone (401) is forgotten too: the cookie that points at it goes (Plan 1 M4).
+  if (routePath === "workspace/forget" && (upstream.ok || upstream.status === 401)) setCookie = clearedWorkspaceCookie();
   const extra = setCookie ? { "set-cookie": setCookie } : {};
   return new Response(text, {
     status: upstream.status,
