@@ -19,6 +19,7 @@ import { watchesRoute, publicWatchableRoute } from "./watches.js";
 import { dashboardRoute, publicDashboardRoute } from "./dashboards.js";
 import { demandRoute, publicDemandRoute } from "./demand.js";
 import { receiptsRoute } from "./receipts.js";
+import { analyticsRoute } from "./calls.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
@@ -81,6 +82,7 @@ async function workspaceRoute(request, env, path, now) {
     (await dashboardRoute(db, ws, request, path, now)) ??
     (await demandRoute(db, ws, request, path, now, env)) ??
     (await receiptsRoute(db, ws, request, path, now, env)) ??
+    (await analyticsRoute(db, ws, request, path, now, env)) ??
     (await trustRoute(db, ws, request, path, now, env)) ??
     (await listingsRoute(db, ws, request, path, now, env)) ??
     (await sharesRoute(db, ws, request, path, now, env)) ??

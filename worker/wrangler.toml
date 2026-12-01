@@ -33,6 +33,8 @@ IP_DASHBOARD_READS_DAY = "600"
 # O2: who's waiting (public demand reads per IP and per demand key).
 IP_DEMAND_READS_DAY = "300"
 DEMAND_READS_DAY = "500"
+# O2: calls through W3GENT are counted from this day (set at deploy).
+CALLS_COUNTING_SINCE = "2026-12-01"
 # Web Push (Plan 6): the public VAPID key; its private half is the secret VAPID_PRIVATE_JWK.
 VAPID_PUBLIC_KEY = "BNh9oVKZG5S-BbwklEw40r_VrNAP8tml2f_cXJGOTh6-hQrL4Q9wa1EbznR6l8B8ByTx8kLo0OJMglcycNQs2NQ"
 

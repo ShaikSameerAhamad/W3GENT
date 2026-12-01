@@ -7,6 +7,7 @@ import { hit, utcDay } from "./limits.js";
 import { base64url, hashId } from "./crypto.js";
 import { exactOrigin, fetchDeclaration, reuseFor, frameAncestorsFor } from "./declaration.js";
 import { loopback } from "./capabilities.js";
+import { countCall, W3GENT_CALLER } from "./calls.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const baseOf = (networkUrl) => networkUrl.slice(0, networkUrl.lastIndexOf("/"));
@@ -195,6 +196,8 @@ async function attempt(db, ws, request, now, env) {
     .prepare("INSERT INTO action_attempts(id, workspace_id, share_id, watch_event_id, origin, action_name, status, provider_reference, summary, created_at, verify_url, evidence) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
     .bind(id, ws.id, share?.id ?? null, event?.id ?? null, source.origin, source.action_name, b.status, b.providerReference ?? null, b.summary ?? null, now, keepVerifyUrl(b.verifyUrl, source.origin, env), b.evidence ? JSON.stringify(b.evidence) : null)
     .run();
+  // An alert's write outcome is a call through W3GENT; a share's is counted by its embed event already.
+  if (event && b.status !== "failed") await countCall(db, { base: source.origin, caller: W3GENT_CALLER, actionName: source.action_name, channel: "alert", outcome: b.status }, now);
   await recordActivity(db, ws.id, "action.attempt", { action: source.action_name, origin: source.origin, status: b.status, via: share ? "share" : "watch", ...(b.providerReference ? { reference: b.providerReference } : {}) }, now);
   return json({ ok: true, attempt: { id, actionName: source.action_name, origin: source.origin, status: b.status, providerReference: b.providerReference ?? null, summary: b.summary ?? null, createdAt: now } });
 }
@@ -258,15 +261,21 @@ export async function embedViewRoute(db, token, now, env = {}) {
 export async function embedEventRoute(db, token, request, now, env = {}) {
   if (!TOKEN.test(token)) return err("share_not_found", 404);
   const b = await request.json().catch(() => null);
-  const column = b && typeof b.kind === "string" && Object.hasOwn(EVENT_COLUMNS, b.kind) ? EVENT_COLUMNS[b.kind] : null;
-  if (!column) return err("invalid_event", 400);
-  const row = await db.prepare("SELECT id, status, effect FROM shares WHERE token=?").bind(token).first();
+  const kind = b && typeof b.kind === "string" ? b.kind : null;
+  const column = kind && Object.hasOwn(EVENT_COLUMNS, kind) ? EVENT_COLUMNS[kind] : null;
+  const via = b?.via === undefined ? "embed" : b.via;
+  if ((!column && kind !== "read_ran") || !["embed", "link"].includes(via)) return err("invalid_event", 400);
+  const row = await db.prepare("SELECT id, status, effect, site_base, action_name FROM shares WHERE token=?").bind(token).first();
   if (!row) return err("share_not_found", 404);
-  // A read share has no write window: its write events can only be made up.
-  if (row.effect === "read") return err("invalid_event", 400);
+  // A read share has no write window and a write share runs no read: such events can only be made up.
+  if ((row.effect === "read") !== (kind === "read_ran")) return err("invalid_event", 400);
   const day = utcDay(Date.parse(now));
   const ip = await hashId(env.BACKEND_KEY ?? "", request.headers.get("x-client-ip") || "unknown");
   if (!(await hit(db, `embedev:${day}`, `${row.id}:${ip}`, limit(env, "EMBED_EVENTS_IP_DAY", 100), day)).ok) return err("rate_limited", 429);
-  if (row.status === "active") await db.prepare(`UPDATE shares SET ${column}=${column}+1 WHERE id=?`).bind(row.id).run();
+  if (row.status === "active") {
+    if (column) await db.prepare(`UPDATE shares SET ${column}=${column}+1 WHERE id=?`).bind(row.id).run();
+    // A call through W3GENT (design 7.15): a read run or a write outcome; opening the window isn't one.
+    if (kind !== "write_opened") await countCall(db, { base: row.site_base, caller: W3GENT_CALLER, actionName: row.action_name, channel: via, outcome: kind === "read_ran" ? "ok" : kind }, now);
+  }
   return json({ ok: true });
 }

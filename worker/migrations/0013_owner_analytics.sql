@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS site_callers (
   base TEXT NOT NULL,
   caller TEXT NOT NULL,
   first_seen TEXT NOT NULL,
+  calls INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (base, caller)
 );
 -- What happened on a site since the owner last looked, and what owner alerts bundle.

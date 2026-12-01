@@ -84,6 +84,7 @@ export const ALLOWED_ROUTES = [
   { method: "POST", path: "receipts/check", slow: true },
   { method: "POST", pattern: /^receipts\/att_[0-9a-f]{12}\/check$/, slow: true },
   { method: "GET", path: "receipts/export" },
+  { method: "GET", pattern: new RegExp(`^sites/${SITE}/analytics$`) },
 ];
 
 const matches = (r, method, routePath) => r.method === method && (r.path ? r.path === routePath : r.pattern.test(routePath));

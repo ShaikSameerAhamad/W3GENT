@@ -71,3 +71,11 @@ test("receipts routes need the workspace; checks are slow routes", async () => {
   assert.equal(routeTimeout("POST", "receipts/check"), 25000);
   assert.equal(routeTimeout("POST", "receipts/att_0123456789ab/check"), 25000);
 });
+
+test("the analytics route needs the workspace and passes its days through", async () => {
+  await expectWorkspaceRoutes([["GET", `sites/${SITE}/analytics`]]);
+  await expectRefused([["POST", `sites/${SITE}/analytics`], ["GET", "sites/site_x/analytics"]]);
+  const f = recorder();
+  await proxyApi(new Request(ORIGIN + `/api/sites/${SITE}/analytics?days=30`, { headers: cookie }), `sites/${SITE}/analytics`, { env: ENV, fetchImpl: f });
+  assert.equal(f.calls[0].url, `https://backend.test/sites/${SITE}/analytics?days=30`);
+});

@@ -6,6 +6,7 @@ import { hit, utcDay } from "./limits.js";
 import { base64url, hashId } from "./crypto.js";
 import { recordActivity } from "./activity.js";
 import { recheckVerificationRow } from "./trust.js";
+import { ownerAnalytics } from "./calls.js";
 
 const DAY_MS = 86400000;
 
@@ -103,6 +104,8 @@ export async function publicDashboardRoute(db, request, path, env, now) {
     ok: true,
     site: { name: displayName(snap, row.network_name), origin: row.origin, description: typeof snap.description === "string" ? snap.description : "" },
     health: { checks: row.files_check ? JSON.parse(row.files_check) : [], checkedAt: row.files_checked_at ?? null, verified: true, listed: listing?.status === "listed" },
+    // The same numbers the owner sees for 7 days, under the same floor; site events stay the owner's.
+    analytics: await ownerAnalytics(db, row, { days: 7, nowIso: now, env, withEvents: false }),
     generatedAt: now,
   });
 }
