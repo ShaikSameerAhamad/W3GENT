@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>W3GENT: add your site</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#050608}
+a{color:#ff8a5c;text-decoration:none}a:hover{color:#ffb08f}
+.ob{container-type:inline-size;container-name:ob;min-height:900px;background:radial-gradient(800px 600px at 85% 30%,rgba(232,89,44,.12),transparent 60%),#050608;color:#f4efe6;font-family:Inter,-apple-system,system-ui,sans-serif;display:flex;flex-direction:column;box-sizing:border-box}
+.top{display:flex;align-items:center;gap:12px;padding:22px 32px}
+.split{flex-grow:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;align-items:center;padding:24px 56px 56px;max-width:1360px;margin:0 auto;width:100%;box-sizing:border-box}
+.mark{width:30px;height:30px;border-radius:9px;background:radial-gradient(circle at 35% 30%,#ffc49a,#e8592c 45%,#6d1c0b 90%);box-shadow:0 0 14px rgba(232,89,44,.4)}
+.field{display:flex;gap:8px;padding:6px;border-radius:16px;background:#111419;border:1px solid rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 12px 40px rgba(0,0,0,.4)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,#f06a3a,#e0501f);color:#170a05;border:0;border-radius:11px;padding:12px 20px;font:inherit;font-size:15px;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(232,89,44,.3);white-space:nowrap;cursor:pointer}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#c9ccd2;padding:6px 11px;border-radius:999px;background:#14171d;border:1px solid rgba(255,255,255,.08);cursor:pointer;font-family:inherit}
+.chip:hover{border-color:rgba(232,89,44,.5)}
+.step{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45}
+.ic{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none}
+.sub{font-size:12px;color:#6c727c}
+.k{font-size:13px;color:#9aa0aa}
+.prev{border-radius:24px;padding:18px;background:linear-gradient(180deg,#14171d,#0e1115);border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 1px rgba(232,89,44,.06),inset 0 1px 0 rgba(255,255,255,.05)}
+.pt{border-radius:14px;padding:12px;background:#171a20;border:1px solid rgba(255,255,255,.05);display:flex;flex-direction:column;gap:4px}
+.big{font-size:24px;font-weight:600;letter-spacing:-.02em}
+@container ob (max-width: 960px){
+  .split{grid-template-columns:minmax(0,1fr);gap:36px;padding:16px 20px 40px}
+  .top{padding:18px 20px}
+  .hl{font-size:34px !important}
+}
+</style>
+</helmet>
+<div class="ob">
+  <header class="top">
+    <span class="mark"></span><b style="font-size: 15px; letter-spacing: .02em">W3GENT</b>
+    <span style="flex-grow: 1"></span>
+    <a href="Inbox.dc.html" style="font-size: 14px">Here to watch something?</a>
+  </header>
+
+  <div class="split">
+    <section style="display: flex; flex-direction: column; gap: 22px; max-width: 560px">
+      <span style="align-self: flex-start; font-size: 12px; color: #c9ccd2; padding: 5px 11px; border-radius: 999px; background: #14171d; border: 1px solid rgba(255,255,255,.08)">For owners of agentic sites</span>
+      <h1 class="hl" style="margin: 0; font-size: 46px; line-height: 1.06; letter-spacing: -0.03em; font-weight: 600">Add your site. See who uses it.</h1>
+      <p class="k" style="margin: 0; font-size: 16px; line-height: 1.55">W3GENT checks your site the way other agents read it, then shows who's waiting on your items and which sites call your actions.</p>
+
+      <form style="display: flex; flex-direction: column; gap: 10px">
+        <label for="site" style="font-size: 13px; color: #c9ccd2">Your site's address</label>
+        <div class="field">
+          <input id="site" placeholder="yoursite.com" style="flex-grow: 1; min-width: 0; background: none; border: 0; padding: 0 14px; color: #f4efe6; font: inherit; font-size: 16px; outline: none">
+          <a href="Main.dc.html" class="btn">Add site</a>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+          <span class="sub">Try one:</span>
+          <a href="Main.dc.html" class="chip">VoltParts</a>
+          <a href="Main.dc.html" class="chip">Mendwell</a>
+        </div>
+      </form>
+
+      <div style="display: flex; flex-direction: column; gap: 14px; padding-top: 6px">
+        <div class="step"><span class="ic" style="background: rgba(71,201,142,.12); color: #5fd8a1"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span><span><b style="font-weight: 500">Checks your files in seconds</b><br><span class="k">Manifest, network file, CORS and agents, with the exact fix for anything wrong.</span></span></div>
+        <div class="step"><span class="ic" style="background: rgba(47,143,220,.14); color: #6fb4ee"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h4l3-8 4 16 3-8h2"></path></svg></span><span><b style="font-weight: 500">Shows who calls you</b><br><span class="k">Once you verify you run the site, with one line on it.</span></span></div>
+        <div class="step"><span class="ic" style="background: #171a20; color: #c9ccd2"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></span><span><b style="font-weight: 500">No account needed</b><br><span class="k">Your workspace lives in this browser.</span></span></div>
+      </div>
+    </section>
+
+    <section aria-label="Example dashboard" style="display: flex; flex-direction: column; gap: 12px">
+      <div class="prev">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px">
+          <span class="mark" style="width: 26px; height: 26px; border-radius: 8px"></span>
+          <span style="flex-grow: 1"><b style="font-size: 14px; display: block">VoltParts</b><span class="sub">voltparts-agentic.vercel.app</span></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #5fd8a1; padding: 4px 9px; border-radius: 999px; background: rgba(71,201,142,.1); border: 1px solid rgba(71,201,142,.2)">Healthy</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <div class="pt"><span class="sub">Waiting</span><span class="big">12</span><span style="font-size: 11px; font-weight: 600; color: #47c98e">↑ 3 today</span></div>
+          <div class="pt"><span class="sub">Calls</span><span class="big">31</span><span style="font-size: 11px; font-weight: 600; color: #47c98e">↑ 18%</span></div>
+          <div class="pt"><span class="sub">Alert → order</span><span class="big">25%</span><span class="sub" style="font-size: 11px">2 of 8</span></div>
+        </div>
+        <div style="margin-top: 10px; border-radius: 14px; padding: 14px; background: #171a20; border: 1px solid rgba(255,255,255,.05)">
+          <span class="sub">Calls by site</span>
+          <div style="display: flex; gap: 8px; align-items: flex-end; height: 92px; margin-top: 10px">
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="height: 13px; border-radius: 3px 3px 0 0; background: #2f8fdc"></span><span style="height: 43px; background: #e8592c"></span></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="height: 13px; border-radius: 3px 3px 0 0; background: #c4861c"></span><span style="height: 28px; background: #e8592c"></span></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="height: 13px; border-radius: 3px 3px 0 0; background: #2f8fdc"></span><span style="height: 58px; background: #e8592c"></span></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="height: 13px; border-radius: 3px 3px 0 0; background: #c4861c"></span><span style="height: 13px; background: #2f8fdc"></span><span style="height: 28px; background: #e8592c"></span></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="height: 13px; border-radius: 3px 3px 0 0; background: #8f68e8"></span><span style="height: 28px; background: #2f8fdc"></span><span style="height: 43px; background: #e8592c"></span></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="height: 13px; border-radius: 3px 3px 0 0; background: #c4861c"></span><span style="height: 28px; background: #e8592c"></span></span>
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="height: 13px; border-radius: 3px 3px 0 0; background: #8f68e8"></span><span style="height: 13px; background: #c4861c"></span><span style="height: 13px; background: #2f8fdc"></span><span style="height: 43px; background: #e8592c"></span></span>
+          </div>
+        </div>
+        <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 2px; font-size: 13px">
+          <div style="display: flex; gap: 10px; align-items: center; padding: 8px 4px"><span style="width: 24px; height: 24px; border-radius: 7px; background: #e8592c; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700">M</span><span style="flex-grow: 1">Mendwell</span><b>19</b></div>
+          <div style="display: flex; gap: 10px; align-items: center; padding: 8px 4px; border-top: 1px solid rgba(255,255,255,.05)"><span style="width: 24px; height: 24px; border-radius: 7px; background: #2f8fdc; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700">F</span><span style="flex-grow: 1">fixit-search.example</span><b>6</b></div>
+        </div>
+      </div>
+      <span class="sub" style="text-align: center">An example: VoltParts' dashboard. <a href="#">Open it live</a></span>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

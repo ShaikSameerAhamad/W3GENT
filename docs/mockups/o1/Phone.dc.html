@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>W3GENT overview, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#050608}
+a{color:#ff8a5c;text-decoration:none}a:hover{color:#ffb08f}
+.app{container-type:inline-size;container-name:app;min-height:1000px;background:radial-gradient(900px 500px at 75% -10%,rgba(232,89,44,.10),transparent 60%),#050608;color:#f4efe6;font-family:Inter,-apple-system,system-ui,sans-serif;position:relative;box-sizing:border-box}
+.shell{display:flex;gap:16px;padding:16px;box-sizing:border-box;min-height:1000px}
+.side{flex:0 0 244px;display:flex;flex-direction:column;gap:6px;padding:14px;box-sizing:border-box;background:linear-gradient(180deg,#111419,#0d1014);border:1px solid rgba(255,255,255,.06);border-radius:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:16px}
+.panel{background:linear-gradient(180deg,#14171d,#101318);border:1px solid rgba(255,255,255,.06);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.3)}
+.site{display:flex;align-items:center;gap:11px;padding:9px;border-radius:14px;background:#171a20;border:1px solid rgba(255,255,255,.07);color:inherit;font:inherit;cursor:pointer;text-align:left;width:100%}
+.sitewrap{position:relative;width:100%}
+.menu{position:absolute;top:calc(100% + 8px);left:0;width:300px;z-index:20;padding:6px;border-radius:16px;background:linear-gradient(180deg,#1a1d24,#14171c);border:1px solid rgba(255,255,255,.09);box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05);box-sizing:border-box}
+.mgrp{font-size:12px;color:#6c727c;padding:10px 10px 6px}
+.mhint{color:#4f555e}
+.mi{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:9px 10px;border-radius:11px;border:0;background:none;color:#f4efe6;font:inherit;text-align:left;cursor:pointer}
+.mi:hover{background:rgba(255,255,255,.05)}
+.mmark{width:30px;height:30px;flex:none;border-radius:9px;background:radial-gradient(circle at 35% 30%,#ffc49a,#e8592c 45%,#6d1c0b 90%)}
+.mgrey{background:radial-gradient(circle at 35% 30%,#8b9099,#3a3e46 60%,#1c1f24)}
+.mtxt{flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:14px}
+.mtxt b{font-weight:500}
+.msub{font-size:12px;color:#7d838d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mdiv{height:1px;background:rgba(255,255,255,.06);margin:6px 4px}
+.madd b{color:#ff8a5c}
+.mplus{width:30px;height:30px;flex:none;border-radius:9px;border:1px dashed rgba(255,138,92,.45);color:#ff8a5c;display:flex;align-items:center;justify-content:center}
+.mark{width:34px;height:34px;flex:none;border-radius:10px;background:radial-gradient(circle at 35% 30%,#ffc49a,#e8592c 45%,#6d1c0b 90%);box-shadow:0 0 16px rgba(232,89,44,.4)}
+.search{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:#0b0d11;border:1px solid rgba(255,255,255,.06);color:#7d838d;font:inherit;font-size:13px;cursor:pointer;width:100%}
+.ni{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:11px;border:0;background:none;color:#9aa0aa;font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.ni:hover{background:rgba(255,255,255,.04);color:#f4efe6}
+.on{background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.04));color:#f4efe6;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.ni svg{flex:none}
+.grp{font-size:12px;color:#5f6570;padding:14px 12px 4px}
+.badge{margin-left:auto;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.07);color:#c9ccd2}
+.hot{background:#e8592c;color:#1a0d07}
+.sub{font-size:12px;color:#6c727c}
+.k{font-size:13px;color:#9aa0aa}
+.hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 4px 0}
+.mtop{display:none;align-items:center;gap:10px}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:500;color:#5fd8a1;padding:5px 10px;border-radius:999px;background:rgba(71,201,142,.1);border:1px solid rgba(71,201,142,.2)}
+.warn{color:#e5a93c;background:rgba(229,169,60,.1);border-color:rgba(229,169,60,.25)}
+.seg{display:flex;padding:3px;border-radius:10px;background:#0b0d11;border:1px solid rgba(255,255,255,.06)}
+.segb{border:0;background:none;color:#8d939d;font:inherit;font-size:12px;padding:6px 11px;border-radius:7px;cursor:pointer}
+.segon{background:#22262e;color:#f4efe6;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,#f06a3a,#e0501f);color:#170a05;border:0;border-radius:11px;padding:9px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(232,89,44,.25);white-space:nowrap}
+.ghost{display:inline-flex;align-items:center;gap:8px;background:#171a20;color:#e7e3dc;border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:8px 13px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.move{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:linear-gradient(90deg,rgba(232,89,44,.14),rgba(232,89,44,.03));border:1px solid rgba(232,89,44,.25)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tile{padding:16px;display:flex;flex-direction:column;gap:8px}
+.big{font-size:32px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.delta{font-size:12px;font-weight:600;color:#47c98e}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px}
+.ttl{font-size:15px;font-weight:600}
+.leg{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#c9ccd2}
+.sw{width:9px;height:9px;border-radius:3px;flex:none}
+.daycol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer;background:none;border:0;padding:0;font:inherit}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 44px 84px;gap:10px;align-items:center;padding:11px 0;border-top:1px solid rgba(255,255,255,.05);font-size:13px}
+.logo{width:30px;height:30px;flex:none;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;color:#fff}
+.tabbar{display:none}
+.tb{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;font-weight:500;color:#7d838d;background:none;border:0;font-family:inherit;position:relative;cursor:pointer}
+.kbd{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8d939d;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:1px 6px}
+.drawer{position:absolute;top:16px;right:16px;bottom:16px;width:400px;z-index:8;display:flex;flex-direction:column;border-radius:22px}
+
+@container app (max-width: 1180px){
+  .side{flex-basis:72px;padding:12px 10px;align-items:center}
+  .label,.grp,.badge,.sitetext,.kbd,.searchtext{display:none}
+  .ni{justify-content:center;padding:10px;position:relative}
+  .site{justify-content:center;padding:6px;border:0;background:none}
+  .search{justify-content:center;padding:9px}
+  .dotbadge{display:block !important}
+  .menu{left:calc(100% + 14px);top:0}
+}
+@container app (max-width: 760px){
+  .shell{padding:12px 12px 96px}
+  .side{display:none}
+  .mtop{display:flex}
+  .hdrx{display:none}
+  .hdr h1{font-size:28px}
+  .tiles{gap:8px}
+  .tile{padding:12px}
+  .big{font-size:24px}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .tabbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:absolute;left:12px;right:12px;bottom:14px;padding:10px 4px 12px;border-radius:24px;background:rgba(23,26,32,.92);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:6}
+  .drawer{inset:0;width:auto;border-radius:0}
+  .legrow{display:none}
+  .menu{left:0;top:calc(100% + 8px);width:100%}
+}
+</style>
+</helmet>
+<div class="app" style="width: 390px; height: 844px; min-height: 0; overflow: hidden">
+<div class="shell">
+
+<aside class="side">
+  <div class="sitewrap">
+  <button type="button" class="site" onClick="{{ toggleSwitcher }}" aria-expanded="{{ switcherOpen }}" aria-label="Choose site">
+    <span class="mark"></span>
+    <span class="sitetext" style="flex-grow: 1; min-width: 0"><b style="display: block; font-size: 14px">{{ siteName }}</b><span class="sub">{{ siteState }}</span></span>
+    <svg class="sitetext" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7d838d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"></path></svg>
+  </button>
+  <sc-if value="{{ switcherOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="menu" role="menu" aria-label="Switch site">
+      <div class="mgrp">Your sites</div>
+      <button type="button" class="mi" role="menuitemradio" aria-checked="{{ voltCurrent }}" onClick="{{ pickVolt }}">
+        <span class="mmark"></span>
+        <span class="mtxt"><b>VoltParts</b><span class="msub">voltparts-agentic.vercel.app</span></span>
+        <sc-if value="{{ voltCurrent }}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff8a5c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+      </button>
+      <div class="mgrp">Following <span class="mhint">· public view</span></div>
+      <button type="button" class="mi" role="menuitemradio" aria-checked="{{ mendCurrent }}" onClick="{{ pickMend }}">
+        <span class="mmark mgrey"></span>
+        <span class="mtxt"><b>Mendwell</b><span class="msub">mendwell-agentic.vercel.app</span></span>
+        <sc-if value="{{ mendCurrent }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff8a5c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+      </button>
+      <div class="mdiv"></div>
+      <a href="Onboarding.dc.html" class="mi madd" role="menuitem"><span class="mplus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span><span class="mtxt"><b>Add a site</b><span class="msub">Paste its address</span></span></a>
+    </div>
+  </sc-if>
+  </div>
+  <button type="button" class="search" onClick="{{ toggleAsk }}" aria-label="Search or ask">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="searchtext" style="flex-grow: 1; text-align: left">Search or ask</span><span class="kbd">⌘K</span>
+  </button>
+  <nav aria-label="W3GENT" style="display: flex; flex-direction: column; gap: 2px; width: 100%">
+    <span class="grp">Your site</span>
+    <button type="button" class="ni on" aria-label="Overview"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"></rect><rect x="14" y="3" width="7" height="5" rx="2"></rect><rect x="14" y="12" width="7" height="9" rx="2"></rect><rect x="3" y="16" width="7" height="5" rx="2"></rect></svg><span class="label">Overview</span></button>
+    <button type="button" class="ni" aria-label="Who's waiting"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"></path></svg><span class="label">Who's waiting</span></button>
+    <button type="button" class="ni" aria-label="Callers"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h4l3-8 4 16 3-8h2"></path></svg><span class="label">Callers</span></button>
+    <button type="button" class="ni" aria-label="Actions and kit"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7l9 5 9-5-9-5Z"></path><path d="m3 12 9 5 9-5M3 17l9 5 9-5"></path></svg><span class="label">Actions &amp; kit</span></button>
+    <button type="button" class="ni" aria-label="Health"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"></path></svg><span class="label">Health</span></button>
+    <span class="grp">You</span>
+    <a href="Inbox.dc.html" class="ni" aria-label="Inbox, 2 new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1Z"></path></svg><span class="label">Inbox</span><span class="badge hot">2</span><span class="dotbadge" style="display: none; position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #e8592c"></span></a>
+    <button type="button" class="ni" aria-label="Watches"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg><span class="label">Watches</span></button>
+    <button type="button" class="ni" aria-label="Receipts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2Z"></path><path d="M8 9h8M8 13h5"></path></svg><span class="label">Receipts</span></button>
+    <span class="grp">Explore</span>
+    <button type="button" class="ni" aria-label="Discover"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3Z"></path></svg><span class="label">Discover</span></button>
+  </nav>
+  <div style="flex-grow: 1"></div>
+  <button type="button" class="ni" aria-label="Help and docs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"></path></svg><span class="label">Help &amp; docs</span></button>
+  <button type="button" class="ni" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"></path></svg><span class="label">Settings</span></button>
+</aside>
+
+<main class="main">
+  <div class="mtop">
+    <div class="sitewrap" style="flex-grow: 1">
+    <button type="button" class="site" onClick="{{ toggleSwitcher }}" aria-expanded="{{ switcherOpen }}" style="padding: 7px 10px"><span class="mark" style="width: 28px; height: 28px; border-radius: 8px"></span><span style="flex-grow: 1"><b style="display: block; font-size: 14px">{{ siteName }}</b><span class="sub">{{ siteState }}</span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7d838d" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+    <sc-if value="{{ switcherOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="menu" role="menu" aria-label="Switch site">
+      <div class="mgrp">Your sites</div>
+      <button type="button" class="mi" role="menuitemradio" aria-checked="{{ voltCurrent }}" onClick="{{ pickVolt }}">
+        <span class="mmark"></span>
+        <span class="mtxt"><b>VoltParts</b><span class="msub">voltparts-agentic.vercel.app</span></span>
+        <sc-if value="{{ voltCurrent }}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff8a5c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+      </button>
+      <div class="mgrp">Following <span class="mhint">· public view</span></div>
+      <button type="button" class="mi" role="menuitemradio" aria-checked="{{ mendCurrent }}" onClick="{{ pickMend }}">
+        <span class="mmark mgrey"></span>
+        <span class="mtxt"><b>Mendwell</b><span class="msub">mendwell-agentic.vercel.app</span></span>
+        <sc-if value="{{ mendCurrent }}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff8a5c" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></sc-if>
+      </button>
+      <div class="mdiv"></div>
+      <a href="Onboarding.dc.html" class="mi madd" role="menuitem"><span class="mplus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span><span class="mtxt"><b>Add a site</b><span class="msub">Paste its address</span></span></a>
+    </div>
+  </sc-if>
+    </div>
+    <button type="button" class="btn" onClick="{{ toggleAsk }}" aria-label="Ask W3GENT" style="padding: 10px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2Z"></path></svg></button>
+  </div>
+
+
+  <header class="hdr">
+    <div style="flex-grow: 1; min-width: 200px">
+      <h1 style="margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">Overview</h1>
+      <span class="k">{{ siteUrl }}</span>
+    </div>
+    <span class="{{ statusClass }}"><span style="width: 7px; height: 7px; border-radius: 50%; background: currentColor"></span>{{ statusText }}</span>
+    <sc-if value="{{ verified }}" hint-placeholder-val="{{ true }}">
+      <div class="seg" role="group" aria-label="Time range"><button type="button" class="segb">24h</button><button type="button" class="segb segon">7 days</button><button type="button" class="segb">30 days</button></div>
+    </sc-if>
+    <button type="button" class="btn hdrx" onClick="{{ toggleAsk }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2Z"></path></svg>Ask W3GENT</button>
+  </header>
+
+  <sc-if value="{{ verified }}" hint-placeholder-val="{{ true }}">
+    <div class="move">
+      <span style="width: 34px; height: 34px; flex: none; border-radius: 10px; background: rgba(232,89,44,.18); color: #ff8a5c; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></span>
+      <span style="flex-grow: 1; min-width: 0; font-size: 14px; line-height: 1.4"><b style="font-weight: 600">7 people are waiting on BAT-1.</b> <span class="k">Add a watch button to its page so more can join.</span></span>
+      <button type="button" class="ghost">Get the button</button>
+    </div>
+
+    <div class="tiles">
+      <div class="panel tile"><span class="k">Waiting</span><span class="big">12</span><span class="delta">↑ 3 today</span></div>
+      <div class="panel tile"><span class="k">Calls</span><span class="big">31</span><span class="delta">↑ 18% vs last week</span></div>
+      <div class="panel tile"><span class="k">Alert → order</span><span class="big">25%</span><span class="sub">2 of 8 alerts</span></div>
+    </div>
+
+    <section class="panel" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+        <span class="ttl" style="flex-grow: 1">Calls by site</span>
+        <span class="legrow" style="display: flex; gap: 14px; flex-wrap: wrap">
+          <span class="leg"><span class="sw" style="background: #e8592c"></span>Mendwell</span>
+          <span class="leg"><span class="sw" style="background: #2f8fdc"></span>fixit-search.example</span>
+          <span class="leg"><span class="sw" style="background: #c4861c"></span>W3GENT</span>
+          <span class="leg"><span class="sw" style="background: #8f68e8"></span>repairblog.example</span>
+        </span>
+      </div>
+      <div style="position: relative; display: flex; gap: 10px; align-items: flex-end; height: 200px; border-bottom: 1px solid rgba(255,255,255,.06); background: repeating-linear-gradient(180deg, transparent 0 49px, rgba(255,255,255,.04) 49px 50px)">
+        <sc-for list="{{ days }}" as="d" hint-placeholder-count="7">
+          <button type="button" class="daycol" onClick="{{ d.pick }}" aria-label="{{ d.aria }}" style="opacity: {{ d.op }}">
+            <span style="display: flex; flex-direction: column; gap: 2px; width: 62%; max-width: 44px">
+              <sc-for list="{{ d.segs }}" as="s" hint-placeholder-count="2"><span style="display: block; height: {{ s.h }}; background: {{ s.c }}; border-radius: {{ s.r }}"></span></sc-for>
+            </span>
+          </button>
+        </sc-for>
+        <div style="position: absolute; left: {{ tipLeft }}; top: 4px; background: #1d2128; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 10px 12px; font-size: 12px; box-shadow: 0 12px 30px rgba(0,0,0,.5); min-width: 150px; pointer-events: none">
+          <b style="display: block; font-size: 13px; margin-bottom: 6px">{{ tipTitle }}</b>
+          <sc-for list="{{ tipRows }}" as="t" hint-placeholder-count="3"><div style="display: flex; gap: 8px; align-items: center; padding: 2px 0"><span class="sw" style="background: {{ t.c }}"></span><span style="flex-grow: 1; color: #c9ccd2">{{ t.n }}</span><b>{{ t.v }}</b></div></sc-for>
+        </div>
+      </div>
+      <div style="display: flex; gap: 10px">
+        <sc-for list="{{ days }}" as="d" hint-placeholder-count="7"><span style="flex: 1; text-align: center; font-size: 12px; color: #7d838d">{{ d.label }}</span></sc-for>
+      </div>
+    </section>
+
+    <div class="two">
+      <section class="panel" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center"><span class="ttl" style="flex-grow: 1">Who's waiting</span><a href="#" style="font-size: 12px">See all</a></div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between; font-size: 13px"><span>BAT-1 · Pixel 7a battery</span><b>7</b></div>
+          <div style="height: 8px; border-radius: 4px; background: rgba(255,255,255,.05)"><div style="width: 100%; height: 8px; border-radius: 4px; background: #e8592c"></div></div>
+          <span class="sub">Most want: back in stock</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between; font-size: 13px"><span>CHR-2 · 30 W charger</span><b>3</b></div>
+          <div style="height: 8px; border-radius: 4px; background: rgba(255,255,255,.05)"><div style="width: 43%; height: 8px; border-radius: 4px; background: #e8592c"></div></div>
+          <span class="sub">Most want: price under ₹900</span>
+        </div>
+        <span class="sub">Items with fewer than 3 watchers stay private.</span>
+      </section>
+
+      <section class="panel" style="padding: 18px 20px; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; margin-bottom: 4px"><span class="ttl" style="flex-grow: 1">Who called</span><a href="#" style="font-size: 12px">See all</a></div>
+        <div class="trow"><span style="display: flex; gap: 10px; align-items: center; min-width: 0"><span class="logo" style="background: #e8592c">M</span><span style="min-width: 0"><b style="display: block; font-weight: 500">Mendwell</b><span class="sub">stock checks</span></span></span><b>19</b><span class="sub">2 min ago</span></div>
+        <div class="trow"><span style="display: flex; gap: 10px; align-items: center; min-width: 0"><span class="logo" style="background: #2f8fdc">F</span><span style="min-width: 0"><b style="display: block; font-weight: 500">fixit-search.example</b><span class="sub">search</span></span></span><b>6</b><span class="sub">1 h ago</span></div>
+        <div class="trow"><span style="display: flex; gap: 10px; align-items: center; min-width: 0"><span class="logo" style="background: #c4861c">W</span><span style="min-width: 0"><b style="display: block; font-weight: 500">W3GENT</b><span class="sub">share links</span></span></span><b>4</b><span class="sub">today</span></div>
+        <div class="trow"><span style="display: flex; gap: 10px; align-items: center; min-width: 0"><span class="logo" style="background: #8f68e8">B</span><span style="min-width: 0"><b style="display: block; font-weight: 500">repairblog.example</b><span class="sub">embed · new</span></span></span><b>2</b><span class="sub">yesterday</span></div>
+      </section>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ unverified }}" hint-placeholder-val="{{ false }}">
+    <section class="panel" style="padding: 24px; display: flex; flex-direction: column; gap: 16px; max-width: 760px">
+      <b style="font-size: 20px; font-weight: 600">Verify Mendwell to see who's waiting and who calls it</b>
+      <span class="k" style="font-size: 14px; line-height: 1.55">Publish one line on your site. W3GENT reads it and unlocks this site's analytics.</span>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap"><code style="flex: 1 1 260px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: #0b0d11; border: 1px solid rgba(255,255,255,.07); border-radius: 10px; padding: 10px 12px">w3gent-verify=4f1c8e…9a2e</code><button type="button" class="ghost">Copy</button><button type="button" class="btn">I've published it</button></div>
+      <span class="sub">At /.well-known/w3gent-verify.txt</span>
+    </section>
+    <section class="panel" style="padding: 18px 20px; display: flex; gap: 12px; align-items: flex-start; max-width: 760px">
+      <span style="color: #e5a93c; font-weight: 700">!</span>
+      <span style="font-size: 14px; line-height: 1.5">One file check fails: other sites can't read Mendwell's network file because it has no CORS header. <a href="#">Show the fix</a></span>
+    </section>
+  </sc-if>
+</main>
+</div>
+
+<nav class="tabbar" aria-label="W3GENT">
+  <button type="button" class="tb" style="color: #ff8a5c"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="2"></rect><rect x="14" y="3" width="7" height="5" rx="2"></rect><rect x="14" y="12" width="7" height="9" rx="2"></rect><rect x="3" y="16" width="7" height="5" rx="2"></rect></svg>Overview</button>
+  <button type="button" class="tb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h4l3-8 4 16 3-8h2"></path></svg>Callers</button>
+  <a href="Inbox.dc.html" class="tb" style="text-decoration: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"></path><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1Z"></path></svg>Inbox<span style="position: absolute; top: -4px; left: 54%; font-size: 10px; font-weight: 700; background: #e8592c; color: #170a05; border-radius: 999px; padding: 0 5px">2</span></a>
+  <button type="button" class="tb"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>More</button>
+</nav>
+
+<sc-if value="{{ askOpen }}" hint-placeholder-val="{{ false }}">
+  <div style="position: absolute; inset: 0; background: rgba(3,4,6,.5); z-index: 7"></div>
+  <aside aria-label="Ask W3GENT" class="panel drawer">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid rgba(255,255,255,.06)">
+      <span class="mark" style="width: 28px; height: 28px; border-radius: 50%"></span>
+      <span style="flex-grow: 1"><b style="display: block; font-size: 14px">Ask W3GENT</b><span class="sub">Runs in your browser</span></span>
+      <button type="button" class="ghost" onClick="{{ toggleAsk }}" aria-label="Close" style="padding: 7px 9px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </div>
+    <div style="flex-grow: 1; padding: 18px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.5">
+      <div style="align-self: flex-end; background: #22262e; padding: 10px 14px; border-radius: 16px 16px 4px 16px; max-width: 80%">Who called VoltParts this week?</div>
+      <div style="background: #0d1014; border: 1px solid rgba(255,255,255,.06); padding: 12px 14px; border-radius: 16px 16px 16px 4px; max-width: 88%">4 sites made 31 calls. Mendwell made 19, almost all stock checks on BAT-1. fixit-search.example found you 6 times.</div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap"><button type="button" class="ghost" style="padding: 6px 11px; font-size: 12px">Open Callers</button><button type="button" class="ghost" style="padding: 6px 11px; font-size: 12px">Who's waiting on BAT-1?</button></div>
+    </div>
+    <div style="padding: 12px 18px; display: flex; gap: 8px">
+      <label for="askq" style="position: absolute; left: -9999px">Message</label>
+      <input id="askq" placeholder="Ask about your site" style="flex-grow: 1; min-width: 0; background: #0b0d11; border: 1px solid rgba(255,255,255,.08); border-radius: 12px; padding: 11px 14px; color: #f4efe6; font: inherit; font-size: 14px">
+      <button type="button" class="btn" aria-label="Send" style="padding: 9px 12px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 14-7-5 14-2-5Z"></path></svg></button>
+    </div>
+    <div class="sub" style="padding: 0 18px 16px; display: flex; gap: 14px"><a href="#">Agent activity</a><a href="#">AI model</a></div>
+  </aside>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { site: 'voltparts', switcherOpen: false, askOpen: false, day: 4 };
+  }
+  renderVals() {
+    const s = this.state;
+    const verified = s.site === 'voltparts';
+    const series = [
+      { n: 'Mendwell', c: '#e8592c', v: [3, 2, 4, 2, 3, 2, 3] },
+      { n: 'fixit-search.example', c: '#2f8fdc', v: [1, 0, 1, 1, 2, 0, 1] },
+      { n: 'W3GENT', c: '#c4861c', v: [0, 1, 0, 1, 0, 1, 1] },
+      { n: 'repairblog.example', c: '#8f68e8', v: [0, 0, 0, 0, 1, 0, 1] }
+    ];
+    const labels = ['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue'];
+    const unit = 30;
+    const days = labels.map((label, i) => {
+      const parts = series.filter((x) => x.v[i] > 0).reverse();
+      const total = parts.reduce((a, x) => a + x.v[i], 0);
+      return {
+        label,
+        segs: parts.map((x, j) => ({ h: (x.v[i] * unit - 2) + 'px', c: x.c, r: j === 0 ? '4px 4px 0 0' : '0' })),
+        op: s.day === i ? '1' : '0.7',
+        aria: label + ': ' + total + ' calls',
+        pick: () => this.setState({ day: i })
+      };
+    });
+    const d = s.day;
+    const total = series.reduce((a, x) => a + x.v[d], 0);
+    return {
+      verified,
+      unverified: !verified,
+      siteName: verified ? 'VoltParts' : 'Mendwell',
+      siteState: verified ? 'Verified owner' : 'Public view',
+      siteUrl: verified ? 'voltparts-agentic.vercel.app' : 'mendwell-agentic.vercel.app',
+      statusClass: verified ? 'status' : 'status warn',
+      statusText: verified ? 'Healthy · 9/9 checks' : '8/9 checks · 1 fix',
+      switcherOpen: s.switcherOpen,
+      voltCurrent: verified,
+      mendCurrent: !verified,
+      askOpen: s.askOpen,
+      days,
+      tipRows: series.filter((x) => x.v[d] > 0).map((x) => ({ n: x.n, c: x.c, v: String(x.v[d]) })),
+      tipTitle: labels[d] + ' · ' + total + ' calls',
+      tipLeft: Math.min(66, d * 14) + '%',
+      toggleSwitcher: () => this.setState({ switcherOpen: !s.switcherOpen }),
+      toggleAsk: () => this.setState({ askOpen: !s.askOpen, switcherOpen: false }),
+      pickVolt: () => this.setState({ site: 'voltparts', switcherOpen: false }),
+      pickMend: () => this.setState({ site: 'mendwell', switcherOpen: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

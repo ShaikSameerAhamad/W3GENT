@@ -64,51 +64,84 @@ It amends `docs/superpowers/specs/2026-11-23-w3gent-design.md` §7.5. Checklist:
   3. otherwise, the last opened followed site;
   4. otherwise, onboarding.
   - "Last opened" is `localStorage["w3g_last_site"]`, set whenever a site area renders. A stale id falls through to the next rule.
-- **Nav** (exact labels and order):
-  - `YOUR SITE` (or `SITE` for a followed site): Overview · Actions & kit · Health;
-  - `YOU`: Watches;
-  - `EXPLORE`: Discover · Compare · Docs;
-  - then Settings.
-  - The unread alert badge stays on Watches (`data-testid="nav-unread"`).
-  - The site section shows only when a site is open or the last site exists.
-- **Switcher** (exact copy):
-  - group headings "Your sites" and "Following";
-  - a verified site shows a check mark with `aria-label="verified"`;
-  - a followed site has the sub-line "Public view · Is this yours? Verify" (links to its `/health#verify`);
-  - the foot is "+ Add a site" (opens onboarding as a dialog when a site exists, otherwise `/app`);
-  - empty, it shows only "+ Add a site".
-- **Ask drawer:**
-  - the button reads "Ask W3GENT" on every `/app` page, and the `/` key opens it unless focus is in a text field;
-  - it opens from the right on desktop (width 420 px) and as a full-screen sheet below 768 px;
-  - Esc closes it;
-  - focus moves into the drawer on open and back to the button on close;
-  - `AgentPanel` is rendered once in the shell and only hidden (`hidden` plus `inert` when closed), **never unmounted**;
-  - the drawer's slide respects `prefers-reduced-motion`.
+- **The approved look** (owner, 2 Dec; mockups in `docs/mockups/o1/`, canvas https://claude.ai/artifact/VDfaFMdht34BYSjRLiF3CT). It is the reference for layout, hierarchy and feel, **not code to copy**: build it as real components with real data. No number in O1 is invented, and analytics tiles (Waiting, Calls, Alert → order) arrive with O2's data.
+  - **Visual language:**
+    - dark surfaces `#050608` (page), `#111419`→`#0d1014` (sidebar), `#14171d`→`#101318` (panels);
+    - hairline borders `rgba(255,255,255,.06)` with a 1 px inner top highlight;
+    - radius 22 px (sidebar), 18 px (panels), 11 px (controls);
+    - Inter for UI (loaded with `next/font`), IBM Plex Mono only for code and keys;
+    - vermilion `#e8592c` for the primary action and active states; green `#47c98e` only for "healthy";
+    - the categorical chart palette `#e8592c, #2f8fdc, #c4861c, #8f68e8`, validated for dark mode on 2 Dec (it's O2's).
+    - The landing page keeps its own look.
+  - **Motion:** only in answer to an action (menus, the Ask panel, the palette): 150–200 ms ease-out. `prefers-reduced-motion` turns it off.
+- **Shell layout** (viewport breakpoints):
+  - **≥ 1180 px:** a floating sidebar, 244 px wide, beside the page;
+  - **760–1179 px:** the sidebar becomes a 72 px icon rail. Labels are hidden and each item has an `aria-label` and a `title` tooltip;
+  - **< 760 px:** no sidebar. A top bar holds the site switcher and an Ask icon button; a floating bottom tab bar holds Overview · Watches · Discover · More. More opens a sheet with Actions & kit, Health, Compare, Help & docs and Settings. Page padding leaves room for the tab bar.
+- **Sidebar** (exact labels and order):
+  - the site switcher;
+  - a "Search or ask" field with its shortcut (`⌘K` on Mac, `Ctrl K` elsewhere), which opens the command palette;
+  - group "Your site" ("Site" for a followed site): Overview · Actions & kit · Health;
+  - group "You": Watches, with the unread alert count as a badge (`data-testid="nav-unread"`);
+  - group "Explore": Discover;
+  - at the foot: Help & docs (`/app/docs`), Settings.
+  - Compare stays at `/app/compare`, linked from Discover's header ("Compare sites").
+  - Every item has a stroke icon: inline SVG React components in `web/src/components/shell/icons.tsx`, with no icon library.
+  - The site group shows only when a site is open or the last site exists.
+- **Site switcher** (exact copy):
+  - **The button:** the site's mark, its name, and its state ("Verified owner" or "Public view").
+  - **The menu:**
+    - it's attached under the button; beside it on the icon rail; under the top bar on phones;
+    - groups "Your sites" and "Following · public view";
+    - each row shows the mark, name and address, with a check on the current site;
+    - after a divider, "Add a site" with the sub-line "Paste its address", which opens onboarding;
+    - Esc and a click outside close it, and arrow keys move between rows (`role="menu"`, `menuitemradio`).
+  - A followed site's Overview offers "Is this yours? Verify" (its `/health#verify`).
+- **Page header:**
+  - the page title, plus the site's address as a sub-line on site pages;
+  - a status pill: "Healthy · 9/9 checks" (green), "<passed>/<total> checks · <n> to fix" (amber), or "Not checked yet" (grey), from the stored server file checks;
+  - the primary button "Ask W3GENT", hidden below 760 px, where the top bar has its icon.
+- **Ask panel:**
+  - a floating panel on the right, 400 px wide, inset 16 px; full screen below 760 px;
+  - it opens from the header button, the top bar icon, or the palette's "Ask W3GENT" row;
+  - it holds today's `AgentPanel` tabs (Chat, Agent activity, AI model settings) unchanged;
+  - `AgentPanel` is rendered once in the shell and only hidden (`hidden` plus `inert` when closed), **never unmounted**, so the runtime boots once and keeps the chat;
+  - Esc or the close button closes it, and focus returns to the opener.
+- **Command palette** (`⌘K` / `Ctrl K` / `/` outside text fields; also the sidebar field):
+  - it lists pages and the workspace's sites, filtered as the person types;
+  - Enter on a page or site jumps there;
+  - a last row, "Ask W3GENT: <typed text>", opens the Ask panel. The typed text is only shown there as the suggested question, never sent without the person pressing Send;
+  - Esc closes it.
 - **Page rules:**
-  - at most one intro line per page, followed by a "?" link (`aria-label="Help"`) to the matching Docs anchor;
-  - loading shows a skeleton (`data-testid="skeleton"`); the text "Loading your workspace…" is gone;
+  - at most one intro line per page, with a "?" link (`aria-label="Help"`) to the matching Docs anchor;
+  - loading shows skeletons (`data-testid="skeleton"`); "Loading your workspace…" is gone;
   - each empty state names one next step.
-- **Mobile, below 768 px:**
-  - a top bar with the switcher and Ask;
-  - the site section's links become a horizontally scrolling tab row;
-  - a bottom bar with Watches, Explore (opens a sheet with Discover, Compare, Docs, Settings) and Ask.
-- **Onboarding** (exact copy):
-  - heading "See your agentic site the way the web sees it";
-  - field label "Your site's address or network URL", button "Add site";
-  - links "Here to watch something? Open Watches" (O1; O2 changes it to the Inbox) and "See a live dashboard" (only when `NEXT_PUBLIC_DEMO_DASHBOARD` is set);
-  - the flow is today's List page flow: `parseSiteInput`, browser inspect and `readiness`, the consent card, `importSite` with the change review, then `router.push("/app/s/<id>")`.
-- **The Overview Health card** (exact):
-  - title "Health";
-  - number "<passed> of <total> file checks pass", from the stored server file checks;
-  - a sub-line "<k> actions other sites can call", counting capability records with `availability: "bridge"`;
-  - "Verified" or "Not verified" · "Listed" or "Not listed";
-  - a source line "Checked <relative time>";
-  - the next step is the first failing check's fix sentence, linking to `/health#checks`; with nothing failing, "Run the full test" links to `/health#network`.
-  - A site never checked, or checked more than 24 h ago, is checked when its Overview opens; the card shows its skeleton until then.
-- **Unverified Overview:**
-  - the Health card, then a card with the heading "Verify to see who's waiting and who calls you" and the verification stepper (§8) inline;
-  - no other cards in O1.
-- **Verified Overview in O1:** the Health card, plus "Since your last visit" with the copy "Nothing new since <date>." O2 fills it.
+- **Overview (verified site) in O1:**
+  1. **The next-move banner:** one real action, the first that applies:
+     - a failing file check (its fix sentence, "Show the fix" → `/health#checks`);
+     - never live-tested ("Run the full test" → `/health#network`);
+     - capabilities never read ("Read what other sites can call" → `/actions`);
+     - not listed ("List it in the open index" → `/health#listing`);
+     - otherwise "Share a capability" → `/actions#shares`.
+  2. **"What other sites can call":** the site's bridge actions, each with name, effect (read / write / irreversible), reuse and who may call. With none: "No actions read yet. Read them" (the existing read flow).
+  3. **"Health":** the file checks as a short list (pass/fail with the fix), the last full test, ownership and listing. Each row links to its Health section.
+  - O2 replaces items 2 and 3 with the analytics row and keeps the banner.
+- **Overview (followed site):**
+  - a verify card with the heading "Verify <site> to see who's waiting and who calls it", the code with Copy, and the "I've published it" check, inline;
+  - the first failing check as a fix card;
+  - then "What other sites can call".
+- **Onboarding** (exact copy; split layout, stacked below 960 px):
+  - **The top bar:** W3GENT's mark, and the link "Here to watch something?" (`/app/watches` in O1).
+  - **The left column:**
+    - the pill "For owners of agentic sites";
+    - the heading "Add your site. See who uses it.";
+    - the line "W3GENT checks your site the way other agents read it, then shows who's waiting on your items and which sites call your actions.";
+    - the field label "Your site's address", with the button "Add site";
+    - "Try one:" chips for VoltParts and Mendwell, which fill the field and add the site;
+    - three lines: "Checks your files in seconds", "Shows who calls you", "No account needed" (with the sub-lines from the mockup).
+  - **The right column:** "What you'll see", an illustration of the Overview drawn with shapes and labels only (Who's waiting, Who called, Health), with **no numbers**. When `NEXT_PUBLIC_DEMO_DASHBOARD` is set, the link "See a live dashboard" goes under it.
+  - **The flow** is today's List page flow: `parseSiteInput`, browser inspect and `readiness`, the consent card, `importSite` with the change review, then `router.push("/app/s/<id>")`.
+- **The Health page:** collapsible rows, each led by a status dot and a one-line state. A row that's failing is open, and the first failure sits on top.
 - **Server file checks:**
   - `POST /sites/:id/file-check` runs `checkSiteFiles(base, networkName, { allowLoopback: loopback(env) })` and stores `files_check` (JSON, the same shape listings store) and `files_checked_at` on the `sites` row.
   - Limit `WS_FILE_CHECKS_DAY` 100 (bucket `wfcheck:<day>`).
