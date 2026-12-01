@@ -228,3 +228,17 @@ test("a recent ownership proof isn't fetched again on a public read", async () =
   assert.equal((await callWorker(worker, e, "GET", "/public/dashboards/" + token)).json.health.verified, true);
   assert.equal(verifyFetches, 0);
 });
+
+test("the public dashboard names the site by its brand when the snapshot has one", async () => {
+  const state = {};
+  serve(state);
+  const e = env();
+  await callWorker(worker, e, "POST", "/workspace/ensure", { secret: S1 });
+  const site = (await call(e, "POST", "/sites", { body: { networkUrl: NET, source: "url", manifestHash: "a".repeat(64), networkHash: "b".repeat(64), snapshot: { ...snapshot, brand: "VoltParts Agent" } } })).json.site;
+  assert.equal(site.snapshot.brand, "VoltParts Agent");
+  await verify(e, state, site);
+  const token = (await call(e, "POST", `/sites/${site.id}/dashboard`)).json.url.slice(3);
+  assert.equal((await callWorker(worker, e, "GET", "/public/dashboards/" + token)).json.site.name, "VoltParts");
+  const bad = await call(e, "POST", "/sites", { body: { networkUrl: NET, source: "url", manifestHash: "a".repeat(64), networkHash: "b".repeat(64), snapshot: { ...snapshot, brand: 7 } } });
+  assert.equal(bad.status, 400);
+});

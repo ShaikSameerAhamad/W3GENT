@@ -1,4 +1,5 @@
 "use client";
+import { siteDisplayName } from "@/lib/app/site-name.js";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAsk } from "@/components/shell/AskPanel";
@@ -37,7 +38,7 @@ export default function SiteHeader({ title, help, intro }: { title: string; help
           <h1 className="text-[22px] font-semibold tracking-[-0.01em] text-ink">
             {title} <HelpLink anchor={help} />
           </h1>
-          <p className="truncate text-[13px] text-dim">{site ? `${site.networkName} · ${host}` : " "}</p>
+          <p className="truncate text-[13px] text-dim">{site ? `${siteDisplayName(site)} · ${host}` : " "}</p>
         </div>
         {h ? (
           <span data-testid="health-pill" className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium ${PILL[h.status]}`}>

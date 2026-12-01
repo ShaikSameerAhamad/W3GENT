@@ -1,4 +1,5 @@
 "use client";
+import { siteDisplayName } from "@/lib/app/site-name.js";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSites, type ShellSite } from "@/components/shell/useSites";
@@ -65,7 +66,7 @@ export default function SiteSwitcher({ currentId, variant }: { currentId: string
     >
       <span className={`${s.verified ? "ws-mark" : "ws-mark-off"} size-[30px] shrink-0 rounded-[9px]`} aria-hidden="true" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm font-medium text-ink">{s.networkName}</span>
+        <span className="truncate text-sm font-medium text-ink">{siteDisplayName(s)}</span>
         <span className="truncate text-xs text-faint">{host(s)}</span>
       </span>
       {s.id === currentId ? <IconCheck size={16} className="shrink-0 text-ember" /> : null}
@@ -81,15 +82,15 @@ export default function SiteSwitcher({ currentId, variant }: { currentId: string
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={current ? `Site: ${current.networkName}. Switch site` : "Choose a site"}
-        title={rail ? current?.networkName ?? "Choose a site" : undefined}
+        aria-label={current ? `Site: ${siteDisplayName(current)}. Switch site` : "Choose a site"}
+        title={rail ? (current ? siteDisplayName(current) : "Choose a site") : undefined}
         className={`flex w-full items-center gap-3 rounded-[14px] border border-white/[0.07] bg-raised p-2 text-left outline-none transition-colors hover:border-white/15 ${
           rail ? "justify-center border-transparent bg-transparent p-1.5 desk:justify-start desk:border-white/[0.07] desk:bg-raised desk:p-2" : ""
         }`}
       >
         <span className={`${current && !current.verified ? "ws-mark-off" : "ws-mark"} size-[34px] shrink-0`} aria-hidden="true" />
         <span className={`min-w-0 flex-1 ${rail ? "hidden desk:block" : ""}`}>
-          <span className="block truncate text-sm font-semibold text-ink">{current ? current.networkName : "Choose a site"}</span>
+          <span className="block truncate text-sm font-semibold text-ink">{current ? siteDisplayName(current) : "Choose a site"}</span>
           <span className="block truncate text-xs text-faint">{current ? (current.verified ? "Verified owner" : "Public view") : "No site open"}</span>
         </span>
         <IconChevrons size={16} className={`shrink-0 text-faint ${rail ? "hidden desk:block" : ""}`} />

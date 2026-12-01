@@ -11,6 +11,7 @@ node_modules/
 */public/agent-mcp.json
 */public/.well-known/*
 !*/public/.well-known/w3gent.json
+!*/public/.well-known/w3gent-verify.txt
 */public/bridge/action-bridge.html
 */public/bridge/agent-manifest.json
 .build/

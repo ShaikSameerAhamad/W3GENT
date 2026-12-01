@@ -110,7 +110,7 @@ test("connections export the partner settings", async ({ page }) => {
   await expect(page.getByText("Imported fixture_good")).toBeVisible();
   await importSite(page, site(8794, "fixture_cycle_b"));
   await expect(page.getByText("Imported fixture_cycle_b")).toBeVisible();
-  await switchTo(page, "fixture_good");
+  await switchTo(page, "Fixture good");
   await goHealth(page);
   await openSection(page, "Files, connections and changes");
   await page.getByLabel("Connect to").selectOption({ label: "fixture_cycle_b" });

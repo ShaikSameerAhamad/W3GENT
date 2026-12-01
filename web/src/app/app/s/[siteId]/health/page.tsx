@@ -1,4 +1,5 @@
 "use client";
+import { siteDisplayName } from "@/lib/app/site-name.js";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site/SiteProvider";
 import SiteHeader from "@/components/site/SiteHeader";
@@ -258,7 +259,7 @@ export default function SiteHealth() {
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="rm-site" className="ws-panel w-full max-w-md space-y-4 p-5">
             <h3 id="rm-site" className="font-semibold">
-              Remove {site.networkName}?
+              Remove {siteDisplayName(site)}?
             </h3>
             <p className="text-sm text-dim">This removes it from your workspace with its tests and connections. The site itself is unchanged.</p>
             <div className="flex justify-end gap-2">

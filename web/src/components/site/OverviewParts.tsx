@@ -1,4 +1,5 @@
 "use client";
+import { siteDisplayName } from "@/lib/app/site-name.js";
 import Link from "next/link";
 import { useState } from "react";
 import { useSite } from "@/components/site/SiteProvider";
@@ -137,7 +138,7 @@ export function VerifyCard() {
   const v = detail.verification;
   return (
     <section id="verify" className="ws-panel space-y-4 bg-[radial-gradient(420px_200px_at_0%_0%,rgba(232,89,44,.12),transparent_70%)] p-6">
-      <h2 className="text-xl font-semibold tracking-[-0.01em]">Verify {detail.site.networkName} to see who&apos;s waiting and who calls it</h2>
+      <h2 className="text-xl font-semibold tracking-[-0.01em]">Verify {siteDisplayName(detail.site)} to see who&apos;s waiting and who calls it</h2>
       <p className="max-w-xl text-sm leading-relaxed text-dim">Publish one line on your site. W3GENT&apos;s server reads it, and this site&apos;s owner tools unlock here. Nothing else on your site changes.</p>
       {v ? (
         <div className="space-y-3">

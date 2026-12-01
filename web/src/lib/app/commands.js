@@ -1,6 +1,7 @@
 // The command palette's items: the open site's pages, the app's pages, and every site in the
 // workspace. Filtering keeps the order and needs every typed word to match.
-const siteName = (s) => s.networkName || s.origin;
+import { siteDisplayName } from "./site-name.js";
+const siteName = (s) => siteDisplayName(s);
 
 export function buildCommands({ sites, currentSiteId }) {
   const list = Array.isArray(sites) ? sites : [];

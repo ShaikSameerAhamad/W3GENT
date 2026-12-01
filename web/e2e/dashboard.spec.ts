@@ -25,7 +25,7 @@ test("a verified owner turns the dashboard on; the link shows health and no work
   const other = await stranger.newPage();
   const res = await other.goto(link);
   expect(res?.headers()["x-robots-tag"]).toBe("noindex");
-  await expect(other.getByTestId("dashboard-title")).toHaveText("fixture_verified on W3GENT");
+  await expect(other.getByTestId("dashboard-title")).toHaveText("Fixture verified on W3GENT");
   await expect(other.getByTestId("dashboard-pill")).toHaveText(/Healthy · 9\/9 checks/);
   const html = await other.content();
   expect(html).not.toContain(workspaceId);

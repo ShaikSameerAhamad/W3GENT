@@ -92,7 +92,7 @@ const isStr = (v) => typeof v === "string";
 const strArray = (v) => Array.isArray(v) && v.every(isStr);
 export function validSnapshot(s) {
   if (!s || typeof s !== "object" || Array.isArray(s)) return false;
-  for (const k of ["name", "frontMan", "description", "peerPolicy"]) if (s[k] != null && !isStr(s[k])) return false;
+  for (const k of ["name", "brand", "frontMan", "description", "peerPolicy"]) if (s[k] != null && !isStr(s[k])) return false;
   for (const k of ["allowedPeers", "actions", "peers", "mcps", "modelHints"]) if (s[k] !== undefined && !strArray(s[k])) return false;
   const side = (v) => v === "*" || strArray(v);
   if (s.privateFields !== undefined && !(Array.isArray(s.privateFields) && s.privateFields.every((p) => p && typeof p === "object" && isStr(p.agent) && side(p.downstream) && side(p.upstream)))) return false;

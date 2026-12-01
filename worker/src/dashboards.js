@@ -10,6 +10,12 @@ import { recheckVerificationRow } from "./trust.js";
 const DAY_MS = 86400000;
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+// The brand a site's manifest declares, without a trailing "Agent" (the same rule as the web's
+// siteDisplayName), else its network name.
+const displayName = (snap, networkName) => {
+  const brand = typeof snap?.brand === "string" ? snap.brand.trim() : "";
+  return brand.replace(/\s+agent$/i, "").trim() || brand || (typeof snap?.name === "string" && snap.name ? snap.name : networkName);
+};
 const baseOf = (networkUrl) => networkUrl.slice(0, networkUrl.lastIndexOf("/"));
 const id = (prefix) => prefix + [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -95,7 +101,7 @@ export async function publicDashboardRoute(db, request, path, env, now) {
   } catch {}
   return res({
     ok: true,
-    site: { name: typeof snap.name === "string" && snap.name ? snap.name : row.network_name, origin: row.origin, description: typeof snap.description === "string" ? snap.description : "" },
+    site: { name: displayName(snap, row.network_name), origin: row.origin, description: typeof snap.description === "string" ? snap.description : "" },
     health: { checks: row.files_check ? JSON.parse(row.files_check) : [], checkedAt: row.files_checked_at ?? null, verified: true, listed: listing?.status === "listed" },
     generatedAt: now,
   });

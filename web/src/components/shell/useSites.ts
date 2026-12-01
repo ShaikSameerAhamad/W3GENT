@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
-export type ShellSite = { id: string; networkName: string; networkUrl: string; origin: string; verified: boolean; snapshot?: { description?: string } };
+export type ShellSite = { id: string; networkName: string; networkUrl: string; origin: string; verified: boolean; snapshot?: { description?: string; brand?: string | null } };
 export type SitesView = {
   sites: ShellSite[] | null;
   yours: ShellSite[];

@@ -39,7 +39,7 @@ test("front door: a followed site opens its public view", async ({ page }) => {
   const site = await importSite(page, GOOD);
   await page.goto("/app");
   await page.waitForURL(new RegExp(`/app/s/${site.id}$`));
-  await expect(page.getByRole("heading", { name: /Verify fixture_good/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Verify Fixture good/ })).toBeVisible();
 });
 
 test("front door: with watches and no verified site, Watches opens", async ({ page }) => {
@@ -60,8 +60,8 @@ test("front door: a verified site wins over a followed last site, and the switch
   const menu = page.getByRole("menu", { name: "Switch site" });
   await expect(menu).toContainText("Your sites");
   await expect(menu).toContainText("Following");
-  await expect(menu.getByRole("menuitemradio", { name: /fixture_verified/ })).toHaveAttribute("aria-checked", "true");
-  await menu.getByRole("menuitemradio", { name: /fixture_good/ }).click();
+  await expect(menu.getByRole("menuitemradio", { name: /Fixture verified/ })).toHaveAttribute("aria-checked", "true");
+  await menu.getByRole("menuitemradio", { name: /Fixture good/ }).click();
   await page.waitForURL(new RegExp(`/app/s/${good.id}$`));
   await page.keyboard.press("Escape");
   await expect(page.getByRole("navigation", { name: "Main" }).first()).toContainText("Site");
