@@ -90,7 +90,16 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
     - **Drift Guard**: the provider's file hashes are saved when a watch starts, and re-consent is required on change;
     - **evidence in each receipt**: value, revision, source time and declaration hash;
     - the daily file recheck for every verified site;
-    - `product_stats` measurement.
+    - `product_stats` measurement;
+    - **Ops console (Cloudflare Access)** (owner, 1 Dec):
+      - on the Worker's own address, never on w3gent.vercel.app;
+      - the Worker verifies Cloudflare Access's signed token on every request and refuses by default;
+      - read-only views:
+        - growth, from `product_stats`;
+        - system health: the every-minute pass, the push queue, daily rechecks, and D1 writes against the free limit;
+        - abuse: top rate-limited IPs and workspaces, and dropped hook reports;
+      - three recorded actions: hide a listing, pause a site's call hook, revoke a public dashboard or share;
+      - it never shows secrets, push endpoints or anything a person typed.
   - **O3: the Export kit and the call hook (owner, 1 Dec: "i want to do this now").** Built from a site's existing actions:
     - SKILL.md with `references/actions.json`;
     - a WebMCP snippet following upstream PR #107;
