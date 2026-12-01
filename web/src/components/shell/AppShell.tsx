@@ -1,0 +1,199 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { SitesContext, useSitesState } from "@/components/shell/useSites";
+import { AskProvider, useAsk } from "@/components/shell/AskPanel";
+import CommandPalette from "@/components/shell/CommandPalette";
+import SiteSwitcher from "@/components/shell/SiteSwitcher";
+import { IconOverview, IconLayers, IconHeart, IconEye, IconCompass, IconHelp, IconSliders, IconSearch, IconSpark, IconMenu, IconColumns } from "@/components/shell/icons";
+
+type Item = { href: string; label: string; icon: React.ReactNode; active: boolean; badge?: number };
+const SITE_PATH = /^\/app\/s\/(site_[0-9a-f]{12})(?:\/|$)/;
+
+function NavLink({ item }: { item: Item }) {
+  return (
+    <Link
+      href={item.href}
+      aria-current={item.active ? "page" : undefined}
+      aria-label={item.badge ? `${item.label}, ${item.badge} new` : item.label}
+      title={item.label}
+      className={`relative flex items-center justify-center gap-3 rounded-[11px] px-2.5 py-2.5 text-sm outline-none transition-colors desk:justify-start desk:py-2 ${
+        item.active ? "bg-white/[0.07] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,.06)]" : "text-dim hover:bg-white/[0.04] hover:text-ink"
+      }`}
+    >
+      <span className="shrink-0">{item.icon}</span>
+      <span className="hidden flex-1 truncate desk:block">{item.label}</span>
+      {item.badge ? (
+        <>
+          <span data-testid="nav-unread" className="hidden rounded-full bg-ember px-1.5 text-[11px] font-semibold text-[#1a0d07] desk:inline">
+            {item.badge}
+          </span>
+          <span className="absolute top-2 right-2 size-[7px] rounded-full bg-ember desk:hidden" aria-hidden="true" />
+        </>
+      ) : null}
+    </Link>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const path = usePathname() || "/app";
+  const sites = useSitesState();
+  const ask = useAsk();
+  const [paletteSignal, setPaletteSignal] = useState(0);
+  const [more, setMore] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [isMac, setIsMac] = useState(false);
+
+  const pathSite = path.match(SITE_PATH)?.[1] ?? null;
+  const known = (id: string | null) => Boolean(id && (sites.sites ?? []).some((s) => s.id === id));
+  const siteId = pathSite ?? (known(sites.lastSiteId) ? sites.lastSiteId : null);
+  const site = (sites.sites ?? []).find((s) => s.id === siteId) ?? null;
+
+  useEffect(() => {
+    if (pathSite && known(pathSite) && sites.lastSiteId !== pathSite) sites.setLastSite(pathSite);
+  });
+  useEffect(() => setIsMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)), []);
+  // Watch alerts not seen yet (in-app notifications always work, push or not).
+  useEffect(() => {
+    fetch("/api/watches", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setUnread(Number(d?.unread ?? 0)))
+      .catch(() => null);
+    setMore(false);
+  }, [path]);
+
+  const base = siteId ? `/app/s/${siteId}` : null;
+  const siteItems: Item[] = base
+    ? [
+        { href: base, label: "Overview", icon: <IconOverview />, active: path === base },
+        { href: base + "/actions", label: "Actions & kit", icon: <IconLayers />, active: path === base + "/actions" },
+        { href: base + "/health", label: "Health", icon: <IconHeart />, active: path === base + "/health" },
+      ]
+    : [];
+  const watches: Item = { href: "/app/watches", label: "Watches", icon: <IconEye />, active: path.startsWith("/app/watches"), badge: unread || undefined };
+  const discover: Item = { href: "/app/discover", label: "Discover", icon: <IconCompass />, active: path.startsWith("/app/discover") || path.startsWith("/app/compare") };
+  const docs: Item = { href: "/app/docs", label: "Help & docs", icon: <IconHelp />, active: path.startsWith("/app/docs") };
+  const settings: Item = { href: "/app/settings", label: "Settings", icon: <IconSliders />, active: path.startsWith("/app/settings") };
+  const group = (label: string) => <p className="hidden px-2.5 pt-4 pb-1 text-xs text-faint desk:block">{label}</p>;
+  const shortcut = isMac ? "⌘K" : "Ctrl K";
+
+  return (
+    <SitesContext.Provider value={sites}>
+      <div
+        className="min-h-dvh bg-page font-ui text-ink [background-image:radial-gradient(900px_500px_at_80%_-10%,rgba(232,89,44,.08),transparent_60%)]"
+        // Older components (trust card, listing, capabilities) use the landing tokens; inside the
+        // workspace those tokens take the workspace's surfaces so every page reads as one product.
+        style={{ "--color-surface": "#13161c", "--color-divider": "rgba(255,255,255,.08)", "--color-charcoal": "#0b0d11", "--color-muted": "#9aa0aa", "--color-ivory": "#f4efe6" } as React.CSSProperties}
+      >
+        <div className="flex gap-4 p-3 tab:p-4">
+          <aside
+            aria-label="W3GENT"
+            className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-[72px] shrink-0 flex-col gap-1.5 rounded-[22px] border border-line bg-gradient-to-b from-[#111419] to-[#0d1014] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.04)] tab:flex desk:w-[244px] desk:p-3.5"
+          >
+            <SiteSwitcher currentId={siteId} variant="sidebar" />
+            <button
+              type="button"
+              onClick={() => setPaletteSignal((n) => n + 1)}
+              aria-label="Search or ask"
+              title={`Search or ask (${shortcut})`}
+              className="flex items-center justify-center gap-2.5 rounded-xl border border-line bg-well px-2.5 py-2.5 text-[13px] text-faint transition-colors hover:text-dim desk:justify-start desk:py-2"
+            >
+              <IconSearch size={16} />
+              <span className="hidden flex-1 text-left desk:block">Search or ask</span>
+              <kbd className="hidden rounded-md border border-white/10 px-1.5 font-mono text-[11px] desk:inline">{shortcut}</kbd>
+            </button>
+            {/* Only the list scrolls: the aside itself must not clip the switcher's menu, which opens past its edge. */}
+            <nav aria-label="Main" className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
+              {siteItems.length ? group(site?.verified === false ? "Site" : "Your site") : null}
+              {siteItems.map((i) => (
+                <NavLink key={i.href} item={i} />
+              ))}
+              {group("You")}
+              <NavLink item={watches} />
+              {group("Explore")}
+              <NavLink item={discover} />
+            </nav>
+            <button
+              type="button"
+              onClick={() => ask.open()}
+              aria-label="Ask W3GENT"
+              title="Ask W3GENT"
+              className="mb-1 flex items-center justify-center gap-3 rounded-[11px] border border-ember/25 bg-ember/[0.08] px-2.5 py-2.5 text-sm text-ink transition-colors hover:bg-ember/[0.14] desk:justify-start desk:py-2"
+            >
+              <IconSpark size={18} className="shrink-0 text-ember" />
+              <span className="hidden flex-1 text-left desk:block">Ask W3GENT</span>
+            </button>
+            <NavLink item={docs} />
+            <NavLink item={settings} />
+          </aside>
+
+          <div className="min-w-0 flex-1 pb-28 tab:pb-0">
+            <div className="mb-3 flex items-center gap-2.5 tab:hidden">
+              <div className="min-w-0 flex-1">
+                <SiteSwitcher currentId={siteId} variant="topbar" />
+              </div>
+              <button type="button" onClick={() => setPaletteSignal((n) => n + 1)} aria-label="Search or ask" className="ws-ghost size-11 p-0">
+                <IconSearch size={17} />
+              </button>
+              <button type="button" onClick={() => ask.open()} aria-label="Ask W3GENT" className="ws-btn size-11 p-0">
+                <IconSpark size={17} />
+              </button>
+            </div>
+            <main id="main">{children}</main>
+          </div>
+        </div>
+
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-4 rounded-[24px] border border-white/[0.08] bg-[#171a20]/95 px-1 pt-2.5 pb-3 shadow-[0_10px_30px_rgba(0,0,0,.5)] backdrop-blur tab:hidden"
+        >
+          {[
+            { href: base ?? "/app", label: "Overview", icon: <IconOverview size={22} />, active: Boolean(base && path === base) || path === "/app" },
+            { ...watches, icon: <IconEye size={22} /> },
+            { ...discover, icon: <IconCompass size={22} /> },
+          ].map((i) => (
+            <Link key={i.label} href={i.href} aria-current={i.active ? "page" : undefined} className={`relative flex flex-col items-center gap-1 text-[10px] font-medium ${i.active ? "text-ember" : "text-faint"}`}>
+              {i.icon}
+              {i.label}
+              {"badge" in i && i.badge ? <span className="absolute -top-1 left-[56%] rounded-full bg-ember px-1.5 text-[10px] font-bold text-[#170a05]">{i.badge}</span> : null}
+            </Link>
+          ))}
+          <button type="button" onClick={() => setMore(true)} aria-expanded={more} className="flex flex-col items-center gap-1 text-[10px] font-medium text-faint">
+            <IconMenu size={22} />
+            More
+          </button>
+        </nav>
+
+        {more ? (
+          <div className="fixed inset-0 z-40 flex items-end bg-black/55 tab:hidden" onClick={() => setMore(false)}>
+            <div role="dialog" aria-modal="true" aria-label="More" className="ws-panel ws-pop m-3 w-full p-2" onClick={(e) => e.stopPropagation()}>
+              {[
+                ...siteItems.slice(1),
+                { href: "/app/compare", label: "Compare sites", icon: <IconColumns />, active: path.startsWith("/app/compare") },
+                docs,
+                settings,
+              ].map((i) => (
+                <Link key={i.href} href={i.href} className="flex items-center gap-3 rounded-xl px-3 py-3.5 text-[15px] text-ink hover:bg-white/[0.05]">
+                  <span className="text-dim">{i.icon}</span>
+                  {i.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        <CommandPalette currentSiteId={siteId} openSignal={paletteSignal} />
+      </div>
+    </SitesContext.Provider>
+  );
+}
+
+// The workspace shell: one frame for every /app page, owning the site list, the Ask panel and the palette.
+export default function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <AskProvider>
+      <Shell>{children}</Shell>
+    </AskProvider>
+  );
+}

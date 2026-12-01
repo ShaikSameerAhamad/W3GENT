@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openImported, goHealth, openSection, switchTo } from "./site-nav";
 
 const site = (port: number, name: string) => `http://127.0.0.1:${port}/${name}`;
 const GOOD = site(8790, "fixture_good");
@@ -20,8 +21,9 @@ async function importSite(page: Page, address: string, decision: "Allow" | "Don'
 
 async function liveTest(page: Page, address: string) {
   await importSite(page, address);
-  await page.getByRole("link", { name: /^Open / }).click();
-  await page.getByRole("button", { name: "Run live test" }).click();
+  await openImported(page);
+  await goHealth(page);
+  await page.getByRole("button", { name: "Run the full test" }).click();
   // Allow every origin W3GENT asks about during the run (the tested site, then any partner it calls).
   const outcome = page.getByTestId("live-test-outcome");
   const deadline = Date.now() + 75_000;
@@ -36,8 +38,9 @@ async function liveTest(page: Page, address: string) {
 test("import a site by address after consent", async ({ page }) => {
   await importSite(page, GOOD);
   await expect(page.getByText("Imported fixture_good")).toBeVisible();
-  await page.goto("/app/sites");
-  await expect(page.getByRole("row", { name: /fixture_good/ })).toContainText("declared");
+  await openImported(page);
+  await goHealth(page);
+  await expect(page.getByTestId("site-status")).toHaveText("declared");
 });
 
 test("denied consent sends nothing", async ({ page }) => {
@@ -107,8 +110,9 @@ test("connections export the partner settings", async ({ page }) => {
   await expect(page.getByText("Imported fixture_good")).toBeVisible();
   await importSite(page, site(8794, "fixture_cycle_b"));
   await expect(page.getByText("Imported fixture_cycle_b")).toBeVisible();
-  await page.goto("/app/sites");
-  await page.getByRole("row", { name: /fixture_good/ }).getByRole("link").first().click();
+  await switchTo(page, "Fixture good");
+  await goHealth(page);
+  await openSection(page, "Files, connections and changes");
   await page.getByLabel("Connect to").selectOption({ label: "fixture_cycle_b" });
   await page.getByRole("button", { name: "Prepare connection" }).click();
   await expect(page.getByTestId("connection-export")).toContainText("allowed_peers");
@@ -116,13 +120,14 @@ test("connections export the partner settings", async ({ page }) => {
   await page.getByRole("button", { name: "Save connection" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByTestId("saved-connections")).toContainText("fixture_cycle_b");
-  await page.goto("/app");
+  await page.goto("/app/settings");
   await expect(page.getByTestId("count-connections")).toHaveText("1");
 });
 
 test("names render as text", async ({ page }) => {
   await importSite(page, GOOD);
-  await page.getByRole("link", { name: /^Open / }).click();
+  await openImported(page);
+  await goHealth(page);
   await expect(page.getByText("<img src=x onerror=alert(1)>", { exact: false }).first()).toBeVisible();
   expect(await page.locator('img[src="x"]').count()).toBe(0);
 });
@@ -189,25 +194,27 @@ test("a pasted manifest address imports its site", async ({ page }) => {
 test("a site owner proves control and the trust card says so", async ({ page }) => {
   const outcome = await (async () => {
     await importSite(page, site(8801, "fixture_verified"));
-    await page.getByRole("link", { name: /^Open / }).click();
-    const card = page.getByTestId("trust-card");
-    await expect(page.getByTestId("owner-badge")).toHaveText("not verified");
+    await openImported(page);
+    await goHealth(page);
+    const card = (await openSection(page, "Trust card and agent package")).getByTestId("trust-card");
+    await expect(page.getByTestId("owner-badge")).toHaveText("Not verified");
     await expect(card).toContainText("from its files");
     await expect(card).toContainText("http://127.0.0.1:8790/fixture_good");
     await expect(page.getByTestId("tested-models")).toContainText("fixture-model");
-    await card.getByText("Prove you run this site").click();
-    await card.getByRole("button", { name: "Get a code" }).click();
+    const ownership = await openSection(page, "Ownership");
+    await ownership.getByRole("button", { name: "Get my code" }).click();
     const code = (await page.getByTestId("verify-code").textContent())!.trim();
     expect(code).toMatch(/^w3gent-verify=[0-9a-f]{32}$/);
     await expect(page.getByTestId("verify-url")).toHaveText("http://127.0.0.1:8801/.well-known/w3gent-verify.txt");
-    await card.getByRole("button", { name: "Check now" }).click();
-    await expect(card).toContainText("No verification file at that address yet.");
+    await ownership.getByRole("button", { name: "I've published it" }).click();
+    // Another test may have left a file with a different code: either way an unpublished code isn't accepted.
+    await expect(ownership).toContainText(/No verification file at that address yet\.|The file is there, but this code isn't in it\./);
     await page.request.put("http://127.0.0.1:8801/.well-known/w3gent-verify.txt", { data: code + "\n" });
-    await card.getByRole("button", { name: "Check now" }).click();
-    await expect(page.getByTestId("owner-badge")).toHaveText("verified owner");
+    await ownership.getByRole("button", { name: "I've published it" }).click();
+    await expect(page.getByTestId("owner-badge")).toHaveText("Verified");
     await expect(page.getByTestId("owner-status")).toContainText("verified owner (this workspace");
     await expect(page.getByTestId("check-run")).toHaveText("not run yet");
-    await page.getByRole("button", { name: "Run live test" }).click();
+    await page.getByRole("button", { name: "Run the full test" }).click();
     const result = page.getByTestId("live-test-outcome");
     const deadline = Date.now() + 75_000;
     while (Date.now() < deadline && !(await result.isVisible())) {
@@ -242,6 +249,7 @@ test("a shared report opens in a fresh browser and stops when sharing stops", as
   await expect(other.getByText("W3GENT's server checked only the owner verification")).toBeVisible();
   // Final review #4: after a reload the page still knows the test is shared and can stop it.
   await page.reload();
+  await openSection(page, "Network and the full test");
   await page.getByRole("button", { name: "Stop sharing" }).click();
   await expect(page.getByText("Sharing stopped. The old link no longer works.")).toBeVisible();
   await other.reload();
@@ -252,19 +260,21 @@ test("a shared report opens in a fresh browser and stops when sharing stops", as
 // Found in Plan 3 Task 5: the /api route exported only GET and POST, so every DELETE failed with 405.
 test("removing a site in the browser really removes it", async ({ page }) => {
   await importSite(page, site(8798, "sub/fixture_nested").replace("/sub/fixture_nested", "/sub/"));
-  await page.getByRole("link", { name: /^Open / }).click();
-  await page.getByRole("button", { name: "Remove site" }).click();
+  await openImported(page);
+  await goHealth(page);
+  await page.getByRole("button", { name: "Remove site from this workspace" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
-  await page.waitForURL("**/app/sites");
-  await expect(page.getByRole("row", { name: /fixture_nested/ })).toHaveCount(0);
+  await page.waitForURL(/\/app$/);
+  await expect(page.getByRole("heading", { name: "Add your site. See who uses it." })).toBeVisible();
   const api = await page.request.get("/api/sites");
   expect(((await api.json()).sites as { networkName: string }[]).some((s) => s.networkName === "fixture_nested")).toBe(false);
 });
 
 test("a site tested on other models warns before running", async ({ page }) => {
   await importSite(page, site(8801, "fixture_verified"));
-  await page.getByRole("link", { name: /^Open / }).click();
-  await page.getByRole("button", { name: "Run live test" }).click();
+  await openImported(page);
+  await goHealth(page);
+  await page.getByRole("button", { name: "Run the full test" }).click();
   const warn = page.getByRole("dialog");
   await expect(warn).toContainText("This site says it was tested with fixture-model. You're using nvidia/nemotron-3.5-super-vl-120b-a12b. Results may differ.");
   await warn.getByRole("button", { name: "Cancel" }).click();
@@ -272,7 +282,7 @@ test("a site tested on other models warns before running", async ({ page }) => {
   // Final review #2: a run that never started doesn't turn the report into failures.
   await expect(page.getByTestId("check-run")).toHaveText("not run yet");
   await expect(page.getByTestId("check-second_origin")).toHaveText("not run yet");
-  await page.getByRole("button", { name: "Run live test" }).click();
+  await page.getByRole("button", { name: "Run the full test" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Run anyway" }).click();
   const outcome = page.getByTestId("live-test-outcome");
   const deadline = Date.now() + 75_000;
@@ -336,23 +346,26 @@ test("the open index is shuffled per visitor and filters keep its order", async 
   await expect(page.locator('[data-url="https://index1.example"]')).toContainText("In the official directory");
 });
 
-// Plan 4 Task 5: a business checks its site, proves it runs it, lists it and unlists it.
+// Plan 4 Task 5 (O1: through onboarding and Health): a business adds its site, proves it runs it,
+// lists it and unlists it.
 test("a business lists its site after proving ownership", async ({ page }) => {
-  await page.goto("/app/list");
+  await page.goto("/app");
   await page.getByLabel("Your site's address").fill(site(8801, "fixture_verified"));
-  await page.getByRole("button", { name: "Check my site" }).click();
-  const consent = page.getByRole("dialog");
-  if (await consent.isVisible().catch(() => false)) await consent.getByRole("button", { name: "Allow", exact: true }).click();
-  await expect(page.getByTestId("ready-manifest")).toHaveText("done");
-  await expect(page.getByTestId("ready-owner_verified")).toHaveText("to do");
-  await expect(page.getByRole("button", { name: "List publicly" })).toBeDisabled();
-  await page.getByRole("button", { name: "Get a code" }).click();
+  await page.getByRole("button", { name: "Add site" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true }).click();
+  await page.waitForURL(/\/app\/s\/site_[0-9a-f]{12}$/);
+  await expect(page.getByTestId("health-pill")).toHaveText(/Healthy · 9\/9 checks/);
+  await goHealth(page);
+  await expect(page.getByTestId("owner-badge")).toHaveText("Not verified");
+  const listing = await openSection(page, "Open index listing");
+  await expect(listing.getByRole("button", { name: "List publicly" })).toBeDisabled();
+  const ownership = await openSection(page, "Ownership");
+  await ownership.getByRole("button", { name: "Get my code" }).click();
   const code = (await page.getByTestId("verify-code").textContent())!.trim();
   await page.request.put("http://127.0.0.1:8801/.well-known/w3gent-verify.txt", { data: code + "\n" });
-  await page.getByRole("button", { name: "Check now" }).click();
-  await expect(page.getByTestId("owner-status")).toHaveText("Verified: you run this site.");
-  await expect(page.getByTestId("ready-owner_verified")).toHaveText("done");
-  await page.getByRole("button", { name: "List publicly" }).click();
+  await ownership.getByRole("button", { name: "I've published it" }).click();
+  await expect(page.getByTestId("owner-badge")).toHaveText("Verified");
+  await listing.getByRole("button", { name: "List publicly" }).click();
   await expect(page.getByTestId("listing-status")).toHaveText("Listed");
   await expect(page.getByTestId("files-check")).toContainText("passed · The network file is valid JSON");
   const listed = (await (await page.request.get("/api/index")).json()).entries.filter((e: { url: string }) => e.url === "http://127.0.0.1:8801");
@@ -397,7 +410,9 @@ test("the trust card shows a NANDA Index flag from the open index", async ({ pag
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ version: 1, license: "CC0-1.0", entries: [{ name: "Good", url: "http://127.0.0.1:8790", networkUrls: [GOOD], description: "", sources: ["directory"], ownerVerified: false, verifiedAt: null, filesCheckedAt: null, filesCheck: null, nanda: { listed: true, domainVerified: true } }] }) }),
   );
   await importSite(page, GOOD);
-  await page.getByRole("link", { name: /^Open / }).click();
+  await openImported(page);
+  await goHealth(page);
+  await openSection(page, "Trust card and agent package");
   await expect(page.getByTestId("nanda-flag")).toHaveText("Also in NANDA Index (domain verified by NANDA)");
 });
 
@@ -405,6 +420,7 @@ test("the trust card shows a NANDA Index flag from the open index", async ({ pag
 // Plan 7b: before a run, the site page says at most what the pinned runtime allows.
 test("the site page shows the at-most line before Run live test", async ({ page }) => {
   await importSite(page, "http://127.0.0.1:8790/fixture_good");
-  await page.getByRole("link", { name: /^Open / }).click();
+  await openImported(page);
+  await goHealth(page);
   await expect(page.getByTestId("limits-line")).toHaveText("At most 24 agent calls, 4 partner calls (1 per partner site) and 90 seconds per message, the pinned runtime's limits.");
 });

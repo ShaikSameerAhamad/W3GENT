@@ -1,6 +1,6 @@
 # How to test W3GENT (what's built so far)
 
-A simple walkthrough of everything that works today, Plans 1–7. Use **Google Chrome** on a computer. Each test takes a few minutes and you can do them in any order. The [quick checklist](#quick-checklist) at the end lists them all.
+A simple walkthrough of everything that works today, Plans 1–7b and O1 (the owner workspace). Use **Google Chrome** on a computer. Each test takes a few minutes and you can do them in any order. The [quick checklist](#quick-checklist) at the end lists them all.
 
 **The three sites:**
 - **W3GENT**: https://w3gent.vercel.app (the app is at `/app`)
@@ -17,45 +17,44 @@ A simple walkthrough of everything that works today, Plans 1–7. Use **Google C
 
 ## 1. Open the app
 
-1. Go to https://w3gent.vercel.app and look at the landing page.
-2. Open https://w3gent.vercel.app/app.
-3. You should see the **Overview** and a menu: Overview, Discover, List your site, Compare, Sites, Capabilities, Watches, Activity, Settings, Docs.
-4. At the bottom is the **W3GENT agent** chat panel.
+1. Go to https://w3gent.vercel.app and click **Launch Studio**.
+2. With nothing added yet, you see **"Add your site. See who uses it."** with one address field and **Try one: VoltParts / Mendwell**.
+3. On a computer, the menu is a sidebar: your site, **Search or ask**, Overview · Actions & kit · Health, Watches, Discover, **Ask W3GENT**, Help & docs, Settings. On a narrow window it shrinks to icons; on a phone it's a bar at the bottom with **More**.
 
-✅ **Pass if:** the app loads, and the Overview shows your workspace with no errors.
+✅ **Pass if:** the page loads with no errors, and the menu fits the window at every width.
 
 ---
 
 ## 2. Talk to W3GENT's agent
 
-1. In the agent panel at the bottom, type: **What is in my workspace?**
-2. Wait for the answer.
+1. Click **Ask W3GENT** (sidebar, or the ✦ button on a phone). A panel opens on the right.
+2. Type: **What is in my workspace?** and wait for the answer.
+3. Close the panel, open **Settings**, then open **Ask W3GENT** again.
+4. Press **Ctrl K** (or **/**), type a question and pick **Ask W3GENT: …**: it's put in the chat box, not sent.
 
-✅ **Pass if:** it answers with your real workspace (sites and activity), not invented data.
+✅ **Pass if:** it answers with your real workspace, and the conversation is still there after changing pages.
 
 ---
 
-## 3. Add a site (Discover)
+## 3. Add your site
 
-1. Click **Discover**.
-2. In **Site address**, type `https://voltparts-agentic.vercel.app` and click **Import**.
-3. A card asks to read VoltParts' public files. Click **Allow**.
-4. Do the same for `https://mendwell-agentic.vercel.app`.
-5. Scroll down to browse the **open index** of agentic sites (from the official directory, NANDA and listed sites).
+1. On the first screen, click **Try one: VoltParts** (or type `https://voltparts-agentic.vercel.app` and click **Add site**).
+2. A card asks to read VoltParts' public files. Click **Allow**.
+3. VoltParts' **Overview** opens. The header pill says **Healthy · 9/9 checks** within a few seconds: W3GENT's server checked its files.
+4. Click the site name at the top of the sidebar. The menu shows **Your sites** and **Following · public view**, and **Add a site**. Add Mendwell the same way.
 
 ✅ **Pass if:**
-- both sites are imported and show up under **Sites**;
-- if you click **Don't allow** instead, nothing is imported and nothing is sent.
+- each site opens on its own Overview, with "Verify … to see who's waiting and who calls it" until you verify it;
+- if you click **Don't allow** instead, nothing is added and nothing is sent.
 
 ---
 
-## 4. Check a site (Sites, trust and live test)
+## 4. Check a site (Health)
 
-1. Click **Sites**, then open **VoltParts**.
-2. Look at the **trust card**: who owns it, what it can do, which partners it may contact, and when its files were last checked.
-3. Look at the **graph** of its agents and tools.
-4. Click **Run live test** and allow any cards.
-5. When the test finishes, click **Share report** and open the link in a new tab.
+1. Open VoltParts and click **Health**. Each row has a dot: green is fine, amber needs a fix (and says how), grey is not done yet.
+2. Open **Trust card and agent package**: who owns it, what it can do, which partners it may contact.
+3. Open **Network and the full test**, then click **Run the full test** and allow any cards.
+4. When it finishes, click **Share report** and open the link in a new tab.
 
 ✅ **Pass if:**
 - the test shows each step with times, and a pass or fail;
@@ -76,11 +75,11 @@ A simple walkthrough of everything that works today, Plans 1–7. Use **Google C
 
 ## 6. Reuse a capability (share link and embed)
 
-1. Click **Capabilities**. Next to VoltParts, click **Read capabilities** and allow.
+1. Open VoltParts and click **Actions & kit**. Click **Read capabilities** and allow.
 2. You'll see VoltParts' actions. `get_part_availability` says it's reusable, "read, any site".
 3. Under it, click **Create a share**. For example, pick SKU `BAT-PXL7A-01`, quantity `1`, and any site.
 4. Open the share's link in a new tab.
-5. Back on Capabilities, **Revoke** the share, then reload the link.
+5. Back on **Actions & kit**, under **Your shares of this site**, **Revoke** the share, then reload the link.
 
 ✅ **Pass if:**
 - the link shows VoltParts' live price and stock;
@@ -90,7 +89,7 @@ A simple walkthrough of everything that works today, Plans 1–7. Use **Google C
 
 ## 7. Watch something (an agent that works while you're away)
 
-1. On **Capabilities**, click **Watch this** next to `get_part_availability`. You can also go to **Watches** and pick it.
+1. On VoltParts' **Actions & kit**, click **Watch this** next to `get_part_availability`. You can also go to **Watches** and pick it.
 2. Choose an item (for example `BAT-PXL7A-01`), the number **stock**, the condition `>=` and a value **one above** its current stock.
 3. Click **Preview**. It shows the real current value and "Not true now".
 4. Click **Activate watch**, then confirm.
@@ -137,23 +136,27 @@ A simple walkthrough of everything that works today, Plans 1–7. Use **Google C
 
 ---
 
-## 10. List your own site
+## 10. Verify, list and share your own site
 
-1. Click **List your site**.
-2. Paste a site's address. A readiness checklist shows what's ready and what's missing.
-3. Listing a site publicly needs its owner to publish a small verification file. The page shows the exact line and the address to put it at, then **Check now**.
+1. Open a site you run and click **Health**. Open **Ownership** and click **Get my code**.
+2. Publish the line it shows at the address it gives (`/.well-known/w3gent-verify.txt`), then click **I've published it**.
+3. The site moves to **Your sites** in the switcher, and its Overview shows **Next:**, the one thing worth doing next.
+4. In **Open index listing**, click **List publicly**.
+5. In **Public dashboard**, click **Turn on** and open the link in a private window.
 
-✅ **Pass if:** the checklist explains each item in plain words.
+✅ **Pass if:**
+- an unpublished code says "No verification file at that address yet.";
+- the public dashboard shows the site's health and nothing about your workspace; **Turn off** makes the link stop working.
 
 ---
 
-## 11. Settings, Activity and Docs
+## 11. Settings and Docs
 
-1. **Activity:** everything you did is listed, with no private details.
-2. **Docs:** how each part works, the rules for the open index, and how to call W3GENT from your site.
-3. **Settings:** notifications on or off, the AI model, and **Clear this browser's workspace**. Clearing deletes everything and starts fresh.
+1. **Settings:** your workspace, the AI model, notifications on or off, the **Activity** log (with "Chain intact" and the audit download), W3GENT's own public files, and **Clear this browser's workspace**.
+2. **Help & docs:** how each part works, the rules for the open index, and how to call W3GENT from your site.
+3. Old links still work: `/app/sites`, `/app/capabilities`, `/app/list` and `/app/activity` open their new places.
 
-✅ **Pass if:** Activity matches what you did, and clearing the workspace leaves an empty app.
+✅ **Pass if:** Activity matches what you did, and clearing the workspace returns you to the first screen.
 
 ---
 
@@ -161,16 +164,16 @@ A simple walkthrough of everything that works today, Plans 1–7. Use **Google C
 
 | # | Test | Pass? |
 |---|---|---|
-| 1 | App opens | ☐ |
-| 2 | Agent answers with real data | ☐ |
-| 3 | Import VoltParts and Mendwell | ☐ |
-| 4 | Trust card, live test, shared report | ☐ |
+| 1 | App opens; the menu fits desktop, tablet and phone | ☐ |
+| 2 | Ask W3GENT answers with real data and keeps the chat across pages | ☐ |
+| 3 | Add VoltParts and Mendwell; health pill shows the server check | ☐ |
+| 4 | Health sections, full test, shared report | ☐ |
 | 5 | Compare two sites | ☐ |
 | 6 | Share link shows live data; revoke works | ☐ |
 | 7 | Watch is active and checked by the server | ☐ |
 | 8 | One notification with tabs closed; recheck; confirm or cancel | ☐ |
 | 9 | Mendwell starts a W3GENT watch in W3GENT's window | ☐ |
-| 10 | Readiness checklist | ☐ |
-| 11 | Activity, Docs, clear workspace | ☐ |
+| 10 | Verify, list, public dashboard on and off | ☐ |
+| 11 | Settings (with Activity), Docs, old links, clear workspace | ☐ |
 
 **If something looks wrong:** note the test number, what you clicked and what you saw, and take a screenshot.

@@ -1,6 +1,7 @@
 export type Edge = { from: string; to: string; kind: "agent" | "peer" | "mcp" | "action" };
 export type Snapshot = {
   name: string | null;
+  brand?: string | null;
   frontMan: string | null;
   description: string;
   peerPolicy: string;

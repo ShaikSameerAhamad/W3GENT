@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import dynamic from "next/dynamic";
-import { CTA_LABEL, STUDIO_URL, hero } from "@/content/site";
+import { CTA_LABEL, STUDIO_URL, DEMO_DASHBOARD_URL, DEMO_LABEL, hero } from "@/content/site";
 import { registerGsap, usePrefersReducedMotion } from "@/lib/motion";
 import { loading } from "@/lib/loading";
 
@@ -49,13 +49,18 @@ export default function Hero() {
         <p data-hero-in className="mt-7 max-w-[36rem] text-base leading-relaxed text-ivory/70 md:text-[19px]">
           {hero.body}
         </p>
-        <div data-hero-in className="mt-10">
+        <div data-hero-in className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
           <a href={STUDIO_URL} className="btn-primary h-[52px] px-8 text-[15px]">
             {CTA_LABEL}
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden fill="none">
               <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" />
             </svg>
           </a>
+          {DEMO_DASHBOARD_URL ? (
+            <a href={DEMO_DASHBOARD_URL} className="text-[15px] text-ivory/75 underline-offset-4 transition-colors hover:text-ivory hover:underline">
+              {DEMO_LABEL}
+            </a>
+          ) : null}
         </div>
       </div>
 

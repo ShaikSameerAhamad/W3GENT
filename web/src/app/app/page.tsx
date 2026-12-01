@@ -1,70 +1,44 @@
 "use client";
-import Link from "next/link";
-import { useWorkspace, STATUS_MESSAGES } from "@/components/app/useWorkspace";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { useSites } from "@/components/shell/useSites";
+import { frontDoor } from "@/lib/app/front-door.js";
+import Onboarding from "@/components/onboarding/Onboarding";
+import Skeleton from "@/components/app/Skeleton";
 
-const PUBLIC_FILES = [
-  { href: "/agent-manifest.json", label: "agent-manifest.json" },
-  { href: "/w3gent.network.json", label: "w3gent.network.json" },
-  { href: "/links.json", label: "links.json" },
-];
+// /app is the front door: your verified site, else your watches, else a site you follow, else
+// onboarding. "Add a site" (?add=1) always shows onboarding.
+function FrontDoor() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { sites, lastSiteId } = useSites();
+  const [hasWatches, setHasWatches] = useState<boolean | null>(null);
+  const adding = params.get("add") === "1";
+  useEffect(() => {
+    fetch("/api/watches", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setHasWatches(Array.isArray(d?.watches) && d.watches.length > 0))
+      .catch(() => setHasWatches(false));
+  }, []);
+  const door = sites && hasWatches !== null ? frontDoor({ sites, lastSiteId, hasWatches }) : null;
+  const target = door?.kind === "site" ? `/app/s/${door.siteId}` : door?.kind === "watches" ? "/app/watches" : null;
+  useEffect(() => {
+    if (!adding && target) router.replace(target);
+  }, [adding, target, router]);
 
-export default function Overview() {
-  const ws = useWorkspace();
+  if (adding || door?.kind === "onboarding") return <Onboarding />;
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
-      {ws.status !== "ready" ? (
-        <p role="status" className="rounded-lg border border-divider bg-surface p-4 text-sm text-muted">
-          {STATUS_MESSAGES[ws.status]}
-        </p>
-      ) : (
-        <dl className="grid gap-3 rounded-lg border border-divider bg-surface p-4 text-sm sm:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
-          <div>
-            <dt className="text-muted">Workspace</dt>
-            <dd className="break-all font-mono" data-testid="workspace-id">{ws.workspace!.id}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Created</dt>
-            <dd>{new Date(ws.workspace!.createdAt).toLocaleString()}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Activity entries</dt>
-            <dd>{ws.counts!.activity}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Sites</dt>
-            <dd data-testid="count-sites">{ws.counts!.sites ?? 0}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Live tests</dt>
-            <dd data-testid="count-tests">{ws.counts!.tests ?? 0}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Connections</dt>
-            <dd data-testid="count-connections">{ws.counts!.connections ?? 0}</dd>
-          </div>
-        </dl>
-      )}
-      <section className="space-y-2 text-sm text-muted">
-        <p>This workspace belongs to this browser only. Ask the W3GENT agent about it: it reads the same records you see here.</p>
-        <p>
-          <a className="text-vermilion underline underline-offset-4" href="/app/discover">Discover</a> agentic sites to import, test and connect, then turn what a site allows into a share link or embed on{" "}
-          <a className="text-vermilion underline underline-offset-4" href="/app/capabilities">Capabilities</a>, and watch a public condition a site declares on{" "}
-          <Link className="text-vermilion underline underline-offset-4" href="/app/watches">Watches</Link>: W3GENT checks it while you&apos;re away and asks you before anything happens.
-        </p>
-      </section>
-      <section className="space-y-2">
-        <h2 className="text-sm font-semibold">W3GENT&apos;s public agent files</h2>
-        <ul className="space-y-1 font-mono text-sm">
-          {PUBLIC_FILES.map((f) => (
-            <li key={f.href}>
-              <a className="text-vermilion underline-offset-4 hover:underline" href={f.href}>
-                {f.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+    <div className="ws-panel mx-auto mt-6 max-w-2xl p-6">
+      <Skeleton lines={4} />
     </div>
+  );
+}
+
+export default function AppHome() {
+  return (
+    <Suspense fallback={null}>
+      <FrontDoor />
+    </Suspense>
   );
 }

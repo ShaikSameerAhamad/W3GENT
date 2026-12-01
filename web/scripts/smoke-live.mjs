@@ -75,5 +75,13 @@ try {
   indexOk = signed.format === "org.webagents:signed-document-v0" && (await crypto.subtle.verify({ name: "Ed25519" }, key, Buffer.from(signed.signature.value, "base64"), msg));
 } catch {}
 check("/index.agents.json verifies with /index.agents.pub.pem", indexOk, `version ${signed.content?.version}, ${(signed.content?.entries || []).length} entries`);
+// O1: the owner workspace. Old links move; a public dashboard link that doesn't exist is a plain 404, never indexed.
+const oldSites = await get("/app/sites");
+check("/app/sites redirects permanently to /app", oldSites.status === 308 && (oldSites.headers.get("location") || "").endsWith("/app"), `status ${oldSites.status} → ${oldSites.headers.get("location")}`);
+const oldSite = await get("/app/sites/site_000000000000");
+check("/app/sites/<id> redirects to /app/s/<id>", oldSite.status === 308 && (oldSite.headers.get("location") || "").endsWith("/app/s/site_000000000000"), `status ${oldSite.status}`);
+check("/app/s/<id> serves the site area", (await get("/app/s/site_000000000000")).status === 200);
+const noDash = await get("/d/" + "x".repeat(43));
+check("an unknown public dashboard is 404 and noindex", noDash.status === 404 && noDash.headers.get("x-robots-tag") === "noindex", `status ${noDash.status}, x-robots-tag ${noDash.headers.get("x-robots-tag")}`);
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

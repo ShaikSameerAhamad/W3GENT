@@ -3,7 +3,7 @@ import type { Snapshot } from "@/lib/agentic/snapshot.js";
 
 export type Verification = { status: "pending" | "verified"; code: string; url: string; checkedAt: string | null; verifiedAt: string | null; lastReason: string | null };
 
-const REASONS: Record<string, string> = {
+export const VERIFY_REASONS: Record<string, string> = {
   not_found: "No verification file at that address yet.",
   code_not_found: "The file is there, but this code isn't in it.",
   redirects: "That address redirects. The file must be served directly, without a redirect.",
@@ -102,7 +102,7 @@ export default function TrustCard({
               <button type="button" disabled={busy} onClick={onCheck} className="rounded-md bg-vermilion px-3 py-1.5 font-medium text-charcoal disabled:opacity-50">
                 Check now
               </button>
-              {verification.lastReason ? <p role="status">{REASONS[verification.lastReason] || verification.lastReason}</p> : null}
+              {verification.lastReason ? <p role="status">{VERIFY_REASONS[verification.lastReason] || verification.lastReason}</p> : null}
               <p className="text-muted">W3GENT&apos;s server reads only that one file, over HTTPS, without following redirects. Verification belongs to this workspace.</p>
             </div>
           ) : (

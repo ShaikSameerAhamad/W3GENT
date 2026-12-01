@@ -16,6 +16,7 @@ import { capabilitiesRoute } from "./capabilities.js";
 import { capabilitySharesRoute, embedViewRoute, embedEventRoute } from "./shares.js";
 import { pushRoute, pushKeyRoute } from "./push.js";
 import { watchesRoute, publicWatchableRoute } from "./watches.js";
+import { dashboardRoute, publicDashboardRoute } from "./dashboards.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
@@ -75,6 +76,7 @@ async function workspaceRoute(request, env, path, now) {
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });
   }
   return (
+    (await dashboardRoute(db, ws, request, path, now)) ??
     (await trustRoute(db, ws, request, path, now, env)) ??
     (await listingsRoute(db, ws, request, path, now, env)) ??
     (await sharesRoute(db, ws, request, path, now, env)) ??
@@ -106,6 +108,7 @@ export default {
         if (path === "/index/agents/key") return new Response(publicKeyPem(key.raw), { headers: { "content-type": "application/x-pem-file", "x-key-fingerprint": await keyFingerprint(key.raw) } });
         return json(await signIndex(await buildIndexContent(env.DB, new Date().toISOString()), key));
       }
+      if (path.startsWith("/public/dashboards/")) return (await publicDashboardRoute(env.DB, request, path, env, new Date().toISOString())) ?? err("not_found", 404);
       if (path === "/public/watchable" && request.method === "GET") return publicWatchableRoute(env.DB, request, env, new Date().toISOString());
       const embed = path.match(/^\/embeds\/([^/]+)(\/events)?$/);
       if (embed && !embed[2] && request.method === "GET") return embedViewRoute(env.DB, embed[1], new Date().toISOString(), env);

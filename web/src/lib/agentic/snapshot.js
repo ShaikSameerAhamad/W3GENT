@@ -56,6 +56,7 @@ export function buildSnapshot(manifest, network, networkName = manifest?.network
   }
   return {
     name: networkName || null,
+    brand: typeof manifest?.brand === "string" && manifest.brand.trim() ? manifest.brand.trim().slice(0, 80) : null,
     frontMan,
     description: String(network?.metadata?.description || entry.description || ""),
     peerPolicy: manifest?.peer_policy?.mode || "closed",

@@ -1,7 +1,9 @@
+import PageHeader from "@/components/app/PageHeader";
+
 export default function Docs() {
   return (
-    <article className="space-y-5 text-sm leading-relaxed">
-      <h1 className="text-2xl font-semibold tracking-tight">Docs</h1>
+    <article className="mx-auto max-w-3xl space-y-5 text-sm leading-relaxed">
+      <PageHeader title="Help & docs" intro="How W3GENT works, what it stores, and what it never does." />
       <section className="space-y-2">
         <h2 className="font-semibold">What works today</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">
@@ -54,10 +56,21 @@ export default function Docs() {
           NANDA Index is an open registry of agents. To be listed there, create an account at nandaindex.org, register your organization, and prove your domain with NANDA&apos;s DNS TXT challenge (or verify by email for a personal organization). W3GENT can&apos;t do this for you: it needs your own account and your domain. Once your domain is in NANDA Index, W3GENT shows &quot;also in NANDA Index&quot; on your entry.
         </p>
       </section>
+      <section id="your-site" className="space-y-2">
+        <h2 className="font-semibold">Your site on W3GENT</h2>
+        <p className="text-muted">
+          Add your site once and it gets its own area: Overview, Actions &amp; kit, and Health. W3GENT&apos;s server checks the files other sites read (HTTPS, the manifest, the network file, CORS and the agents) when you add the site and again every day, and the header shows the result. The full test runs your agents once in your own browser, on your AI model.
+        </p>
+        <ul className="list-disc space-y-1 pl-5 text-muted">
+          <li>Sites you verified are &quot;Your sites&quot;. Sites you added only to watch, test or compare are &quot;Following&quot;, with their public facts only.</li>
+          <li>To verify, publish the one-line code W3GENT gives you at your site&apos;s /.well-known/w3gent-verify.txt and check it. Verification unlocks who&apos;s waiting, who calls you and the public dashboard.</li>
+          <li>The public dashboard is off by default. Turned on, anyone with its link sees the site&apos;s health; a new link replaces the old one, and it pauses if the verification stops holding.</li>
+        </ul>
+      </section>
       <section id="reuse" className="space-y-2">
         <h2 className="font-semibold">Share links and embeds</h2>
         <p className="text-muted">
-          On the Capabilities page, read which actions a site&apos;s bridge shares (W3GENT asks first, and asks in your browser). Each one shows what its provider allows: reuse as a read, as a write, or not at all, and on which host pages. Create a share to get a link, an iframe and a small snippet for another site. A read embed asks the provider&apos;s own bridge for live data every time it opens; a write embed opens the provider&apos;s own window, where the visitor confirms and the provider keeps the receipt. W3GENT never sees what the visitor types there.
+          On a site&apos;s Actions &amp; kit page, read which actions a site&apos;s bridge shares (W3GENT asks first, and asks in your browser). Each one shows what its provider allows: reuse as a read, as a write, or not at all, and on which host pages. Create a share to get a link, an iframe and a small snippet for another site. A read embed asks the provider&apos;s own bridge for live data every time it opens; a write embed opens the provider&apos;s own window, where the visitor confirms and the provider keeps the receipt. W3GENT never sees what the visitor types there.
         </p>
         <ul className="list-disc space-y-1 pl-5 text-muted">
           <li>W3GENT re-reads the provider&apos;s declaration every time a share is made or an embed opens. If it can&apos;t, the embed is off until it can.</li>

@@ -1,5 +1,6 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import { SHOP_CATALOG } from "./shop";
+import { openAsk } from "./site-nav";
 
 // Reuse in a real browser: shares of the fixture shop's capabilities, embedded on host pages on
 // other origins (127.0.0.1:8803 is allowed for writes, :8804 is not).
@@ -154,7 +155,7 @@ test("a verified site owner pauses a share made by another workspace", async ({ 
   const code = (await (await post(op, `/api/sites/${site.id}/verify`)).json()).verification.code;
   await op.request.put(SHOP + "/.well-known/w3gent-verify.txt", { data: code + "\n" });
   expect((await (await post(op, `/api/sites/${site.id}/verify/check`)).json()).verification.status).toBe("verified");
-  await op.goto(`/app/sites/${site.id}`);
+  await op.goto(`/app/s/${site.id}/actions`);
   // The panel lists every workspace's shares of this site; this test's share is one of them.
   const panel = op.getByTestId("site-shares").locator(`[data-share-id="${share.id}"]`);
   await expect(panel).toHaveCount(1);
@@ -170,6 +171,7 @@ test("a verified site owner pauses a share made by another workspace", async ({ 
 
 // Plan 5 Task 7: W3GENT's agent drafts a share and publishes it only after the runtime's confirmation.
 async function askAgent(page: Page, text: string) {
+  await openAsk(page);
   const box = page.locator('[data-ns-slot="chat"]').getByPlaceholder(/Type a request/);
   await box.waitFor({ timeout: 30_000 });
   await box.fill(text);

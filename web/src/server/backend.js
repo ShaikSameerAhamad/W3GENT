@@ -66,6 +66,10 @@ export const ALLOWED_ROUTES = [
   { method: "DELETE", pattern: /^packages\/pkc_[0-9a-f]{12}$/ },
   // Plan 7: being called by other sites.
   { method: "GET", path: "public/watchable", public: true },
+  // O1: the owner workspace (the public dashboard page reads its route server-side, not through here).
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/file-check$`), slow: true },
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/dashboard$`) },
+  { method: "DELETE", pattern: new RegExp(`^sites/${SITE}/dashboard$`) },
   { method: "POST", path: "watches/external/draft", slow: true },
   { method: "POST", path: "watches/external", slow: true },
   { method: "GET", pattern: /^watches\/wat_[0-9a-f]{12}\/events\/wev_[0-9a-f]{12}$/ },

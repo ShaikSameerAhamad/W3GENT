@@ -2,6 +2,10 @@
 import { useEffect, useState } from "react";
 import { pushState, subscribe, unsubscribe } from "@/lib/agentic/push-client.js";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
+import { useWorkspace, STATUS_MESSAGES } from "@/components/app/useWorkspace";
+import { useAsk } from "@/components/shell/AskPanel";
+import ActivityLog from "@/components/app/ActivityLog";
+import Skeleton from "@/components/app/Skeleton";
 
 const STATE_WORDS: Record<string, string> = {
   on: "On in this browser: watch alerts arrive even when W3GENT is closed.",
@@ -48,21 +52,21 @@ function Notifications() {
     setNote(r?.ok ? (d.sent ? `Sent to ${d.sent} browser${d.sent === 1 ? "" : "s"}.` : "No browser received it. Turn notifications off and on again.") : reasonSentence(d?.reason || "backend_unavailable"));
   };
   return (
-    <section data-testid="notifications" className="space-y-3 rounded-lg border border-divider bg-surface p-4 text-sm">
-      <h2 className="font-semibold">Notifications</h2>
+    <section id="notifications" data-testid="notifications" className="ws-panel scroll-mt-4 space-y-3 p-5 text-sm">
+      <h2 className="text-[15px] font-semibold">Notifications</h2>
       <p data-testid="push-state">{state ? STATE_WORDS[state] : "Checking…"}</p>
       <div className="flex flex-wrap gap-2">
         {state === "off" ? (
-          <button type="button" disabled={busy} onClick={turnOn} className="rounded-md bg-vermilion px-3 py-1.5 font-medium text-charcoal disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={turnOn} className="ws-btn">
             Turn on notifications
           </button>
         ) : null}
         {state === "on" ? (
           <>
-            <button type="button" disabled={busy} onClick={() => void test()} className="rounded-md border border-divider px-3 py-1.5 hover:border-vermilion disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => void test()} className="ws-ghost">
               Send a test notification
             </button>
-            <button type="button" disabled={busy} onClick={() => void turnOff()} className="rounded-md border border-divider px-3 py-1.5 hover:border-vermilion disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={() => void turnOff()} className="ws-ghost">
               Turn off
             </button>
           </>
@@ -74,7 +78,26 @@ function Notifications() {
   );
 }
 
+const PUBLIC_FILES = [
+  { href: "/agent-manifest.json", label: "agent-manifest.json" },
+  { href: "/w3gent.network.json", label: "w3gent.network.json" },
+  { href: "/links.json", label: "links.json" },
+];
+
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section id={id} className="ws-panel scroll-mt-4 space-y-3 p-5 text-sm">
+      <h2 className="text-[15px] font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+// Settings: this browser's workspace, the AI model, notifications, the activity log and W3GENT's own
+// public agent files. One page; each part has an anchor other pages link to.
 export default function Settings() {
+  const ws = useWorkspace();
+  const ask = useAsk();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function clearWorkspace() {
@@ -86,40 +109,89 @@ export default function Settings() {
       await unsubscribe({ win: window }).catch(() => null);
       const r = await fetch("/api/workspace/forget", { method: "POST", cache: "no-store" });
       if (!r.ok) throw new Error("forget failed");
+      try {
+        localStorage.removeItem("w3g_last_site");
+      } catch {}
       location.assign("/app");
     } catch {
       setError("The workspace couldn't be cleared. Try again later.");
       setBusy(false);
     }
   }
+  useEffect(() => {
+    if (location.hash) document.querySelector(location.hash)?.scrollIntoView({ block: "start" });
+  }, []);
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-      <section className="space-y-2 rounded-lg border border-divider bg-surface p-4 text-sm">
-        <h2 className="font-semibold">AI model</h2>
-        <p className="text-muted">
-          A free, limited demo AI works without a key. To use your own provider and key, open AI model settings in the agent panel.
-          Your key stays in this browser and is sent only to the provider you choose.
-        </p>
-      </section>
-      <Notifications />
-      <section className="space-y-3 rounded-lg border border-divider bg-surface p-4 text-sm">
-        <h2 className="font-semibold">This browser&apos;s workspace</h2>
-        <p className="text-muted">Clearing deletes the workspace and its activity on W3GENT&apos;s server and removes the cookie.</p>
-        <button
-          type="button"
-          onClick={clearWorkspace}
-          disabled={busy}
-          className="rounded-md border border-vermilion px-3 py-2 text-vermilion outline-none hover:bg-vermilion hover:text-charcoal focus-visible:ring-2 focus-visible:ring-vermilion disabled:opacity-50"
-        >
-          Clear this browser&apos;s workspace
-        </button>
+    <div className="mx-auto max-w-3xl space-y-4">
+      <header className="px-1 pt-1">
+        <h1 className="text-[22px] font-semibold tracking-[-0.01em]">Settings</h1>
+        <p className="text-[13px] text-dim">This browser&apos;s workspace. There&apos;s no account: everything here belongs to this browser.</p>
+      </header>
+
+      <Section id="workspace" title="Workspace">
+        {ws.status !== "ready" ? (
+          ws.status === "loading" ? <Skeleton lines={2} /> : <p role="status" className="text-dim">{STATUS_MESSAGES[ws.status]}</p>
+        ) : (
+          <dl className="grid gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-3">
+              <dt className="text-xs text-faint">Workspace</dt>
+              <dd className="break-all font-mono text-[13px]" data-testid="workspace-id">{ws.workspace!.id}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-faint">Created</dt>
+              <dd>{new Date(ws.workspace!.createdAt).toLocaleDateString()}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-faint">Sites</dt>
+              <dd data-testid="count-sites">{ws.counts!.sites ?? 0}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-faint">Live tests · connections</dt>
+              <dd>
+                <span data-testid="count-tests">{ws.counts!.tests ?? 0}</span> · <span data-testid="count-connections">{ws.counts!.connections ?? 0}</span>
+              </dd>
+            </div>
+          </dl>
+        )}
+        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+          <p className="flex-1 basis-64 text-xs text-faint">Clearing deletes the workspace and its activity on W3GENT&apos;s server and removes the cookie.</p>
+          <button type="button" onClick={clearWorkspace} disabled={busy} className="ws-ghost border-ember/40 text-ember">
+            Clear this browser&apos;s workspace
+          </button>
+        </div>
         {error ? (
-          <p role="alert" className="text-vermilion">
+          <p role="alert" className="text-warn">
             {error}
           </p>
         ) : null}
-      </section>
+      </Section>
+
+      <Section id="ai-model" title="AI model">
+        <p className="text-dim">A free, limited demo AI works without a key. To use your own provider and key, open the AI model tab in Ask W3GENT. Your key stays in this browser and is sent only to the provider you choose.</p>
+        <button type="button" className="ws-ghost" onClick={() => ask.open()}>
+          Open Ask W3GENT
+        </button>
+      </Section>
+
+      <Notifications />
+
+      <Section id="activity" title="Activity">
+        <ActivityLog />
+      </Section>
+
+      <Section id="public-files" title="W3GENT's public agent files">
+        <p className="text-dim">W3GENT is itself an agentic site. These are the files other sites&apos; agents read.</p>
+        <ul className="space-y-1 font-mono text-[13px]">
+          {PUBLIC_FILES.map((f) => (
+            <li key={f.href}>
+              {/* Static files, not pages. */}
+              <a className="text-ember hover:text-[#ffb08f]" href={f.href}>
+                {f.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Section>
     </div>
   );
 }

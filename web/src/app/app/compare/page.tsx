@@ -1,4 +1,5 @@
 "use client";
+import PageHeader from "@/components/app/PageHeader";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useConsent } from "@/components/app/useConsent";
@@ -56,10 +57,7 @@ export default function Compare() {
   return (
     <div className="space-y-6">
       {dialog}
-      <h1 className="text-2xl font-semibold tracking-tight">Compare</h1>
-      <p className="text-sm text-muted">
-        Ask several sites the same question and see their answers side by side. Each answer comes from that site&apos;s own agents, run in your browser; W3GENT asks before contacting each one and doesn&apos;t store your question.
-      </p>
+      <PageHeader title="Compare" intro="Ask several sites the same question and see their answers side by side. Each answer comes from that site's own agents, run in your browser; W3GENT doesn't store your question." />
       {ws.status !== "ready" ? <p role="status" className="rounded-lg border border-divider bg-surface p-4 text-sm text-muted">{STATUS_MESSAGES[ws.status]}</p> : null}
       {sites === "error" ? <p role="alert" className="text-sm text-muted">Your sites couldn&apos;t be loaded right now.</p> : null}
       {Array.isArray(sites) && sites.length < 2 ? (

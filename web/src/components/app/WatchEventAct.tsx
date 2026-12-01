@@ -163,7 +163,7 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
               </>
             ) : w.followupAction ? (
               <>
-                To act, read {provider}&apos;s capabilities first on <Link href="/app/capabilities" className="underline">Capabilities</Link>, then come back to this alert.
+                To act, read {provider}&apos;s actions first on its <Link href={`/app/s/${w.siteId}/actions`} className="underline">Actions &amp; kit</Link> page, then come back to this alert.
               </>
             ) : (
               `${provider} declares no follow-up action for this feed.`
