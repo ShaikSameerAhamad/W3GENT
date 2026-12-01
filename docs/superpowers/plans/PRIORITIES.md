@@ -75,7 +75,7 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
   6. **Receipts wallet.** Every provider receipt from alerts, embeds, partner calls and two-site plans in one place, re-checked against the provider's own verify link, exportable, and included in the hash-linked activity. It builds on action attempts.
   7. **MCP and A2A interface.** W3GENT's MCP server (`agent_mcp` available) with search, site checks and the watchable list, plus `start_watch`, which returns a link to W3GENT's own window for a person to confirm. An A2A Agent Card once a real A2A endpoint serves it. A JSON check API and a README badge (from the Agent Atlas comparison). Spec §7 "A2A discovery and hosted execution" and "Authenticated MCP and hosted bridges".
 - [ ] **Owner workspace (agreed 1 Dec; design `docs/superpowers/specs/2026-12-01-w3gent-owner-workspace-design.md`).** W3GENT rebuilt around the site, for owners of already-agentic sites first, judges second and watchers third (owner, 1 Dec: "im building saas product not some checklist"). Three plans, in order, before the remaining differentiators:
-  - **O1: the new structure.** Covers:
+  - [x] **O1: the new structure** (done 2 Dec, evidence `docs/evidence/plan-o1`). Covers:
     - the shell, with "Your sites" (verified) and "Following" in the switcher;
     - the site area (Overview, Waiting, Callers, Actions & kit, Health);
     - onboarding, the Ask W3GENT drawer, mobile, and redirects from every old route;
