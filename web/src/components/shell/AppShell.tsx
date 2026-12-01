@@ -80,7 +80,12 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <SitesContext.Provider value={sites}>
-      <div className="min-h-dvh bg-page font-ui text-ink [background-image:radial-gradient(900px_500px_at_80%_-10%,rgba(232,89,44,.08),transparent_60%)]">
+      <div
+        className="min-h-dvh bg-page font-ui text-ink [background-image:radial-gradient(900px_500px_at_80%_-10%,rgba(232,89,44,.08),transparent_60%)]"
+        // Older components (trust card, listing, capabilities) use the landing tokens; inside the
+        // workspace those tokens take the workspace's surfaces so every page reads as one product.
+        style={{ "--color-surface": "#13161c", "--color-divider": "rgba(255,255,255,.08)", "--color-charcoal": "#0b0d11", "--color-muted": "#9aa0aa", "--color-ivory": "#f4efe6" } as React.CSSProperties}
+      >
         <div className="flex gap-4 p-3 tab:p-4">
           <aside
             aria-label="W3GENT"

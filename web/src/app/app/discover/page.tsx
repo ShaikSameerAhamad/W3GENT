@@ -16,7 +16,7 @@ function Outcome({ result, onChoose }: { result: ImportResult & { input?: string
       <p role="status" className="text-sm">
         Imported {result.site.networkName}.{" "}
         {result.cosmetic ? "Its files changed, but nothing W3GENT reads did. " : null}
-        <Link className="text-vermilion underline underline-offset-4" href={`/app/sites/${result.site.id}`}>
+        <Link className="text-vermilion underline underline-offset-4" href={`/app/s/${result.site.id}`}>
           Open {result.site.networkName}
         </Link>
       </p>

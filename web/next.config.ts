@@ -6,6 +6,13 @@ import { staticHeaders } from "./src/server/security-headers.js";
 const immutable = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
 
 const nextConfig: NextConfig = {
+  // O1: the site area moved to /app/s/<id>; old links keep working.
+  async redirects() {
+    return [
+      { source: "/app/sites", destination: "/app", permanent: true },
+      { source: "/app/sites/:id", destination: "/app/s/:id", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/models/:path*", headers: immutable },

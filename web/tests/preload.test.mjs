@@ -11,16 +11,15 @@ test("the root layout preloads nothing; the landing preloads its globe textures"
   for (const t of ["marble_albedo", "emission", "micro_normal"]) assert.ok(read("page.tsx").includes(`/textures/globe/${t}.webp`), t);
 });
 
-// Plan 5: sharing is built; the Overview says so and points to it (watches are still to come).
-test("the Overview points to Capabilities and no longer says sharing is being built", () => {
-  const overview = read("app/page.tsx");
-  assert.ok(!/Sharing and watching are being built/.test(overview));
-  assert.ok(overview.includes('href="/app/capabilities"'));
+// Plans 5–6 built sharing and watches; O1 moved the old Overview into the shell and the site area.
+// No page says a feature is being built, and both stay one click away.
+const readComponent = (p) => readFileSync(new URL("../src/components/" + p, import.meta.url), "utf8");
+test("nothing in the app says sharing or watching is being built", () => {
+  for (const p of ["app/page.tsx", "app/s/[siteId]/page.tsx", "app/s/[siteId]/actions/page.tsx"]) assert.ok(!/being built/.test(read(p)), p);
 });
-
-// Plan 6: watches are built; the Overview points to them and says nothing is still to come.
-test("the Overview points to Watches and no longer says watches are being built", () => {
-  const overview = read("app/page.tsx");
-  assert.ok(!/being built/.test(overview));
-  assert.ok(overview.includes('href="/app/watches"'));
+test("the shell links to Watches and each site's Actions & kit; onboarding links to Watches", () => {
+  const shell = readComponent("shell/AppShell.tsx");
+  assert.ok(shell.includes('href: "/app/watches"'));
+  assert.ok(shell.includes('base + "/actions"'));
+  assert.ok(readComponent("onboarding/Onboarding.tsx").includes('href="/app/watches"'));
 });

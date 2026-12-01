@@ -68,7 +68,7 @@ function Watches() {
           </div>
         ) : (
           <p className="text-sm text-muted">
-            No site in this workspace declares a feed that can be watched yet. Read a site&apos;s capabilities on <Link href="/app/capabilities" className="underline">Capabilities</Link> first.
+            No site in this workspace declares a feed that can be watched yet. Open a site and read what it lets other sites call, on its <Link href="/app/capabilities" className="underline">Actions &amp; kit</Link> page, first.
           </p>
         )}
         {cap ? (
