@@ -55,3 +55,19 @@ test("the public demand route needs no cookie and is the only route that forward
   assert.equal(g.calls[0].init.headers.authorization, undefined);
   assert.equal(routeTimeout("GET", "public/demand"), 8000);
 });
+
+test("receipts routes need the workspace; checks are slow routes", async () => {
+  await expectWorkspaceRoutes([
+    ["GET", "receipts"],
+    ["POST", "receipts/check"],
+    ["POST", "receipts/att_0123456789ab/check"],
+    ["GET", "receipts/export"],
+  ]);
+  await expectRefused([
+    ["DELETE", "receipts/att_0123456789ab"],
+    ["POST", "receipts/att_x/check"],
+    ["GET", "receipts/att_0123456789ab/check"],
+  ]);
+  assert.equal(routeTimeout("POST", "receipts/check"), 25000);
+  assert.equal(routeTimeout("POST", "receipts/att_0123456789ab/check"), 25000);
+});

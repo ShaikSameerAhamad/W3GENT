@@ -80,6 +80,10 @@ export const ALLOWED_ROUTES = [
   { method: "DELETE", pattern: new RegExp(`^sites/${SITE}/demand-key$`) },
   // An owner's own server reads its demand with its key; the only route that forwards authorization.
   { method: "GET", path: "public/demand", public: true, forwardAuth: true },
+  { method: "GET", path: "receipts" },
+  { method: "POST", path: "receipts/check", slow: true },
+  { method: "POST", pattern: /^receipts\/att_[0-9a-f]{12}\/check$/, slow: true },
+  { method: "GET", path: "receipts/export" },
 ];
 
 const matches = (r, method, routePath) => r.method === method && (r.path ? r.path === routePath : r.pattern.test(routePath));

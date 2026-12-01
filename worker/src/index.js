@@ -18,6 +18,7 @@ import { pushRoute, pushKeyRoute } from "./push.js";
 import { watchesRoute, publicWatchableRoute } from "./watches.js";
 import { dashboardRoute, publicDashboardRoute } from "./dashboards.js";
 import { demandRoute, publicDemandRoute } from "./demand.js";
+import { receiptsRoute } from "./receipts.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
@@ -79,6 +80,7 @@ async function workspaceRoute(request, env, path, now) {
   return (
     (await dashboardRoute(db, ws, request, path, now)) ??
     (await demandRoute(db, ws, request, path, now, env)) ??
+    (await receiptsRoute(db, ws, request, path, now, env)) ??
     (await trustRoute(db, ws, request, path, now, env)) ??
     (await listingsRoute(db, ws, request, path, now, env)) ??
     (await sharesRoute(db, ws, request, path, now, env)) ??
@@ -119,7 +121,7 @@ export default {
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/")) {
+      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/") || path === "/receipts" || path.startsWith("/receipts/")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }

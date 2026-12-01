@@ -80,3 +80,9 @@ export function clampLimit(raw) {
   if (!Number.isFinite(n)) return 50;
   return Math.min(100, Math.max(1, n));
 }
+
+// The newest record's hash ("sha256:<hex>"), or null: what a receipt export is anchored to.
+export async function chainHead(db, workspaceId) {
+  const h = (await db.prepare(LAST).bind(workspaceId).first())?.hash;
+  return h ? "sha256:" + h : null;
+}
