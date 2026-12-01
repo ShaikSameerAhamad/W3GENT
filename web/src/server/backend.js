@@ -74,6 +74,12 @@ export const ALLOWED_ROUTES = [
   { method: "POST", path: "watches/external", slow: true },
   { method: "GET", pattern: /^watches\/wat_[0-9a-f]{12}\/events\/wev_[0-9a-f]{12}$/ },
   { method: "POST", pattern: /^watches\/wat_[0-9a-f]{12}\/events\/wev_[0-9a-f]{12}\/seen$/ },
+  // O2: owner analytics and the watcher area.
+  { method: "GET", pattern: new RegExp(`^sites/${SITE}/demand$`) },
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/demand-key$`) },
+  { method: "DELETE", pattern: new RegExp(`^sites/${SITE}/demand-key$`) },
+  // An owner's own server reads its demand with its key; the only route that forwards authorization.
+  { method: "GET", path: "public/demand", public: true, forwardAuth: true },
 ];
 
 const matches = (r, method, routePath) => r.method === method && (r.path ? r.path === routePath : r.pattern.test(routePath));
@@ -173,6 +179,7 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
   url.search = new URL(request.url).search;
   const headers = { "x-demo-auth": target.auth, "x-client-ip": clientIp(request) };
   if (!route.public) headers["x-workspace-secret"] = secret;
+  if (route.forwardAuth && request.headers.get("authorization")) headers.authorization = String(request.headers.get("authorization")).slice(0, 200);
   if (body !== undefined) headers["content-type"] = "application/json";
 
   let upstream;

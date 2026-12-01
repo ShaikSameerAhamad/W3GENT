@@ -12,6 +12,7 @@ import { removeSiteWatches, forgetWatches } from "./watches.js";
 import { checkSiteFiles } from "./site-check.js";
 import { loopback } from "./capabilities.js";
 import { dashboardFor, removeDashboards, forgetDashboards } from "./dashboards.js";
+import { removeDemandKey, forgetDemandKeys } from "./demand.js";
 
 const MAX_SNAPSHOT = 65536;
 const MAX_STEPS = 200;
@@ -224,6 +225,7 @@ async function removeSite(db, ws, siteId, now) {
     removeCapabilities(db, ws, siteId),
     ...removeSiteWatches(db, ws, siteId),
     removeDashboards(db, ws, siteId),
+    removeDemandKey(db, ws, siteId),
     db.prepare("DELETE FROM sites WHERE id=?").bind(siteId),
   ]);
   await recordActivity(db, ws.id, "site.removed", { networkName: site.network_name, origin: site.origin }, now);
@@ -263,7 +265,7 @@ export async function siteCounts(db, ws) {
 }
 
 export async function forgetSites(db, ws) {
-  return [forgetDashboards(db, ws), forgetListings(db, ws), forgetCapabilities(db, ws), ...forgetShares(db, ws), forgetPush(db, ws), ...forgetWatches(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
+  return [forgetDashboards(db, ws), forgetDemandKeys(db, ws), forgetListings(db, ws), forgetCapabilities(db, ws), ...forgetShares(db, ws), forgetPush(db, ws), ...forgetWatches(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
 }
 
 // Returns a Response for a sites/connections route, or null when the path isn't one.

@@ -17,6 +17,7 @@ import { capabilitySharesRoute, embedViewRoute, embedEventRoute } from "./shares
 import { pushRoute, pushKeyRoute } from "./push.js";
 import { watchesRoute, publicWatchableRoute } from "./watches.js";
 import { dashboardRoute, publicDashboardRoute } from "./dashboards.js";
+import { demandRoute, publicDemandRoute } from "./demand.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
@@ -77,6 +78,7 @@ async function workspaceRoute(request, env, path, now) {
   }
   return (
     (await dashboardRoute(db, ws, request, path, now)) ??
+    (await demandRoute(db, ws, request, path, now, env)) ??
     (await trustRoute(db, ws, request, path, now, env)) ??
     (await listingsRoute(db, ws, request, path, now, env)) ??
     (await sharesRoute(db, ws, request, path, now, env)) ??
@@ -109,6 +111,7 @@ export default {
         return json(await signIndex(await buildIndexContent(env.DB, new Date().toISOString()), key));
       }
       if (path.startsWith("/public/dashboards/")) return (await publicDashboardRoute(env.DB, request, path, env, new Date().toISOString())) ?? err("not_found", 404);
+      if (path === "/public/demand" && request.method === "GET") return publicDemandRoute(env.DB, request, env, new Date().toISOString());
       if (path === "/public/watchable" && request.method === "GET") return publicWatchableRoute(env.DB, request, env, new Date().toISOString());
       const embed = path.match(/^\/embeds\/([^/]+)(\/events)?$/);
       if (embed && !embed[2] && request.method === "GET") return embedViewRoute(env.DB, embed[1], new Date().toISOString(), env);
