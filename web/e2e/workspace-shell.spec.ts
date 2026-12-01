@@ -103,7 +103,9 @@ test("the command palette opens with Ctrl K and /, jumps to a page, and closes w
 
 test("the palette's last row hands the typed question to Ask without sending it", async ({ page }) => {
   await page.goto("/app/discover");
+  await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
   await page.keyboard.press("Control+k");
+  await expect(page.getByRole("combobox", { name: "Search or ask" })).toBeFocused();
   await page.keyboard.type("which sites call mine");
   await page.getByRole("option", { name: /Ask W3GENT: which sites call mine/ }).click();
   await expect(page.getByTestId("ask-panel")).toBeVisible();

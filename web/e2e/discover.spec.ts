@@ -207,7 +207,8 @@ test("a site owner proves control and the trust card says so", async ({ page }) 
     expect(code).toMatch(/^w3gent-verify=[0-9a-f]{32}$/);
     await expect(page.getByTestId("verify-url")).toHaveText("http://127.0.0.1:8801/.well-known/w3gent-verify.txt");
     await ownership.getByRole("button", { name: "I've published it" }).click();
-    await expect(ownership).toContainText("No verification file at that address yet.");
+    // Another test may have left a file with a different code: either way an unpublished code isn't accepted.
+    await expect(ownership).toContainText(/No verification file at that address yet\.|The file is there, but this code isn't in it\./);
     await page.request.put("http://127.0.0.1:8801/.well-known/w3gent-verify.txt", { data: code + "\n" });
     await ownership.getByRole("button", { name: "I've published it" }).click();
     await expect(page.getByTestId("owner-badge")).toHaveText("Verified");

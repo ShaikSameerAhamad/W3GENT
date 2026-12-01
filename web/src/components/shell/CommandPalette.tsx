@@ -82,6 +82,7 @@ export default function CommandPalette({ currentSiteId, openSignal }: { currentS
           <IconSearch size={18} className="text-faint" />
           <input
             ref={input}
+            autoFocus
             value={q}
             onChange={(e) => {
               setQ(e.target.value);

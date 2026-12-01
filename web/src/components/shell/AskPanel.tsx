@@ -12,11 +12,15 @@ export const useAsk = () => {
 };
 
 // Puts a question into the runtime's chat box without sending it: the person still presses Send.
-function prefillChat(question: string) {
+// The runtime may still be starting when the panel opens, so this waits for its box (up to 10 s).
+function prefillChat(question: string, tries = 50) {
   const box = document.querySelector<HTMLTextAreaElement | HTMLInputElement>(
     '#w3gent-agent [data-ns-slot="chat"] #ns-input, #w3gent-agent [data-ns-slot="chat"] textarea, #w3gent-agent [data-ns-slot="chat"] input:not([type]), #w3gent-agent [data-ns-slot="chat"] input[type="text"]',
   );
-  if (!box) return;
+  if (!box || box.disabled) {
+    if (tries > 0) setTimeout(() => prefillChat(question, tries - 1), 200);
+    return;
+  }
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), "value")?.set;
   setter?.call(box, question);
   box.dispatchEvent(new Event("input", { bubbles: true }));
