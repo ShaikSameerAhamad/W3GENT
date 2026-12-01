@@ -1,7 +1,9 @@
+import PageHeader from "@/components/app/PageHeader";
+
 export default function Docs() {
   return (
-    <article className="space-y-5 text-sm leading-relaxed">
-      <h1 className="text-2xl font-semibold tracking-tight">Docs</h1>
+    <article className="mx-auto max-w-3xl space-y-5 text-sm leading-relaxed">
+      <PageHeader title="Help & docs" intro="How W3GENT works, what it stores, and what it never does." />
       <section className="space-y-2">
         <h2 className="font-semibold">What works today</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">

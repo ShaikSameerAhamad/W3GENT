@@ -5,6 +5,7 @@ import { useSite } from "@/components/site/SiteProvider";
 import { healthSummary, nextMove, checkTitle } from "@/lib/app/site-health.js";
 import Skeleton from "@/components/app/Skeleton";
 import { IconArrowRight, IconCheck, IconLayers } from "@/components/shell/icons";
+import { VERIFY_REASONS } from "@/components/app/TrustCard";
 
 const EFFECT: Record<string, string> = {
   read: "border-white/10 text-dim",
@@ -167,6 +168,11 @@ export function VerifyCard() {
         </button>
       )}
       {verifyError ? <p role="alert" className="text-sm text-warn">{verifyError}</p> : null}
+      {!verifyError && v?.status !== "verified" && v?.lastReason ? (
+        <p role="status" className="text-sm text-warn">
+          {VERIFY_REASONS[v.lastReason] ?? "That check didn't pass yet."}
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -3,7 +3,14 @@ import { test, expect } from "@playwright/test";
 const ROUTER_LOG = "http://127.0.0.1:8789/log";
 const TEST_BACKEND_KEY = "e2e-backend-key-not-a-secret-0001";
 
+// O1: W3GENT's agent lives in the Ask panel; open it first.
+async function openAsk(page: import("@playwright/test").Page) {
+  if (!(await page.getByTestId("ask-panel").isVisible())) await page.getByRole("button", { name: "Ask W3GENT" }).first().click();
+  await expect(page.getByTestId("ask-panel")).toBeVisible();
+}
+
 async function ask(page: import("@playwright/test").Page, text: string) {
+  await openAsk(page);
   // The runtime's chat input is <input id="ns-input"> with no type attribute.
   const box = page.locator('[data-ns-slot="chat"]').getByPlaceholder(/Type a request/);
   await box.waitFor({ timeout: 30_000 });
@@ -23,7 +30,7 @@ test("Launch Studio opens the app", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Launch Studio" }).first().click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Add your site. See who uses it." })).toBeVisible();
 });
 
 test("landing renders with no CSP violations", async ({ page }) => {
@@ -47,7 +54,7 @@ test("landing renders with no CSP violations", async ({ page }) => {
 });
 
 test("agent delegates and reads real workspace state", async ({ page, request }) => {
-  await page.goto("/app");
+  await page.goto("/app/settings");
   const id = page.getByTestId("workspace-id");
   await expect(id).toHaveText(/^ws_[0-9a-f]{16}$/, { timeout: 30_000 });
   const workspaceId = (await id.textContent())!.trim();
@@ -118,13 +125,14 @@ test("an activity load failure is shown, not an empty list", async ({ page }) =>
 
 test("the new-workspace limit has a readable message", async ({ page }) => {
   await page.route("**/api/workspace/ensure", (route) => route.fulfill({ status: 429, contentType: "application/json", body: '{"ok":false,"reason":"workspace_limit"}' }));
-  await page.goto("/app");
+  await page.goto("/app/settings");
   await expect(page.getByText("Too many new workspaces")).toBeVisible({ timeout: 30_000 });
 });
 
 // Plan 4 Task 7: Otari is offered as the bring-your-own-key router, and the agent searches the open index.
 test("the AI model settings offer Otari", async ({ page }) => {
   await page.goto("/app");
+  await openAsk(page);
   await page.getByRole("tab", { name: "AI model settings" }).click();
   const group = page.getByRole("group").filter({ hasText: "AI model settings" });
   await group.locator("summary").first().click();
@@ -139,7 +147,7 @@ test("the AI model settings offer Otari", async ({ page }) => {
 test("the agent finds a site in the open index", async ({ page }) => {
   const entries = [1, 2].map((i) => ({ name: `Index site ${i}`, url: `https://index${i}.example`, networkUrls: [`https://index${i}.example/net`], description: "A test site", sources: ["directory"], ownerVerified: false, verifiedAt: null, filesCheckedAt: null, filesCheck: null, nanda: { listed: false, domainVerified: false } }));
   await page.route("**/api/index", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ version: 1, license: "CC0-1.0", entries }) }));
-  await page.goto("/app");
+  await page.goto("/app/settings");
   await expect(page.getByTestId("workspace-id")).toHaveText(/^ws_[0-9a-f]{16}$/, { timeout: 30_000 });
   await ask(page, "index-test: which agentic sites are there?");
   await expect(page.locator('[data-ns-slot="chat"]')).toContainText("Index site", { timeout: 60_000 });

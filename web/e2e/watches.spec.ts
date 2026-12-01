@@ -1,5 +1,6 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
 import { SHOP_CATALOG } from "./shop";
+import { openAsk } from "./site-nav";
 import { receiver, decrypt } from "./push";
 
 // Watches in a real browser, on the fixture shop's declared stock feed (127.0.0.1:8802/api/stock.json).
@@ -28,7 +29,8 @@ test("a browser whose first W3GENT page is Watches or Capabilities gets a worksp
   await expect(page.getByText("Backend unavailable")).toHaveCount(0);
   await page.context().clearCookies();
   await page.goto("/app/capabilities");
-  await expect(page.getByText("No sites yet.")).toBeVisible();
+  // O1: with no site yet, Capabilities (now each site's Actions & kit) sends people to add one.
+  await expect(page.getByRole("heading", { name: "Add your site. See who uses it." })).toBeVisible();
   await expect(page.getByText("Backend unavailable")).toHaveCount(0);
   expect((await page.context().cookies()).some((c) => c.name === "w3g_ws")).toBe(true);
 });
@@ -198,6 +200,7 @@ test("an erroring feed backs off and says so", async ({ page }) => {
 
 // Plan 6 Task 8: W3GENT's agent drafts a watch and activates it only after the runtime's confirmation.
 async function askAgent(page: Page, text: string) {
+  await openAsk(page);
   const box = page.locator('[data-ns-slot="chat"]').getByPlaceholder(/Type a request/);
   await box.waitFor({ timeout: 30_000 });
   await box.fill(text);

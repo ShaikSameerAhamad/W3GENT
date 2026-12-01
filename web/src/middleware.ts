@@ -30,7 +30,7 @@ export async function middleware(request: NextRequest) {
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
-  if (embed || path.startsWith("/report/")) response.headers.set("X-Robots-Tag", "noindex");
+  if (embed || path.startsWith("/report/") || path.startsWith("/d/")) response.headers.set("X-Robots-Tag", "noindex");
   return response;
 }
 

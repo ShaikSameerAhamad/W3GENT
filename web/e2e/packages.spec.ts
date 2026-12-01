@@ -67,7 +67,8 @@ test("the trust card of an imported site that publishes a package says so", asyn
   await check(page, SHOP + "/agent.pkg");
   await expect(page.getByTestId("package-card").first()).toContainText("Verified", { timeout: 20_000 });
   const site = (await (await page.request.get("/api/sites?networkUrl=" + encodeURIComponent(SHOP + "/fixture_shop"))).json()).sites[0];
-  await page.goto(`/app/sites/${site.id}`);
+  await page.goto(`/app/s/${site.id}/health`);
+  await page.locator("summary", { hasText: "Trust card and agent package" }).click();
   // A neutral pointer: the trust words and the status live on the package card, not here.
   const line = page.getByTestId("trust-agent-package");
   await expect(line).toHaveText("Links an agent package · see what W3GENT found on Discover");

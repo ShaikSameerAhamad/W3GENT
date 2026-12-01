@@ -1,4 +1,5 @@
 "use client";
+import PageHeader from "@/components/app/PageHeader";
 import Link from "next/link";
 import { useState } from "react";
 import { useConsent } from "@/components/app/useConsent";
@@ -91,10 +92,14 @@ export default function Discover() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {dialog}
       {changeDialog}
-      <h1 className="text-2xl font-semibold tracking-tight">Discover</h1>
+      <PageHeader title="Discover" help="index-rules" intro="Find agentic sites by address, in the official directory or in NANDA Index, and add them to your workspace.">
+        <Link href="/app/compare" className="ws-ghost">
+          Compare sites
+        </Link>
+      </PageHeader>
       {ws.status !== "ready" ? (
         <p role="status" className="rounded-lg border border-divider bg-surface p-4 text-sm text-muted">{STATUS_MESSAGES[ws.status]}</p>
       ) : null}

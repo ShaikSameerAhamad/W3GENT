@@ -7,6 +7,7 @@ import { useChangeReview } from "@/components/app/ChangeReview";
 import { importSite, reasonSentence } from "@/components/app/importSite";
 import { AGENTIFY_URL } from "@/lib/agentic/readiness.js";
 import { useSites } from "@/components/shell/useSites";
+import { useWorkspace, STATUS_MESSAGES } from "@/components/app/useWorkspace";
 import { IconCheck, IconLayers } from "@/components/shell/icons";
 
 const EXAMPLES = [
@@ -20,6 +21,8 @@ const DEMO = process.env.NEXT_PUBLIC_DEMO_DASHBOARD || "";
 export default function Onboarding() {
   const router = useRouter();
   const shell = useSites();
+  const ws = useWorkspace();
+  const blocked = ws.status !== "ready" && ws.status !== "loading";
   const { ask, dialog } = useConsent();
   const { review, dialog: changeDialog } = useChangeReview();
   const [address, setAddress] = useState("");
@@ -51,6 +54,11 @@ export default function Onboarding() {
         <span className="inline-block rounded-full border border-white/[0.08] bg-raised px-3 py-1 text-xs text-dim">For owners of agentic sites</span>
         <h1 className="text-[34px] leading-[1.06] font-semibold tracking-[-0.03em] text-ink tab:text-[46px]">Add your site. See who uses it.</h1>
         <p className="text-base leading-relaxed text-dim">W3GENT checks your site the way other agents read it, then shows who&apos;s waiting on your items and which sites call your actions.</p>
+        {blocked ? (
+          <p role="alert" className="rounded-2xl border border-warn/25 bg-warn/[0.07] p-4 text-sm leading-relaxed text-ink">
+            {STATUS_MESSAGES[ws.status as Exclude<typeof ws.status, "ready">]}
+          </p>
+        ) : null}
         <form
           className="space-y-2.5"
           onSubmit={(e) => {
@@ -70,14 +78,14 @@ export default function Onboarding() {
               autoComplete="url"
               className="min-w-0 flex-1 bg-transparent px-3.5 text-base text-ink outline-none placeholder:text-faint"
             />
-            <button type="submit" disabled={busy || !address.trim()} className="ws-btn px-5 py-3 text-[15px]">
+            <button type="submit" disabled={busy || blocked || !address.trim()} className="ws-btn px-5 py-3 text-[15px]">
               {busy ? "Adding…" : "Add site"}
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className="text-xs text-faint">Try one:</span>
             {EXAMPLES.map((x) => (
-              <button key={x.label} type="button" disabled={busy} onClick={() => void add(x.url)} className="rounded-full border border-white/[0.08] bg-panel px-3 py-1.5 text-[13px] text-dim transition-colors hover:border-ember/50 hover:text-ink">
+              <button key={x.label} type="button" disabled={busy || blocked} onClick={() => void add(x.url)} className="rounded-full border border-white/[0.08] bg-panel px-3 py-1.5 text-[13px] text-dim transition-colors hover:border-ember/50 hover:text-ink">
                 {x.label}
               </button>
             ))}

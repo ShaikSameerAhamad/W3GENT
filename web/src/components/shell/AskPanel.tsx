@@ -14,7 +14,7 @@ export const useAsk = () => {
 // Puts a question into the runtime's chat box without sending it: the person still presses Send.
 function prefillChat(question: string) {
   const box = document.querySelector<HTMLTextAreaElement | HTMLInputElement>(
-    '#w3gent-agent [data-ns-slot="chat"] textarea, #w3gent-agent [data-ns-slot="chat"] input[type="text"]',
+    '#w3gent-agent [data-ns-slot="chat"] #ns-input, #w3gent-agent [data-ns-slot="chat"] textarea, #w3gent-agent [data-ns-slot="chat"] input:not([type]), #w3gent-agent [data-ns-slot="chat"] input[type="text"]',
   );
   if (!box) return;
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), "value")?.set;

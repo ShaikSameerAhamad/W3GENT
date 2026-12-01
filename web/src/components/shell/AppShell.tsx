@@ -114,6 +114,16 @@ function Shell({ children }: { children: React.ReactNode }) {
               <NavLink item={discover} />
             </nav>
             <div className="flex-1" />
+            <button
+              type="button"
+              onClick={() => ask.open()}
+              aria-label="Ask W3GENT"
+              title="Ask W3GENT"
+              className="mb-1 flex items-center justify-center gap-3 rounded-[11px] border border-ember/25 bg-ember/[0.08] px-2.5 py-2.5 text-sm text-ink transition-colors hover:bg-ember/[0.14] desk:justify-start desk:py-2"
+            >
+              <IconSpark size={18} className="shrink-0 text-ember" />
+              <span className="hidden flex-1 text-left desk:block">Ask W3GENT</span>
+            </button>
             <NavLink item={docs} />
             <NavLink item={settings} />
           </aside>

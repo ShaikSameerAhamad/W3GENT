@@ -10,6 +10,7 @@ import SiteGraph from "@/components/app/SiteGraph";
 import TestTrace from "@/components/app/TestTrace";
 import ConnectionPanel from "@/components/app/ConnectionPanel";
 import { VerifyCard } from "@/components/site/OverviewParts";
+import DashboardToggle from "@/components/site/DashboardToggle";
 import { reasonSentence, importSite } from "@/components/app/importSite";
 import { useChangeReview } from "@/components/app/ChangeReview";
 import { healthSummary, checkTitle, CHECK_FIXES } from "@/lib/app/site-health.js";
@@ -23,8 +24,10 @@ const DOT: Record<State, string> = { good: "bg-good", fix: "bg-warn", idle: "bg-
 
 // One collapsible Health row: a status dot and a one-line state, open when it needs attention or
 // when the page was opened at its anchor.
-function Section({ id, title, state, summary, open, children }: { id: string; title: string; state: State; summary: string; open: boolean; children: React.ReactNode }) {
+function Section({ id, title, state, summary, open, testid, children }: { id: string; title: string; state: State; summary: string; open: boolean; testid?: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDetailsElement | null>(null);
+  // Opened by what needs attention when the page loads; after that only the person opens or closes it.
+  const initial = useRef(open);
   useEffect(() => {
     if (location.hash === "#" + id && ref.current) {
       ref.current.open = true;
@@ -32,11 +35,11 @@ function Section({ id, title, state, summary, open, children }: { id: string; ti
     }
   }, [id]);
   return (
-    <details ref={ref} id={id} open={open} className="group ws-panel scroll-mt-4 [&_summary::-webkit-details-marker]:hidden">
+    <details ref={ref} id={id} open={initial.current} className="group ws-panel scroll-mt-4 [&_summary::-webkit-details-marker]:hidden">
       <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4">
         <span className={`size-2.5 shrink-0 rounded-full ${DOT[state]}`} aria-hidden="true" />
         <span className="flex-1 text-[15px] font-medium text-ink">{title}</span>
-        <span className="text-right text-xs text-faint">{summary}</span>
+        <span data-testid={testid} className="text-right text-xs text-faint">{summary}</span>
         <span className="text-faint transition-transform group-open:rotate-180" aria-hidden="true">
           ⌄
         </span>
@@ -47,7 +50,7 @@ function Section({ id, title, state, summary, open, children }: { id: string; ti
 }
 
 export default function SiteHealth() {
-  const { detail, caps, packages, nanda, fileCheck, checkFiles, live, runTest, verify, verifyBusy, verifyError, load, remove, ask, workspaceSites } = useSite();
+  const { detail, caps, packages, nanda, fileCheck, checkFiles, live, runTest, verifyBusy, verifyError, load, remove, ask, workspaceSites } = useSite();
   const { review, dialog: changeDialog } = useChangeReview();
   const [share, setShare] = useState<{ testId: string; link: string | null; error?: string } | null>(null);
   const [reread, setReread] = useState<string | null>(null);
@@ -110,7 +113,7 @@ export default function SiteHealth() {
         </button>
       </Section>
 
-      <Section id="verify" title="Ownership" state={verified ? "good" : "idle"} summary={verified ? "Verified" : "Not verified"} open={!verified}>
+      <Section id="verify" title="Ownership" state={verified ? "good" : "idle"} summary={verified ? "Verified" : "Not verified"} open={!verified} testid="owner-badge">
         {verified ? <p className="text-dim">You proved you run this site{verification?.verifiedAt ? ` on ${new Date(verification.verifiedAt).toLocaleDateString()}` : ""}. W3GENT re-checks the file daily.</p> : <VerifyCard />}
       </Section>
 
@@ -125,8 +128,6 @@ export default function SiteHealth() {
           fetchedAt={site.fetchedAt}
           hashes={{ manifest: site.manifestHash, network: site.networkHash }}
           busy={verifyBusy}
-          onVerify={() => void verify("verify")}
-          onCheck={() => void verify("verify/check")}
           nanda={nanda}
           agentPackage={packages.find((p) => p.origin === site.origin) ?? null}
           reuseDeclaration={declarationStatus(caps ?? [])}
@@ -137,6 +138,9 @@ export default function SiteHealth() {
       <Section id="network" title="Network and the full test" state={latest ? (latest.outcome === "passed" ? "good" : "fix") : "idle"} summary={latest ? `Last test ${latest.outcome}` : "Never tested"} open={!latest || latest.outcome !== "passed"}>
         <div className="space-y-2">
           <p className="text-dim">Runs this site&apos;s agents once in your browser with a short question, on your active AI model. W3GENT asks before contacting each site involved.</p>
+          <p className="text-xs text-faint">
+            Status: <span data-testid="site-status">{site.status}</span>
+          </p>
           <p className="text-xs text-faint">
             <span data-testid="limits-line">{limitsLine()}</span> W3GENT stops a live test sooner, after 60 seconds.
           </p>
@@ -238,6 +242,12 @@ export default function SiteHealth() {
         </div>
         <ConnectionPanel site={site} sites={workspaceSites} connections={connections} onChanged={() => void load()} />
       </Section>
+
+      {verified ? (
+        <Section id="dashboard" title="Public dashboard" state={detail.dashboard?.on ? "good" : "idle"} summary={detail.dashboard?.on ? "On" : "Off"} open={false}>
+          <DashboardToggle />
+        </Section>
+      ) : null}
 
       <div className="px-1 pt-2">
         <button type="button" onClick={() => setConfirmRemove(true)} className="text-sm text-faint hover:text-ink">

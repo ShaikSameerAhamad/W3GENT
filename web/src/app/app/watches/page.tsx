@@ -1,4 +1,5 @@
 "use client";
+import PageHeader from "@/components/app/PageHeader";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -36,15 +37,7 @@ function Watches() {
   return (
     <div className="space-y-6">
       {dialog}
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Watches</h1>
-        <p className="max-w-2xl text-sm text-muted">
-          A watch is an agent that works while you&apos;re away. W3GENT&apos;s server checks a public number a provider declares, such as a part&apos;s stock, even when every W3GENT tab is closed. When your condition becomes true you get one alert. Opening it rechecks in your browser, and anything that changes something happens in the provider&apos;s own window, after you confirm.{" "}
-          <Link href="/app/docs#watches" className="underline">
-            How watches work
-          </Link>
-        </p>
-      </header>
+      <PageHeader title="Watches" help="watches" intro="Agents that work while you're away: W3GENT's server checks a number a site publishes and alerts you once when your condition comes true." />
       {failed ? (
         <p role="alert" className="text-sm">
           Backend unavailable. Try again in a moment.
@@ -86,7 +79,7 @@ function Watches() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Your watches</h2>
-        {watches?.length ? watches.map((w) => <WatchCard key={w.id} watch={w} onChanged={() => void load()} />) : <p className="text-sm text-muted">{watches ? "No watches yet." : "Loading…"}</p>}
+        {watches?.length ? watches.map((w) => <WatchCard key={w.id} watch={w} onChanged={() => void load()} />) : <p className="text-sm text-muted">{watches ? "No watches yet. Open a site that publishes a watchable feed and start one here." : "Loading…"}</p>}
       </section>
     </div>
   );

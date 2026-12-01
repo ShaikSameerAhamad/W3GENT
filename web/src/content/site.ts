@@ -6,6 +6,9 @@
  */
 export const STUDIO_URL = "/app";
 export const CTA_LABEL = "Launch Studio"; // the only CTA wording, everywhere
+// O1: a live, read-only example dashboard (VoltParts on production). The link shows only when set.
+export const DEMO_DASHBOARD_URL = process.env.NEXT_PUBLIC_DEMO_DASHBOARD || "";
+export const DEMO_LABEL = "See a live dashboard";
 
 export const hero = {
   eyebrow: "W3GENT — The Agentic Web Engine",
