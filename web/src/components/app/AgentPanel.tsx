@@ -5,7 +5,7 @@ type Tab = "chat" | "agents" | "settings";
 
 // Mounts Cognizant's pinned browser runtime (served from /runtime) into fixed slots.
 // React renders the slots once and never touches what the runtime puts inside them.
-export default function AgentPanel() {
+export default function AgentPanel({ embedded = false }: { embedded?: boolean }) {
   const started = useRef(false);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>("chat");
@@ -34,8 +34,8 @@ export default function AgentPanel() {
   ];
 
   return (
-    <section aria-label="W3GENT agent" className="flex h-full min-h-[560px] flex-col rounded-xl border border-divider bg-surface">
-      <header className="flex items-center justify-between border-b border-divider px-4 py-3">
+    <section aria-label="W3GENT agent" className={embedded ? "flex h-full min-h-0 flex-col" : "flex h-full min-h-[560px] flex-col rounded-xl border border-divider bg-surface"}>
+      <header hidden={embedded} className="flex items-center justify-between border-b border-divider px-4 py-3">
         <strong className="text-sm">W3GENT agent</strong>
         <span className="font-mono text-xs text-muted">runs in your browser</span>
       </header>
