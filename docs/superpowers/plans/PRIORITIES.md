@@ -66,12 +66,57 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 
 ## Later plans (unchanged scope)
 
+- [ ] **Differentiators (agreed 28 Nov, fixed scope: all seven, fully built, none skipped).** From a survey of the 124 sites in Rayo's index, spec §7 and the judging criteria: checking, auditing and ranking sites is saturated (about 25 entrants), while nobody does background or event-driven agents, owner analytics, mobile or receipts across sites. W3GENT's server and database are the advantage. They are built before Plan 8, in plans written one at a time:
+  1. **"Who's waiting": demand signals for owners.** A verified site owner sees, per declared item, how many workspaces watch it, how many joined today and the conditions they use. Counts only, with a minimum group size so no person is identifiable, and no personal data. Shown on the owner's site page and in the provider's own view.
+  2. **Installable agent inbox (mobile).** W3GENT as an installable web app (manifest, icons, offline shell), with one inbox where background agents report: alerts, receipts, and items waiting for the person's confirmation. Push already exists; it must work on Android Chrome. Spec §7 "Mobile application integration".
+  3. **Event callbacks to the calling site.** When a watch that another site started fires, W3GENT sends that site a signed event (Ed25519; no personal data; only if the visitor ticked "also tell <site>" in W3GENT's window), to an endpoint the site declares. The site's own agent follows up. Mendwell implements the receiving side and offers "your part is in, book the repair?". Spec §7 "looping and event-based agent implementations".
+  4. **Watches across two sites.** One alert when conditions on two providers' declared feeds are both true (for example a VoltParts part in stock and a Mendwell slot within 2 days). It offers a two-step plan, each step in that provider's own window, with both receipts kept. Mendwell declares a watchable slots feed.
+  5. **A watchable-feed standard, with outreach.** A "make your site watchable" generator and validator (in the app and in `community/`); JSON Feed (jsonfeed.org) accepted as a feed shape; Docs. The owner asks entrants with changing public data to declare feeds (candidates: Deadline Desk, Bounty Desk, Recalled?, Trial Readout, Disruption Ledger, Kasirku, boond).
+  6. **Receipts wallet.** Every provider receipt from alerts, embeds, partner calls and two-site plans in one place, re-checked against the provider's own verify link, exportable, and included in the hash-linked activity. It builds on action attempts.
+  7. **MCP and A2A interface.** W3GENT's MCP server (`agent_mcp` available) with search, site checks and the watchable list, plus `start_watch`, which returns a link to W3GENT's own window for a person to confirm. An A2A Agent Card once a real A2A endpoint serves it. A JSON check API and a README badge (from the Agent Atlas comparison). Spec §7 "A2A discovery and hosted execution" and "Authenticated MCP and hosted bridges".
+- [ ] **Owner workspace (agreed 1 Dec; design `docs/superpowers/specs/2026-12-01-w3gent-owner-workspace-design.md`).** W3GENT rebuilt around the site, for owners of already-agentic sites first, judges second and watchers third (owner, 1 Dec: "im building saas product not some checklist"). Three plans, in order, before the remaining differentiators:
+  - **O1: the new structure.** Covers:
+    - the shell, with "Your sites" (verified) and "Following" in the switcher;
+    - the site area (Overview, Waiting, Callers, Actions & kit, Health);
+    - onboarding, the Ask W3GENT drawer, mobile, and redirects from every old route;
+    - today's pages moved in, with nothing dropped;
+    - the public dashboard link, showing Health only until O2;
+    - the landing page buttons;
+    - clickable mockups of Overview and Inbox shown to the owner before any code.
+  - **O2: owner analytics and the watcher area.** D1 plan's Worker and provider tasks (items 1, 2, 6), built into the new structure, plus:
+    - Callers through W3GENT, as daily totals;
+    - the Overview cards and "Since your last visit";
+    - owner push alerts;
+    - **Drift Guard**: the provider's file hashes are saved when a watch starts, and re-consent is required on change;
+    - **evidence in each receipt**: value, revision, source time and declaration hash;
+    - the daily file recheck for every verified site;
+    - `product_stats` measurement.
+  - **O3: the Export kit and the call hook (owner, 1 Dec: "i want to do this now").** Built from a site's existing actions:
+    - SKILL.md with `references/actions.json`;
+    - a WebMCP snippet following upstream PR #107;
+    - an MCP starter Worker;
+    - `w3gent.json` with a live feed check;
+    - the batched call hook `bridge/w3gent-calls.js`, with free-tier limits;
+    - Callers' hook source;
+    - hooks installed on VoltParts and Mendwell.
+  - Proposed 1 Dec for later differentiator plans, pending the owner's OK:
+    - `<w3gent-watch>` button and "test my feed" (with item 5);
+    - Compare → "watch these sites, first match" (with item 4);
+    - a one-sentence watch bar (optional).
+  - Track P: agentifying ordinary websites (the 20 Nov deferral stands).
 - [ ] Plan 8 Hardening and submission. Includes:
   - propose the `model_policy` format in the spec §7 discussion;
   - add W3GENT to `docs/agentic_websites.md` (the owner sends the PR);
   - Otari feedback for the Devpost form;
   - a published negative test suite with refusal counts for W3GENT's guarantees (consent, feed origin fixed by the provider, locked outcomes, no private fields to partners), as WebAgentica does for its contract;
-  - the demo story: no install, works while you're away, real provider receipts.
+  - the demo story: no install, works while you're away, real provider receipts;
+  - **re-pin the Cognizant runtime** (checked 28 Nov: upstream `cognizant-ai-labs/agentic-web` is 86 commits past our pin `e342997`, at `90d561d`; the spec `docs/worldwide_agentic_web_mvp_spec.md` is unchanged, still MVP Profile 0.3, 18 Nov). For W3GENT, VoltParts and Mendwell:
+    - replace our "free own-site router" foundation patch with the official `llm_router.publisher_funded: true`. Its anchors are gone upstream; `byok_router` must differ from `base_url`, which W3GENT's Otari router already does;
+    - stop copying `runner.js` and `cruse.js` from the removed `examples/pizza_restaurant_agentified`: the skill runtime now has `render_cruse` itself;
+    - follow the new build checks: a read shared with every site uses the bridge template's `EVERY_SITE` and only when the owner confirms it's public; shared writes never list `"*"` (ours already don't);
+    - pick up the upstream fixes: Connect with Otari, Trusted Types, IME Enter, inert form copy;
+    - rebuild, re-run every suite and `check_partner` both ways, then redeploy in the documented order;
+  - **run the official validation script** that the upstream README says will be published before the deadline, and record its result in the evidence.
 - [ ] After all hackathon gates: agentify workspace (owner wants it started if time allows).
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
