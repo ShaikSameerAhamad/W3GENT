@@ -195,3 +195,36 @@ test("removing the site or forgetting the workspace deletes its tokens", async (
   await call(e, "POST", "/workspace/forget");
   assert.equal((await e.DB.prepare("SELECT COUNT(*) AS n FROM dashboard_tokens").first()).n, 0);
 });
+
+// Final review: an unlisted site's proof is otherwise rechecked only when its owner checks again.
+test("a public read re-checks an ownership proof older than a day and pauses when the file is gone", async () => {
+  const state = {};
+  serve(state);
+  const e = env();
+  const site = await addSite(e);
+  await verify(e, state, site);
+  const token = (await call(e, "POST", `/sites/${site.id}/dashboard`)).json.url.slice(3);
+  const old = new Date(Date.now() - 2 * 86400000).toISOString();
+  await e.DB.prepare("UPDATE site_verifications SET checked_at=?, found_at=?").bind(old, old).run();
+  state.code = null;
+  const r = await callWorker(worker, e, "GET", "/public/dashboards/" + token);
+  assert.deepEqual(r.json, { ok: true, paused: true });
+  assert.equal((await e.DB.prepare("SELECT status FROM site_verifications").first()).status, "pending");
+});
+
+test("a recent ownership proof isn't fetched again on a public read", async () => {
+  const state = {};
+  serve(state);
+  const e = env();
+  const site = await addSite(e);
+  await verify(e, state, site);
+  const token = (await call(e, "POST", `/sites/${site.id}/dashboard`)).json.url.slice(3);
+  let verifyFetches = 0;
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (String(url) === VERIFY) verifyFetches++;
+    return inner(url, init);
+  };
+  assert.equal((await callWorker(worker, e, "GET", "/public/dashboards/" + token)).json.health.verified, true);
+  assert.equal(verifyFetches, 0);
+});

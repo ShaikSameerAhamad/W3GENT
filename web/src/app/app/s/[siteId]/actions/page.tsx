@@ -7,6 +7,7 @@ import CapabilityList from "@/components/app/CapabilityList";
 import SiteSharesPanel from "@/components/app/SiteSharesPanel";
 import { ShareCard } from "@/components/app/ShareComposer";
 import { apiJson, type Share } from "@/components/app/reuse";
+import { sharesOfSite } from "@/lib/app/shares.js";
 
 // Actions & kit: what this site lets other sites call, the share links and embeds made from them,
 // and (for its verified owner) every share of the site, whoever made it. The kit arrives in O3.
@@ -21,8 +22,7 @@ export default function SiteActions() {
     void loadShares();
   }, [loadShares]);
   const site = detail && typeof detail === "object" ? detail.site : null;
-  const capIds = new Set((caps ?? []).map((c) => c.id));
-  const mine = (shares ?? []).filter((s) => capIds.has(s.capabilityId));
+  const mine = site ? sharesOfSite(shares ?? [], site) : [];
 
   return (
     <div className="space-y-4">

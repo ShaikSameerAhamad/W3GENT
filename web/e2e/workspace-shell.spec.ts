@@ -148,3 +148,23 @@ test("a failing file check opens Health on it with the fix", async ({ page }) =>
   const checks = await openSection(page, "Files other sites read");
   await expect(checks).toContainText("Access-Control-Allow-Origin: *");
 });
+
+// Final review: the sidebar scrolls; it must never clip the switcher's menu (icon rail and full sidebar).
+for (const width of [900, 1280]) {
+  test(`the site switcher's menu is fully visible at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await importSite(page, GOOD);
+    await page.getByRole("button", { name: /Switch site|Choose a site/ }).first().click();
+    const menu = page.getByRole("menu", { name: "Switch site" });
+    await expect(menu).toBeVisible();
+    const box = (await menu.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    // What a person sees at the menu's corners and centre is the menu itself, not cut off by the sidebar.
+    const seen = await page.evaluate(({ x, y, w, h }) => {
+      const m = document.querySelector('[role="menu"][aria-label="Switch site"]');
+      return [[x + 8, y + 8], [x + w - 8, y + 8], [x + w / 2, y + h / 2], [x + w - 8, y + h - 8]].map(([px, py]) => Boolean(m && m.contains(document.elementFromPoint(px, py))));
+    }, { x: box.x, y: box.y, w: box.width, h: box.height });
+    expect(seen).toEqual([true, true, true, true]);
+  });
+}

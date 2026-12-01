@@ -5,6 +5,9 @@ import { json, err } from "./http.js";
 import { hit, utcDay } from "./limits.js";
 import { base64url, hashId } from "./crypto.js";
 import { recordActivity } from "./activity.js";
+import { recheckVerificationRow } from "./trust.js";
+
+const DAY_MS = 86400000;
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const baseOf = (networkUrl) => networkUrl.slice(0, networkUrl.lastIndexOf("/"));
@@ -65,7 +68,7 @@ export async function publicDashboardRoute(db, request, path, env, now) {
   if (!TOKEN.test(m[1])) return err("not_found", 404);
   const row = await db
     .prepare(
-      "SELECT s.*, v.status AS v_status, v.base AS v_base FROM dashboard_tokens d JOIN sites s ON s.id=d.site_id AND s.workspace_id=d.workspace_id " +
+      "SELECT s.*, v.status AS v_status, v.base AS v_base, v.checked_at AS v_checked_at FROM dashboard_tokens d JOIN sites s ON s.id=d.site_id AND s.workspace_id=d.workspace_id " +
         "LEFT JOIN site_verifications v ON v.site_id=d.site_id AND v.workspace_id=d.workspace_id WHERE d.token_hash=?",
     )
     .bind(await tokenHash(m[1]))
@@ -78,6 +81,13 @@ export async function publicDashboardRoute(db, request, path, env, now) {
     return r;
   };
   if (!(row.v_status === "verified" && row.v_base === base)) return res({ ok: true, paused: true });
+  // A dashboard says "Owner: Verified" only while the proof still holds: an unlisted site's proof is
+  // otherwise re-read only when its owner checks again, so a public read re-reads one older than a day.
+  if (!row.v_checked_at || Date.parse(now) - Date.parse(row.v_checked_at) > DAY_MS) {
+    const v = await db.prepare("SELECT * FROM site_verifications WHERE site_id=?").bind(row.id).first();
+    const proof = await recheckVerificationRow(db, v, now, env);
+    if (!proof.found && proof.gone) return res({ ok: true, paused: true });
+  }
   const listing = await db.prepare("SELECT status FROM listings WHERE base=? AND network_name=?").bind(base, row.network_name).first();
   let snap = {};
   try {

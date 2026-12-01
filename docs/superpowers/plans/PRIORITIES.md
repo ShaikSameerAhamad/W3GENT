@@ -130,6 +130,19 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
 
+O1 (final review, 2 Dec):
+- [ ] Health sections are in a fixed order, so a failing full test isn't on top.
+- [ ] Health's agent package section has no PackageCheck prefilled with the site.
+- [ ] Watches still shows "Loading…" instead of a skeleton.
+- [ ] Actions & kit says "None yet" for shares while capabilities load.
+- [ ] MovedTo: `/app/list#x` becomes `…#listing#x`; the capabilities fallback is `/app?add=1`, which forces onboarding for someone with watches but no sites.
+- [ ] Settings' `querySelector(location.hash)` throws on a hash that isn't a valid selector.
+- [ ] An unverified site's public dashboard can't be turned off in the UI (it shows paused; DELETE works).
+- [ ] `sites.js` comment says a daily recheck writes `files_check`; O2's daily recheck makes it true.
+- [ ] The phone More sheet has no Esc close or focus handling.
+- [ ] `SiteSwitcher` defines `Row` inside render.
+- [ ] Test gaps: runtime boot counted by nodes, not a boot spy; no UI e2e for the "couldn't reach" copy, the switcher group flip after inline verification, onboarding's 30 s timing, or the switcher and tab row at 375 px.
+
 Plan 7b (final review, 26 Nov):
 - [ ] A UTF-8 BOM before integrity.json is accepted.
 - [ ] Spec §2 rules not enforced (payload types, UTF-8/no NUL, Windows-reserved names, the 256-payload count, local-header-only data-descriptor flag, CRC-32, manifest schema), so "Verified" may show for a package a WebAgentica reader refuses.

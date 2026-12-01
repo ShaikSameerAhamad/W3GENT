@@ -89,7 +89,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <div className="flex gap-4 p-3 tab:p-4">
           <aside
             aria-label="W3GENT"
-            className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-[72px] shrink-0 flex-col gap-1.5 overflow-y-auto rounded-[22px] border border-line bg-gradient-to-b from-[#111419] to-[#0d1014] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.04)] tab:flex desk:w-[244px] desk:p-3.5"
+            className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-[72px] shrink-0 flex-col gap-1.5 rounded-[22px] border border-line bg-gradient-to-b from-[#111419] to-[#0d1014] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.04)] tab:flex desk:w-[244px] desk:p-3.5"
           >
             <SiteSwitcher currentId={siteId} variant="sidebar" />
             <button
@@ -103,7 +103,8 @@ function Shell({ children }: { children: React.ReactNode }) {
               <span className="hidden flex-1 text-left desk:block">Search or ask</span>
               <kbd className="hidden rounded-md border border-white/10 px-1.5 font-mono text-[11px] desk:inline">{shortcut}</kbd>
             </button>
-            <nav aria-label="Main" className="flex flex-col gap-0.5">
+            {/* Only the list scrolls: the aside itself must not clip the switcher's menu, which opens past its edge. */}
+            <nav aria-label="Main" className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
               {siteItems.length ? group(site?.verified === false ? "Site" : "Your site") : null}
               {siteItems.map((i) => (
                 <NavLink key={i.href} item={i} />
@@ -113,7 +114,6 @@ function Shell({ children }: { children: React.ReactNode }) {
               {group("Explore")}
               <NavLink item={discover} />
             </nav>
-            <div className="flex-1" />
             <button
               type="button"
               onClick={() => ask.open()}

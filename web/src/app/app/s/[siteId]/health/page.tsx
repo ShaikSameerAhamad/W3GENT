@@ -114,7 +114,7 @@ export default function SiteHealth() {
       </Section>
 
       <Section id="verify" title="Ownership" state={verified ? "good" : "idle"} summary={verified ? "Verified" : "Not verified"} open={!verified} testid="owner-badge">
-        {verified ? <p className="text-dim">You proved you run this site{verification?.verifiedAt ? ` on ${new Date(verification.verifiedAt).toLocaleDateString()}` : ""}. W3GENT re-checks the file daily.</p> : <VerifyCard />}
+        {verified ? <p className="text-dim">You proved you run this site{verification?.verifiedAt ? ` on ${new Date(verification.verifiedAt).toLocaleDateString()}` : ""}. W3GENT reads the file again when you check, every day while the site is listed, and before its public dashboard calls it verified.</p> : <VerifyCard />}
       </Section>
 
       <Section id="listing" title="Open index listing" state={listed ? "good" : "idle"} summary={listed ? "Listed" : "Not listed"} open={false}>

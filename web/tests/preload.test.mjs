@@ -23,3 +23,11 @@ test("the shell links to Watches and each site's Actions & kit; onboarding links
   assert.ok(shell.includes('base + "/actions"'));
   assert.ok(readComponent("onboarding/Onboarding.tsx").includes('href="/app/watches"'));
 });
+
+// O1 final review: an alert's "Actions & kit" link opens the provider's own site, not the last one opened.
+test("alert and Watches links never send people to whichever site was opened last", () => {
+  const act = readComponent("app/WatchEventAct.tsx");
+  assert.ok(!act.includes('href="/app/capabilities"'));
+  assert.ok(act.includes("/app/s/${w.siteId}/actions"));
+  assert.ok(!read("app/watches/page.tsx").includes('href="/app/capabilities"'));
+});
