@@ -9,6 +9,9 @@ import { removeCapabilities, forgetCapabilities } from "./capabilities.js";
 import { revokeSiteShares, forgetShares } from "./shares.js";
 import { forgetPush } from "./push.js";
 import { removeSiteWatches, forgetWatches } from "./watches.js";
+import { checkSiteFiles } from "./site-check.js";
+import { loopback } from "./capabilities.js";
+import { dashboardFor, removeDashboards, forgetDashboards } from "./dashboards.js";
 
 const MAX_SNAPSHOT = 65536;
 const MAX_STEPS = 200;
@@ -58,7 +61,14 @@ export function sanitizeSteps(steps) {
   });
 }
 
-const toSite = (r) => ({
+const filesOf = (r) => (r.files_check ? { checks: JSON.parse(r.files_check), checkedAt: r.files_checked_at } : null);
+const baseOf = (networkUrl) => networkUrl.slice(0, networkUrl.lastIndexOf("/"));
+// Site ids this workspace verified, with the verification still on the site's current base.
+async function verifiedIds(db, ws) {
+  const rows = (await db.prepare("SELECT v.site_id, v.base, s.network_url FROM site_verifications v JOIN sites s ON s.id=v.site_id WHERE v.workspace_id=? AND s.workspace_id=? AND v.status='verified'").bind(ws.id, ws.id).all()).results;
+  return new Set(rows.filter((r) => r.base === baseOf(r.network_url)).map((r) => r.site_id));
+}
+const toSite = (r, verified = new Set()) => ({
   id: r.id,
   networkUrl: r.network_url,
   origin: r.origin,
@@ -70,6 +80,8 @@ const toSite = (r) => ({
   snapshot: JSON.parse(r.snapshot),
   fetchedAt: r.fetched_at,
   lastTestId: r.last_test_id,
+  filesCheck: filesOf(r),
+  verified: verified.has(r.id),
 });
 const toTest = (r) => ({ id: r.id, siteId: r.site_id, outcome: r.outcome, reason: r.reason, steps: JSON.parse(r.steps), startedAt: r.started_at, endedAt: r.ended_at });
 const toConn = (r) => ({ id: r.id, fromSiteId: r.from_site_id, toSiteId: r.to_site_id, createdAt: r.created_at });
@@ -173,6 +185,22 @@ async function addTest(db, ws, siteId, request, now, env) {
   return json({ ok: true, test: toTest(row) });
 }
 
+// The server's files check for any added site (the same checks a public listing needs), stored on the
+// site so its Overview, the public dashboard and the daily recheck share one result. A site the Worker
+// couldn't reach keeps its last result.
+const TRANSIENT = new Set(["couldn't be reached", "took too long"]);
+async function fileCheck(db, ws, siteId, now, env) {
+  const site = await getSite(db, ws, siteId);
+  if (!site) return err("not_found", 404);
+  const day = utcDay(Date.parse(now));
+  if (!(await hit(db, `wfcheck:${day}`, ws.id, limit(env, "WS_FILE_CHECKS_DAY", 100), day)).ok) return err("rate_limited", 429);
+  const files = await checkSiteFiles(baseOf(site.network_url), site.network_name, { allowLoopback: loopback(env) });
+  const transient = files.checks.some((c) => c.status === "failed" && [...TRANSIENT].some((t) => String(c.detail).endsWith(t)));
+  if (files.subrequestLimit || transient) return err("site_unreachable", 503);
+  await db.prepare("UPDATE sites SET files_check=?, files_checked_at=? WHERE id=?").bind(JSON.stringify(files.checks), now, siteId).run();
+  return json({ ok: true, filesCheck: { checks: files.checks, checkedAt: now } });
+}
+
 async function siteDetail(db, ws, siteId) {
   const site = await getSite(db, ws, siteId);
   if (!site) return err("not_found", 404);
@@ -181,7 +209,7 @@ async function siteDetail(db, ws, siteId) {
     .bind(siteId, ws.id)
     .all();
   const conns = await db.prepare("SELECT * FROM connections WHERE workspace_id=? AND (from_site_id=? OR to_site_id=?) ORDER BY created_at DESC").bind(ws.id, siteId, siteId).all();
-  return json({ ok: true, site: toSite(site), tests: tests.results.map((r) => ({ ...toTest(r), shared: Boolean(r.shared) })), connections: conns.results.map(toConn), verification: await verificationFor(db, ws, siteId), listing: await listingFor(db, ws, site) });
+  return json({ ok: true, site: toSite(site, await verifiedIds(db, ws)), dashboard: await dashboardFor(db, ws, siteId), tests: tests.results.map((r) => ({ ...toTest(r), shared: Boolean(r.shared) })), connections: conns.results.map(toConn), verification: await verificationFor(db, ws, siteId), listing: await listingFor(db, ws, site) });
 }
 
 async function removeSite(db, ws, siteId, now) {
@@ -195,6 +223,7 @@ async function removeSite(db, ws, siteId, now) {
     revokeSiteShares(db, ws, siteId, now),
     removeCapabilities(db, ws, siteId),
     ...removeSiteWatches(db, ws, siteId),
+    removeDashboards(db, ws, siteId),
     db.prepare("DELETE FROM sites WHERE id=?").bind(siteId),
   ]);
   await recordActivity(db, ws.id, "site.removed", { networkName: site.network_name, origin: site.origin }, now);
@@ -234,7 +263,7 @@ export async function siteCounts(db, ws) {
 }
 
 export async function forgetSites(db, ws) {
-  return [forgetListings(db, ws), forgetCapabilities(db, ws), ...forgetShares(db, ws), forgetPush(db, ws), ...forgetWatches(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
+  return [forgetDashboards(db, ws), forgetListings(db, ws), forgetCapabilities(db, ws), ...forgetShares(db, ws), forgetPush(db, ws), ...forgetWatches(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
 }
 
 // Returns a Response for a sites/connections route, or null when the path isn't one.
@@ -245,12 +274,15 @@ export async function sitesRoute(db, ws, request, path, now, env = {}) {
     const rows = only
       ? await db.prepare("SELECT * FROM sites WHERE workspace_id=? AND network_url=?").bind(ws.id, only.slice(0, 2048)).all()
       : await db.prepare("SELECT * FROM sites WHERE workspace_id=? ORDER BY fetched_at DESC").bind(ws.id).all();
-    return json({ ok: true, sites: rows.results.map(toSite) });
+    const verified = await verifiedIds(db, ws);
+    return json({ ok: true, sites: rows.results.map((r) => toSite(r, verified)) });
   }
   if (path === "/sites" && m === "POST") return importSite(db, ws, request, now, env);
   const site = path.match(/^\/sites\/(site_[0-9a-f]{12})$/);
   if (site && m === "GET") return siteDetail(db, ws, site[1]);
   if (site && m === "DELETE") return removeSite(db, ws, site[1], now);
+  const fc = path.match(/^\/sites\/(site_[0-9a-f]{12})\/file-check$/);
+  if (fc && m === "POST") return fileCheck(db, ws, fc[1], now, env);
   const tests = path.match(/^\/sites\/(site_[0-9a-f]{12})\/tests$/);
   if (tests && m === "POST") return addTest(db, ws, tests[1], request, now, env);
   if (path === "/connections" && m === "GET") {
