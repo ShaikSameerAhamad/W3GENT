@@ -130,6 +130,19 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
 
+O2 (final review, 2 Dec):
+- [ ] W3GENT's own row is folded into "Other sites" under 3 calls and counts as "a new site called you"; "1 sites" plural.
+- [ ] An unknown Access `kid` isn't refetched, so the ops console refuses for up to an hour after Access rotates its key.
+- [ ] Ops holds don't hold: a revoked public dashboard can be turned on again at once; "Hide listing" has no undo; `expireHiddenListings` can delete an ops-hidden row.
+- [ ] Indexes on `action_attempts(watch_event_id)` and `sites(network_url)`.
+- [ ] `site_events`, `site_callers`, `product_samples` and `ops_actions` are never pruned.
+- [ ] The every-minute `ops_state` write is about 1,440 D1 writes a day.
+- [ ] The Inbox works out "waiting" over the newest 60 alerts only.
+- [ ] Callers/Overview show "not_verified" verbatim if verification lapses while the page is open.
+- [ ] `InstallSupport` can miss a `beforeinstallprompt` that fires before hydration.
+- [ ] The public Callers table shows outcome counts of 1–2 (calls, not people).
+- [ ] The owner pass doesn't count D1 queries against the per-invocation cap (it has its own invocation and caps of 6 sites and 3 pushes).
+
 O1 (final review, 2 Dec):
 - [ ] Health sections are in a fixed order, so a failing full test isn't on top.
 - [ ] Health's agent package section has no PackageCheck prefilled with the site.

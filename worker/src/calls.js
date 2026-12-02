@@ -84,9 +84,13 @@ async function callsPart(db, base, days, nowMs) {
 async function waitingPart(db, site, base, nowIso) {
   if (base !== site.origin) return { rootOnly: true, watching: null, joinedToday: null, items: [], hiddenItems: 0 };
   const d = await demandFor(db, site.origin, nowIso);
-  const rows = (await db.prepare("SELECT workspace_id, MIN(created_at) AS first FROM watches WHERE origin=? AND status='active' GROUP BY workspace_id").bind(site.origin).all()).results;
+  // The big number counts people waiting on the items that are shown (each has 3 or more), once each.
+  const shown = new Set(d.items.map((i) => i.actionName + "\u0000" + i.item));
+  const rows = (await db.prepare("SELECT workspace_id, action_name, item_value, created_at FROM watches WHERE origin=? AND status='active'").bind(site.origin).all()).results;
+  const first = new Map();
+  for (const r of rows) if (shown.has(r.action_name + "\u0000" + r.item_value) && (!first.has(r.workspace_id) || r.created_at < first.get(r.workspace_id))) first.set(r.workspace_id, r.created_at);
   const today = nowIso.slice(0, 10);
-  return { rootOnly: false, watching: floor(rows.length), joinedToday: floor(rows.filter((r) => String(r.first).slice(0, 10) === today).length), items: d.items, hiddenItems: d.hiddenItems };
+  return { rootOnly: false, watching: floor(first.size), joinedToday: floor([...first.values()].filter((at) => String(at).slice(0, 10) === today).length), items: d.items, hiddenItems: d.hiddenItems };
 }
 
 async function alertsPart(db, site, base, nowMs) {

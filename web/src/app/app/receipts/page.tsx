@@ -6,6 +6,7 @@ import Skeleton from "@/components/app/Skeleton";
 import { apiJson } from "@/components/app/reuse";
 import { IconReceipt } from "@/components/shell/icons";
 import { ago, type Receipt } from "@/components/app/o2-types";
+import { evidenceLine } from "@/lib/app/analytics.js";
 
 const CHECK_WORDS: Record<string, (r: Receipt) => string> = {
   valid: (r) => `Provider confirms: ${r.check!.providerStatus} (checked ${ago(r.check!.checkedAt)})`,
@@ -49,10 +50,7 @@ function ReceiptCard({ r, busy, onCheck }: { r: Receipt; busy: boolean; onCheck:
       </p>
       {e ? (
         <p data-testid="receipt-evidence" className="font-mono text-[11px] leading-relaxed text-faint">
-          Seen at confirm: {e.value !== null ? `stock ${e.value}` : "value not recorded"}
-          {e.revision ? ` · revision ${e.revision}` : ""}
-          {e.sourceTime ? ` · source time ${e.sourceTime}` : ""}
-          {e.declarationHash ? ` · declaration ${e.declarationHash.slice(0, 12)}` : ""}
+          {evidenceLine(r)}
         </p>
       ) : null}
     </article>
@@ -72,7 +70,6 @@ export default function ReceiptsPage() {
   useEffect(() => {
     void load();
   }, [load]);
-  // A receipt's own field name is the watched field: show it in the evidence line.
   const check = async (id: string | "all") => {
     setBusy(id);
     setError(null);

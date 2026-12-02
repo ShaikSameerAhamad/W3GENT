@@ -175,7 +175,11 @@ export default function Settings() {
   }
   useEffect(() => {
     // By id, not as a selector: a hash that isn't a valid selector must not throw (O1 minor).
-    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: "start" });
+    try {
+      if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: "start" });
+    } catch {
+      // A malformed hash (such as #%E0) just doesn't scroll.
+    }
   }, []);
   return (
     <div className="mx-auto max-w-3xl space-y-4">

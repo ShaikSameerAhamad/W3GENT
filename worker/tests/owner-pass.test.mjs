@@ -38,6 +38,8 @@ function web(state = {}) {
     state.reads.push(u);
     if (state.down?.some((b) => u.startsWith(b))) throw new TypeError("down");
     if (state.extra?.[u]) return state.extra[u](init);
+    // Every seeded owner's code is still published (the pass re-reads the proof since the final review).
+    if (u.endsWith("/.well-known/w3gent-verify.txt")) return new Response(state.proofGone ? "" : "w3gent-verify=x" + String.fromCharCode(10), { status: state.proofGone ? 404 : 200 });
     if (u.endsWith("/agent-manifest.json")) return new Response(state.manifest ?? MANIFEST, { status: 200, headers: state.noCors?.some((b) => u.startsWith(b)) ? {} : CORS });
     if (u.endsWith("/parts_supply.network.json")) return new Response(NETWORK, { status: 200, headers: CORS });
     if (u.startsWith("https://fcm.googleapis.com/")) {
@@ -77,14 +79,16 @@ test("the pass rechecks at most N verified bases, oldest first, and writes every
   assert.match(JSON.parse(row.files_hashes).manifestHash, /^[0-9a-f]{64}$/);
 });
 
-test("a transient failure stores nothing and the next pass retries it", async () => {
+test("a transient failure stores nothing and the next due pass retries it", async () => {
   const s = web({ down: ["https://slow.example"] });
   const e = env();
   const id = seedSite(e, { base: "https://slow.example", checkedAt: hoursAgo(30) });
   assert.equal((await recheckVerifiedSites(e.DB, e, NOW, { limit: 6 })).rechecked, 0);
   assert.equal(e.DB.raw.prepare("SELECT files_checked_at FROM sites WHERE id=?").get(id).files_checked_at, hoursAgo(30));
   s.down = [];
-  assert.equal((await recheckVerifiedSites(e.DB, e, NOW, { limit: 6 })).rechecked, 1);
+  // Final review: the try is remembered, so the site waits its turn (20 h) instead of going first every hour.
+  assert.equal((await recheckVerifiedSites(e.DB, e, NOW, { limit: 6 })).rechecked, 0);
+  assert.equal((await recheckVerifiedSites(e.DB, e, new Date(Date.parse(NOW) + 21 * 3600000).toISOString(), { limit: 6 })).rechecked, 1);
   assert.equal(events(e, "https://slow.example").length, 0);
 });
 
@@ -95,7 +99,7 @@ test("a check that passed and now fails records one check_failing event per chec
   await recheckVerifiedSites(e.DB, e, NOW, { limit: 6 });
   assert.deepEqual(events(e, "https://a.example"), [{ kind: "check_failing", detail: { check: "manifest_cors" } }]);
   // Still failing an hour later and the next day: nothing new (it was failing before).
-  e.DB.raw.prepare("UPDATE sites SET files_checked_at=?").run(hoursAgo(25));
+  e.DB.raw.prepare("UPDATE sites SET files_checked_at=?, files_tried_at=NULL").run(hoursAgo(25));
   await recheckVerifiedSites(e.DB, e, NOW, { limit: 6 });
   assert.equal(events(e, "https://a.example").length, 1);
 });
@@ -106,11 +110,11 @@ test("changed file hashes record one files_changed event per new pair of hashes"
   seedSite(e, { base: "https://a.example", checkedAt: hoursAgo(30), hashes: JSON.stringify({ manifestHash: "1".repeat(64), networkHash: "2".repeat(64) }) });
   await recheckVerifiedSites(e.DB, e, NOW, { limit: 6 });
   assert.deepEqual(events(e, "https://a.example").map((x) => x.kind), ["files_changed"]);
-  e.DB.raw.prepare("UPDATE sites SET files_checked_at=?").run(hoursAgo(30));
+  e.DB.raw.prepare("UPDATE sites SET files_checked_at=?, files_tried_at=NULL").run(hoursAgo(30));
   await recheckVerifiedSites(e.DB, e, NOW, { limit: 6 });
   assert.equal(events(e, "https://a.example").length, 1, "the same new files aren't news twice");
   s.manifest = MANIFEST.replace("VoltParts", "VoltParts Pro");
-  e.DB.raw.prepare("UPDATE sites SET files_checked_at=?").run(hoursAgo(30));
+  e.DB.raw.prepare("UPDATE sites SET files_checked_at=?, files_tried_at=NULL").run(hoursAgo(30));
   await recheckVerifiedSites(e.DB, e, NOW, { limit: 6 });
   assert.equal(events(e, "https://a.example").length, 2);
   // A first check ever (no hashes stored) isn't a change.
@@ -213,19 +217,7 @@ test("call totals older than 90 days are deleted by the pass", async () => {
   assert.equal(state.at, NOW);
 });
 
-test("the scheduled handler runs the pass only at minute 47", async () => {
-  web();
-  const e = env();
-  const waits = [];
-  const ctx = { waitUntil: (p) => waits.push(p) };
-  await worker.scheduled({ cron: "* * * * *", scheduledTime: Date.parse("2026-12-02T05:46:00.000Z") }, e, ctx);
-  await Promise.all(waits);
-  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM ops_state WHERE key='owner_pass'").get().n, 0);
-  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM ops_state WHERE key='watch_run'").get().n, 1);
-  await worker.scheduled({ cron: "* * * * *", scheduledTime: Date.parse("2026-12-02T05:47:00.000Z") }, e, ctx);
-  await Promise.all(waits);
-  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM ops_state WHERE key='owner_pass'").get().n, 1);
-});
+// The trigger test moved to review-o2.test.mjs: the pass now has its own hourly cron (final review).
 
 test("an ops-hidden listing is never re-listed by the daily recheck or by its owner", async () => {
   web();

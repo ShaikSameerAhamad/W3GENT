@@ -147,14 +147,12 @@ export default {
     const now = at.toISOString();
     const log = (what) => (e) => console.error(what + " stopped:", String(e?.message || e).slice(0, 200));
     if (event?.cron === "* * * * *") {
-      // Hourly at minute 47, after the watches: the owner pass (design 7.15), with its own caps.
-      const owner = at.getUTCMinutes() === 47;
-      ctx.waitUntil(
-        (async () => {
-          await runWatches(env.DB, env, now).catch(log("watch run"));
-          if (owner) await runOwnerPass(env.DB, env, now).catch(log("owner pass"));
-        })(),
-      );
+      ctx.waitUntil(runWatches(env.DB, env, now).catch(log("watch run")));
+      return;
+    }
+    // Hourly, on its own trigger (an hourly cron gets the longer wall-clock limit): the owner pass.
+    if (event?.cron === "47 * * * *") {
+      ctx.waitUntil(runOwnerPass(env.DB, env, now).catch(log("owner pass")));
       return;
     }
     ctx.waitUntil(

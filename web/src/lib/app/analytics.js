@@ -30,11 +30,12 @@ export function tileValues(a) {
     next: a.calls.total ? null : { label: "Share an action", href: "actions#shares" },
   };
   const { alerts, receipts } = a.alerts;
+  // A rate only from counts at or above the floor: never a made-up 0%.
   const conversion = {
-    value: alerts == null ? "—" : `${Math.round(((receipts ?? 0) / alerts) * 100)}%`,
+    value: alerts != null && receipts != null ? `${Math.round((receipts / alerts) * 100)}%` : "—",
     delta: null,
-    line: alerts == null ? "Fewer than 3 alerts yet" : `${receipts ?? "fewer than 3"} of ${alerts} alerts`,
-    next: receipts == null ? { label: "Declare a follow-up action", href: "health#files" } : null,
+    line: w.rootOnly ? "Shown for sites at the root of their origin" : alerts == null ? "Fewer than 3 alerts yet" : receipts == null ? `Fewer than 3 receipts from ${alerts} alerts` : `${receipts} of ${alerts} alerts`,
+    next: alerts == null && !w.rootOnly ? { label: "Declare a follow-up action", href: "health#files" } : null,
   };
   return { waiting, calls, conversion };
 }
@@ -79,4 +80,15 @@ export function sinceLines(events, seenAt) {
     .map(line)
     .filter(Boolean)
     .slice(0, 5);
+}
+
+// A receipt's evidence (design 7.15): what was true when the visitor confirmed, with the watched field.
+export function evidenceLine(r) {
+  const e = r?.evidence;
+  if (!e) return null;
+  const parts = [e.value !== null && e.value !== undefined ? `${r.field || "value"} ${e.value}` : "value not recorded"];
+  if (e.revision) parts.push(`revision ${e.revision}`);
+  if (e.sourceTime) parts.push(`source time ${e.sourceTime}`);
+  if (e.declarationHash) parts.push(`declaration ${String(e.declarationHash).slice(0, 12)}`);
+  return "Seen at confirm: " + parts.join(" · ");
 }

@@ -9,11 +9,15 @@ import { recordSiteEvent, dropOldCalls } from "./calls.js";
 import { hashesOf, transientFiles } from "./sites.js";
 import { displayName } from "./dashboards.js";
 import { sendToWorkspace, pushReady } from "./push.js";
+import { recheckVerificationRow } from "./trust.js";
 
 const HOUR_MS = 3600000;
 const RECHECK_AFTER_MS = 20 * HOUR_MS;
 const PUSH_EVERY_MS = 24 * HOUR_MS;
 const MARKS = [3, 10, 25, 50, 100];
+// A site that doesn't answer this many passes in a row is recorded as failing.
+const GIVE_UP_TRIES = 3;
+const PROOFS_PER_SITE = 3;
 const limitOf = (env, name, fallback) => {
   const v = Number(env?.[name]);
   return env?.[name] !== undefined && env?.[name] !== "" && Number.isFinite(v) ? v : fallback;
@@ -41,29 +45,45 @@ export const CHECK_LABELS = {
 
 export async function recheckVerifiedSites(db, env, nowIso, { limit = limitOf(env, "OWNER_RECHECK_PER_RUN", 6), fetchImpl } = {}) {
   const before = new Date(Date.parse(nowIso) - RECHECK_AFTER_MS).toISOString();
+  // Ordered by the last try, so a site that never answers waits its turn like any other.
   const rows = (
     await db
-      .prepare(`SELECT network_url, network_name, MAX(COALESCE(files_checked_at, '')) AS last FROM sites WHERE network_url IN (SELECT s.network_url FROM sites s ${VERIFIED}) GROUP BY network_url HAVING last < ? ORDER BY last LIMIT ?`)
+      .prepare(
+        `SELECT network_url, network_name, MAX(COALESCE(files_tried_at, files_checked_at, '')) AS last, MAX(files_tries) AS tries FROM sites WHERE network_url IN (SELECT s.network_url FROM sites s ${VERIFIED}) GROUP BY network_url HAVING last < ? ORDER BY last LIMIT ?`,
+      )
       .bind(before, limit)
       .all()
   ).results;
+  const opts = { allowLoopback: loopback(env), ...(fetchImpl ? { fetchImpl } : {}) };
+  // In parallel: one slow site can't hold up the others.
+  const results = await Promise.all(rows.map((r) => checkSiteFiles(r.network_url.slice(0, r.network_url.lastIndexOf("/")), r.network_name, opts)));
   let rechecked = 0;
   let events = 0;
   let stoppedAt;
-  for (const r of rows) {
+  const day = nowIso.slice(0, 10);
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    let files = results[i];
     const base = r.network_url.slice(0, r.network_url.lastIndexOf("/"));
-    const files = await checkSiteFiles(base, r.network_name, { allowLoopback: loopback(env), ...(fetchImpl ? { fetchImpl } : {}) });
     if (files.subrequestLimit) {
       stoppedAt = "subrequest_limit";
       break;
     }
-    // A site that didn't answer keeps its last result; the next pass tries again.
-    if (transientFiles(files)) continue;
+    // The ownership proof is re-read too: an owner whose code is gone stops being an owner.
+    const proofs = (await db.prepare("SELECT v.* FROM site_verifications v JOIN sites s ON s.id=v.site_id AND s.workspace_id=v.workspace_id WHERE s.network_url=? AND v.status='verified' LIMIT ?").bind(r.network_url, PROOFS_PER_SITE).all()).results;
+    for (const v of proofs) await recheckVerificationRow(db, v, nowIso, env);
+    if (transientFiles(files)) {
+      const tries = Number(r.tries ?? 0) + 1;
+      // A site that didn't answer keeps its last result, until it hasn't answered GIVE_UP_TRIES times.
+      if (tries < GIVE_UP_TRIES) {
+        await db.prepare("UPDATE sites SET files_tried_at=?, files_tries=? WHERE network_url=?").bind(nowIso, tries, r.network_url).run();
+        continue;
+      }
+    }
     const prev = await db.prepare("SELECT files_check, files_hashes FROM sites WHERE network_url=? AND files_check IS NOT NULL ORDER BY files_checked_at DESC LIMIT 1").bind(r.network_url).first();
-    const before = new Map(parse(prev?.files_check, []).map((c) => [c.id, c.status]));
-    const day = nowIso.slice(0, 10);
+    const was = new Map(parse(prev?.files_check, []).map((c) => [c.id, c.status]));
     for (const c of files.checks) {
-      if (c.status === "failed" && c.detail !== "not checked" && before.get(c.id) === "passed") {
+      if (c.status === "failed" && c.detail !== "not checked" && was.get(c.id) === "passed") {
         if (await recordSiteEvent(db, base, "check_failing", { check: c.id }, `${c.id}:${day}`, nowIso)) events++;
       }
     }
@@ -72,7 +92,10 @@ export async function recheckVerifiedSites(db, env, nowIso, { limit = limitOf(en
       if (await recordSiteEvent(db, base, "files_changed", {}, `${files.manifestHash}:${files.networkHash}`, nowIso)) events++;
     }
     // Every workspace that added this network sees the same public result.
-    await db.prepare("UPDATE sites SET files_check=?, files_checked_at=?, files_hashes=? WHERE network_url=?").bind(JSON.stringify(files.checks), nowIso, hashesOf(files), r.network_url).run();
+    await db
+      .prepare("UPDATE sites SET files_check=?, files_checked_at=?, files_hashes=COALESCE(?, files_hashes), files_tried_at=?, files_tries=0 WHERE network_url=?")
+      .bind(JSON.stringify(files.checks), nowIso, hashesOf(files), nowIso, r.network_url)
+      .run();
     rechecked++;
   }
   return { rechecked, events, ...(stoppedAt ? { stoppedAt } : {}) };
@@ -100,8 +123,13 @@ export async function markDemand(db, nowIso) {
 // The owner push's copy: up to three phrases, the most useful first.
 export function ownerAlertBody(siteName, siteId, events) {
   const phrases = [];
+  // Per item: the highest mark reached and the mark it started from, across the bundle.
   const items = new Map();
-  for (const e of events) if (e.kind === "waiting_milestone" && !items.has(e.detail.item)) items.set(e.detail.item, e.detail);
+  for (const e of events) {
+    if (e.kind !== "waiting_milestone") continue;
+    const had = items.get(e.detail.item);
+    items.set(e.detail.item, { item: e.detail.item, mark: Math.max(had?.mark ?? 0, e.detail.mark), previous: Math.min(had?.previous ?? Infinity, Number(e.detail.previous ?? 0)) });
+  }
   for (const d of items.values()) phrases.push(`${d.mark - Number(d.previous ?? 0)} more people waiting on ${d.item}`);
   if (events.some((e) => e.kind === "new_caller")) phrases.push("a new site called you");
   const failing = events.find((e) => e.kind === "check_failing");
@@ -139,7 +167,8 @@ export async function sendOwnerAlerts(db, env, nowIso, { limit = limitOf(env, "O
 export async function runOwnerPass(db, env, nowIso, { fetchImpl } = {}) {
   const files = await recheckVerifiedSites(db, env, nowIso, { fetchImpl });
   const milestones = await markDemand(db, nowIso);
-  const alerts = await sendOwnerAlerts(db, env, nowIso, { fetchImpl });
+  // Out of subrequests: today's pushes wait for the next pass rather than being marked sent.
+  const alerts = files.stoppedAt === "subrequest_limit" ? { pushed: 0 } : await sendOwnerAlerts(db, env, nowIso, { fetchImpl });
   await dropOldCalls(db, nowIso);
   const summary = { at: nowIso, rechecked: files.rechecked, events: files.events + milestones, pushed: alerts.pushed, ...(files.stoppedAt ? { stoppedAt: files.stoppedAt } : {}) };
   await db.prepare("INSERT INTO ops_state(key, value) VALUES('owner_pass', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify(summary)).run();

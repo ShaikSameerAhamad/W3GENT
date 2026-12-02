@@ -7,7 +7,7 @@ import { diffSnapshots, changeLine } from "./diff.js";
 
 export const DRIFT_PURPOSE = "compare its files with the ones it had when you set this watch";
 
-export async function driftCheck(watch, { ask, fetchImpl = (...a) => fetch(...a), runtime }) {
+export async function driftCheck(watch, { ask, fetchImpl = (...a) => fetch(...a), runtime, loadRuntime }) {
   const d = watch?.drift;
   if (!d || typeof d.networkUrl !== "string") return { status: "none" };
   const at = d.networkUrl.lastIndexOf("/");
@@ -15,7 +15,9 @@ export async function driftCheck(watch, { ask, fetchImpl = (...a) => fetch(...a)
   const origin = new URL(base).origin;
   try {
     if (!(await ask(origin, DRIFT_PURPOSE))) return { status: "unavailable" };
-    const site = await inspectSite({ base, networkName: d.networkUrl.slice(at + 1) }, { fetchImpl, runtime, ask });
+    // Loaded inside the check, so a runtime that fails to load is "unavailable", never a stall.
+    const rt = runtime ?? (await loadRuntime());
+    const site = await inspectSite({ base, networkName: d.networkUrl.slice(at + 1) }, { fetchImpl, runtime: rt, ask });
     if (!site.ok) return { status: "unavailable" };
     const r = await fetchImpl(origin + "/.well-known/w3gent.json", { credentials: "omit", cache: "no-store" });
     if (!r.ok && r.status !== 404 && r.status !== 410) return { status: "unavailable" };

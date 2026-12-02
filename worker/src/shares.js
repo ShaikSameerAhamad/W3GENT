@@ -275,7 +275,12 @@ export async function embedEventRoute(db, token, request, now, env = {}) {
   if (row.status === "active") {
     if (column) await db.prepare(`UPDATE shares SET ${column}=${column}+1 WHERE id=?`).bind(row.id).run();
     // A call through W3GENT (design 7.15): a read run or a write outcome; opening the window isn't one.
-    if (kind !== "write_opened") await countCall(db, { base: row.site_base, caller: W3GENT_CALLER, actionName: row.action_name, channel: via, outcome: kind === "read_ran" ? "ok" : kind }, now);
+    // Anyone holding a share link can send these, so counted calls are capped per share and per site
+    // each day; past a cap the event is still accepted, and not counted.
+    if (kind !== "write_opened") {
+      const counted = (await hit(db, `embedcall:${day}`, row.id, limit(env, "EMBED_CALLS_SHARE_DAY", 200), day)).ok && (await hit(db, `basecall:${day}`, row.site_base, limit(env, "CALLS_BASE_DAY", 2000), day)).ok;
+      if (counted) await countCall(db, { base: row.site_base, caller: W3GENT_CALLER, actionName: row.action_name, channel: via, outcome: kind === "read_ran" ? "ok" : kind }, now);
+    }
   }
   return json({ ok: true });
 }

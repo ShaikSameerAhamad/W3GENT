@@ -81,7 +81,7 @@ test("the wallet lists confirmed and unknown attempts from shares and watches wi
   assert.equal(viewer.length, 1);
   assert.deepEqual(
     { ...viewer[0], id: "x", createdAt: "x" },
-    { id: "x", provider: "VoltParts", origin: BASE, actionName: "reserve_part", via: "share", startedFrom: null, status: "confirmed", reference: "VP-ABC123", summary: "Reserved 1 × battery.", verifyUrl: CHECK, check: null, createdAt: "x", evidence: null },
+    { id: "x", provider: "VoltParts", origin: BASE, actionName: "reserve_part", via: "share", startedFrom: null, field: null, status: "confirmed", reference: "VP-ABC123", summary: "Reserved 1 × battery.", verifyUrl: CHECK, check: null, createdAt: "x", evidence: null },
   );
 });
 
@@ -211,6 +211,7 @@ test("a watch attempt stores its evidence and the receipt and export return it",
   const r = await call(e, "POST", "/action-attempts", { body: { watchEventId: eid, status: "confirmed", providerReference: "VP-77", evidence } });
   assert.equal(r.status, 200, r.text);
   assert.deepEqual((await call(e, "GET", "/receipts")).json.receipts[0].evidence, evidence);
+  assert.equal((await call(e, "GET", "/receipts")).json.receipts[0].field, "stock", "final review: the evidence names the watched field");
   assert.deepEqual((await call(e, "GET", "/receipts/export")).json.receipts[0].evidence, evidence);
   const nulls = await alertOf(e, caps);
   await call(e, "POST", "/action-attempts", { body: { watchEventId: nulls, status: "unknown", evidence: { value: null, revision: null, sourceTime: null, declarationHash: null } } });

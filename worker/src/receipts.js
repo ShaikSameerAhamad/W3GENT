@@ -6,6 +6,7 @@ import { hit, utcDay } from "./limits.js";
 import { recordActivity, chainHead } from "./activity.js";
 import { safeFetchText } from "./safe-fetch.js";
 import { loopback } from "./capabilities.js";
+import { bump } from "./stats.js";
 
 const MAX_LIST = 200;
 const CHECK_ALL = 20;
@@ -26,7 +27,7 @@ const parse = (text) => {
 
 // One SELECT shape for every receipt read: the attempt with its share's or its watch's provider.
 const SELECT =
-  "SELECT a.*, COALESCE(s.provider_name, w.provider_name) AS provider_name, w.requested_by AS requested_by FROM action_attempts a " +
+  "SELECT a.*, COALESCE(s.provider_name, w.provider_name) AS provider_name, w.requested_by AS requested_by, w.field AS watch_field FROM action_attempts a " +
   "LEFT JOIN shares s ON s.id=a.share_id LEFT JOIN watch_events e ON e.id=a.watch_event_id LEFT JOIN watches w ON w.id=e.watch_id ";
 
 export const toReceipt = (r) => ({
@@ -36,6 +37,7 @@ export const toReceipt = (r) => ({
   actionName: r.action_name,
   via: r.watch_event_id ? "watch" : "share",
   startedFrom: hostOf(r.requested_by),
+  field: r.watch_field ?? null,
   status: r.status,
   reference: r.provider_reference,
   summary: r.summary,
@@ -63,6 +65,7 @@ export async function checkReceipt(db, ws, row, now, env = {}) {
   }
   await db.prepare("UPDATE action_attempts SET check_result=?, provider_status=?, checked_at=? WHERE id=?").bind(result, status, now, row.id).run();
   await recordActivity(db, ws.id, "receipt.checked", { origin: row.origin, reference: row.provider_reference, result }, now);
+  await bump(db, now, "receipts_checked");
   return toReceipt(await db.prepare(SELECT + "WHERE a.id=?").bind(row.id).first());
 }
 

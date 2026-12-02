@@ -60,6 +60,9 @@ ALTER TABLE sites ADD COLUMN owner_alerts INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE sites ADD COLUMN owner_pushed_at TEXT;
 ALTER TABLE sites ADD COLUMN files_hashes TEXT;
 ALTER TABLE sites ADD COLUMN added_at TEXT;
+-- The owner pass's last try and how many tries in a row the site didn't answer.
+ALTER TABLE sites ADD COLUMN files_tried_at TEXT;
+ALTER TABLE sites ADD COLUMN files_tries INTEGER NOT NULL DEFAULT 0;
 -- Operations: a listing hidden by the ops console stays hidden; a site's call hook can be paused (O3 reads it).
 ALTER TABLE listings ADD COLUMN ops_hidden_at TEXT;
 CREATE TABLE IF NOT EXISTS hook_pauses (

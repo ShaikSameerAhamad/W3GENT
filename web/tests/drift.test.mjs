@@ -73,3 +73,9 @@ test("unreadable files are unavailable", async () => {
   assert.deepEqual(await driftCheck(watch(await saved()), { ask, fetchImpl: web({ down: true }), runtime }), { status: "unavailable" });
   assert.deepEqual(await driftCheck(watch(await saved()), { ask: async () => false, fetchImpl: web(), runtime }), { status: "unavailable" });
 });
+
+// O2 final review: a runtime that fails to load never leaves the alert silently stuck.
+test("a runtime that can't load is unavailable, not a stall", async () => {
+  const r = await driftCheck(watch(await saved()), { ask, fetchImpl: web(), loadRuntime: async () => Promise.reject(new Error("no runtime")) });
+  assert.deepEqual(r, { status: "unavailable" });
+});

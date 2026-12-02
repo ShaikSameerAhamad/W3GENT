@@ -24,6 +24,8 @@ export type Receipt = {
   actionName: string;
   via: "share" | "watch";
   startedFrom: string | null;
+  // The watched field, for a receipt from an alert.
+  field: string | null;
   status: "confirmed" | "unknown";
   reference: string | null;
   summary: string | null;

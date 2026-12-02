@@ -35,8 +35,8 @@ test("tiles show — and the next step with no data, fewer than 3 under the floo
   assert.equal(full.waiting.delta, "↑ 3 today");
   assert.equal(full.waiting.next, null);
   assert.equal(full.calls.value, "31");
-  assert.equal(full.conversion.value, "0%");
-  assert.equal(full.conversion.line, "fewer than 3 of 8 alerts");
+  assert.equal(full.conversion.value, "—");
+  assert.equal(full.conversion.line, "Fewer than 3 receipts from 8 alerts");
   const conv = tileValues(answer({ alerts: { alerts: 8, receipts: 4 } }));
   assert.equal(conv.conversion.value, "50%");
   assert.equal(conv.conversion.line, "4 of 8 alerts");
@@ -83,4 +83,22 @@ test("since lines are newest first, at most 5, and only after the last visit", (
   ]);
   assert.deepEqual(sinceLines(events, "2026-12-02T07:30:00.000Z"), ["Your site's files changed", "BAT-1 reached 10 people waiting"]);
   assert.equal(sinceLines(events, null).length, 5);
+});
+
+// O2 final review: an "Alert → receipt" rate is never made up.
+test("with 3 or more alerts but fewer than 3 receipts the conversion is — and says why", () => {
+  const t = tileValues(answer({ alerts: { alerts: 5, receipts: null } }));
+  assert.equal(t.conversion.value, "—");
+  assert.equal(t.conversion.line, "Fewer than 3 receipts from 5 alerts");
+  assert.equal(t.conversion.next, null);
+  const root = tileValues(answer({ waiting: { rootOnly: true, watching: null, joinedToday: null, items: [], hiddenItems: 0 } }));
+  assert.equal(root.conversion.line, "Shown for sites at the root of their origin");
+  assert.equal(root.conversion.next, null);
+});
+
+test("a receipt's evidence line names the watched field", async () => {
+  const { evidenceLine } = await import("../src/lib/app/analytics.js");
+  assert.equal(evidenceLine({ field: "price", evidence: { value: 849, revision: "7", sourceTime: "2026-12-02T10:00:00.000Z", declarationHash: "a".repeat(64) } }), "Seen at confirm: price 849 · revision 7 · source time 2026-12-02T10:00:00.000Z · declaration aaaaaaaaaaaa");
+  assert.equal(evidenceLine({ field: null, evidence: { value: null, revision: null, sourceTime: null, declarationHash: null } }), "Seen at confirm: value not recorded");
+  assert.equal(evidenceLine({ field: "stock", evidence: null }), null);
 });

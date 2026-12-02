@@ -53,7 +53,7 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
     setReviewed(false);
     void recheck(w, { ask }).then(async (r) => {
       setState(r);
-      if (r.ok && r.trueNow) setDrift(w.drift ? await driftCheck(w, { ask, runtime: await loadRuntimeModules() }) : { status: "none" });
+      if (r.ok && r.trueNow) setDrift(w.drift ? await driftCheck(w, { ask, loadRuntime: loadRuntimeModules }) : { status: "none" });
     });
   };
   const driftOk = drift !== null && (drift.status === "none" || drift.status === "same" || reviewed);

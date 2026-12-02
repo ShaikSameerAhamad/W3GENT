@@ -40,6 +40,8 @@ const LIMITS = {
   wpkg: ["WS_PACKAGE_CHECKS_DAY", 30],
   embedload: ["EMBED_LOADS_TOKEN_DAY", 5000],
   embedev: ["EMBED_EVENTS_IP_DAY", 100],
+  embedcall: ["EMBED_CALLS_SHARE_DAY", 200],
+  basecall: ["CALLS_BASE_DAY", 2000],
 };
 const limitFor = (prefix, env) => {
   const [name, fallback] = LIMITS[prefix] ?? [null, Infinity];
