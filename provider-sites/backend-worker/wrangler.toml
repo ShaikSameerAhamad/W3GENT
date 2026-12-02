@@ -1,5 +1,5 @@
 # One code base, two Workers. Deploy with: npx wrangler deploy --env voltparts|mendwell
-# Secrets (never in this file): BACKEND_KEY, NVIDIA_API_KEY, ADMIN_PASSWORD, ADMIN_SESSION_KEY.
+# Secrets (never in this file): BACKEND_KEY, NVIDIA_API_KEY, ADMIN_PASSWORD, ADMIN_SESSION_KEY, W3GENT_DEMAND_KEY (optional).
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 # Dashboard-only vars are dropped on deploy: every var lives here, every secret is a Worker secret.
@@ -11,6 +11,8 @@ workers_dev = true
 [env.voltparts.vars]
 MODE = "a"
 PARTNER = "https://mendwell-agentic.vercel.app"
+# O2: this site's own origin, for reading who's waiting on W3GENT (the key is the secret W3GENT_DEMAND_KEY).
+SITE_ORIGIN = "https://voltparts-agentic.vercel.app"
 FREE_LLM_ENABLED = "true"
 FREE_MODELS = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 LLM_IP_10MIN = "40"
@@ -28,6 +30,7 @@ workers_dev = true
 [env.mendwell.vars]
 MODE = "b"
 PARTNER = "https://voltparts-agentic.vercel.app"
+SITE_ORIGIN = "https://mendwell-agentic.vercel.app"
 FREE_LLM_ENABLED = "true"
 FREE_MODELS = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 LLM_IP_10MIN = "40"

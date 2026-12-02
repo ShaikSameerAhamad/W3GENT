@@ -61,6 +61,8 @@ export const ReservePart = {
         result: {
           ok: true,
           reference: r.reference,
+          // For the visitor's records on W3GENT: a status-only check link, never the proof.
+          verifyUrl: `${globalThis.location?.origin ?? ""}/api/receipts/check?reference=${encodeURIComponent(r.reference)}&check=${encodeURIComponent(r.check)}`,
           status: r.status,
           summary: `Reserved ${r.quantity} × ${quote.name} (${r.sku}), total ${money(r.total)}. No payment collected.`,
           note: "Done. The visitor confirmed and typed their details in VoltParts' window.",

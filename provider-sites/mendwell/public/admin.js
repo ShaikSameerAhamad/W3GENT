@@ -1,5 +1,5 @@
 // Mendwell owner admin: upcoming appointments, and block or unblock slots for the next 10 days.
-import { escapeHtml as h, mountAdmin } from "./admin-core.js";
+import { escapeHtml as h, mountAdmin, mountDemand } from "./admin-core.js";
 
 export function renderSlots(schedule, date) {
   const booked = new Set(schedule.appointments.map((a) => a.slotAt));
@@ -26,6 +26,7 @@ async function render(api, root, date, message = "") {
   if (!schedule.ok) { root.innerHTML = `<p class="admin-msg">${h(schedule.reason || "Could not load the schedule.")}</p>`; return true; }
   const day = schedule.dates.includes(date) ? date : schedule.dates[0];
   root.innerHTML = renderSchedule(schedule, day, message);
+  void mountDemand(api, root);
   root.querySelector("#slot-date").onchange = (e) => render(api, root, e.target.value);
   root.onclick = async (event) => {
     const button = event.target.closest("[data-toggle]");

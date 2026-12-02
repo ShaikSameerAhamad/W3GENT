@@ -29,6 +29,12 @@ export async function hmac(key, data) {
   return base64url(new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(data))));
 }
 
+// A receipt's public check token (design 7.15): derived from its proof, so there is no new secret,
+// and never the proof itself.
+export async function receiptCheckToken(proof) {
+  return hex(await sha256("w3gent-receipt-check-v1:" + proof)).slice(0, 32);
+}
+
 export async function hashId(secret, value) {
   return hex(await sha256(`${secret}:${value}`));
 }
