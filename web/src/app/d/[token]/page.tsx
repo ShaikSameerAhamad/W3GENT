@@ -5,6 +5,11 @@ import { headers } from "next/headers";
 import { Inter } from "next/font/google";
 import { fetchPublicDashboard } from "@/server/dashboard.js";
 import { healthSummary, checkTitle } from "@/lib/app/site-health.js";
+import AnalyticsTiles from "@/components/site/AnalyticsTiles";
+import CallsChart from "@/components/site/CallsChart";
+import CallersTable from "@/components/site/CallersTable";
+import { DemandList } from "@/components/site/DemandPanel";
+import type { Analytics } from "@/components/app/o2-types";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 export const metadata: Metadata = { title: "Public dashboard · W3GENT", robots: { index: false, follow: false } };
@@ -14,19 +19,20 @@ const dateTime = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en
 function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className={`${inter.variable} min-h-dvh bg-page font-ui text-ink [background-image:radial-gradient(900px_500px_at_80%_-10%,rgba(232,89,44,.08),transparent_60%)]`}>
-      <header className="mx-auto flex max-w-3xl items-center gap-3 px-5 pt-6">
+      <header className="mx-auto flex max-w-5xl items-center gap-3 px-5 pt-6">
         <Link href="/" className="flex items-center gap-2.5">
           <span className="ws-mark size-7 rounded-lg" aria-hidden="true" />
           <span className="text-sm font-semibold tracking-wide">W3GENT</span>
         </Link>
       </header>
-      <main className="mx-auto max-w-3xl px-5 py-8">{children}</main>
+      <main className="mx-auto max-w-5xl px-5 py-8">{children}</main>
     </div>
   );
 }
 
-// A site's public, read-only dashboard: its health as W3GENT's server last checked it. Its owner
-// turned it on; it pauses when their verification stops holding. No workspace data is shown.
+// A site's public, read-only dashboard: its numbers for 7 days under the same floor of 3 (O2), and its
+// health as W3GENT's server last checked it. Its owner turned it on; it pauses when their
+// verification stops holding. No workspace data is shown.
 export default async function PublicDashboard({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const h = await headers();
@@ -44,6 +50,7 @@ export default async function PublicDashboard({ params }: { params: Promise<{ to
     );
 
   const { site, health } = r.data;
+  const a = (r.data as { analytics?: Analytics }).analytics ?? null;
   const sum = healthSummary({ filesCheck: { checks: health.checks, checkedAt: health.checkedAt } });
   const tone = sum.status === "healthy" ? "border-good/25 bg-good/10 text-good" : sum.status === "fix" ? "border-warn/25 bg-warn/10 text-warn" : "border-white/10 bg-white/[0.04] text-dim";
   return (
@@ -62,6 +69,24 @@ export default async function PublicDashboard({ params }: { params: Promise<{ to
         </span>
       </div>
       {site.description ? <p className="mb-5 max-w-2xl text-sm leading-relaxed text-dim">{site.description}</p> : null}
+      {a ? (
+        <div className="mb-6 space-y-4">
+          <AnalyticsTiles a={a} base={null} />
+          <CallsChart a={a} />
+          <div className="grid gap-4 tab:grid-cols-2">
+            <section className="ws-panel p-5">
+              <h2 className="mb-1 text-[15px] font-semibold">Who&apos;s waiting</h2>
+              {a.waiting.rootOnly ? <p className="text-sm text-dim">Who&apos;s waiting is shown for sites at the root of their origin, because watch feeds are declared per origin.</p> : <DemandList items={a.waiting.items} hiddenItems={a.waiting.hiddenItems} limit={5} />}
+              <p className="mt-2 text-[11px] text-faint">Items with fewer than 3 watchers stay private.</p>
+            </section>
+            <section className="ws-panel p-5">
+              <h2 className="mb-2 text-[15px] font-semibold">Who called</h2>
+              <CallersTable a={a} limit={5} />
+            </section>
+          </div>
+          <h2 className="pt-2 text-[15px] font-semibold">Health</h2>
+        </div>
+      ) : null}
       <div className="grid gap-3 tab:grid-cols-3">
         {[
           { k: "Files other sites read", v: sum.status === "unchecked" ? "Not checked yet" : `${sum.passed} of ${sum.total} pass` },

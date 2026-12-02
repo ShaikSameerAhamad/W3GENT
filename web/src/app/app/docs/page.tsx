@@ -67,6 +67,50 @@ export default function Docs() {
           <li>The public dashboard is off by default. Turned on, anyone with its link sees the site&apos;s health; a new link replaces the old one, and it pauses if the verification stops holding.</li>
         </ul>
       </section>
+      <section id="whos-waiting" className="space-y-2">
+        <h2 className="font-semibold">Who&apos;s waiting</h2>
+        <p className="text-muted">
+          For a site you verified, W3GENT counts the workspaces watching each item your declaration makes watchable: how many, how many joined today, the conditions they use, and where the watches were started. Counts only: a number under 3 shows as &quot;fewer than 3&quot;, an item with fewer than 3 watchers isn&apos;t named, and no one&apos;s identity or data is shared. Watch feeds are declared per origin, so this is shown for sites at the root of their origin.
+        </p>
+        <p className="text-muted">
+          To show the same counts in your own admin, create a demand key on Who&apos;s waiting. W3GENT shows it once and keeps only its hash; a new key replaces the old one, and a key stops working when your verification does. Your server asks for it like this:
+        </p>
+        <pre className="overflow-x-auto rounded-lg bg-well p-3 font-mono text-xs">{`curl -H "Authorization: Bearer w3dk_YOUR_KEY" \
+  "https://w3gent.vercel.app/api/public/demand?origin=https%3A%2F%2Fyour-site.example"`}</pre>
+      </section>
+      <section id="callers" className="space-y-2">
+        <h2 className="font-semibold">Callers</h2>
+        <p className="text-muted">
+          A call is one run of one of your site&apos;s actions by a caller. Through W3GENT, that&apos;s a share link or embed run of a read, and a write outcome (confirmed, cancelled or unknown) from a share link, an embed or a watch alert. Starting a watch, or an alert firing, isn&apos;t a call. Calls are kept as daily totals for 90 days, never one row per call, and a calling site with fewer than 3 calls in the period is folded into &quot;Other sites&quot;. W3GENT can count only what passes through it; calls made straight to your bridge from other sites arrive with the call hook.
+        </p>
+      </section>
+      <section id="owner-alerts" className="space-y-2">
+        <h2 className="font-semibold">Owner alerts</h2>
+        <p className="text-muted">
+          Every hour W3GENT&apos;s server re-checks the files of verified sites whose last check is older than 20 hours, and notes what changed: a check that started failing, files that changed, an item reaching 3, 10, 25, 50 or 100 people waiting, a new calling site. If notifications are on in this browser, you get at most one a day per site, bundling them; the Overview lists them under &quot;Since your last visit&quot;. Turn them off per site in Settings, Notifications.
+        </p>
+      </section>
+      <section id="inbox" className="space-y-2">
+        <h2 className="font-semibold">Inbox and the installable app</h2>
+        <p className="text-muted">
+          The Inbox is where W3GENT&apos;s background agents report: alerts, the alerts still waiting for you (7 days, until you act or choose &quot;Not now&quot;), and provider receipts. W3GENT installs as an app on Android and desktop Chrome (and on iPhone or iPad from Safari&apos;s Share menu), opens on the Inbox, and shows an offline page when there&apos;s no connection. It keeps only that page and one icon on your device, never your data.
+        </p>
+      </section>
+      <section id="receipts" className="space-y-2">
+        <h2 className="font-semibold">Receipts and check links</h2>
+        <p className="text-muted">
+          Receipts lists every provider receipt you got through W3GENT, from watch alerts and share links. W3GENT never holds the booking or order; it can ask the provider&apos;s own check link whether the receipt stands, and keeps only the provider&apos;s status word. A receipt from an alert also keeps what was true when you confirmed: the value, its revision and source time, and the hash of the provider&apos;s declaration. Export saves them all as JSON, anchored to your activity log.
+        </p>
+        <p className="text-muted">
+          Providers: your window&apos;s success result may include <span className="font-mono">verifyUrl</span>, on your own origin over HTTPS, at most 500 characters. W3GENT reads it from its server (8 seconds, 4 KB, no redirects) and expects <span className="font-mono">{"{ \"ok\": true, \"reference\": \"<the same reference>\", \"status\": \"<40 chars or fewer>\" }"}</span>, or <span className="font-mono">{"{ \"ok\": false }"}</span> when you have no such receipt. Answer status only: no names, emails or amounts.
+        </p>
+      </section>
+      <section id="drift-guard" className="space-y-2">
+        <h2 className="font-semibold">Drift Guard</h2>
+        <p className="text-muted">
+          When a watch starts, W3GENT saves fingerprints of the provider&apos;s manifest, network file and declaration. When you open its alert, your browser reads them again and compares. If anything changed, the alert lists what, and the provider&apos;s window opens only after you tick &quot;I&apos;ve reviewed these changes&quot;. If the files can&apos;t be read, you&apos;re told and asked the same.
+        </p>
+      </section>
       <section id="reuse" className="space-y-2">
         <h2 className="font-semibold">Share links and embeds</h2>
         <p className="text-muted">

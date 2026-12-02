@@ -112,3 +112,15 @@ test("final review: requested_from comes only from the observed host, never from
   await runWrite({ bridgeUrl: BRIDGE, actionName: "reserve_item", args: { sku: "A", requested_from: "https://evil.test" }, requestedFrom: "https://host.test", Client: known.Client });
   assert.deepEqual(known.log.find((l) => l.request === "execute").payload.args, { sku: "A", requested_from: "https://host.test" });
 });
+
+// O2 Task 9: the provider's receipt check link passes through; the embed says where a call ran.
+test("classifyWrite keeps verifyUrl and caps its length", async () => {
+  const { eventBody } = await import("../src/lib/agentic/embed-run.js");
+  const url = "https://voltparts-agentic.vercel.app/api/receipts/check?reference=VP-1&check=abc";
+  assert.equal(classifyWrite({ ok: true, reference: "VP-1", verifyUrl: url }).verifyUrl, url);
+  assert.equal(classifyWrite({ ok: true, reference: "VP-1", verifyUrl: "x".repeat(501) }).verifyUrl, undefined);
+  assert.equal(classifyWrite({ ok: true, reference: "VP-1", verifyUrl: 5 }).verifyUrl, undefined);
+  assert.equal(classifyWrite({ ok: false, reason: "no", verifyUrl: url }).verifyUrl, undefined);
+  assert.deepEqual(eventBody("read_ran", false), { kind: "read_ran", via: "link" });
+  assert.deepEqual(eventBody("confirmed", true), { kind: "confirmed", via: "embed" });
+});

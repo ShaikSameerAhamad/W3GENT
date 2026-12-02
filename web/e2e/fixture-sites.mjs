@@ -34,6 +34,8 @@ for (const [name, port] of Object.entries(SITES)) {
   let declaration = null; // null: the file on disk
   // "shop"'s public stock feed (watchable): GET /__stock?n=3&rev=7 sets it, ?fail=503 makes it fail.
   const stock = { n: 0, rev: "1", fail: 0, at: "2026-11-25T00:00:00.000Z" };
+  // O2: GET /__item?sku=X&n=2 adds an item to "shop"'s feed, so a test can watch an item no other test does.
+  const extraItems = new Map();
   http
     .createServer((req, res) => {
       if (req.url === "/__log") {
@@ -71,7 +73,20 @@ for (const [name, port] of Object.entries(SITES)) {
           return res.end("down");
         }
         res.writeHead(200, { "content-type": "application/json", ...cors });
-        return res.end(JSON.stringify({ updatedAt: stock.at, items: [{ sku: "BAT-1", stock: stock.n, revision: stock.rev }, { sku: "CHR-2", stock: 9, revision: "1" }] }));
+        return res.end(JSON.stringify({ updatedAt: stock.at, items: [{ sku: "BAT-1", stock: stock.n, revision: stock.rev }, { sku: "CHR-2", stock: 9, revision: "1" }, ...[...extraItems].map(([sku, n]) => ({ sku, stock: n, revision: "1" }))] }));
+      }
+      if (name === "shop" && req.url.startsWith("/__item")) {
+        const q = new URL(req.url, "http://x").searchParams;
+        extraItems.set(String(q.get("sku")).slice(0, 40), Number(q.get("n") ?? 0));
+        res.writeHead(200, cors);
+        return res.end("ok");
+      }
+      // O2: the shop's receipt check link (status only), as VoltParts and Mendwell answer it.
+      if (name === "shop" && req.url.startsWith("/api/receipts/check")) {
+        const q = new URL(req.url, "http://x").searchParams;
+        res.writeHead(200, { "content-type": "application/json", ...cors });
+        const ok = q.get("reference") === "SHOP-0001" && q.get("check") === "shopcheck";
+        return res.end(JSON.stringify(ok ? { ok: true, reference: "SHOP-0001", kind: "reservation", status: "reserved", createdAt: stock.at, demo: true } : { ok: false, reason: "Receipt not found." }));
       }
       if (name === "shop" && req.url === "/__reset") {
         declaration = null;

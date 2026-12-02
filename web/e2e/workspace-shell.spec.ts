@@ -42,11 +42,12 @@ test("front door: a followed site opens its public view", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /Verify Fixture good/ })).toBeVisible();
 });
 
-test("front door: with watches and no verified site, Watches opens", async ({ page }) => {
+// O2: the watcher's front door is the Inbox (design §5 rule 2).
+test("front door: with watches and no verified site, the Inbox opens", async ({ page }) => {
   await page.route("**/api/sites", (r) => r.fulfill(json({ ok: true, sites: [] })));
   await page.route("**/api/watches", (r) => r.fulfill(json({ ok: true, unread: 0, watches: [{ id: "wat_000000000000" }] })));
   await page.goto("/app");
-  await page.waitForURL(/\/app\/watches$/);
+  await page.waitForURL(/\/app\/inbox$/);
 });
 
 test("front door: a verified site wins over a followed last site, and the switcher groups them", async ({ page }) => {

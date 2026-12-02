@@ -10,6 +10,8 @@ export const metadata: Metadata = {
   title: "W3GENT — The Agentic Web. Under Your Command.",
   description:
     "Turn the capabilities of the agentic web into something extraordinary. Connect, create, and bring new possibilities to life.",
+  // Installed on a phone's home screen (design 7.15).
+  appleWebApp: { capable: true, title: "W3GENT", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

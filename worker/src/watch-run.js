@@ -27,7 +27,7 @@ export function pushPayload(w, ev) {
     title: d.title,
     body: `${w.field} is now ${ev.observed} (seen ${seen} UTC). Nothing is reserved; open to recheck and decide.`,
     url: `/app/watches/${w.id}/event/${ev.id}`,
-    tag: w.id,
+    tag: "watch-" + w.id,
   };
 }
 

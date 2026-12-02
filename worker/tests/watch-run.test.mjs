@@ -122,7 +122,7 @@ test("the push payload holds the exact title, body, url and tag, and nothing per
     title: "VoltParts: BAT-PXL7A-01 stock > 0",
     body: "stock is now 3 (seen 10:00 UTC). Nothing is reserved; open to recheck and decide.",
     url: `/app/watches/${w.id}/event/${ev.id}`,
-    tag: w.id,
+    tag: "watch-" + w.id, // O2 (D1 Task 8): a tag per watch, so a second alert renotifies
   });
   assert.equal(s.pushes[0].headers["content-encoding"], "aes128gcm");
 });

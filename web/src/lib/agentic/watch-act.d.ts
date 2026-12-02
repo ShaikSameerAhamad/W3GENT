@@ -5,5 +5,5 @@ export function evaluate(condition: { op: string; value: number }, observed: num
 export function recheck(
   watch: WatchLike,
   deps: { ask: (origin: string, purpose: string) => Promise<boolean>; fetchImpl?: typeof fetch },
-): Promise<{ ok: true; value: number; trueNow: boolean; sourceTime: string | null } | { ok: false; reason: string }>;
+): Promise<{ ok: true; value: number; trueNow: boolean; sourceTime: string | null; revision: string | null } | { ok: false; reason: string }>;
 export function prefillArgs(schema: unknown, watch: { itemKey: string; itemValue: string }): Record<string, string>;

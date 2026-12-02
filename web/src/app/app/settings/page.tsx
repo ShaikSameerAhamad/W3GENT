@@ -6,12 +6,13 @@ import { useWorkspace, STATUS_MESSAGES } from "@/components/app/useWorkspace";
 import { useAsk } from "@/components/shell/AskPanel";
 import ActivityLog from "@/components/app/ActivityLog";
 import Skeleton from "@/components/app/Skeleton";
+import { siteDisplayName } from "@/lib/app/site-name.js";
 
 const STATE_WORDS: Record<string, string> = {
   on: "On in this browser: watch alerts arrive even when W3GENT is closed.",
-  off: "Off in this browser. Alerts still show on the Watches page.",
+  off: "Off in this browser. Alerts still show in your Inbox.",
   denied: "Blocked by this browser. Allow notifications for this site in the browser's settings, then turn them on here.",
-  unsupported: "This browser can't show push notifications. Alerts still show on the Watches page.",
+  unsupported: "This browser can't show push notifications. Alerts still show in your Inbox.",
 };
 const SUBSCRIBE_WORDS: Record<string, string> = {
   denied: "The browser blocked notifications for this site.",
@@ -74,7 +75,58 @@ function Notifications() {
       </div>
       {note ? <p role="status">{note}</p> : null}
       <p className="text-xs text-muted">Notifications say what changed and when; they never reserve anything. Email alerts aren&apos;t available yet.</p>
+      <OwnerAlerts />
     </section>
+  );
+}
+
+type OwnedSite = { id: string; verified: boolean; ownerAlerts: boolean; networkName: string; snapshot?: { brand?: string; name?: string } };
+// Owner alerts (design 7.15): at most one push a day per site you verified, bundling what's new.
+function OwnerAlerts() {
+  const [sites, setSites] = useState<OwnedSite[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void fetch("/api/sites", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setSites(((d?.sites as OwnedSite[]) ?? []).filter((x) => x.verified)))
+      .catch(() => setSites([]));
+  }, []);
+  if (!sites?.length) return null;
+  const set = async (site: OwnedSite, on: boolean) => {
+    setError(null);
+    setSites((list) => (list ?? []).map((x) => (x.id === site.id ? { ...x, ownerAlerts: on } : x)));
+    const r = await fetch(`/api/sites/${site.id}/owner-alerts`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ on }) }).catch(() => null);
+    if (!r?.ok) {
+      setSites((list) => (list ?? []).map((x) => (x.id === site.id ? { ...x, ownerAlerts: !on } : x)));
+      setError("That setting didn't save. Try again in a moment.");
+    }
+  };
+  return (
+    <div className="space-y-2 border-t border-line pt-3">
+      <h3 className="font-medium">Owner alerts</h3>
+      <p className="text-xs text-muted">For each site you verified: at most one notification a day, when more people wait on an item, a new site calls you, a check starts failing or your files change.</p>
+      <ul className="space-y-1.5">
+        {sites.map((x) => {
+          const name = siteDisplayName(x as Parameters<typeof siteDisplayName>[0]);
+          return (
+            <li key={x.id} className="flex items-center gap-3">
+              <span className="flex-1">{name}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={x.ownerAlerts}
+                aria-label={`Owner alerts for ${name}`}
+                onClick={() => void set(x, !x.ownerAlerts)}
+                className={`relative h-6 w-10 rounded-full border transition-colors ${x.ownerAlerts ? "border-ember/50 bg-ember/80" : "border-line bg-well"}`}
+              >
+                <span className={`absolute top-0.5 size-[18px] rounded-full bg-ink transition-[left] ${x.ownerAlerts ? "left-[18px]" : "left-0.5"}`} aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {error ? <p role="alert" className="text-xs text-warn">{error}</p> : null}
+    </div>
   );
 }
 
@@ -111,6 +163,9 @@ export default function Settings() {
       if (!r.ok) throw new Error("forget failed");
       try {
         localStorage.removeItem("w3g_last_site");
+        // The Inbox's offline copy and each site's "last visit" belong to the workspace too.
+        localStorage.removeItem("w3g_inbox_cache");
+        for (const k of Object.keys(localStorage)) if (k.startsWith("w3g_seen:")) localStorage.removeItem(k);
       } catch {}
       location.assign("/app");
     } catch {
@@ -119,7 +174,8 @@ export default function Settings() {
     }
   }
   useEffect(() => {
-    if (location.hash) document.querySelector(location.hash)?.scrollIntoView({ block: "start" });
+    // By id, not as a selector: a hash that isn't a valid selector must not throw (O1 minor).
+    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: "start" });
   }, []);
   return (
     <div className="mx-auto max-w-3xl space-y-4">

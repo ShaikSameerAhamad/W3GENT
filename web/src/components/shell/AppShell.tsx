@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SitesContext, useSitesState } from "@/components/shell/useSites";
 import { AskProvider, useAsk } from "@/components/shell/AskPanel";
 import CommandPalette from "@/components/shell/CommandPalette";
 import SiteSwitcher from "@/components/shell/SiteSwitcher";
-import { IconOverview, IconLayers, IconHeart, IconEye, IconCompass, IconHelp, IconSliders, IconSearch, IconSpark, IconMenu, IconColumns } from "@/components/shell/icons";
+import { IconOverview, IconLayers, IconHeart, IconEye, IconCompass, IconHelp, IconSliders, IconSearch, IconSpark, IconMenu, IconColumns, IconUsers, IconSignal, IconInbox, IconReceipt } from "@/components/shell/icons";
 
 type Item = { href: string; label: string; icon: React.ReactNode; active: boolean; badge?: number };
 const SITE_PATH = /^\/app\/s\/(site_[0-9a-f]{12})(?:\/|$)/;
@@ -44,6 +44,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   const [more, setMore] = useState(false);
   const [unread, setUnread] = useState(0);
   const [isMac, setIsMac] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const moreSheet = useRef<HTMLDivElement>(null);
 
   const pathSite = path.match(SITE_PATH)?.[1] ?? null;
   const known = (id: string | null) => Boolean(id && (sites.sites ?? []).some((s) => s.id === id));
@@ -54,7 +56,21 @@ function Shell({ children }: { children: React.ReactNode }) {
     if (pathSite && known(pathSite) && sites.lastSiteId !== pathSite) sites.setLastSite(pathSite);
   });
   useEffect(() => setIsMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)), []);
-  // Watch alerts not seen yet (in-app notifications always work, push or not).
+  // The More sheet: focus moves in when it opens, Esc closes it, and focus goes back to More.
+  useEffect(() => {
+    if (!more) return;
+    moreSheet.current?.querySelector<HTMLElement>("a,button")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMore(false);
+        moreButton.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [more]);
+  // Watch alerts not seen yet (in-app notifications always work, push or not). The badge reads the
+  // watches route's count, the same number the Inbox shows, so opening a page isn't an Inbox visit.
   useEffect(() => {
     fetch("/api/watches", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -67,11 +83,15 @@ function Shell({ children }: { children: React.ReactNode }) {
   const siteItems: Item[] = base
     ? [
         { href: base, label: "Overview", icon: <IconOverview />, active: path === base },
+        { href: base + "/waiting", label: "Who's waiting", icon: <IconUsers />, active: path === base + "/waiting" },
+        { href: base + "/callers", label: "Callers", icon: <IconSignal />, active: path === base + "/callers" },
         { href: base + "/actions", label: "Actions & kit", icon: <IconLayers />, active: path === base + "/actions" },
         { href: base + "/health", label: "Health", icon: <IconHeart />, active: path === base + "/health" },
       ]
     : [];
-  const watches: Item = { href: "/app/watches", label: "Watches", icon: <IconEye />, active: path.startsWith("/app/watches"), badge: unread || undefined };
+  const inbox: Item = { href: "/app/inbox", label: "Inbox", icon: <IconInbox />, active: path.startsWith("/app/inbox"), badge: unread || undefined };
+  const watches: Item = { href: "/app/watches", label: "Watches", icon: <IconEye />, active: path.startsWith("/app/watches") };
+  const receipts: Item = { href: "/app/receipts", label: "Receipts", icon: <IconReceipt />, active: path.startsWith("/app/receipts") };
   const discover: Item = { href: "/app/discover", label: "Discover", icon: <IconCompass />, active: path.startsWith("/app/discover") || path.startsWith("/app/compare") };
   const docs: Item = { href: "/app/docs", label: "Help & docs", icon: <IconHelp />, active: path.startsWith("/app/docs") };
   const settings: Item = { href: "/app/settings", label: "Settings", icon: <IconSliders />, active: path.startsWith("/app/settings") };
@@ -110,7 +130,9 @@ function Shell({ children }: { children: React.ReactNode }) {
                 <NavLink key={i.href} item={i} />
               ))}
               {group("You")}
+              <NavLink item={inbox} />
               <NavLink item={watches} />
+              <NavLink item={receipts} />
               {group("Explore")}
               <NavLink item={discover} />
             </nav>
@@ -148,18 +170,25 @@ function Shell({ children }: { children: React.ReactNode }) {
           aria-label="Main"
           className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-4 rounded-[24px] border border-white/[0.08] bg-[#171a20]/95 px-1 pt-2.5 pb-3 shadow-[0_10px_30px_rgba(0,0,0,.5)] backdrop-blur tab:hidden"
         >
-          {[
-            { href: base ?? "/app", label: "Overview", icon: <IconOverview size={22} />, active: Boolean(base && path === base) || path === "/app" },
-            { ...watches, icon: <IconEye size={22} /> },
-            { ...discover, icon: <IconCompass size={22} /> },
-          ].map((i) => (
+          {(base
+            ? [
+                { href: base, label: "Overview", icon: <IconOverview size={22} />, active: path === base || path === "/app" },
+                { ...siteItems[2], icon: <IconSignal size={22} /> },
+                { ...inbox, icon: <IconInbox size={22} /> },
+              ]
+            : [
+                { ...watches, icon: <IconEye size={22} /> },
+                { ...inbox, icon: <IconInbox size={22} /> },
+                { ...receipts, icon: <IconReceipt size={22} /> },
+              ]
+          ).map((i) => (
             <Link key={i.label} href={i.href} aria-current={i.active ? "page" : undefined} className={`relative flex flex-col items-center gap-1 text-[10px] font-medium ${i.active ? "text-ember" : "text-faint"}`}>
               {i.icon}
               {i.label}
               {"badge" in i && i.badge ? <span className="absolute -top-1 left-[56%] rounded-full bg-ember px-1.5 text-[10px] font-bold text-[#170a05]">{i.badge}</span> : null}
             </Link>
           ))}
-          <button type="button" onClick={() => setMore(true)} aria-expanded={more} className="flex flex-col items-center gap-1 text-[10px] font-medium text-faint">
+          <button ref={moreButton} type="button" onClick={() => setMore(true)} aria-expanded={more} className="flex flex-col items-center gap-1 text-[10px] font-medium text-faint">
             <IconMenu size={22} />
             More
           </button>
@@ -167,9 +196,10 @@ function Shell({ children }: { children: React.ReactNode }) {
 
         {more ? (
           <div className="fixed inset-0 z-40 flex items-end bg-black/55 tab:hidden" onClick={() => setMore(false)}>
-            <div role="dialog" aria-modal="true" aria-label="More" className="ws-panel ws-pop m-3 w-full p-2" onClick={(e) => e.stopPropagation()}>
+            <div ref={moreSheet} role="dialog" aria-modal="true" aria-label="More" className="ws-panel ws-pop m-3 max-h-[80dvh] w-full overflow-y-auto p-2" onClick={(e) => e.stopPropagation()}>
               {[
-                ...siteItems.slice(1),
+                ...(base ? [siteItems[1], siteItems[3], siteItems[4], watches, receipts] : []),
+                discover,
                 { href: "/app/compare", label: "Compare sites", icon: <IconColumns />, active: path.startsWith("/app/compare") },
                 docs,
                 settings,

@@ -15,7 +15,7 @@ test("recheck asks consent and evaluates the live value", async () => {
   const r = await recheck(WATCH, { ask: async (o, p) => (asked.push([o, p, w.calls.length]), true), fetchImpl: w.fetchImpl });
   assert.deepEqual(asked, [["https://shop.test", RECHECK_PURPOSE, 0]]);
   assert.equal(RECHECK_PURPOSE, "recheck its public feed before anything is offered");
-  assert.deepEqual(r, { ok: true, value: 3, trueNow: true, sourceTime: "2026-11-25T10:00:00Z" });
+  assert.deepEqual(r, { ok: true, value: 3, trueNow: true, sourceTime: "2026-11-25T10:00:00Z", revision: "7" }); // O2: the revision is receipt evidence
   assert.equal(w.calls[0].init.credentials, "omit");
   const gone = await recheck(WATCH, { ask: async () => true, fetchImpl: web({ items: [{ sku: "BAT-1", stock: 0 }] }).fetchImpl });
   assert.equal(gone.trueNow, false);

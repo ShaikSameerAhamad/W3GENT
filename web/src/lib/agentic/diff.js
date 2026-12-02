@@ -65,3 +65,26 @@ export function changeDecision(before, found) {
   const { items } = diffSnapshots(before.snapshot, found.snapshot);
   return items.length ? { kind: "review", items } : { kind: "cosmetic" };
 }
+
+const NOUN = {
+  front_man: "front agent",
+  agent: "agent",
+  peer: "partner",
+  action: "action",
+  mcp: "MCP server",
+  allowed_peer: "allowed peer",
+  peer_policy: "peer policy",
+  private_field: "private-field rule",
+  coded_tools: "coded tools",
+  model_policy: "model policy",
+};
+
+// One plain line per change, e.g. "Added partner https://…".
+export function changeLine(item) {
+  if (item.kind === "coded_tools") return item.name === "true" ? "Now publishes coded tools" : "No longer publishes coded tools";
+  if (item.kind === "peer_policy") return `Changed peer policy to ${item.name}`;
+  if (item.kind === "front_man") return `Changed front agent to ${item.name}`;
+  if (item.kind === "model_policy") return "Changed model policy";
+  const verb = item.change === "added" ? "Added" : item.change === "removed" ? "Removed" : "Changed";
+  return `${verb} ${NOUN[item.kind]} ${item.name}`;
+}

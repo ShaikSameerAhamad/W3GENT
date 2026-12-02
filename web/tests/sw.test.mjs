@@ -116,7 +116,9 @@ test("the service worker takes control of open tabs when it activates", async ()
   const listeners = {};
   const clients = { matchAll: async () => [], openWindow: async () => {}, claim: async () => { claimed = true; } };
   const self = { location: { origin: "https://w3gent.vercel.app" }, addEventListener: (t, fn) => (listeners[t] = fn), registration: {}, clients };
-  vm.runInNewContext(readFileSync(new URL("../public/sw.js", import.meta.url), "utf8"), { self, clients, URL });
+  // O2: activate also drops old caches before claiming (sw-o2.test.mjs covers that part).
+  const caches = { keys: async () => [], delete: async () => true };
+  vm.runInNewContext(readFileSync(new URL("../public/sw.js", import.meta.url), "utf8"), { self, clients, URL, caches });
   const ev = event({});
   listeners.activate(ev.e);
   await ev.done();

@@ -29,6 +29,8 @@ export type Watch = {
   dueAt: string;
   createdAt: string;
   describe: { title: string; condition: string };
+  // Drift Guard's fingerprints from when it started (O2); only on the single watch and its alert.
+  drift?: import("@/lib/agentic/drift.js").Drift | null;
 };
 export type WatchEvent = { id: string; watchId: string; observed: number; revision: string | null; sourceTime: string | null; createdAt: string; pushedAt: string | null; seenAt: string | null; latestAttempt?: { status: "confirmed" | "cancelled" | "failed" | "unknown"; providerReference: string | null } | null };
 

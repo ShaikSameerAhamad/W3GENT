@@ -7,3 +7,4 @@ export type ChangeItem = {
 export function diffSnapshots(before: Partial<Snapshot>, after: Partial<Snapshot>): { items: ChangeItem[] };
 type Rec = { manifestHash: string; networkHash: string; snapshot: Partial<Snapshot> };
 export function changeDecision(before: Rec | undefined, found: Rec): { kind: "new" | "same" | "cosmetic" } | { kind: "review"; items: ChangeItem[] };
+export function changeLine(item: ChangeItem): string;

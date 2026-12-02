@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import AppShell from "@/components/shell/AppShell";
+import InstallSupport from "@/components/shell/InstallSupport";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
@@ -12,7 +13,9 @@ export const metadata: Metadata = {
 export default function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <div className={inter.variable}>
-      <AppShell>{children}</AppShell>
+      <InstallSupport>
+        <AppShell>{children}</AppShell>
+      </InstallSupport>
     </div>
   );
 }
