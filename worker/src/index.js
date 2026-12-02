@@ -23,6 +23,7 @@ import { analyticsRoute } from "./calls.js";
 import { inboxRoute } from "./inbox.js";
 import { bump } from "./stats.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
+import { runOwnerPass } from "./owner-pass.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
 
@@ -142,10 +143,18 @@ export default {
   // Cron Triggers: every minute, the due watches and the push queue; daily, the public listings
   // whose check is oldest, the watched sites' declarations, and long-hidden listings.
   async scheduled(event, env, ctx) {
-    const now = new Date().toISOString();
+    const at = Number.isFinite(event?.scheduledTime) ? new Date(event.scheduledTime) : new Date();
+    const now = at.toISOString();
     const log = (what) => (e) => console.error(what + " stopped:", String(e?.message || e).slice(0, 200));
     if (event?.cron === "* * * * *") {
-      ctx.waitUntil(runWatches(env.DB, env, now).catch(log("watch run")));
+      // Hourly at minute 47, after the watches: the owner pass (design 7.15), with its own caps.
+      const owner = at.getUTCMinutes() === 47;
+      ctx.waitUntil(
+        (async () => {
+          await runWatches(env.DB, env, now).catch(log("watch run"));
+          if (owner) await runOwnerPass(env.DB, env, now).catch(log("owner pass"));
+        })(),
+      );
       return;
     }
     ctx.waitUntil(

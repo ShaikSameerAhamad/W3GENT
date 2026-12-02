@@ -84,6 +84,7 @@ const toSite = (r, verified = new Set()) => ({
   lastTestId: r.last_test_id,
   filesCheck: filesOf(r),
   verified: verified.has(r.id),
+  ownerAlerts: Number(r.owner_alerts ?? 1) === 1,
 });
 const toTest = (r) => ({ id: r.id, siteId: r.site_id, outcome: r.outcome, reason: r.reason, steps: JSON.parse(r.steps), startedAt: r.started_at, endedAt: r.ended_at });
 const toConn = (r) => ({ id: r.id, fromSiteId: r.from_site_id, toSiteId: r.to_site_id, createdAt: r.created_at });
@@ -195,18 +196,30 @@ async function addTest(db, ws, siteId, request, now, env) {
 // A site the Worker couldn't reach keeps its last result.
 export const hashesOf = (files) => (files.manifestHash ? JSON.stringify({ manifestHash: files.manifestHash, networkHash: files.networkHash }) : null);
 const TRANSIENT = new Set(["couldn't be reached", "took too long"]);
+export const transientFiles = (files) => files.checks.some((c) => c.status === "failed" && [...TRANSIENT].some((t) => String(c.detail).endsWith(t)));
 async function fileCheck(db, ws, siteId, now, env) {
   const site = await getSite(db, ws, siteId);
   if (!site) return err("not_found", 404);
   const day = utcDay(Date.parse(now));
   if (!(await hit(db, `wfcheck:${day}`, ws.id, limit(env, "WS_FILE_CHECKS_DAY", 100), day)).ok) return err("rate_limited", 429);
   const files = await checkSiteFiles(baseOf(site.network_url), site.network_name, { allowLoopback: loopback(env) });
-  const transient = files.checks.some((c) => c.status === "failed" && [...TRANSIENT].some((t) => String(c.detail).endsWith(t)));
-  if (files.subrequestLimit || transient) return err("site_unreachable", 503);
+  if (files.subrequestLimit || transientFiles(files)) return err("site_unreachable", 503);
   await db.prepare("UPDATE sites SET files_check=?, files_checked_at=?, files_hashes=? WHERE id=?").bind(JSON.stringify(files.checks), now, hashesOf(files), siteId).run();
   // The first real number an owner sees: time from adding the site to its first stored check (design 7.15).
   if (!site.files_check && site.added_at) await sample(db, now, "first_number_ms", Date.parse(now) - Date.parse(site.added_at));
   return json({ ok: true, filesCheck: { checks: files.checks, checkedAt: now } });
+}
+
+// Owner alerts for one verified site, per workspace (Settings → Notifications).
+async function setOwnerAlerts(db, ws, siteId, request, now) {
+  const site = await getSite(db, ws, siteId);
+  if (!site) return err("not_found", 404);
+  const b = await body(request);
+  if (!b || typeof b.on !== "boolean") return err("invalid_setting", 400);
+  if (!(await verifiedIds(db, ws)).has(siteId)) return err("not_verified", 403);
+  await db.prepare("UPDATE sites SET owner_alerts=? WHERE id=?").bind(b.on ? 1 : 0, siteId).run();
+  await recordActivity(db, ws.id, b.on ? "owner_alerts.on" : "owner_alerts.off", { origin: site.origin }, now);
+  return json({ ok: true, ownerAlerts: b.on });
 }
 
 async function siteDetail(db, ws, siteId) {
@@ -292,6 +305,8 @@ export async function sitesRoute(db, ws, request, path, now, env = {}) {
   if (site && m === "DELETE") return removeSite(db, ws, site[1], now);
   const fc = path.match(/^\/sites\/(site_[0-9a-f]{12})\/file-check$/);
   if (fc && m === "POST") return fileCheck(db, ws, fc[1], now, env);
+  const oa = path.match(/^\/sites\/(site_[0-9a-f]{12})\/owner-alerts$/);
+  if (oa && m === "PATCH") return setOwnerAlerts(db, ws, oa[1], request, now);
   const tests = path.match(/^\/sites\/(site_[0-9a-f]{12})\/tests$/);
   if (tests && m === "POST") return addTest(db, ws, tests[1], request, now, env);
   if (path === "/connections" && m === "GET") {

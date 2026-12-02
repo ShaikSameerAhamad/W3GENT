@@ -95,3 +95,8 @@ test("forgetting an already-deleted workspace clears the cookie", async () => {
   assert.equal(r.status, 401);
   assert.match(r.headers.get("set-cookie") ?? "", /^w3g_ws=; .*Max-Age=0/);
 });
+
+test("owner alerts per site are a PATCH with the workspace", async () => {
+  await expectWorkspaceRoutes([["PATCH", `sites/${SITE}/owner-alerts`]]);
+  await expectRefused([["POST", `sites/${SITE}/owner-alerts`], ["PATCH", "sites/site_x/owner-alerts"]]);
+});

@@ -87,6 +87,7 @@ export const ALLOWED_ROUTES = [
   { method: "GET", pattern: new RegExp(`^sites/${SITE}/analytics$`) },
   { method: "GET", path: "inbox" },
   { method: "POST", path: "inbox/dismiss" },
+  { method: "PATCH", pattern: new RegExp(`^sites/${SITE}/owner-alerts$`) },
 ];
 
 const matches = (r, method, routePath) => r.method === method && (r.path ? r.path === routePath : r.pattern.test(routePath));

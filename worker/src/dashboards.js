@@ -14,7 +14,7 @@ const DAY_MS = 86400000;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 // The brand a site's manifest declares, without a trailing "Agent" (the same rule as the web's
 // siteDisplayName), else its network name.
-const displayName = (snap, networkName) => {
+export const displayName = (snap, networkName) => {
   const brand = typeof snap?.brand === "string" ? snap.brand.trim() : "";
   return brand.replace(/\s+agent$/i, "").trim() || brand || (typeof snap?.name === "string" && snap.name ? snap.name : networkName);
 };

@@ -36,6 +36,8 @@ async function list(db, ws, siteId, now, env) {
   const proof = await recheckVerificationRow(db, v, now, env);
   if (!proof.found) return err("not_verified", 409);
   const base = baseOf(site.network_url);
+  const held = await db.prepare("SELECT 1 AS x FROM listings WHERE base=? AND network_name=? AND ops_hidden_at IS NOT NULL").bind(base, site.network_name).first();
+  if (held) return err("hidden_by_operator", 403);
   const files = await checkSiteFiles(base, site.network_name, { allowLoopback: loopback(env) });
   if (!files.ok) return json({ ok: false, reason: "files_check_failed", checks: files.checks }, 422);
   const entry = files.manifest.networks.find((n) => n.name === site.network_name) || {};
@@ -174,7 +176,8 @@ export async function expireHiddenListings(db, now) {
 
 export async function recheckListings(db, env, now, { limit } = {}) {
   const batch = Number(limit || env?.RECHECK_LIMIT || 6);
-  const rows = (await db.prepare("SELECT * FROM listings ORDER BY checked_at ASC LIMIT ?").bind(batch).all()).results;
+  // A listing W3GENT's operator hid stays as it is: the recheck never re-lists it.
+  const rows = (await db.prepare("SELECT * FROM listings WHERE ops_hidden_at IS NULL ORDER BY checked_at ASC LIMIT ?").bind(batch).all()).results;
   let done = 0;
   for (const r of rows) {
     try {
