@@ -160,6 +160,43 @@ A simple walkthrough of everything that works today, Plans 1–7b and O1 (the ow
 
 ---
 
+## 12. Who's waiting and Callers (your site's numbers)
+
+1. Open a site you verified. The Overview shows **Waiting**, **Calls** and **Alert → receipt**, the **Calls by site** chart, **Who's waiting** and **Who called**. Switch **Today · 7 days · 30 days**.
+2. Open **Who's waiting**: each item with at least 3 watchers, the conditions they use and where watches were started. Click **Create a demand key**, copy it, reload: the key is gone and only **Replace key** and **Revoke key** remain.
+3. Open **Callers**: calls through W3GENT (share links, embeds, alerts), with "Counting since".
+
+✅ **Pass if:** no item with fewer than 3 watchers is named and no number under 3 is shown; an empty number shows "—" with its next step; the public dashboard shows the same cards.
+
+---
+
+## 13. Inbox, install and Receipts
+
+1. Open **Inbox**: alerts waiting for you (**Review**, **Not now**), then the latest alerts and receipts.
+2. On Android Chrome, install W3GENT (**Install W3GENT**, or the browser menu); it opens on the Inbox. Turn on notifications in Settings.
+3. Turn the phone's network off and open W3GENT: you see "You're offline".
+4. Act on an alert in the provider's window, then open **Receipts**: the receipt, what was true when you confirmed, and **Check with provider** ("Provider confirms: reserved"). **Export** saves `w3gent-receipts.json`.
+
+✅ **Pass if:** a second alert for the same watch replaces the first notification; nothing in the offline page is about your data.
+
+---
+
+## 14. Drift Guard and owner alerts
+
+1. Start a watch, then change the provider's files (on the test shop, or ask the owner of a test site). Open the next alert: it lists what changed and the **Continue** button stays off until you tick **I've reviewed these changes**.
+2. **Settings → Notifications → Owner alerts**: one switch per verified site. With it on, at most one notification a day per site tells you what's new.
+
+---
+
+## 15. Ops console (owner only)
+
+1. Open `https://w3gent-ops.shaiksameer5861.workers.dev` and sign in through Cloudflare Access.
+2. Check **Growth**, **System health** and **Abuse**; try one action (for example pause a test site's call hook) and see it under **Recent actions**.
+
+✅ **Pass if:** without Access the address refuses; no page shows a token, push endpoint or anything a person typed.
+
+---
+
 ## Quick checklist
 
 | # | Test | Pass? |
@@ -175,5 +212,9 @@ A simple walkthrough of everything that works today, Plans 1–7b and O1 (the ow
 | 9 | Mendwell starts a W3GENT watch in W3GENT's window | ☐ |
 | 10 | Verify, list, public dashboard on and off | ☐ |
 | 11 | Settings (with Activity), Docs, old links, clear workspace | ☐ |
+| 12 | Overview numbers, Who's waiting (floor of 3, key shown once), Callers | ☐ |
+| 13 | Inbox, install on Android, offline page, Receipts check and export | ☐ |
+| 14 | Drift Guard review; owner alerts per site | ☐ |
+| 15 | Ops console behind Cloudflare Access | ☐ |
 
 **If something looks wrong:** note the test number, what you clicked and what you saw, and take a screenshot.

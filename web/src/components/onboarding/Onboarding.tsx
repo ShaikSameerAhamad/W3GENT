@@ -1,4 +1,5 @@
 "use client";
+import { ensureWorkspace } from "@/lib/app/ensure.js";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -35,7 +36,7 @@ export default function Onboarding() {
     setAddress(value);
     setBusy(true);
     setProblem(null);
-    await fetch("/api/workspace/ensure", { method: "POST" }).catch(() => null);
+    await ensureWorkspace();
     const r = await importSite(value, { ask, source: "url", review }).catch(() => ({ ok: false as const, reason: "unknown" }));
     if (!r.ok) {
       setProblem({ reason: r.reason, detail: "detail" in r ? (r.detail as string | undefined) : undefined });

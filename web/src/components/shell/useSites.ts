@@ -1,4 +1,5 @@
 "use client";
+import { ensureWorkspace } from "@/lib/app/ensure.js";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 export type ShellSite = { id: string; networkName: string; networkUrl: string; origin: string; verified: boolean; snapshot?: { description?: string; brand?: string | null } };
@@ -20,7 +21,7 @@ export function useSitesState(): SitesView {
   const [sites, setSites] = useState<ShellSite[] | null>(null);
   const [lastSiteId, setLastSiteId] = useState<string | null>(null);
   const reload = useCallback(async () => {
-    await fetch("/api/workspace/ensure", { method: "POST" }).catch(() => null);
+    await ensureWorkspace();
     const r = await fetch("/api/sites", { cache: "no-store" }).catch(() => null);
     const d = r?.ok ? await r.json().catch(() => null) : null;
     setSites(Array.isArray(d?.sites) ? d.sites : []);
