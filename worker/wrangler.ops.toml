@@ -1,0 +1,22 @@
+# W3GENT's owner-only ops console (design 7.15). Deploy with: npx wrangler deploy -c wrangler.ops.toml
+# It is a separate Worker so Cloudflare Access can protect its whole workers.dev address without ever
+# standing between W3GENT's own proxy and w3gent-api. It refuses every request until ACCESS_TEAM_DOMAIN
+# and ACCESS_AUD are set (from the Access application that protects it), and then checks Access's
+# signed token on each one. Secrets (never in this file): CF_ANALYTICS_TOKEN (optional, read-only
+# Account Analytics, for the D1 writes row).
+name = "w3gent-ops"
+main = "src/ops.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+keep_vars = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "w3gent"
+database_id = "0a41abf4-6394-4210-9d03-3b6373f52749"
+migrations_dir = "migrations"
+
+[vars]
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""
+CF_ACCOUNT_ID = ""
