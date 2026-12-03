@@ -87,7 +87,13 @@ export async function hookReportRoute(db, request, env, now) {
     return done;
   };
   if (!(await hit(db, `hookbatch:${day}`, key.base, limit(env, "HOOK_BATCHES_DAY", 500), day)).ok) return dropped();
-  // Each total writes two rows (the day's total and the caller's count).
+  // Each total writes two rows (the day's total and the caller's count). A site has its own daily
+  // share, checked first, so one site can't use up the rows every other site's hook needs.
+  const mine = await db
+    .prepare("INSERT INTO rate_limits(bucket,key,count,day) VALUES(?,?,?,?) ON CONFLICT(bucket,key) DO UPDATE SET count=count+excluded.count RETURNING count")
+    .bind(`hooksite:${day}`, key.base, totals.length * 2, day)
+    .first();
+  if (Number(mine.count) > limit(env, "HOOK_ROWS_SITE_DAY", 2000)) return dropped();
   const rows = await db
     .prepare("INSERT INTO rate_limits(bucket,key,count,day) VALUES(?,'all',?,?) ON CONFLICT(bucket,key) DO UPDATE SET count=count+excluded.count RETURNING count")
     .bind(`hookrows:${day}`, totals.length * 2, day)

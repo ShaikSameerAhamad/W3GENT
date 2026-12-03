@@ -52,7 +52,12 @@ function wrap(def) {
     execute(...args) {
       const started = Date.now();
       const done = (outcome) => count(def, args[1], outcome, started);
-      const judge = (result) => done(result && result.ok === false ? "refused" : "ok");
+      // Judging a result never throws into the action.
+      const judge = (result) => {
+        try {
+          done(result && result.ok === false ? "refused" : "ok");
+        } catch {}
+      };
       let out;
       try {
         out = execute.apply(this, args);
@@ -64,13 +69,9 @@ function wrap(def) {
         judge(out);
         return out;
       }
-      return out.then(
-        (result) => (judge(result), result),
-        (e) => {
-          done("error");
-          throw e;
-        },
-      );
+      // Watched on the side: the caller gets exactly what the action returned.
+      Promise.resolve(out).then(judge, () => done("error"));
+      return out;
     },
   };
 }
@@ -79,6 +80,8 @@ if (inPage) addEventListener("pagehide", send);
 
 // Call once, before the site registers its shared actions.
 export function wrapActions(registry) {
+  if (registry.w3gentWrapped) return registry;
+  registry.w3gentWrapped = true;
   const register = registry.register.bind(registry);
   registry.register = (def) => register(wrap(def));
   return registry;

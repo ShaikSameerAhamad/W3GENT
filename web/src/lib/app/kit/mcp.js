@@ -59,7 +59,8 @@ ${reads.map(stub).join("\n")}
 };
 
 ${SERVER}`;
-  const worker = site.networkName.replace(/[^a-z0-9]+/gi, "-").toLowerCase() + "-mcp";
+  const stem = site.networkName.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 59).replace(/^-+|-+$/g, "");
+  const worker = (stem || "site") + "-mcp";
   return [
     { path: "mcp-server/src/index.js", text: index },
     { path: "mcp-server/wrangler.toml", text: `# ${header}\nname = "${worker}"\nmain = "src/index.js"\ncompatibility_date = "2026-11-01"\n` },

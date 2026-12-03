@@ -99,3 +99,12 @@ test("the zip is a stored zip W3GENT's own reader accepts, byte for byte", () =>
   assert.equal(got, "₹ 1,250");
   assert.equal(r.files.size, files.length + 1);
 });
+
+test("the MCP starter's Worker name is always one Cloudflare accepts", () => {
+  for (const networkName of ["维修 Shop!", "维修", "x".repeat(90)]) {
+    const toml = build({ site: { ...site, networkName } })["mcp-server/wrangler.toml"];
+    const name = toml.match(/name = "(.+)"/)[1];
+    assert.match(name, /^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/, networkName);
+    assert.ok(name.length <= 63);
+  }
+});

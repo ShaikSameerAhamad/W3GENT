@@ -110,13 +110,16 @@ export default function KitPanel({ site, caps }: { site: KitSite; caps: Capabili
     setTimeout(() => setCopied(false), 1500);
   };
   const download = async () => {
-    const url = URL.createObjectURL(new Blob([zipStored(files)], { type: "application/zip" }));
+    // Recorded first: if this gives a verified site its key, the zip carries the hook too.
+    const next = await make({ downloaded: true });
+    if (!next) return;
+    const zip = zipStored(buildKit({ site, caps, key: next.key, date: new Date().toISOString().slice(0, 10), declaration: choices }).files);
+    const url = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
     const a = document.createElement("a");
     a.href = url;
     a.download = `${site.networkName}-w3gent-kit.zip`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    await make({ downloaded: true });
   };
   const reads = caps.filter((c) => c.effect === "read");
 
@@ -128,7 +131,7 @@ export default function KitPanel({ site, caps }: { site: KitSite; caps: Capabili
           <p className="text-sm text-dim">Your shared actions as files for coding agents, browser agents, MCP clients and W3GENT.</p>
         </div>
         {kit && !kit.madeAt ? (
-          <button type="button" className="ws-btn" disabled={!caps.length} onClick={() => void make()}>
+          <button type="button" className="ws-btn" onClick={() => void make()}>
             Make the kit
           </button>
         ) : null}
@@ -140,7 +143,7 @@ export default function KitPanel({ site, caps }: { site: KitSite; caps: Capabili
       </div>
       {error ? <p role="alert" className="text-sm text-warn">{error}</p> : null}
       {!kit && !error ? <Skeleton lines={3} /> : null}
-      {kit && !kit.madeAt && !caps.length ? <p className="text-sm text-dim">Read this site&apos;s actions above first; the kit is built from them.</p> : null}
+      {kit && !kit.madeAt && !caps.length ? <p className="text-sm text-dim">No shared actions read yet. Read this site&apos;s actions above first; a kit made now will say there are none.</p> : null}
       {kit?.changed ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-warn/[0.08] px-4 py-3 text-sm text-warn">
           <span className="flex-1">Your actions changed since you made the kit</span>
@@ -160,6 +163,15 @@ export default function KitPanel({ site, caps }: { site: KitSite; caps: Capabili
                 </p>
                 <button type="button" className="ws-ghost" onClick={() => confirm("Replace the key? The installed hook stops counting until you publish the new file.") && void make({ replaceKey: true })}>
                   Replace key
+                </button>
+              </div>
+            ) : kit?.verified ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="flex-1 basis-60 text-dim">
+                  <span className="text-ink">Call hook:</span> your site is verified. Add the hook to see every site that calls you.
+                </p>
+                <button type="button" className="ws-ghost" onClick={() => void make()}>
+                  Add the call hook
                 </button>
               </div>
             ) : (

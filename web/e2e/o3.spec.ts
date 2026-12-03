@@ -80,3 +80,13 @@ test.describe("on a phone", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 });
+
+test("a kit made before verifying gets its hook once the site is verified", async ({ page }) => {
+  const { site } = await addShop(page);
+  await post(page.request, `/api/sites/${site.id}/kit`);
+  await verifyShop(page, site.id);
+  await page.goto(`/app/s/${site.id}/actions`);
+  const kit = await kitOf(page);
+  await kit.getByRole("button", { name: "Add the call hook" }).click();
+  await expect(kit.getByRole("tab", { name: "bridge/w3gent-calls.js" })).toBeVisible();
+});

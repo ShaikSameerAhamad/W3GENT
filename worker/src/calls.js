@@ -46,10 +46,22 @@ async function callsPart(db, base, days, nowMs) {
   const from = dayOf(nowMs - (days - 1) * DAY_MS);
   const prevFrom = dayOf(nowMs - (2 * days - 1) * DAY_MS);
   const rows = (await db.prepare("SELECT day, caller, action_name, channel, outcome, n FROM call_totals WHERE base=? AND day>=?").bind(base, prevFrom).all()).results;
-  // A call W3GENT made can be seen twice: by W3GENT and by the site's hook. On a day the hook
-  // reported W3GENT, the hook's number is the count; W3GENT's rows only say how it was made.
-  const hookDays = new Set(rows.filter((r) => r.caller === W3GENT_CALLER && r.channel === "hook").map((r) => r.day));
-  const counts = (r) => r.channel === "hook" || r.caller !== W3GENT_CALLER || !hookDays.has(r.day);
+  // A call W3GENT made can be seen twice: by W3GENT and by the site's hook. Per day and action the
+  // larger count is shown (the hook's, when it saw them all), so a part install, a lost report or a
+  // forged one never erases what W3GENT itself counted. W3GENT's rows still say how each was made.
+  const seen = new Map();
+  for (const r of rows) {
+    if (r.caller !== W3GENT_CALLER) continue;
+    const k = r.day + " " + r.action_name;
+    const t = seen.get(k) ?? { hook: 0, own: 0 };
+    t[r.channel === "hook" ? "hook" : "own"] += Number(r.n);
+    seen.set(k, t);
+  }
+  const counts = (r) => {
+    if (r.caller !== W3GENT_CALLER) return true;
+    const t = seen.get(r.day + " " + r.action_name);
+    return (r.channel === "hook") === (t.hook >= t.own);
+  };
   const all = rows.filter((r) => r.day >= from);
   const cur = all.filter(counts);
   const previousTotal = rows.filter((r) => r.day < from && counts(r)).reduce((a, r) => a + Number(r.n), 0);

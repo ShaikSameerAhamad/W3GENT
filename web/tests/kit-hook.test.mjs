@@ -37,7 +37,7 @@ async function load({ beacon, page = true } = {}) {
     for (const t of timers.splice(0)) t.at <= now ? t.fn() : timers.push(t);
   };
   const reports = () => sent.map((s) => JSON.parse(typeof s.body === "string" ? s.body : s.body.text));
-  return { registry: wrapped, defs, sent, advance, reports, hide: () => listeners.pagehide?.(), src };
+  return { mod, registry: wrapped, defs, sent, advance, reports, hide: () => listeners.pagehide?.(), src };
 }
 const ctx = { callerOrigin: CALLER };
 
@@ -130,4 +130,23 @@ test("outside a page (no pagehide) nothing is counted or sent", async () => {
   assert.equal(h.defs.r.execute({}, ctx), 1);
   h.advance(120000);
   assert.equal(h.sent.length, 0);
+});
+
+test("the action's own return value comes back, and judging it can never throw", async () => {
+  const h = await load();
+  const thenable = { then: (res) => res(42) };
+  const odd = { get ok() { throw new Error("getter"); } };
+  h.registry.register({ name: "t", effect: "read", execute: () => thenable });
+  h.registry.register({ name: "g", effect: "read", execute: () => odd });
+  assert.equal(h.defs.t.execute({}, ctx), thenable);
+  assert.equal(h.defs.g.execute({}, ctx), odd);
+});
+
+test("wrapping the same registry twice counts a call once", async () => {
+  const h = await load();
+  h.mod.wrapActions(h.registry);
+  h.registry.register({ name: "r", effect: "read", execute: () => 1 });
+  h.defs.r.execute({}, ctx);
+  h.advance(2000);
+  assert.equal(h.reports()[0].calls[0].n, 1);
 });

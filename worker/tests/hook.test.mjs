@@ -126,3 +126,21 @@ test("hook rows are dropped after 90 days", async () => {
   await dropOldCalls(e.DB, new Date(Date.now() + 91 * 86400000).toISOString());
   assert.equal(rows(e), 0);
 });
+
+test("a hook report for one action doesn't erase W3GENT's count of the others, or a larger count", async () => {
+  const { e, site, key } = await setup();
+  const now = new Date().toISOString();
+  for (const [actionName, times] of [["get_part_availability", 4], ["find_compatible_parts", 3]]) for (let i = 0; i < times; i++) await countCall(e.DB, { base: BASE, caller: W3, actionName, channel: "link", outcome: "ok" }, now);
+  await report(e, key, [entry({ caller: "https://" + W3, n: 1 })]);
+  const c = await calls(e, site);
+  assert.equal(c.total, 7);
+  assert.equal(c.byDay.at(-1).parts[0].n, 7);
+});
+
+test("one site can't use up the other sites' daily rows", async () => {
+  const { e, site, key } = await setup({ HOOK_ROWS_SITE_DAY: "4", HOOK_ROWS_DAY: "100" });
+  for (let i = 0; i < 4; i++) await report(e, key, [entry()]);
+  const c = await calls(e, site);
+  assert.deepEqual([c.total, c.hook.droppedToday], [2, true]);
+  assert.equal(e.DB.raw.prepare("SELECT count FROM rate_limits WHERE bucket LIKE 'hookrows:%'").get().count, 4);
+});
