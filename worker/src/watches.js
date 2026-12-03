@@ -2,6 +2,7 @@
 // re-read the provider's declaration and the feed itself (the feed URL comes only from the
 // declaration); activation records the current truth as the baseline, so only a later
 // false→true transition alerts. The every-minute checks are in watch-run.js.
+import { base64url } from "./crypto.js";
 import { json, err } from "./http.js";
 import { recordActivity } from "./activity.js";
 import { hit, utcDay } from "./limits.js";
@@ -18,7 +19,7 @@ const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 export const FEED_MAX_BYTES = 262144;
 const ORIGIN = "https://w3gent.vercel.app";
 const BODY_KEYS = ["capabilityId", "itemValue", "field", "op", "value", "cadence"];
-const EXTERNAL_KEYS = ["provider", "actionName", "item", "field", "op", "value", "cadence", "requestedBy"];
+const EXTERNAL_KEYS = ["provider", "actionName", "item", "field", "op", "value", "cadence", "requestedBy", "tell"];
 const ACTION = /^[a-z][a-z0-9_]{0,63}$/;
 const hostOf = (origin) => (origin ? new URL(origin).host : null);
 
@@ -32,6 +33,8 @@ export function toWatch(r, nowMs = Date.now()) {
     siteId: r.site_id || null,
     capabilityId: r.capability_id || null,
     requestedBy: hostOf(r.requested_by),
+    // The site that is told when this fires, if the visitor ticked it.
+    tells: hostOf(r.callback_url),
     provider: { name: r.provider_name, origin: r.origin },
     actionName: r.action_name,
     followupAction: r.followup_action,
@@ -133,7 +136,7 @@ function externalBody(b, env) {
   if (!isObj(b) || Object.keys(b).some((k) => !EXTERNAL_KEYS.includes(k))) return null;
   if (!exactOrigin(b.provider, { allowLoopback }) || !exactOrigin(b.requestedBy, { allowLoopback })) return null;
   if (b.actionName !== undefined && !(typeof b.actionName === "string" && ACTION.test(b.actionName))) return null;
-  if (!validItem(b.item) || !Number.isInteger(b.cadence)) return null;
+  if (!validItem(b.item) || !Number.isInteger(b.cadence) || (b.tell !== undefined && typeof b.tell !== "boolean")) return null;
   return { ...b, itemValue: b.item };
 }
 
@@ -159,6 +162,15 @@ async function resolveExternal(db, ws, b, env) {
   return { ...r, link: cap ? { siteId: cap.site_id, capabilityId: cap.cap_id } : { siteId: "", capabilityId: "" }, origin: b.provider, requestedBy: b.requestedBy };
 }
 
+// Where the calling site asks to hear that its watch fired, from its own declaration only. Any
+// doubt (unreadable, invalid, another origin's file) means nobody is told.
+async function callbackEndpoint(origin, env) {
+  const fetched = await fetchDeclaration(origin, { allowLoopback: loopback(env) });
+  const d = fetched.declaration;
+  return d && d.provider.origin === origin ? (d.events?.endpoint ?? null) : null;
+}
+const newRef = () => "cbr_" + base64url(crypto.getRandomValues(new Uint8Array(32)));
+
 const day = (now) => utcDay(Date.parse(now));
 // Each draft or activation makes up to two outbound fetches, so both share a daily allowance.
 const draftAllowed = async (db, ws, now, env) => (await hit(db, `wdraft:${day(now)}`, ws.id, limit(env, "WS_WATCH_DRAFTS_DAY", 100), day(now))).ok;
@@ -170,7 +182,10 @@ async function draft(db, ws, request, now, env, external) {
   if (!b) return err("invalid_watch", 400);
   if (!(await draftAllowed(db, ws, now, env))) return err("rate_limited", 429);
   const r = external ? await resolveExternal(db, ws, b, env) : await resolveApp(db, ws, b, env);
-  return r instanceof Response ? r : json({ ok: true, draft: r.draft });
+  if (r instanceof Response) return r;
+  if (!external) return json({ ok: true, draft: r.draft });
+  const endpoint = await callbackEndpoint(b.requestedBy, env);
+  return json({ ok: true, draft: { ...r.draft, tell: endpoint ? { host: new URL(b.requestedBy).host } : null } });
 }
 
 async function create(db, ws, request, now, env, external) {
@@ -181,6 +196,7 @@ async function create(db, ws, request, now, env, external) {
   const r = external ? await resolveExternal(db, ws, b, env) : await resolveApp(db, ws, b, env);
   if (r instanceof Response) return r;
   const { entry, actionName, cond, item, trueNow, providerName, cadence, itemValue } = r.row;
+  const endpoint = external && b.tell === true ? await callbackEndpoint(b.requestedBy, env) : null;
   if (external) {
     const same = await db
       .prepare("SELECT * FROM watches WHERE workspace_id=? AND origin=? AND action_name=? AND item_value=? AND field=? AND op=? AND value=? AND status IN ('active','paused') ORDER BY created_at LIMIT 1")
@@ -193,7 +209,13 @@ async function create(db, ws, request, now, env, external) {
         await db.prepare("UPDATE watches SET status='active', due_at=? WHERE id=?").bind(now, same.id).run();
         await recordActivity(db, ws.id, "watch.resumed", { watch: same.id, via: new URL(r.requestedBy).host }, now);
       }
-      return json({ ok: true, existing: true, ...(same.status === "paused" ? { resumed: true } : {}), watch: toWatch(await own(db, ws, same.id), Date.parse(now)) });
+      // Ticking it now adds the callback; the same endpoint keeps its reference. Not ticking changes nothing.
+      let callbackRef;
+      if (endpoint) {
+        callbackRef = same.callback_url === endpoint ? same.callback_ref : newRef();
+        await db.prepare("UPDATE watches SET callback_url=?, callback_ref=? WHERE id=?").bind(endpoint, callbackRef, same.id).run();
+      }
+      return json({ ok: true, existing: true, ...(same.status === "paused" ? { resumed: true } : {}), ...(callbackRef ? { callbackRef } : {}), watch: toWatch(await own(db, ws, same.id), Date.parse(now)) });
     }
   }
   const n = await db.prepare("SELECT COUNT(*) AS n FROM watches WHERE workspace_id=?").bind(ws.id).first();
@@ -209,9 +231,11 @@ async function create(db, ws, request, now, env, external) {
     )
     .bind(id, ws.id, r.link.siteId, r.link.capabilityId, r.origin, providerName, actionName, entry.watch.followup_action ?? null, entry.watch.feed_url, entry.watch.item_key, itemValue, cond.field, cond.op, cond.value, cadence, "active", trueNow ? 1 : 0, item.value, item.revision, item.sourceTime, now, now, due, now, r.requestedBy ?? null, drift)
     .run();
+  const callbackRef = endpoint ? newRef() : null;
+  if (callbackRef) await db.prepare("UPDATE watches SET callback_url=?, callback_ref=? WHERE id=?").bind(endpoint, callbackRef, id).run();
   const via = r.requestedBy ? { via: new URL(r.requestedBy).host } : {};
   await recordActivity(db, ws.id, "watch.activated", { watch: id, origin: r.origin, condition: describe({ providerName, itemValue, ...cond }).condition, ...via }, now);
-  return json({ ok: true, watch: toWatch(await db.prepare("SELECT * FROM watches WHERE id=?").bind(id).first(), Date.parse(now)) });
+  return json({ ok: true, ...(callbackRef ? { callbackRef } : {}), watch: toWatch(await db.prepare("SELECT * FROM watches WHERE id=?").bind(id).first(), Date.parse(now)) });
 }
 
 // Drift Guard (design 7.15): the provider's file fingerprints when the watch starts. The two files are
@@ -316,6 +340,14 @@ export async function watchesRoute(db, ws, request, path, now, env = {}) {
     if (!(await writeAllowed(db, ws, now, env))) return err("rate_limited", 429);
     await db.batch([db.prepare("DELETE FROM watch_events WHERE watch_id=? AND workspace_id=?").bind(w.id, ws.id), db.prepare("DELETE FROM watches WHERE id=?").bind(w.id)]);
     await recordActivity(db, ws.id, "watch.deleted", { watch: w.id }, now);
+    return json({ ok: true });
+  }
+  const cb = path.match(/^\/watches\/(wat_[0-9a-f]{12})\/callback$/);
+  if (cb && m === "DELETE") {
+    const w = await own(db, ws, cb[1]);
+    if (!w) return err("watch_not_found", 404);
+    const r = await db.prepare("UPDATE watches SET callback_url=NULL, callback_ref=NULL WHERE id=? AND callback_url IS NOT NULL").bind(w.id).run();
+    if (r.meta.changes) await recordActivity(db, ws.id, "watch.callback_stopped", { watch: w.id }, now);
     return json({ ok: true });
   }
   const verb = path.match(/^\/watches\/(wat_[0-9a-f]{12})\/(pause|resume)$/);
