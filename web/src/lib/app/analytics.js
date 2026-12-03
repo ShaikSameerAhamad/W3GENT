@@ -21,7 +21,8 @@ export function tileValues(a) {
     value: w.watching == null ? "—" : String(w.watching),
     delta: w.joinedToday != null ? `↑ ${w.joinedToday} today` : null,
     line: w.rootOnly ? ROOT_ONLY : w.watching == null ? (w.hiddenItems ? "Fewer than 3 people waiting yet" : "No one is waiting yet") : "people waiting on your items",
-    next: w.watching == null && !w.rootOnly ? { label: "Add a watch button", href: "actions" } : null,
+    // The watch button ships with differentiator 5; until then the step says how people watch items.
+    next: w.watching == null && !w.rootOnly ? { label: "How people watch your items", href: "/app/docs#watchable" } : null,
   };
   const calls = {
     value: a.calls.total ? String(a.calls.total) : "—",

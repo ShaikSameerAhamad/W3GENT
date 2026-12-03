@@ -144,7 +144,7 @@ export default function Onboarding() {
             <span className="ml-auto rounded-full border border-good/25 bg-good/10 px-2.5 py-1 text-[11px] text-good">Healthy</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            {["Who's waiting", "Calls", "Alert → order"].map((l) => (
+            {["Who's waiting", "Calls", "Alert → receipt"].map((l) => (
               <div key={l} className="rounded-xl border border-white/5 bg-raised p-3">
                 <span className="text-[11px] text-faint">{l}</span>
                 <span className="mt-2 block h-5 w-12 rounded bg-white/12" />

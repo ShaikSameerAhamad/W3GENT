@@ -34,7 +34,7 @@ IP_DASHBOARD_READS_DAY = "600"
 IP_DEMAND_READS_DAY = "300"
 DEMAND_READS_DAY = "500"
 # O2: calls through W3GENT are counted from this day (set at deploy).
-CALLS_COUNTING_SINCE = "2026-12-01"
+CALLS_COUNTING_SINCE = "2026-12-02"
 # O2: the hourly owner pass (minute 47 of the every-minute cron): verified sites re-checked and owner pushes per run.
 OWNER_RECHECK_PER_RUN = "6"
 OWNER_PUSH_PER_RUN = "3"

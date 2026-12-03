@@ -20,7 +20,8 @@ const answer = (over = {}) => ({
 test("tiles show — and the next step with no data, fewer than 3 under the floor, and the conversion only from 3 alerts", () => {
   const empty = tileValues(answer());
   assert.equal(empty.waiting.value, "—");
-  assert.deepEqual(empty.waiting.next, { label: "Add a watch button", href: "actions" });
+  // The watch button ships with differentiator 5; until then the step says how people watch items.
+  assert.deepEqual(empty.waiting.next, { label: "How people watch your items", href: "/app/docs#watchable" });
   assert.equal(empty.calls.value, "—");
   assert.deepEqual(empty.calls.next, { label: "Share an action", href: "actions#shares" });
   assert.equal(empty.conversion.value, "—");

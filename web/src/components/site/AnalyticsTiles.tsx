@@ -14,7 +14,7 @@ function TileCard({ id, title, source, t, base }: { id: string; title: string; s
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         <span className="text-[11px] text-faint">{source}</span>
         {t.next && base ? (
-          <Link href={`${base}/${t.next.href}`} className="ml-auto text-xs text-ember hover:text-[#ffb08f]">
+          <Link href={t.next.href.startsWith("/") ? t.next.href : `${base}/${t.next.href}`} className="ml-auto text-xs text-ember hover:text-[#ffb08f]">
             {t.next.label}
           </Link>
         ) : null}
