@@ -182,17 +182,18 @@ test("two workspaces that verified the same base see the same numbers", async ()
   assert.equal(a1.calls.total, 3);
 });
 
-test("a caller's third call records one new_caller event, and no event names a caller under 3", async () => {
+test("a caller's third call records one new_caller event; W3GENT's own calls never do", async () => {
   const { e, site, readShare } = await owner();
-  await ev(e, readShare.token, "read_ran");
-  await ev(e, readShare.token, "read_ran");
+  for (let i = 0; i < 4; i++) await ev(e, readShare.token, "read_ran");
   assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM site_events").get().n, 0);
-  await ev(e, readShare.token, "read_ran");
-  await ev(e, readShare.token, "read_ran");
-  const rows = e.DB.raw.prepare("SELECT kind, detail, base FROM site_events").all();
+  const other = { base: BASE, caller: "mendwell-agentic.vercel.app", actionName: "get_part_availability", channel: "link", outcome: "ok" };
+  for (let i = 0; i < 2; i++) await countCall(e.DB, other, new Date().toISOString());
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM site_events").get().n, 0);
+  for (let i = 0; i < 2; i++) await countCall(e.DB, other, new Date().toISOString());
+  const rows = e.DB.raw.prepare("SELECT kind, detail FROM site_events").all();
   assert.equal(rows.length, 1);
   assert.equal(rows[0].kind, "new_caller");
-  assert.deepEqual(JSON.parse(rows[0].detail), { caller: W3 });
+  assert.deepEqual(JSON.parse(rows[0].detail), { caller: other.caller });
   const events = (await analytics(e, site)).json.events;
   assert.equal(events.length, 1);
   assert.deepEqual(Object.keys(events[0]).sort(), ["at", "detail", "kind"]);
