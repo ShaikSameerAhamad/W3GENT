@@ -117,6 +117,12 @@ export default {
       if (path === "/nanda/search" && request.method === "GET") return nandaSearchRoute(request);
       if (path === "/index" && request.method === "GET") return indexRoute(env.DB);
       if (path === "/push/key" && request.method === "GET") return pushKeyRoute(env);
+      // Differentiator 3: the public half of the key that signs callbacks to calling sites.
+      if (path === "/events/key" && request.method === "GET") {
+        if (!env.CALLBACK_SIGNING_JWK) return err("events_unavailable", 503);
+        const key = await importSigningKey(env.CALLBACK_SIGNING_JWK);
+        return new Response(publicKeyPem(key.raw), { headers: { "content-type": "application/x-pem-file", "x-key-fingerprint": await keyFingerprint(key.raw) } });
+      }
       // Plan 7b: W3GENT's signed agent index and its public key (public).
       if ((path === "/index/agents" || path === "/index/agents/key") && request.method === "GET") {
         if (!env.INDEX_SIGNING_JWK) return err("index_unavailable", 503);

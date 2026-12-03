@@ -2,6 +2,8 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
+import { runWatches } from "../src/watch-run.js";
+import { jcs } from "../src/jcs.js";
 import { parseDeclaration } from "../src/declaration.js";
 import { env, S1, S2, callWorker } from "./helpers.mjs";
 import { serve, restoreFetch, call, VOLT_DECL, feed, BASE } from "./reuse-helpers.mjs";
@@ -100,4 +102,92 @@ test("stopping removes the callback; another workspace can't", async () => {
   const r = await call(e, "DELETE", `/watches/${w.id}/callback`);
   assert.equal(r.status, 200, r.text);
   assert.deepEqual(row(e), { callback_url: null, callback_ref: null });
+});
+
+const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+const JWK = JSON.stringify(await crypto.subtle.exportKey("jwk", pair.privateKey));
+
+// A watch that tells Mendwell, then the stock arrives. `answer` is what Mendwell's server does.
+async function fired({ tell = true, answer = () => new Response(null, { status: 204 }) } = {}) {
+  const x = await fresh();
+  x.e.CALLBACK_SIGNING_JWK = JWK;
+  const watch = (await create(x.e, start({ tell }))).json;
+  x.s.feed = feed(3, 9);
+  x.sent = [];
+  const base = globalThis.fetch;
+  globalThis.fetch = async (url, init) => (String(url) === ENDPOINT ? (x.sent.push(init), answer(x.sent.length)) : base(url, init));
+  x.at = (min) => new Date(Date.now() + min * 60000).toISOString();
+  x.run = (min = 6) => runWatches(x.e.DB, x.e, x.at(min));
+  return { ...x, watch };
+}
+const events = (e) => e.DB.raw.prepare("SELECT callback_done_at, callback_attempts FROM watch_events").all().map((r) => ({ ...r }));
+
+test("one signed event per alert, with exactly these fields, verifiable with W3GENT's public key", async () => {
+  const x = await fired();
+  await x.run();
+  await x.run(8);
+  assert.equal(x.sent.length, 1);
+  const init = x.sent[0];
+  assert.equal(init.method, "POST");
+  assert.equal(init.redirect, "manual");
+  const body = JSON.parse(init.body);
+  assert.deepEqual(Object.keys(body).sort(), ["actionName", "field", "followupAction", "id", "item", "observed", "op", "provider", "ref", "sentAt", "type", "value"]);
+  assert.deepEqual([body.type, body.ref, body.provider, body.item, body.observed, body.followupAction], ["w3gent.watch.matched", x.watch.callbackRef, BASE, "BAT-PXL7A-01", 3, "reserve_part"]);
+  assert.equal(init.body, jcs(body));
+  const key = await callWorker(worker, x.e, "GET", "/events/key");
+  assert.match(key.text, /BEGIN PUBLIC KEY/);
+  assert.equal(key.headers.get("x-key-fingerprint"), init.headers["w3gent-key"]);
+  const sig = Uint8Array.from(atob(init.headers["w3gent-signature"]), (c) => c.charCodeAt(0));
+  assert.equal(await crypto.subtle.verify({ name: "Ed25519" }, pair.publicKey, sig, new TextEncoder().encode(init.body)), true);
+  assert.ok(events(x.e)[0].callback_done_at);
+});
+
+test("nothing is sent without the tick, after stopping, or without a signing key", async () => {
+  const a = await fired({ tell: false });
+  await a.run();
+  assert.equal(a.sent.length, 0);
+  const b = await fired();
+  await call(b.e, "DELETE", `/watches/${b.watch.watch.id}/callback`);
+  await b.run();
+  assert.equal(b.sent.length, 0);
+  const c = await fired();
+  delete c.e.CALLBACK_SIGNING_JWK;
+  await c.run();
+  assert.equal(c.sent.length, 0);
+});
+
+test("a failing or redirecting endpoint is retried with backoff and given up after five tries", async () => {
+  for (const status of [500, 302]) {
+    const x = await fired({ answer: () => new Response(null, { status, headers: { location: "https://elsewhere.example" } }) });
+    await x.run(6);
+    await x.run(6.5);
+    assert.equal(x.sent.length, 1, "waits before retrying");
+    for (const min of [8, 12, 20, 40, 80, 160]) await x.run(min);
+    assert.equal(x.sent.length, 5);
+    assert.equal(events(x.e)[0].callback_attempts, 5);
+    assert.ok(events(x.e)[0].callback_done_at);
+  }
+});
+
+test("410 stops the callback for good", async () => {
+  const x = await fired({ answer: () => new Response(null, { status: 410 }) });
+  await x.run();
+  assert.deepEqual(row(x.e), { callback_url: null, callback_ref: null });
+});
+
+test("an endpoint that throws leaves the alert and the watch as they are", async () => {
+  const x = await fired({ answer: () => { throw new TypeError("down"); } });
+  const summary = await x.run();
+  assert.equal(summary.events, 1);
+  assert.equal(events(x.e).length, 1);
+});
+
+test("at most three events are sent in a run", async () => {
+  const x = await fired();
+  await x.run();
+  const w = x.e.DB.raw.prepare("SELECT id, workspace_id FROM watches").get();
+  for (let i = 0; i < 4; i++) x.e.DB.raw.prepare("INSERT INTO watch_events(id, watch_id, workspace_id, observed, dedupe_key, created_at) VALUES(?,?,?,?,?,?)").run("wev_00000000000" + i, w.id, w.workspace_id, 1, "k" + i, x.at(6));
+  x.sent.length = 0;
+  await x.run(7);
+  assert.equal(x.sent.length, 3);
 });
