@@ -19,6 +19,12 @@ test("a verified owner copies and downloads the kit, checks a feed, and sees a h
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const { site } = await addShop(page);
   await verifyShop(page, site.id);
+  // The shop's totals are shared by every test that verified it, so the empty state is served here.
+  await page.route("**/analytics?days=30", async (route) => {
+    const r = await route.fetch();
+    const body = await r.json();
+    await route.fulfill({ response: r, json: { ...body, calls: { ...body.calls, total: 0, callers: [], other: { calls: 0, callers: 0 }, hook: { installed: false, lastReportAt: null, droppedToday: false } } } });
+  });
   await page.goto(`/app/s/${site.id}/callers`);
   await expect(page.getByRole("link", { name: "Get the call hook" })).toBeVisible();
   await page.getByRole("link", { name: "Get the call hook" }).click();
@@ -44,6 +50,7 @@ test("a verified owner copies and downloads the kit, checks a feed, and sees a h
 
   const report = await page.request.post("/api/public/calls", { headers: { origin: SHOP, "content-type": "text/plain" }, data: JSON.stringify({ key, calls: [{ caller: "https://partner.example", action: "get_stock", effect: "read", outcome: "ok", ms_bucket: "<100", n: 5 }] }) });
   expect(report.status()).toBe(204);
+  await page.unroute("**/analytics?days=30");
   await page.goto(`/app/s/${site.id}/callers`);
   await expect(page.getByTestId("callers-table")).toContainText("partner.example");
   await expect(page.getByTestId("callers-table")).toContainText("hook");
