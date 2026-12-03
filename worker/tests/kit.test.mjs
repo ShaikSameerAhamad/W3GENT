@@ -75,3 +75,45 @@ test("removing the site or forgetting the workspace removes its kit and key", as
   assert.equal((await call(b.e, "POST", "/workspace/forget", { body: {} })).status, 200);
   assert.deepEqual([count(b.e, "kits"), count(b.e, "hook_keys")], [0, 0]);
 });
+
+const FEED = "https://voltparts-agentic.vercel.app/api/public/availability.json";
+const ORIGIN_ = "https://voltparts-agentic.vercel.app";
+const feedBody = { revision: 6, items: [{ sku: "BAT-1", stock: 9, price: 1390, revision: 3, note: "a" }, { sku: "BAT-2", stock: 0, price: 1250, revision: 3, note: "a" }] };
+const check = (e, site, url) => call(e, "POST", `/sites/${site.id}/kit/feed`, { body: { url } });
+
+test("the feed check reads the site's own feed and offers keys and numeric fields", async () => {
+  const { e, s, site } = await setup({ verified: false });
+  s.extra = { [FEED]: () => new Response(JSON.stringify(feedBody), { status: 200 }) };
+  assert.deepEqual((await check(e, site, FEED)).json, { ok: true, items: 2, keys: ["sku"], numericFields: ["stock", "price", "revision"] });
+});
+
+test("a feed elsewhere, a web page or a missing file is refused", async () => {
+  const { e, s, site } = await setup({ verified: false });
+  let asked = 0;
+  s.extra = { "https://other.example/feed.json": () => (asked++, new Response("[]")), [FEED]: () => new Response("<html></html>", { status: 200 }) };
+  assert.equal((await check(e, site, "https://other.example/feed.json")).json.reason, "off_origin");
+  assert.equal(asked, 0);
+  assert.equal((await check(e, site, "not a url")).json.reason, "off_origin");
+  assert.equal((await check(e, site, FEED)).json.reason, "not_a_feed");
+  assert.equal((await check(e, site, ORIGIN_ + "/none.json")).json.reason, "not_found");
+});
+
+test("the 21st feed check of a day is refused", async () => {
+  const { e, site } = await setup({ verified: false });
+  for (let i = 0; i < 20; i++) assert.equal((await check(e, site, ORIGIN_ + "/x.json")).status, 200);
+  assert.equal((await check(e, site, ORIGIN_ + "/x.json")).status, 429);
+});
+
+test("a declaration is validated with the parser shares use", async () => {
+  const { e, site } = await setup({ verified: false });
+  const decl = (over = {}, provider = {}) => ({
+    version: "w3gent.capabilities/v1",
+    provider: { name: "VoltParts", origin: ORIGIN_, network_url: NET, ...provider },
+    capabilities: [{ action_name: "get_part_availability", effect: "read", reuse: "read", ...over }],
+  });
+  const validate = async (declaration) => (await call(e, "POST", `/sites/${site.id}/kit/validate`, { body: { declaration } })).json;
+  assert.deepEqual(await validate(decl()), { ok: true });
+  assert.deepEqual(await validate(decl({ reuse: "write" })), { ok: false, reason: "write_reuse_on_read" });
+  assert.deepEqual(await validate(decl({}, { origin: "https://other.example", network_url: "https://other.example/n" })), { ok: false, reason: "other_site" });
+  assert.deepEqual(await validate("nonsense"), { ok: false, reason: "shape" });
+});

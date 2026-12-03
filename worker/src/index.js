@@ -87,7 +87,7 @@ async function workspaceRoute(request, env, path, now) {
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });
   }
   return (
-    (await kitRoute(db, ws, request, path, now)) ??
+    (await kitRoute(db, ws, request, path, now, env)) ??
     (await dashboardRoute(db, ws, request, path, now)) ??
     (await demandRoute(db, ws, request, path, now, env)) ??
     (await receiptsRoute(db, ws, request, path, now, env)) ??

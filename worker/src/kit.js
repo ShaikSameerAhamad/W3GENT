@@ -3,6 +3,10 @@
 import { json, err } from "./http.js";
 import { base64url } from "./crypto.js";
 import { bump } from "./stats.js";
+import { hit, utcDay } from "./limits.js";
+import { safeFetchText } from "./safe-fetch.js";
+import { parseDeclaration } from "./declaration.js";
+import { loopback } from "./capabilities.js";
 
 const baseOf = (networkUrl) => networkUrl.slice(0, networkUrl.lastIndexOf("/"));
 const newKey = () => "w3rk_" + base64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -16,11 +20,61 @@ async function answer(db, ws, site, verified) {
   return json({ ok: true, madeAt: kit?.made_at ?? null, changed: Boolean(kit && kit.network_hash !== site.network_hash), verified, key: k?.report_key ?? null, lastReportAt: k?.last_report_at ?? null });
 }
 
-export async function kitRoute(db, ws, request, path, now) {
-  const m = path.match(/^\/sites\/(site_[0-9a-f]{12})\/kit$/);
-  if (!m || !["GET", "POST"].includes(request.method)) return null;
+const FEED_BYTES = 262144;
+const FIELD = /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/;
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// What a watch block could use: a key is a text field every item has with a different value; a safe
+// field is a number every item has.
+function feedFields(text) {
+  let feed;
+  try {
+    feed = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const items = (Array.isArray(feed) ? feed : Array.isArray(feed?.items) ? feed.items : []).filter(isObj);
+  if (!items.length) return null;
+  const names = Object.keys(items[0]).filter((n) => FIELD.test(n));
+  return {
+    items: items.length,
+    keys: names.filter((n) => items.every((it) => typeof it[n] === "string") && new Set(items.map((it) => it[n])).size === items.length),
+    numericFields: names.filter((n) => items.every((it) => Number.isFinite(it[n]))),
+  };
+}
+
+// The feed is read only from the site's own origin, through the safe fetch.
+async function checkFeed(db, ws, site, body, now, env) {
+  let url;
+  try {
+    url = new URL(String(body.url));
+  } catch {
+    url = null;
+  }
+  if (!url || url.origin !== site.origin || url.username || url.password || url.href.length > 2048) return json({ ok: false, reason: "off_origin" });
+  const day = utcDay(Date.parse(now));
+  if (!(await hit(db, `kitfeed:${day}`, ws.id, 20, day)).ok) return err("rate_limited", 429);
+  const got = await safeFetchText(url.href, { maxBytes: FEED_BYTES, allowLoopback: loopback(env), headers: { origin: "https://w3gent.vercel.app", accept: "application/json" } });
+  if (!got.ok) return json({ ok: false, reason: got.reason });
+  const fields = feedFields(got.text);
+  return json(fields ? { ok: true, ...fields } : { ok: false, reason: "not_a_feed" });
+}
+
+function validate(site, body, env) {
+  const r = parseDeclaration(body.declaration, { allowLoopback: loopback(env) });
+  if (!r.ok) return json({ ok: false, reason: r.reason });
+  return json(r.declaration.provider.origin === site.origin ? { ok: true } : { ok: false, reason: "other_site" });
+}
+
+export async function kitRoute(db, ws, request, path, now, env = {}) {
+  const m = path.match(/^\/sites\/(site_[0-9a-f]{12})\/kit(\/feed|\/validate)?$/);
+  if (!m || !(request.method === "POST" || (request.method === "GET" && !m[2]))) return null;
   const site = await db.prepare("SELECT * FROM sites WHERE id=? AND workspace_id=?").bind(m[1], ws.id).first();
   if (!site) return err("not_found", 404);
+  if (m[2]) {
+    const body = (await request.json().catch(() => null)) ?? {};
+    return m[2] === "/feed" ? checkFeed(db, ws, site, body, now, env) : validate(site, body, env);
+  }
   const base = baseOf(site.network_url);
   const v = await db.prepare("SELECT status, base FROM site_verifications WHERE site_id=? AND workspace_id=?").bind(site.id, ws.id).first();
   const verified = Boolean(v && v.status === "verified" && v.base === base);
