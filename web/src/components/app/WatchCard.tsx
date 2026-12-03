@@ -56,6 +56,14 @@ export default function WatchCard({ watch: w, onChanged, link = true }: { watch:
         </p>
       ) : null}
       {w.requestedBy ? <p className="text-xs">Started from {w.requestedBy}, in W3GENT&apos;s own window.</p> : null}
+      {w.tells ? (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span>{w.tells} is told when this fires</span>
+          <button type="button" onClick={() => void act("/callback", "DELETE")} className="rounded-md border border-divider px-2 py-0.5 hover:border-vermilion">
+            Stop telling {w.tells}
+          </button>
+        </div>
+      ) : null}
       <p className="break-all text-xs text-muted">
         Feed: {w.feedUrl} · {w.provider.origin}
         {w.followupAction ? ` · offers ${w.followupAction} on a match` : ""}

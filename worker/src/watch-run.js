@@ -10,6 +10,7 @@ import { loopback } from "./capabilities.js";
 import { fetchFeed } from "./watches.js";
 import { evaluate, indexFeed, itemFrom, nextDue, dedupeKey, describe } from "./watch-core.js";
 import { sendToWorkspace, subscriptionsFor, pushReady } from "./push.js";
+import { sendCallbacks } from "./callbacks.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const limit = (env, name, fallback) => {
@@ -45,8 +46,8 @@ async function checkWatch(db, w, item, now) {
     eventId = "wev_" + hex(6);
     statements.push(
       db
-        .prepare("INSERT OR IGNORE INTO watch_events(id, watch_id, workspace_id, observed, revision, source_time, dedupe_key, created_at) VALUES(?,?,?,?,?,?,?,?)")
-        .bind(eventId, w.id, w.workspace_id, item.value, item.revision, item.sourceTime, dedupeKey({ revision: item.revision, sourceTime: item.sourceTime, checkedAt: now }), now),
+        .prepare("INSERT OR IGNORE INTO watch_events(id, watch_id, workspace_id, observed, revision, source_time, dedupe_key, created_at, callback_done_at) VALUES(?,?,?,?,?,?,?,?,?)")
+        .bind(eventId, w.id, w.workspace_id, item.value, item.revision, item.sourceTime, dedupeKey({ revision: item.revision, sourceTime: item.sourceTime, checkedAt: now }), now, w.callback_url ? null : now),
     );
   }
   statements.push(
@@ -148,7 +149,9 @@ export async function runWatches(db, env, now, { fetchImpl } = {}) {
     }
   }
   const pushed = await sendQueued(db, env, now, limit(env, "PUSH_PER_RUN", 3), fetchImpl);
-  const summary = { checked, events, pushed, ...(stoppedAt ? { stoppedAt } : {}) };
+  // After push, and never at its expense: a site's endpoint failing changes nothing else.
+  const told = await sendCallbacks(db, env, now, fetchImpl ? { fetchImpl } : {}).catch((e) => (console.error("callbacks stopped:", String(e?.message || e).slice(0, 200)), 0));
+  const summary = { checked, events, pushed, ...(told ? { told } : {}), ...(stoppedAt ? { stoppedAt } : {}) };
   // The ops console's "last every-minute pass".
   await db.prepare("INSERT INTO ops_state(key, value) VALUES('watch_run', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify({ at: now, ...summary })).run();
   return summary;

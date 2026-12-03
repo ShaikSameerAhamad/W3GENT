@@ -3,6 +3,7 @@ import { DEVICES, SERVICES, findDevice, asPart, validContact, proof, id, dates, 
 import { safeEqual, receiptCheckToken } from "./crypto.js";
 import { handleChat, handleModels } from "./llm.js";
 import { handleAdmin } from "./admin.js";
+import { handleEvents } from "./events.js";
 
 // True when the request carries the backend key (a Worker secret) from the Vercel proxy.
 export async function backendAuthorized(request, env) {
@@ -17,6 +18,7 @@ try{
  const publicAvailability=mode==="a"&&p==="/api/public/availability.json"&&method==="GET";
  if(!publicAvailability&&!(await backendAuthorized(request,env)))return err("Unauthorized backend request.",403);
  if(p.startsWith("/admin/"))return handleAdmin(request,env);
+ if(p==="/api/w3gent/events"&&mode==="b"&&(method==="POST"||method==="GET"))return handleEvents(request,env);
  if(p==="/llm/v1/models"&&method==="GET")return handleModels(env);
  if(p==="/llm/v1/chat/completions"&&method==="POST")return handleChat(request,env);
  if(publicAvailability){const [parts,meta]=await Promise.all([db.prepare("SELECT sku,stock,price,device_id,category,revision FROM parts ORDER BY sku").all(),db.prepare("SELECT value FROM meta WHERE key='inventory_revision'").first()]);return json({ok:true,currency:"INR",demo:true,revision:Number(meta.value),updatedAt:new Date().toISOString(),items:parts.results.map(x=>({sku:x.sku,stock:x.stock,price:x.price,deviceId:x.device_id,category:x.category,revision:x.revision}))},200,true)}

@@ -66,7 +66,7 @@ export function registerActions(x) {
   x.register({
     name: "start_watch",
     description:
-      "Start a W3GENT watch on a public number a provider declares, such as a part's stock, in one call. Call list_public_watchable first and use its actionName, itemKey value, a numeric field and an allowed cadence. A W3GENT window opens where the visitor checks it and confirms, so never send names, emails or chat text. Returns only once the visitor confirms or cancels there: ok true gives the watch id and a summary; nothing is reserved.",
+      "Start a W3GENT watch on a public number a provider declares, such as a part's stock, in one call. Call list_public_watchable first and use its actionName, itemKey value, a numeric field and an allowed cadence. A W3GENT window opens where the visitor checks it and confirms, so never send names, emails or chat text. Returns only once the visitor confirms or cancels there: ok true gives the watch id and a summary; nothing is reserved. If your site declares an events endpoint and the visitor ticks it there, the answer also carries callbackRef: keep it, W3GENT's signed event will carry the same one.",
     effect: "write",
     availability: "bridge",
     callerOrigins: PARTNER_WATCH_ORIGINS,

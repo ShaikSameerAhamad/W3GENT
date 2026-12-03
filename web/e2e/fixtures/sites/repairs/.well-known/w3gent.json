@@ -1,0 +1,6 @@
+{
+  "version": "w3gent.capabilities/v1",
+  "provider": { "name": "Fixture repairs", "origin": "http://127.0.0.1:8806", "network_url": "http://127.0.0.1:8806/fixture_repairs" },
+  "capabilities": [],
+  "events": { "endpoint": "http://127.0.0.1:8806/api/w3gent/events" }
+}
