@@ -13,7 +13,7 @@ type Report = {
   networkUrl: string;
   networkName: string;
   origin: string;
-  snapshot: Snapshot;
+  snapshot: Snapshot | null;
   test: { outcome: "passed" | "failed"; reason: string | null; steps: Step[]; startedAt: string; endedAt: string };
   verification: Pick<Verification, "status" | "verifiedAt"> | null;
 };
@@ -59,8 +59,14 @@ export default function SharedReport() {
               </p>
               <p className="text-xs text-muted">W3GENT&apos;s server checked only the owner verification. The site&apos;s files and the test were read and run in the sharer&apos;s browser and reported to W3GENT.</p>
             </header>
-            <ConformanceReport report={conformanceReport({ origin: state.origin, snapshot: state.snapshot, test: state.test, viewer: "shared" })} />
-            <TrustCard shared snapshot={state.snapshot} verification={state.verification ? { ...state.verification, code: "", url: "", checkedAt: null, lastReason: null } : null} />
+            {state.snapshot ? (
+              <>
+                <ConformanceReport report={conformanceReport({ origin: state.origin, snapshot: state.snapshot, test: state.test, viewer: "shared" })} />
+                <TrustCard shared snapshot={state.snapshot} verification={state.verification ? { ...state.verification, code: "", url: "", checkedAt: null, lastReason: null } : null} />
+              </>
+            ) : (
+              <p className="text-sm text-muted">The site&apos;s files have been read again since this older test, so only the test itself is shown.</p>
+            )}
             <TestTrace steps={state.test.steps} />
           </>
         ) : null}

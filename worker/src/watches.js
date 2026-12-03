@@ -192,11 +192,11 @@ async function draft(db, ws, request, now, env, external) {
   return json({ ok: true, draft: { ...r.draft, tell: endpoint ? { host: new URL(b.requestedBy).host } : null } });
 }
 
-async function create(db, ws, request, now, env, external) {
-  const raw = await request.json().catch(() => null);
+async function create(db, ws, request, now, env, external, retried = null) {
+  const raw = retried ?? (await request.json().catch(() => null));
   const b = external ? externalBody(raw, env) : appBody(raw);
   if (!b) return err("invalid_watch", 400);
-  if (!(await draftAllowed(db, ws, now, env))) return err("rate_limited", 429);
+  if (!retried && !(await draftAllowed(db, ws, now, env))) return err("rate_limited", 429);
   const r = external ? await resolveExternal(db, ws, b, env) : await resolveApp(db, ws, b, env);
   if (r instanceof Response) return r;
   const { entry, actionName, cond, item, trueNow, providerName, cadence, itemValue } = r.row;
@@ -229,13 +229,17 @@ async function create(db, ws, request, now, env, external) {
   const id = "wat_" + hex(6);
   const due = new Date(Date.parse(now) + cadence * 1000).toISOString();
   const drift = await driftAtStart(db, ws, r, env, now);
-  await db
+  const inserted = await db
     .prepare(
       "INSERT INTO watches(id, workspace_id, site_id, capability_id, origin, provider_name, action_name, followup_action, feed_url, item_key, item_value, field, op, value, cadence, status, last_match, last_value, last_revision, last_source_time, last_checked_at, last_ok_at, failures, due_at, created_at, requested_by, drift) " +
-        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?)",
+        "SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?" +
+        // Another window may have made the same watch since the check above: then nothing is inserted.
+        (external ? " WHERE NOT EXISTS(SELECT 1 FROM watches WHERE workspace_id=? AND origin=? AND action_name=? AND item_value=? AND field=? AND op=? AND value=? AND status IN ('active','paused'))" : ""),
     )
-    .bind(id, ws.id, r.link.siteId, r.link.capabilityId, r.origin, providerName, actionName, entry.watch.followup_action ?? null, entry.watch.feed_url, entry.watch.item_key, itemValue, cond.field, cond.op, cond.value, cadence, "active", trueNow ? 1 : 0, item.value, item.revision, item.sourceTime, now, now, due, now, r.requestedBy ?? null, drift)
+    .bind(id, ws.id, r.link.siteId, r.link.capabilityId, r.origin, providerName, actionName, entry.watch.followup_action ?? null, entry.watch.feed_url, entry.watch.item_key, itemValue, cond.field, cond.op, cond.value, cadence, "active", trueNow ? 1 : 0, item.value, item.revision, item.sourceTime, now, now, due, now, r.requestedBy ?? null, drift, ...(external ? [ws.id, r.origin, actionName, itemValue, cond.field, cond.op, cond.value] : []))
     .run();
+  // Beaten to it: answer as for a watch that already exists.
+  if (!inserted.meta.changes) return retried ? err("watch_not_found", 404) : create(db, ws, request, now, env, external, raw);
   const callbackRef = endpoint ? newRef() : null;
   if (callbackRef) await db.prepare("UPDATE watches SET callback_url=?, callback_ref=? WHERE id=?").bind(endpoint, callbackRef, id).run();
   const via = r.requestedBy ? { via: new URL(r.requestedBy).host } : {};

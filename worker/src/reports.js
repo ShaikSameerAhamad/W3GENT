@@ -42,7 +42,7 @@ export async function reportRoute(db, token) {
   if (!TOKEN.test(token)) return err("not_found", 404);
   const row = await db
     .prepare(
-      "SELECT s.network_url, s.network_name, s.origin, s.snapshot, t.outcome, t.reason, t.steps, t.started_at, t.ended_at, v.status AS v_status, v.verified_at AS v_verified_at " +
+      "SELECT s.network_url, s.network_name, s.origin, t.snapshot, t.outcome, t.reason, t.steps, t.started_at, t.ended_at, v.status AS v_status, v.verified_at AS v_verified_at " +
         "FROM report_shares r JOIN tests t ON t.id=r.test_id AND t.workspace_id=r.workspace_id JOIN sites s ON s.id=r.site_id AND s.workspace_id=r.workspace_id " +
         "LEFT JOIN site_verifications v ON v.site_id=r.site_id AND v.workspace_id=r.workspace_id WHERE r.token_hash=?",
     )
@@ -55,7 +55,8 @@ export async function reportRoute(db, token) {
       networkUrl: row.network_url,
       networkName: row.network_name,
       origin: row.origin,
-      snapshot: JSON.parse(row.snapshot),
+      // The files this test ran against; none for an old test whose files have since been re-read.
+      snapshot: row.snapshot ? JSON.parse(row.snapshot) : null,
       test: { outcome: row.outcome, reason: row.reason, steps: JSON.parse(row.steps).map(publicStep), startedAt: row.started_at, endedAt: row.ended_at },
       verification: row.v_status ? { status: row.v_status, verifiedAt: row.v_verified_at } : null,
     },

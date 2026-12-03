@@ -6,6 +6,7 @@ export default defineConfig({
   testDir: ".",
   timeout: 90_000,
   workers: 1,
+  retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
   use: { baseURL: "http://localhost:3100", browserName: "chromium" },
   webServer: [

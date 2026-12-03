@@ -14,4 +14,37 @@ jobs:
         working-directory: web
       - run: npm ci
         working-directory: worker
-      - run: npm test
+      - name: Repository, Worker and web unit tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+        working-directory: web
+      - name: Type check (after the build, which writes Next's types)
+        run: npx tsc --noEmit
+        working-directory: web
+      - name: Lint
+        run: npx eslint src e2e scripts
+        working-directory: web
+      - name: Provider sites and their Worker
+        run: npm test
+        working-directory: provider-sites
+      - name: Free-AI relay
+        run: npm test
+        working-directory: nvidia-relay
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: web
+      - run: npm ci
+        working-directory: worker
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - name: Browser tests
+        run: npm run e2e
+        working-directory: web
