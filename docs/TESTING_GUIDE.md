@@ -204,6 +204,13 @@ A simple walkthrough of everything that works today, Plans 1–7b and O1 (the ow
 3. Under **Choose what w3gent.json allows**, pick a read, give your public feed's address and **Check feed**; pick fields and look at `w3gent.json`.
 4. Put `bridge/w3gent-calls.js` on your site as `bridge/README.md` says. Call an action from a partner site, then open **Callers**: the caller shows as "hook" within a minute or two.
 
+## 17. Callbacks to the calling site
+
+1. In your own browser, on Mendwell, ask its assistant to watch a VoltParts part that is out of stock, and allow W3GENT.
+2. In W3GENT's window, tick **Also tell mendwell-agentic.vercel.app when it happens** and start the watch.
+3. On W3GENT's watch page you see **mendwell-agentic.vercel.app is told when this fires** with a stop button.
+4. Restock the part in VoltParts' admin. Within a few minutes, open Mendwell again: it offers to book the repair.
+
 ## Quick checklist
 
 | # | Test | Pass? |

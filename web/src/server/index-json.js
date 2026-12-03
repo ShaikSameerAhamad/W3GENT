@@ -53,3 +53,17 @@ export async function fetchSignedIndex(which, { env = process.env, fetchImpl = f
     return unavailable();
   }
 }
+
+// Differentiator 3: the public key that verifies callbacks to calling sites (/events.pub.pem).
+export async function fetchEventsKey({ env = process.env, fetchImpl = fetch, timeoutMs = 10000 } = {}) {
+  const target = backendConfig(env);
+  if (!target) return unavailable();
+  try {
+    const upstream = await fetchImpl(new URL("/events/key", target.base), { headers: { "x-demo-auth": target.auth }, signal: AbortSignal.timeout(timeoutMs) });
+    const text = upstream.ok ? await upstream.text() : "";
+    if (!text.startsWith("-----BEGIN PUBLIC KEY-----")) return unavailable();
+    return new Response(text, { status: 200, headers: { "content-type": "application/x-pem-file", "access-control-allow-origin": "*", "cache-control": CACHE_HOUR, "x-key-fingerprint": upstream.headers.get("x-key-fingerprint") || "", "x-content-type-options": "nosniff" } });
+  } catch {
+    return unavailable();
+  }
+}

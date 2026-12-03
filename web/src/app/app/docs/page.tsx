@@ -93,6 +93,12 @@ export default function Docs() {
           A verified site also gets <span className="font-mono">bridge/w3gent-calls.js</span>. It wraps your bridge actions and sends totals to W3GENT: calling origin, action, effect, outcome and a duration bucket, never arguments or results. Its key is public and counts only reports from your site&apos;s own origin, so treat the numbers like any browser analytics. A site&apos;s reports are capped at 500 a day; over a limit they are dropped and Callers says so. If your bridge pages send a Content-Security-Policy, add https://w3gent.vercel.app to <span className="font-mono">connect-src</span>.
         </p>
       </section>
+      <section id="callbacks" className="space-y-2">
+        <h2 className="font-semibold">Hearing back when your watch fires</h2>
+        <p className="text-muted">
+          If your site starts watches on W3GENT, add <span className="font-mono">{'"events": { "endpoint": "https://your.site/…" }'}</span> to your <span className="font-mono">/.well-known/w3gent.json</span> (your own origin). W3GENT&apos;s window then asks the visitor, unticked, whether to tell you. If they tick it, <span className="font-mono">start_watch</span> answers with a random <span className="font-mono">callbackRef</span>, and when the watch fires W3GENT posts one event with that reference, the item, the numbers and the follow-up action. No personal data. It is signed with Ed25519 over the RFC 8785 canonical body (headers <span className="font-mono">w3gent-signature</span>, <span className="font-mono">w3gent-key</span>); the key is at <a className="underline" href="/events.pub.pem">/events.pub.pem</a>. Answer 2xx; 410 stops it. Check <span className="font-mono">sentAt</span> and ignore ids you&apos;ve seen.
+        </p>
+      </section>
       <section id="owner-alerts" className="space-y-2">
         <h2 className="font-semibold">Owner alerts</h2>
         <p className="text-muted">

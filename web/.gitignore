@@ -26,6 +26,8 @@
 # The public key route (Plan 7b) is code, not a key file.
 !/src/app/index.agents.pub.pem/
 !/src/app/index.agents.pub.pem/route.ts
+!/src/app/events.pub.pem/
+!/src/app/events.pub.pem/route.ts
 
 # debug
 npm-debug.log*

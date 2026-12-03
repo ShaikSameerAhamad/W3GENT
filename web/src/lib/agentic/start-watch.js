@@ -41,6 +41,8 @@ export function startSpec(draft, callerHost, alerts) {
     baseline: draft.trueNow ? `This is already true now (${draft.field} is ${draft.current.value}). You'll be alerted the next time it becomes true after being false.` : null,
     alerts,
     every,
+    // The caller declared where it hears about this; the visitor still has to tick it.
+    tell: draft.tell?.host ?? null,
   };
 }
 
@@ -84,14 +86,14 @@ export const StartWatch = {
       };
       const view = render(spec, {
         // Called from the visitor's click, so the notification prompt comes from their gesture.
-        async onConfirm({ alertMe } = {}) {
+        async onConfirm({ alertMe, tell } = {}) {
           if (busy || settled) return;
           busy = true;
           let alertsOn = state === "on";
           if (!alertsOn && alertMe && state === "off") alertsOn = (await p.subscribe().catch(() => ({ ok: false }))).ok === true;
           let r;
           try {
-            r = await call(fetchImpl, "/api/watches/external", body);
+            r = await call(fetchImpl, "/api/watches/external", tell && spec.tell ? { ...body, tell: true } : body);
           } catch {
             // Settled now (no second submit), answered once the visitor has read it.
             settled = true;
@@ -120,6 +122,8 @@ export const StartWatch = {
             summary: `W3GENT is watching ${w.describe.title}, ${CADENCE_WORDS[w.cadence] || spec.every}. Nothing is reserved; the visitor gets one alert when it becomes true.`,
             alertsInThisBrowser: alertsOn,
             manage,
+            // W3GENT's random reference: the caller's page keeps it to match the callback.
+            ...(r.data.callbackRef ? { callbackRef: r.data.callbackRef } : {}),
           };
           let answered = false;
           const answer = () => {

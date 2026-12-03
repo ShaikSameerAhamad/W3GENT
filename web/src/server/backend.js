@@ -83,6 +83,7 @@ export const ALLOWED_ROUTES = [
   { method: "POST", pattern: new RegExp(`^sites/${SITE}/kit$`) },
   { method: "POST", pattern: new RegExp(`^sites/${SITE}/kit/feed$`), slow: true },
   { method: "POST", pattern: new RegExp(`^sites/${SITE}/kit/validate$`) },
+  { method: "DELETE", pattern: /^watches\/wat_[0-9a-f]{12}\/callback$/ },
   { method: "POST", path: "public/calls", public: true, crossOrigin: true },
   // An owner's own server reads its demand with its key; the only route that forwards authorization.
   { method: "GET", path: "public/demand", public: true, forwardAuth: true },

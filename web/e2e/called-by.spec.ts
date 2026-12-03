@@ -114,3 +114,17 @@ test("a provider that declares nothing watchable is refused in W3GENT's own wind
   await popup.getByRole("button", { name: "Close" }).click();
   await expect(chat).toContainText("No watch was started: This site doesn't declare any feed that can be watched.", { timeout: 30_000 });
 });
+
+test("ticked, the watch tells the caller and the watcher can stop it", async ({ page, context }) => {
+  const { chat, popup } = await openWindow(page, context);
+  const tick = popup.getByRole("checkbox", { name: "Also tell 127.0.0.1:8806 when it happens" });
+  await expect(tick).not.toBeChecked();
+  await tick.check();
+  await popup.getByRole("button", { name: "Start watch" }).click();
+  await popup.getByRole("button", { name: "Close" }).click();
+  await expect(chat).toContainText(/\(wat_[0-9a-f]{12}\)/, { timeout: 30_000 });
+  await page.goto("/app/watches");
+  await expect(page.getByText("127.0.0.1:8806 is told when this fires")).toBeVisible();
+  await page.getByRole("button", { name: "Stop telling 127.0.0.1:8806" }).click();
+  await expect(page.getByText("is told when this fires")).toHaveCount(0);
+});

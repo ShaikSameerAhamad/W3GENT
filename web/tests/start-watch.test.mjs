@@ -285,3 +285,42 @@ test("while starting, Cancel does nothing", async () => {
   await confirming;
   assert.equal((await p).ok, true);
 });
+
+// Differentiator 3: "Also tell <host>".
+const TELL = { ...DRAFT, tell: { host: "mendwell-agentic.vercel.app" } };
+const REF = "cbr_" + "r".repeat(43);
+
+test("the window offers to tell the caller only when the caller can be told", async () => {
+  for (const [draft, expected] of [[TELL, "mendwell-agentic.vercel.app"], [DRAFT, null], [{ ...DRAFT, tell: null }, null]]) {
+    const b = backend(happy({ "POST /api/watches/external/draft": [200, { ok: true, draft }] }));
+    const ui = fakeRender();
+    const p = StartWatch.start(ARGS, ctx, { fetchImpl: b.fetchImpl, render: ui.render, push: pushFake("on") });
+    await shown(ui);
+    assert.equal(ui.spec.tell, expected);
+    ui.handlers.onCancel();
+    await p;
+  }
+});
+
+test("ticked, the start asks for it and the caller gets the reference; unticked, neither", async () => {
+  for (const tell of [true, false]) {
+    const b = backend(happy({ "POST /api/watches/external/draft": [200, { ok: true, draft: TELL }], "POST /api/watches/external": [200, { ok: true, watch: WATCH, ...(tell ? { callbackRef: REF } : {}) }] }));
+    const ui = fakeRender();
+    const p = StartWatch.start(ARGS, ctx, { fetchImpl: b.fetchImpl, render: ui.render, push: pushFake("on"), holdMs: 1 });
+    await shown(ui);
+    await ui.handlers.onConfirm({ alertMe: false, tell });
+    const sent = b.calls.find((c) => c.url === "/api/watches/external").body;
+    assert.equal(sent.tell, tell ? true : undefined);
+    assert.equal((await p).callbackRef, tell ? REF : undefined);
+  }
+});
+
+test("a tick is never sent when the window didn't offer it", async () => {
+  const b = backend(happy());
+  const ui = fakeRender();
+  const p = StartWatch.start(ARGS, ctx, { fetchImpl: b.fetchImpl, render: ui.render, push: pushFake("on"), holdMs: 1 });
+  await shown(ui);
+  await ui.handlers.onConfirm({ alertMe: false, tell: true });
+  assert.equal(b.calls.find((c) => c.url === "/api/watches/external").body.tell, undefined);
+  await p;
+});

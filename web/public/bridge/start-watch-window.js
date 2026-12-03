@@ -37,6 +37,9 @@ export function renderStartWatch(spec, { onConfirm, onCancel, busy = () => false
     spec.alerts === "offer"
       ? el("label", { class: "sw-alerts", htmlFor: "sw-alert" }, box, " Also alert me in this browser")
       : el("p", { class: "sw-alerts" }, spec.alerts === "on" ? "Alerts are on in this browser." : "Alerts will show on W3GENT's Watches page.");
+  // Unticked: the visitor chooses whether the asking site hears about it.
+  const tellBox = spec.tell ? el("input", { type: "checkbox", id: "sw-tell" }) : null;
+  const tell = tellBox ? el("label", { class: "sw-alerts", htmlFor: "sw-tell" }, tellBox, ` Also tell ${spec.tell} when it happens`) : null;
   const start = el("button", { type: "submit", class: "sw-primary" }, "Start watch");
   const cancel = el("button", { type: "button", class: "sw-secondary" }, "Cancel");
   const form = el(
@@ -48,6 +51,7 @@ export function renderStartWatch(spec, { onConfirm, onCancel, busy = () => false
     el("p", {}, spec.current),
     spec.baseline ? el("p", { class: "sw-note" }, spec.baseline) : null,
     alerts,
+    tell,
     el("div", { class: "sw-actions" }, start, cancel),
     status,
   );
@@ -58,7 +62,7 @@ export function renderStartWatch(spec, { onConfirm, onCancel, busy = () => false
     // Cancel stays off while the start is in flight: the watch may be being created.
     start.disabled = cancel.disabled = true;
     status.textContent = "Starting the watch…";
-    void Promise.resolve(onConfirm({ alertMe: box ? box.checked : false })).finally(() => {
+    void Promise.resolve(onConfirm({ alertMe: box ? box.checked : false, tell: tellBox ? tellBox.checked : false })).finally(() => {
       if (!final) start.disabled = cancel.disabled = false;
     });
   });
