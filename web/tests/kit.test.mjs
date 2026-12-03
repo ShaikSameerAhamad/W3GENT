@@ -40,7 +40,7 @@ test("SKILL.md has frontmatter, the network, the actions and the rules, whatever
 test("the WebMCP files are the pinned upstream template, credited, with the install lines and the plain truth", () => {
   const files = build();
   assert.ok(files["webmcp/webmcp.js"].includes(WEBMCP_TEMPLATE));
-  assert.match(files["webmcp/webmcp.js"], /Apache License 2\.0[\s\S]*53a1df74c505/);
+  assert.ok(files["webmcp/webmcp.js"].includes("(head 53a1df74c505), Apache License 2.0"));
   assert.match(WEBMCP_TEMPLATE, /availability !== "bridge"/);
   for (const words of ['import { SiteWebMCP } from "./webmcp.js";', "SiteWebMCP.register({ confirm: AssistantMount.review });", "origin trial", "Only Chromium browsers have WebMCP today, behind a trial or a flag. Your site works as before everywhere else."]) assert.ok(files["webmcp/README.md"].includes(words), words);
 });
