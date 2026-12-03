@@ -102,7 +102,8 @@ test("starting the same watch twice returns the first with existing true", async
 
 test("requestedBy must be an exact origin and is stored and shown as a host", async () => {
   const { e } = await fresh();
-  for (const requestedBy of [undefined, "mendwell", MENDWELL + "/x", "javascript:alert(1)"]) {
+  // Left out is allowed since differentiator 5 (a button link): watch-link.test.mjs.
+  for (const requestedBy of ["", "mendwell", MENDWELL + "/x", "javascript:alert(1)"]) {
     const r = await call(e, "POST", "/watches/external", { body: start({ requestedBy }) });
     assert.equal(r.status, 400, String(requestedBy));
     assert.equal(r.json.reason, "invalid_watch");

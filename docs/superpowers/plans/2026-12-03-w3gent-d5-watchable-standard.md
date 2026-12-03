@@ -33,8 +33,8 @@
 - Tests: `worker/tests/watchable-check.test.mjs`, `web/tests/d5-proxy.test.mjs`.
 
 ### 3. Community script
-- Files: `community/watchable.mjs` (`node watchable.mjs <origin>`; exports `checkWatchable`), `community/README.md` (JSON Feed, script, button).
-- Test: `tests/watchable-community.test.mjs`: same check ids and pass values as the Worker on shared fixtures.
+- Files: `community/watchable/` (byte-identical copies of watchable-check.js, declaration.js, safe-fetch.js, watch-core.js plus `cli.mjs`; ruling during execution: copies, not a second implementation), `community/README.md`.
+- Test: `tests/watchable-community.test.mjs` (identity and CLI).
 
 ### 4. `/watchable` page
 - Files: `web/src/app/watchable/page.tsx`, `web/src/lib/app/watchable.js` (`addWatch({existing, name, origin, networkUrl, actionName, feedUrl, itemKey, fields}) -> {ok, declaration} | {ok:false, reason}`, built on `declarationFor`), Docs section.

@@ -136,7 +136,9 @@ function appBody(b) {
 function externalBody(b, env) {
   const allowLoopback = loopback(env);
   if (!isObj(b) || Object.keys(b).some((k) => !EXTERNAL_KEYS.includes(k))) return null;
-  if (!exactOrigin(b.provider, { allowLoopback }) || !exactOrigin(b.requestedBy, { allowLoopback })) return null;
+  if (!exactOrigin(b.provider, { allowLoopback })) return null;
+  // No requestedBy: the visitor followed a <w3gent-watch> link. No caller is claimed or told.
+  if (b.requestedBy === undefined ? b.tell !== undefined : !exactOrigin(b.requestedBy, { allowLoopback })) return null;
   if (b.actionName !== undefined && !(typeof b.actionName === "string" && ACTION.test(b.actionName))) return null;
   if (!validItem(b.item) || !Number.isInteger(b.cadence) || (b.tell !== undefined && typeof b.tell !== "boolean")) return null;
   return { ...b, itemValue: b.item };
@@ -190,7 +192,7 @@ async function draft(db, ws, request, now, env, external) {
   const r = external ? await resolveExternal(db, ws, b, env) : await resolveApp(db, ws, b, env);
   if (r instanceof Response) return r;
   if (!external) return json({ ok: true, draft: r.draft });
-  const endpoint = await callbackEndpoint(b.requestedBy, env);
+  const endpoint = b.requestedBy ? await callbackEndpoint(b.requestedBy, env) : null;
   return json({ ok: true, draft: { ...r.draft, tell: endpoint ? { host: new URL(b.requestedBy).host } : null } });
 }
 
@@ -202,7 +204,7 @@ async function create(db, ws, request, now, env, external, retried = null, given
   const r = external ? await resolveExternal(db, ws, b, env) : await resolveApp(db, ws, b, env);
   if (r instanceof Response) return r;
   const { entry, actionName, cond, item, trueNow, providerName, cadence, itemValue } = r.row;
-  const endpoint = external && b.tell === true ? await callbackEndpoint(b.requestedBy, env) : null;
+  const endpoint = external && b.requestedBy && b.tell === true ? await callbackEndpoint(b.requestedBy, env) : null;
   if (external) {
     const same = await db
       .prepare("SELECT * FROM watches WHERE workspace_id=? AND origin=? AND action_name=? AND item_value=? AND field=? AND op=? AND value=? AND status IN ('active','paused') AND pair_id IS NULL ORDER BY created_at LIMIT 1")
@@ -213,7 +215,7 @@ async function create(db, ws, request, now, env, external, retried = null, given
       // a withdrawn one doesn't count, and a fresh watch is started below.
       if (same.status === "paused") {
         await db.prepare("UPDATE watches SET status='active', due_at=? WHERE id=?").bind(now, same.id).run();
-        await recordActivity(db, ws.id, "watch.resumed", { watch: same.id, via: new URL(r.requestedBy).host }, now);
+        await recordActivity(db, ws.id, "watch.resumed", { watch: same.id, ...(r.requestedBy ? { via: new URL(r.requestedBy).host } : {}) }, now);
       }
       // Ticking it now adds the callback; the same endpoint keeps its reference. Not ticking changes nothing.
       let callbackRef;

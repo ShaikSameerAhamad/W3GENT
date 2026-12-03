@@ -1,3 +1,4 @@
+import Link from "next/link";
 import PageHeader from "@/components/app/PageHeader";
 
 export default function Docs() {
@@ -167,7 +168,10 @@ export default function Docs() {
       <section id="watchable" className="space-y-2">
         <h2 className="font-semibold">Making a feed watchable</h2>
         <p className="text-muted">
-          Add a <span className="font-mono">watch</span> block to a read action in your <span className="font-mono">/.well-known/w3gent.json</span> declaration: the feed&apos;s URL on your own origin, the item key, the safe fields with their types, the minimum time between checks (at least 60 seconds), and optionally the action to offer on a match. The feed is public JSON with CORS <span className="font-mono">*</span>: an array of items, or <span className="font-mono">{"{ items, revision, updatedAt }"}</span>. See the <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/community/README.md">community pieces</a> and the <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/community/schemas/watch-condition.v1.schema.json">condition schema</a>.
+          Add a <span className="font-mono">watch</span> block to a read action in your <span className="font-mono">/.well-known/w3gent.json</span> declaration: the feed&apos;s URL on your own origin, the item key, the safe fields with their types, the minimum time between checks (at least 60 seconds), and optionally the action to offer on a match. The feed is public JSON with CORS <span className="font-mono">*</span>: an array of items, <span className="font-mono">{"{ items, revision, updatedAt }"}</span>, or a <a className="underline" href="https://jsonfeed.org">JSON Feed</a> (the item key is <span className="font-mono">id</span> and the numbers go in each item&apos;s <span className="font-mono">_w3gent</span> object). See the <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/community/README.md">community pieces</a> and the <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/community/schemas/watch-condition.v1.schema.json">condition schema</a>.
+        </p>
+        <p className="text-muted">
+          <Link className="underline" href="/watchable">Make your site watchable</Link> writes the file for you and tests it, with no account. The same test runs from a terminal with <span className="font-mono">community/watchable/cli.mjs</span>. The optional <span className="font-mono">{"<w3gent-watch>"}</span> button opens W3GENT, where the visitor confirms the watch; your site gets nothing back.
         </p>
       </section>
       <section id="called-by-others" className="space-y-2">
