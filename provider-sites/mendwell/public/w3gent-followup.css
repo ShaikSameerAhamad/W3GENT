@@ -1,0 +1,4 @@
+.w3-followup{position:fixed;left:16px;bottom:16px;z-index:60;width:min(340px,calc(100vw - 32px));box-sizing:border-box;display:grid;gap:8px;background:#fff;color:#173b2e;border:1px solid #cfe3d8;border-radius:16px;padding:16px;box-shadow:0 12px 32px rgba(15,50,38,.18)}
+.w3-followup p{margin:0;font-size:14px;line-height:1.5}
+.w3-followup small{color:#647a70}
+.w3-followup-actions{display:flex;gap:8px;flex-wrap:wrap}
