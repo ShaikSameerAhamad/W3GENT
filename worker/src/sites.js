@@ -174,7 +174,7 @@ async function addTest(db, ws, siteId, request, now, env) {
   const reason = b.outcome === "failed" ? String(b.reason || "unknown").slice(0, 40) : null;
   const testId = id("test_");
   await db.batch([
-    db.prepare("INSERT INTO tests(id, workspace_id, site_id, outcome, reason, steps, started_at, ended_at) VALUES(?,?,?,?,?,?,?,?)").bind(testId, ws.id, siteId, b.outcome, reason, steps, b.startedAt.slice(0, 40), b.endedAt.slice(0, 40)),
+    db.prepare("INSERT INTO tests(id, workspace_id, site_id, outcome, reason, steps, started_at, ended_at, snapshot) VALUES(?,?,?,?,?,?,?,?,?)").bind(testId, ws.id, siteId, b.outcome, reason, steps, b.startedAt.slice(0, 40), b.endedAt.slice(0, 40), site.snapshot),
     db.prepare("UPDATE sites SET status=?, last_test_id=? WHERE id=?").bind(b.outcome === "passed" ? "tested" : "failed", testId, siteId),
   ]);
   // Keep only the latest tests for this site.

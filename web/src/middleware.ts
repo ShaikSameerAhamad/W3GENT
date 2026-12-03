@@ -34,12 +34,13 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+// Every page request, prefetch-marked ones too: a request header must never be able to skip the
+// security headers, or hand the embed page a view this middleware did not write.
 export const config = {
   matcher: [
     {
       source:
         "/((?!api/|_next/static|_next/image|favicon\\.ico|apple-icon\\.png|runtime/|bridge/|models/|textures/|vendor/|brand/|\\.well-known/|agent-manifest\\.json|agent-mcp\\.json|links\\.json|site-actions\\.js|w3gent\\.hocon|embed\\.js|sw\\.js|w3gent/|[^/]+\\.network\\.json).*)",
-      missing: [{ type: "header", key: "next-router-prefetch" }],
     },
   ],
 };
