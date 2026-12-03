@@ -1,19 +1,29 @@
 import type { Analytics } from "@/components/app/o2-types";
 import { IconSignal } from "@/components/shell/icons";
+import Link from "next/link";
+import { otherSitesLine } from "@/lib/app/analytics.js";
 
 const dayWord = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const source = (s: string) => (s === "w3gent" ? "through W3GENT" : "hook");
 
 // Callers (owner design §7.3): one row per calling site, from daily totals. Groups under 3 calls
 // fold into "Other sites"; the total always counts them. Used by Callers and the public dashboard.
-export default function CallersTable({ a, limit }: { a: Analytics; limit?: number }) {
+// `base` is the site area's path; the public dashboard has none, so it gets no owner steps.
+export default function CallersTable({ a, limit, base }: { a: Analytics; limit?: number; base?: string }) {
   const rows = limit ? a.calls.callers.slice(0, limit) : a.calls.callers;
   if (!a.calls.total)
     return (
-      <p className="flex items-center gap-3 rounded-xl bg-well px-4 py-3.5 text-sm text-dim">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl bg-well px-4 py-3.5 text-sm text-dim">
         <IconSignal size={18} className="text-faint" />
-        No calls yet. Calls through W3GENT show here.
-      </p>
+        <p className="flex-1 basis-60">
+          {a.calls.hook?.installed ? "No calls yet." : base ? "No calls yet. Calls through W3GENT show here; add the call hook to see calls from every site." : "No calls yet. Calls through W3GENT show here."}
+        </p>
+        {base && !a.calls.hook?.installed ? (
+          <Link href={`${base}/actions#kit`} className="ws-ghost">
+            Get the call hook
+          </Link>
+        ) : null}
+      </div>
     );
   return (
     <div className="-mx-1 overflow-x-auto px-1">
@@ -30,7 +40,7 @@ export default function CallersTable({ a, limit }: { a: Analytics; limit?: numbe
         <tbody className="divide-y divide-line border-t border-line">
           {rows.map((c) => {
             const w = c.actions.reduce((s, x) => ({ confirmed: s.confirmed + x.confirmed, cancelled: s.cancelled + x.cancelled, unknown: s.unknown + x.unknown }), { confirmed: 0, cancelled: 0, unknown: 0 });
-            const detail = c.source === "w3gent" ? [c.channels.link ? `share link ${c.channels.link}` : "", c.channels.embed ? `embed ${c.channels.embed}` : "", c.channels.alert ? `alert ${c.channels.alert}` : ""].filter(Boolean).join(" · ") : "";
+            const detail = c.caller === "w3gent.vercel.app" ? [c.channels.link ? `share link ${c.channels.link}` : "", c.channels.embed ? `embed ${c.channels.embed}` : "", c.channels.alert ? `alert ${c.channels.alert}` : ""].filter(Boolean).join(" · ") : "";
             return (
               <tr key={c.caller}>
                 <td className="py-3">
@@ -50,7 +60,7 @@ export default function CallersTable({ a, limit }: { a: Analytics; limit?: numbe
           {a.calls.other.calls ? (
             <tr>
               <td className="py-3 text-ink">
-                Other sites <span className="block text-xs text-faint">{a.calls.other.callers} sites with fewer than 3 calls each</span>
+                Other sites <span className="block text-xs text-faint">{otherSitesLine(a.calls.other.callers)}</span>
               </td>
               <td />
               <td className="py-3 text-right tabular-nums">{a.calls.other.calls}</td>

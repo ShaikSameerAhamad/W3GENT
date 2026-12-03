@@ -78,6 +78,12 @@ export const ALLOWED_ROUTES = [
   { method: "GET", pattern: new RegExp(`^sites/${SITE}/demand$`) },
   { method: "POST", pattern: new RegExp(`^sites/${SITE}/demand-key$`) },
   { method: "DELETE", pattern: new RegExp(`^sites/${SITE}/demand-key$`) },
+  // O3: the Export kit, and the one cross-origin write: a site's call hook reporting from its pages.
+  { method: "GET", pattern: new RegExp(`^sites/${SITE}/kit$`) },
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/kit$`) },
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/kit/feed$`), slow: true },
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/kit/validate$`) },
+  { method: "POST", path: "public/calls", public: true, crossOrigin: true },
   // An owner's own server reads its demand with its key; the only route that forwards authorization.
   { method: "GET", path: "public/demand", public: true, forwardAuth: true },
   { method: "GET", path: "receipts" },
@@ -163,7 +169,7 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
   const method = request.method;
   const route = ALLOWED_ROUTES.find((r) => matches(r, method, routePath));
   if (!route) return reply({ ok: false, reason: "not_found" }, 404);
-  if (method !== "GET" && !sameOrigin(request)) return reply({ ok: false, reason: "cross_origin_refused" }, 403);
+  if (method !== "GET" && !route.crossOrigin && !sameOrigin(request)) return reply({ ok: false, reason: "cross_origin_refused" }, 403);
   const target = backendConfig(env);
   if (!target) return reply({ ok: false, reason: "backend_unavailable" }, 503);
 
@@ -189,6 +195,8 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
   if (!route.public) headers["x-workspace-secret"] = secret;
   if (route.forwardAuth && request.headers.get("authorization")) headers.authorization = String(request.headers.get("authorization")).slice(0, 200);
   if (body !== undefined) headers["content-type"] = "application/json";
+  // The Worker accepts a hook report only from its key's own origin.
+  if (route.crossOrigin) headers.origin = String(request.headers.get("origin") || "").slice(0, 300);
 
   let upstream;
   try {
@@ -206,7 +214,7 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
   // A workspace already gone (401) is forgotten too: the cookie that points at it goes (Plan 1 M4).
   if (routePath === "workspace/forget" && (upstream.ok || upstream.status === 401)) setCookie = clearedWorkspaceCookie();
   const extra = setCookie ? { "set-cookie": setCookie } : {};
-  return new Response(text, {
+  return new Response(upstream.status === 204 ? null : text, {
     status: upstream.status,
     headers: {
       "content-type": upstream.headers.get("content-type") || "application/json; charset=utf-8",

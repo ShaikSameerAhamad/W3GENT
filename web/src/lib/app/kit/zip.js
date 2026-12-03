@@ -13,7 +13,10 @@ function crc32(bytes) {
 const record = (size, fields) => {
   const out = new Uint8Array(size);
   const view = new DataView(out.buffer);
-  for (const [at, bytes, value] of fields) bytes === 4 ? view.setUint32(at, value, true) : view.setUint16(at, value, true);
+  for (const [at, bytes, value] of fields) {
+    if (bytes === 4) view.setUint32(at, value, true);
+    else view.setUint16(at, value, true);
+  }
   return out;
 };
 

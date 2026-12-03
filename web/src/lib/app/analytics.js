@@ -24,10 +24,12 @@ export function tileValues(a) {
     // The watch button ships with differentiator 5; until then the step says how people watch items.
     next: w.watching == null && !w.rootOnly ? { label: "How people watch your items", href: "/app/docs#watchable" } : null,
   };
+  const hooked = Boolean(a.calls.hook?.installed);
   const calls = {
+    source: hooked ? "Through W3GENT and your hook" : "Through W3GENT",
     value: a.calls.total ? String(a.calls.total) : "—",
     delta: deltaLine(a.calls.total, a.calls.previousTotal, a.days),
-    line: a.calls.total ? `calls through W3GENT` : "No calls through W3GENT yet",
+    line: a.calls.total ? (hooked ? "calls counted" : "calls through W3GENT") : hooked ? "No calls yet" : "No calls through W3GENT yet",
     next: a.calls.total ? null : { label: "Share an action", href: "actions#shares" },
   };
   const { alerts, receipts } = a.alerts;
@@ -40,6 +42,8 @@ export function tileValues(a) {
   };
   return { waiting, calls, conversion };
 }
+
+export const otherSitesLine = (n) => (n === 1 ? "1 site with fewer than 3 calls" : `${n} sites with fewer than 3 calls each`);
 
 const weekday = (day) => {
   const d = new Date(day + "T00:00:00Z");

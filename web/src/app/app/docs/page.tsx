@@ -81,7 +81,16 @@ export default function Docs() {
       <section id="callers" className="space-y-2">
         <h2 className="font-semibold">Callers</h2>
         <p className="text-muted">
-          A call is one run of one of your site&apos;s actions by a caller. Through W3GENT, that&apos;s a share link or embed run of a read, and a write outcome (confirmed, cancelled or unknown) from a share link, an embed or a watch alert. Starting a watch, or an alert firing, isn&apos;t a call. Calls are kept as daily totals for 90 days, never one row per call, and a calling site with fewer than 3 calls in the period is folded into &quot;Other sites&quot;. W3GENT can count only what passes through it; calls made straight to your bridge from other sites arrive with the call hook.
+          A call is one run of one of your site&apos;s actions by a caller. Through W3GENT, that&apos;s a share link or embed run of a read, and a write outcome (confirmed, cancelled or unknown) from a share link, an embed or a watch alert. Starting a watch, or an alert firing, isn&apos;t a call. Calls are kept as daily totals for 90 days, never one row per call, and a calling site with fewer than 3 calls in the period is folded into &quot;Other sites&quot;. W3GENT can count only what passes through it; calls made straight to your bridge from other sites are counted only with the call hook.
+        </p>
+      </section>
+      <section id="kit" className="space-y-2">
+        <h2 className="font-semibold">Export kit and call hook</h2>
+        <p className="text-muted">
+          Actions &amp; kit builds files in your browser from the actions your bridge shares: a SKILL.md with exact schemas for coding agents, the WebMCP snippet from upstream pull request #107 (Chromium only, behind a trial or a flag), an MCP server starter whose reads you fill in and whose writes only link to your page, and a w3gent.json you can adjust. Every site you added can preview them.
+        </p>
+        <p className="text-muted">
+          A verified site also gets <span className="font-mono">bridge/w3gent-calls.js</span>. It wraps your bridge actions and sends totals to W3GENT: calling origin, action, effect, outcome and a duration bucket, never arguments or results. Its key is public and counts only reports from your site&apos;s own origin, so treat the numbers like any browser analytics. A site&apos;s reports are capped at 500 a day; over a limit they are dropped and Callers says so. If your bridge pages send a Content-Security-Policy, add https://w3gent.vercel.app to <span className="font-mono">connect-src</span>.
         </p>
       </section>
       <section id="owner-alerts" className="space-y-2">

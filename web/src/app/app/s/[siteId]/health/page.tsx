@@ -1,5 +1,6 @@
 "use client";
 import { siteDisplayName } from "@/lib/app/site-name.js";
+import KitDrift from "@/components/site/KitDrift";
 import { useEffect, useRef, useState } from "react";
 import { useSite } from "@/components/site/SiteProvider";
 import SiteHeader from "@/components/site/SiteHeader";
@@ -92,6 +93,8 @@ export default function SiteHealth() {
     <div className="space-y-3">
       {changeDialog}
       <SiteHeader title="Health" help="your-site" />
+
+      <KitDrift siteId={detail.site.id} />
 
       <Section id="checks" title="Files other sites read" state={h.status === "healthy" ? "good" : h.status === "fix" ? "fix" : "idle"} summary={h.status === "unchecked" ? "Not checked yet" : `${h.passed} of ${h.total} pass`} open={h.status !== "healthy"}>
         <ul className="divide-y divide-line">
