@@ -57,12 +57,23 @@ export function createFollowup({ storage, fetchImpl, show }) {
           title: "Your part is in, book the repair?",
           detail,
           request: `My part is in (${detail}) I'd like to book a repair.`,
-          dismiss: () => write(DONE, [e.id, ...read(DONE)].slice(0, 20)),
+          dismiss: () => write(DONE, [e.id, ...read(DONE)].slice(0, 40)),
         });
         return;
       }
     },
   };
+}
+
+// Opens the assistant on its chat tab with the request written, for the visitor to send.
+export function fillChat(doc, request) {
+  doc.getElementById("ask")?.click();
+  doc.querySelector('[data-tab="chat"]')?.click();
+  const input = doc.getElementById("ns-input");
+  if (!input) return;
+  input.value = request;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  input.focus();
 }
 
 // The card. Every text is set as text, never as markup.
@@ -81,14 +92,7 @@ function card(offer) {
   book.addEventListener("click", () => {
     offer.dismiss();
     box.remove();
-    // Opens the assistant with the request written, for the visitor to send.
-    document.getElementById("ask")?.click();
-    const input = document.querySelector('[data-ns-slot="chat"] textarea, [data-ns-slot="chat"] input[type="text"]');
-    if (input) {
-      input.value = offer.request;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      input.focus();
-    }
+    fillChat(document, offer.request);
   });
   const actions = el("div", "", "w3-followup-actions");
   actions.append(book, no);

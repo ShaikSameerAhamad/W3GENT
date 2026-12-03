@@ -43,8 +43,8 @@ export async function sendCallbacks(db, env, now, { fetchImpl = (...a) => fetch(
   for (const ev of due) {
     // Claimed before sending, so an overlapping run doesn't send it too.
     const claim = await db
-      .prepare("UPDATE watch_events SET callback_next_at=? WHERE id=? AND callback_done_at IS NULL AND (callback_next_at IS NULL OR callback_next_at<=?)")
-      .bind(new Date(nowMs + CLAIM_MS).toISOString(), ev.e_id, now)
+      .prepare("UPDATE watch_events SET callback_next_at=? WHERE id=? AND callback_done_at IS NULL AND (callback_next_at IS NULL OR callback_next_at<=?) AND EXISTS(SELECT 1 FROM watches WHERE id=? AND callback_url=?)")
+      .bind(new Date(nowMs + CLAIM_MS).toISOString(), ev.e_id, now, ev.w_id, ev.callback_url)
       .run();
     if (claim.meta.changes !== 1) continue;
     const body = jcs({ type: "w3gent.watch.matched", id: ev.e_id, ref: ev.callback_ref, sentAt: now, provider: ev.origin, actionName: ev.action_name, item: ev.item_value, field: ev.field, op: ev.op, value: ev.value, observed: ev.observed, followupAction: ev.followup_action ?? null });
@@ -59,7 +59,12 @@ export async function sendCallbacks(db, env, now, { fetchImpl = (...a) => fetch(
       .bind(attempts, done ? now : null, done ? null : new Date(nowMs + 60000 * 2 ** (attempts - 1)).toISOString(), ev.e_id)
       .run();
     // 410: that site doesn't want these any more.
-    if (status === 410) await db.prepare("UPDATE watches SET callback_url=NULL, callback_ref=NULL WHERE id=?").bind(ev.w_id).run();
+    if (status === 410) {
+      await db.batch([
+        db.prepare("UPDATE watches SET callback_url=NULL, callback_ref=NULL WHERE id=?").bind(ev.w_id),
+        db.prepare("UPDATE watch_events SET callback_done_at=? WHERE watch_id=? AND callback_done_at IS NULL").bind(now, ev.w_id),
+      ]);
+    }
   }
   return sent;
 }

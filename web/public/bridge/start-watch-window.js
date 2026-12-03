@@ -93,7 +93,7 @@ export function renderStartWatch(spec, { onConfirm, onCancel, busy = () => false
         }
       }
     },
-    showDone({ title, describe, manage, alertsOn }, onClose) {
+    showDone({ title, describe, manage, alertsOn, notTold }, onClose) {
       final = true;
       const close = el("button", { type: "button", class: "sw-primary" }, "Close");
       close.addEventListener("click", onClose);
@@ -103,6 +103,7 @@ export function renderStartWatch(spec, { onConfirm, onCancel, busy = () => false
         el("h1", { tabIndex: -1 }, title),
         el("p", { class: "sw-title" }, describe.title),
         el("p", {}, alertsOn ? "You'll get one notification in this browser when it becomes true." : "When it becomes true, the alert shows on W3GENT's Watches page."),
+        notTold ? el("p", { class: "sw-note" }, `${notTold} couldn't be set up to hear about this, so it won't be told.`) : null,
         el("p", {}, el("a", { href: manage, target: "_blank", rel: "noopener" }, "Manage on W3GENT")),
         el("div", { class: "sw-actions" }, close),
       );

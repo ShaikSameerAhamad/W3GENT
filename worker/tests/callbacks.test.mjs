@@ -191,3 +191,41 @@ test("at most three events are sent in a run", async () => {
   await x.run(7);
   assert.equal(x.sent.length, 3);
 });
+
+// Final review: a pending alert never moves to another site or a later tick.
+const OTHER_DECL = { ...decl({ endpoint: OTHER + "/e" }), provider: { name: "O", origin: OTHER, network_url: OTHER + "/n" } };
+const pending = async (change) => {
+  const x = await fired({ answer: () => new Response(null, { status: 500 }) });
+  await x.run(6);
+  x.to = [];
+  const base = globalThis.fetch;
+  globalThis.fetch = async (url, init) => (init?.method === "POST" && /\/(e|api\/w3gent\/events)$/.test(String(url)) ? (x.to.push(String(url)), new Response(null, { status: 204 })) : String(url) === OTHER + "/.well-known/w3gent.json" ? new Response(JSON.stringify(OTHER_DECL)) : base(url, init));
+  await change(x);
+  x.to.length = 0;
+  await x.run(20);
+  return x;
+};
+
+test("an alert waiting to be retried is dropped when another caller takes over, or after Stop and a new tick", async () => {
+  const a = await pending((x) => create(x.e, start({ requestedBy: OTHER, tell: true })));
+  assert.deepEqual(a.to, []);
+  const b = await pending(async (x) => {
+    await call(x.e, "DELETE", `/watches/${x.watch.watch.id}/callback`);
+    await create(x.e, start({ tell: true }));
+  });
+  assert.deepEqual(b.to, []);
+  const same = await pending((x) => create(x.e, start({ tell: true })));
+  assert.equal(same.to.length, 1, "ticking the same caller again keeps what is waiting");
+});
+
+test("a Stop that lands just before a send wins", async () => {
+  const x = await fired();
+  const db = x.e.DB;
+  const prepare = db.prepare.bind(db);
+  db.prepare = (sql) => {
+    if (sql.startsWith("UPDATE watch_events SET callback_next_at=?")) db.raw.prepare("UPDATE watches SET callback_url=NULL, callback_ref=NULL").run();
+    return prepare(sql);
+  };
+  await x.run();
+  assert.equal(x.sent.length, 0);
+});

@@ -134,7 +134,7 @@ export const StartWatch = {
             }
           };
           const timer = setTimeout(answer, holdMs);
-          view.showDone({ title: r.data.resumed ? "You already had this watch, paused. It's active again." : r.data.existing ? "You already watch this." : "Watch started", describe: w.describe, manage, alertsOn }, answer);
+          view.showDone({ title: r.data.resumed ? "You already had this watch, paused. It's active again." : r.data.existing ? "You already watch this." : "Watch started", describe: w.describe, manage, alertsOn, ...(tell && spec.tell && !r.data.callbackRef ? { notTold: spec.tell } : {}) }, answer);
         },
         onCancel() {
           if (!busy) finish({ ok: false, reason: CANCELLED });

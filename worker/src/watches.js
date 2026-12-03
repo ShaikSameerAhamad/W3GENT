@@ -171,6 +171,10 @@ async function callbackEndpoint(origin, env) {
 }
 const newRef = () => "cbr_" + base64url(crypto.getRandomValues(new Uint8Array(32)));
 
+// Alerts still waiting to be sent belong to the callback that was ticked when they fired: when it
+// is stopped or replaced they are dropped, never sent to someone else or under a new reference.
+const dropPending = (db, watchId, now) => db.prepare("UPDATE watch_events SET callback_done_at=? WHERE watch_id=? AND callback_done_at IS NULL").bind(now, watchId);
+
 const day = (now) => utcDay(Date.parse(now));
 // Each draft or activation makes up to two outbound fetches, so both share a daily allowance.
 const draftAllowed = async (db, ws, now, env) => (await hit(db, `wdraft:${day(now)}`, ws.id, limit(env, "WS_WATCH_DRAFTS_DAY", 100), day(now))).ok;
@@ -213,7 +217,8 @@ async function create(db, ws, request, now, env, external) {
       let callbackRef;
       if (endpoint) {
         callbackRef = same.callback_url === endpoint ? same.callback_ref : newRef();
-        await db.prepare("UPDATE watches SET callback_url=?, callback_ref=? WHERE id=?").bind(endpoint, callbackRef, same.id).run();
+        const update = db.prepare("UPDATE watches SET callback_url=?, callback_ref=? WHERE id=?").bind(endpoint, callbackRef, same.id);
+        await db.batch(same.callback_url === endpoint ? [update] : [update, dropPending(db, same.id, now)]);
       }
       return json({ ok: true, existing: true, ...(same.status === "paused" ? { resumed: true } : {}), ...(callbackRef ? { callbackRef } : {}), watch: toWatch(await own(db, ws, same.id), Date.parse(now)) });
     }
@@ -346,7 +351,7 @@ export async function watchesRoute(db, ws, request, path, now, env = {}) {
   if (cb && m === "DELETE") {
     const w = await own(db, ws, cb[1]);
     if (!w) return err("watch_not_found", 404);
-    const r = await db.prepare("UPDATE watches SET callback_url=NULL, callback_ref=NULL WHERE id=? AND callback_url IS NOT NULL").bind(w.id).run();
+    const [r] = await db.batch([db.prepare("UPDATE watches SET callback_url=NULL, callback_ref=NULL WHERE id=? AND callback_url IS NOT NULL").bind(w.id), dropPending(db, w.id, now)]);
     if (r.meta.changes) await recordActivity(db, ws.id, "watch.callback_stopped", { watch: w.id }, now);
     return json({ ok: true });
   }

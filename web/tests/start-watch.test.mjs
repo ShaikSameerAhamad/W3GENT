@@ -324,3 +324,13 @@ test("a tick is never sent when the window didn't offer it", async () => {
   assert.equal(b.calls.find((c) => c.url === "/api/watches/external").body.tell, undefined);
   await p;
 });
+
+test("a tick that couldn't be set is said in the window", async () => {
+  const b = backend(happy({ "POST /api/watches/external/draft": [200, { ok: true, draft: TELL }] }));
+  const ui = fakeRender();
+  const p = StartWatch.start(ARGS, ctx, { fetchImpl: b.fetchImpl, render: ui.render, push: pushFake("on"), holdMs: 1 });
+  await shown(ui);
+  await ui.handlers.onConfirm({ alertMe: false, tell: true });
+  assert.equal(ui.done.notTold, "mendwell-agentic.vercel.app");
+  await p;
+});

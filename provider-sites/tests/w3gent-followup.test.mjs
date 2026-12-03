@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createFollowup } from "../mendwell/public/w3gent-followup.js";
+import { createFollowup, fillChat } from "../mendwell/public/w3gent-followup.js";
 
 const W3 = "https://w3gent.vercel.app";
 const REF = "cbr_" + "r".repeat(43);
@@ -63,4 +63,32 @@ test("the built runtime announces partner results, and the page loads the follow
   const html = readFileSync(new URL("../mendwell/public/index.html", import.meta.url), "utf8");
   assert.ok(html.includes('<script type="module" src="/w3gent-followup.js"></script>'));
   assert.ok(html.includes('href="/w3gent-followup.css"'));
+});
+
+test("Book a repair writes into the assistant's composer, on the chat tab", () => {
+  const clicked = [];
+  const input = { value: "", dispatched: 0, dispatchEvent() { this.dispatched++; }, focus() { this.focused = true; } };
+  const stale = { value: "" };
+  const doc = {
+    getElementById: (id) => (id === "ns-input" ? input : id === "ask" ? { click: () => clicked.push("ask") } : null),
+    querySelector: (q) => (q === '[data-tab="chat"]' ? { click: () => clicked.push("chat") } : stale),
+  };
+  fillChat(doc, "book it");
+  assert.deepEqual(clicked, ["ask", "chat"]);
+  assert.equal(input.value, "book it");
+  assert.equal(input.focused, true);
+  assert.equal(stale.value, "");
+  assert.match(readFileSync(new URL("../.build/mendwell/public/runtime/ui.js", import.meta.url), "utf8"), /id="ns-input"/);
+});
+
+test("every offer that can come back stays dismissed", async () => {
+  const all = Array.from({ length: 25 }, (_, i) => ({ ...EVENT, id: "wev_" + String(i).padStart(12, "0") }));
+  const s = setup(all);
+  s.result();
+  for (let i = 0; i < 25; i++) {
+    await s.f.check();
+    s.shown.at(-1).dismiss();
+  }
+  await s.f.check();
+  assert.equal(s.shown.length, 25);
 });
