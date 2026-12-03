@@ -1,11 +1,10 @@
 import fs from 'node:fs';import path from 'node:path';import {spawnSync} from 'node:child_process';
-const root=process.cwd(),v=path.join(root,'.official'),pin='e34299792cb85f6eb27fed896fdedf65880b458b';
+const root=process.cwd(),v=path.join(root,'.official'),pin='d6d15911048b46b74f7e5a212ebc55b3daf97951';
 function run(b,a,cwd=root){const r=spawnSync(b,a,{cwd,stdio:'inherit'});if(r.error||r.status!==0)throw Error('Build failed: '+b+' '+a.join(' '))}
 const f=n=>path.join(root,'public',n),net=JSON.parse(fs.readFileSync(f('agent-manifest.json'),'utf8')).networks[0].name;
 fs.mkdirSync(v,{recursive:true});run('git',['init'],v);run('git',['remote','add','origin','https://github.com/cognizant-ai-labs/agentic-web.git'],v);run('git',['fetch','--depth','1','origin',pin],v);run('git',['checkout','--force','--detach','FETCH_HEAD'],v);
 if(spawnSync('git',['rev-parse','HEAD'],{cwd:v,encoding:'utf8'}).stdout.trim()!==pin)throw Error('Official runtime mismatch');
 const skill=path.join(v,'skills','agentify-website');fs.cpSync(path.join(skill,'runtime'),f('runtime'),{recursive:true});
-for(const file of ['runner.js','cruse.js']){const source=path.join(v,'examples','pizza_restaurant_agentified','runtime',file);if(!fs.existsSync(source))throw Error('Official CRUSE reference missing: '+file);fs.copyFileSync(source,f('runtime/'+file))}
 const n=f('runtime/action-transport.js'),s=fs.readFileSync(n,'utf8'),needle='export function reviewActions(items, title = "Review actions") {';if(!s.includes(needle))throw Error('Approval hook missing');fs.writeFileSync(n,s.replace(needle,needle+'\n  if(globalThis.W3AgentUX?.reviewActions)return globalThis.W3AgentUX.reviewActions(items,title);'));
 const u=f('runtime/ui.js');let ui=fs.readFileSync(u,'utf8').replace(/const tokens = info\.est\?\.totalTokens \?[^\n]+/,'const tokens = "";');
 const entry='renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);';

@@ -21,6 +21,7 @@
   "llm_router": {
     "base_url": "https://voltparts-agentic.vercel.app/api/llm/v1",
     "mock": false,
+    "publisher_funded": true,
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [

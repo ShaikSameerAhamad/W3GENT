@@ -21,7 +21,12 @@ test("renderManifest substitutes origin", async () => {
 
 test("build produces a patched runtime and network", { skip: skipReason(haveOffline) }, async () => {
   const dir = await buildTemp();
-  assert.ok(readFileSync(join(dir, "public", "runtime", "llm.js"), "utf8").includes("isOwnFreeRouter"));
+  const manifest = JSON.parse(readFileSync(join(dir, "public", "agent-manifest.json"), "utf8"));
+  assert.equal(manifest.llm_router.publisher_funded, true);
+  assert.notEqual(manifest.llm_router.byok_router, manifest.llm_router.base_url);
+  // The runtime's own router rules; only the NVIDIA preset is added to it.
+  assert.ok(!readFileSync(join(dir, "public", "runtime", "llm.js"), "utf8").includes("W3GENT"));
+  assert.ok(readFileSync(join(dir, "public", "runtime", "ui.js"), "utf8").includes("w3gent-nvidia-router"));
   JSON.parse(readFileSync(join(dir, "public", "w3gent.network.json"), "utf8"));
   assert.ok(existsSync(join(dir, "public", "runtime", "LICENSE.txt")));
 });

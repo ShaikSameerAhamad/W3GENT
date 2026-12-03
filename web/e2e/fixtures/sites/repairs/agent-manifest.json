@@ -10,6 +10,7 @@
   ],
   "llm_router": {
     "base_url": "/api/llm/v1",
+    "publisher_funded": true,
     "mock": false
   },
   "allowed_peers": ["http://localhost:3100"],

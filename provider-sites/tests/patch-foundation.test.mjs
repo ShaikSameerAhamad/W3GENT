@@ -40,37 +40,48 @@ function recordFetch() {
 
 const chat = (client) => client.chat({ model: "nvidia/nemotron-3.5-super-vl-120b-a12b", messages: [{ role: "user", content: "hi" }], tools: [] });
 
-test("patch throws when the llm.js needle is missing", () => {
+test("patch throws when the ui.js needle is missing", () => {
   const broken = mkdtempSync(join(tmpdir(), "w3-broken-"));
   cpSync(PRISTINE, broken, { recursive: true });
-  const file = join(broken, "llm.js");
-  writeFileSync(file, readFileSync(file, "utf8").replace('this.apiKey === "demo"', 'this.apiKey === "x"'));
+  const file = join(broken, "ui.js");
+  writeFileSync(file, readFileSync(file, "utf8").replace("export const API_KEY_PROVIDERS = [", "export const PROVIDERS_X = ["));
   assert.throws(() => applyFoundation(broken), /Foundation hook missing/);
   rmSync(broken, { recursive: true, force: true });
 });
 
 test("patching twice is refused instead of double-applied", () => {
-  assert.throws(() => applyFoundation(dir), /Foundation hook missing|already applied/);
+  assert.throws(() => applyFoundation(dir), /already applied/);
 });
 
-test("keyless LlmClient calls the site's own /api/llm/v1 router", async () => {
+test("the runtime is not patched for free calls: llm.js is upstream's own", () => {
+  assert.equal(readFileSync(join(dir, "llm.js"), "utf8"), readFileSync(join(PRISTINE, "llm.js"), "utf8"));
+});
+
+const manifestOf = (site) => JSON.parse(readFileSync(join(ROOT, site, "public", "agent-manifest.json"), "utf8"));
+
+for (const site of ["voltparts", "mendwell"]) {
+  test(`${site}: its own router is declared publisher funded, apart from the visitor's`, () => {
+    const m = manifestOf(site);
+    assert.equal(m.llm_router.publisher_funded, true);
+    assert.notEqual(m.llm_router.byok_router, m.llm_router.base_url);
+    const free = runtime.engine.selectTopRouter(m, "", "");
+    assert.deepEqual([free.baseUrl, free.publisherFunded], [m.llm_router.base_url, true]);
+    const own = runtime.engine.selectTopRouter(m, "", "otk_abc");
+    assert.deepEqual([own.baseUrl, own.publisherFunded], [m.llm_router.byok_router, false]);
+    assert.equal(runtime.engine.selectTopRouter(m, "https://w3gent-nvidia-router.vercel.app/api", "nvapi-abc").baseUrl, "https://w3gent-nvidia-router.vercel.app/api");
+  });
+}
+
+test("a publisher-funded call sends no key, even when the visitor has one", async () => {
   const calls = recordFetch();
-  const client = new runtime.llm.LlmClient({ baseUrl: SITE + "/api/llm/v1", apiKey: "" });
-  await chat(client);
+  await chat(new runtime.llm.LlmClient({ baseUrl: SITE + "/api/llm/v1", apiKey: "sk-visitor-secret", publisherFunded: true }));
   assert.equal(calls[0].url, SITE + "/api/llm/v1/chat/completions");
   assert.equal(calls[0].init.headers.Authorization, undefined);
 });
 
-test("keyless LlmClient still refuses another provider", async () => {
+test("without that declaration a keyless call is refused", async () => {
   recordFetch();
-  const client = new runtime.llm.LlmClient({ baseUrl: "https://api.otari.ai/api/v1", apiKey: "" });
-  await assert.rejects(chat(client), /An AI provider key is required/);
-});
-
-test("keyless LlmClient refuses a same-origin path outside /api/llm/", async () => {
-  recordFetch();
-  const client = new runtime.llm.LlmClient({ baseUrl: SITE + "/api/other/v1", apiKey: "" });
-  await assert.rejects(chat(client), /An AI provider key is required/);
+  await assert.rejects(chat(new runtime.llm.LlmClient({ baseUrl: "https://api.otari.ai/api/v1", apiKey: "" })), /An AI provider key is required/);
 });
 
 test("providerForApiKey('nvapi-…') returns the NVIDIA preset through the relay", () => {
@@ -79,24 +90,4 @@ test("providerForApiKey('nvapi-…') returns the NVIDIA preset through the relay
   assert.equal(p.router, "https://w3gent-nvidia-router.vercel.app/api");
   assert.equal(p.model, "nvidia/nemotron-3.5-super-vl-120b-a12b");
   assert.deepEqual(p, NVIDIA_PROVIDER);
-});
-
-test("selectTopRouter: no key → free router; key + relay override → relay; key only → byok_router", () => {
-  const manifest = { llm_router: { base_url: SITE + "/api/llm/v1", mock: false, byok_router: "https://api.otari.ai/api/v1" } };
-  assert.deepEqual(runtime.engine.selectTopRouter(manifest, "", ""), { baseUrl: SITE + "/api/llm/v1", mock: false, upgradedToByok: false });
-  assert.equal(runtime.engine.selectTopRouter(manifest, "https://w3gent-nvidia-router.vercel.app/api", "nvapi-abc").baseUrl, "https://w3gent-nvidia-router.vercel.app/api");
-  assert.equal(runtime.engine.selectTopRouter(manifest, "", "otk_abc").baseUrl, "https://api.otari.ai/api/v1");
-});
-
-test("isOwnFreeRouter is exported for the UI and matches only this site's /api/llm/", () => {
-  assert.equal(runtime.llm.isOwnFreeRouter(SITE + "/api/llm/v1"), true);
-  assert.equal(runtime.llm.isOwnFreeRouter("https://api.otari.ai/api/v1"), false);
-  assert.equal(runtime.llm.isOwnFreeRouter(SITE + "/api/other"), false);
-});
-
-test("the chat UI's two key checks let the free router through", () => {
-  const ui = readFileSync(join(dir, "ui.js"), "utf8");
-  assert.match(ui, /import \{ isOwnFreeRouter \} from "\.\/llm\.js";/);
-  assert.ok(ui.includes('const needsByok = !engine.mockLLM && (!engine.byokKey || engine.byokKey === "demo") && !isOwnFreeRouter(engine.userRouter?.baseUrl);'), "mount-time setup gate not patched");
-  assert.ok(ui.includes('if (requireActiveKey && !engine.mockLLM && (!engine.byokKey || engine.byokKey === "demo") && !isOwnFreeRouter(engine.userRouter?.baseUrl)) {'), "send-time key gate not patched");
 });
