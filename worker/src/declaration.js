@@ -104,7 +104,7 @@ function parseCapability(c, opts) {
 
 export function parseDeclaration(value, opts = {}) {
   const fail = (reason) => ({ ok: false, reason });
-  if (!isObj(value) || !onlyKeys(value, ["$schema", "version", "provider", "capabilities"])) return fail("shape");
+  if (!isObj(value) || !onlyKeys(value, ["$schema", "version", "provider", "capabilities", "events"])) return fail("shape");
   if (value.version !== VERSION) return fail("version");
   const p = value.provider;
   if (!isObj(p) || !onlyKeys(p, ["name", "origin", "network_url"]) || !str(p.name, 100) || !exactOrigin(p.origin, opts)) return fail("provider");
@@ -123,7 +123,14 @@ export function parseDeclaration(value, opts = {}) {
     if (capabilities[r.cap.actionName]) return fail("duplicate_action");
     capabilities[r.cap.actionName] = r.cap;
   }
-  return { ok: true, declaration: { provider: { name: p.name, origin: p.origin, networkUrl: p.network_url }, capabilities } };
+  // Where this site hears that a watch it started has fired: on its own origin only.
+  let events = null;
+  if (value.events !== undefined) {
+    const e = value.events;
+    if (!isObj(e) || !onlyKeys(e, ["endpoint"]) || !feedOnOrigin(e.endpoint, { ...opts, providerOrigin: p.origin })) return fail("events");
+    events = { endpoint: e.endpoint };
+  }
+  return { ok: true, declaration: { provider: { name: p.name, origin: p.origin, networkUrl: p.network_url }, capabilities, events } };
 }
 
 // Only a real outage is "unavailable"; any other answer is a definite one.

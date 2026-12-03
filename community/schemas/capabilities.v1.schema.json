@@ -19,6 +19,13 @@
         "network_url": { "type": "string", "format": "uri" }
       }
     },
+    "events": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["endpoint"],
+      "description": "Where this site hears that a watch it started on W3GENT has fired. Same origin, https. Events are signed; the key is at https://w3gent.vercel.app/events.pub.pem.",
+      "properties": { "endpoint": { "type": "string", "format": "uri", "pattern": "^https://" } }
+    },
     "capabilities": {
       "type": "array",
       "maxItems": 100,
