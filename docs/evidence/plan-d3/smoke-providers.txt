@@ -1,0 +1,34 @@
+PASS VoltParts agent-manifest.json is public with CORS *
+PASS VoltParts parts_supply.network.json is public with CORS *
+PASS VoltParts links.json is public with CORS *
+PASS VoltParts bridge/agent-manifest.json is public with CORS *
+PASS VoltParts /.well-known/w3gent.json 200 CORS * version w3gent.capabilities/v1
+PASS VoltParts shares its booking as a window write
+PASS VoltParts receipts/check answers ok false for a made-up reference
+PASS VoltParts /api/admin/inventory without a cookie is refused
+PASS VoltParts free AI refuses a foreign Origin
+PASS VoltParts free AI lists exactly the free model
+PASS VoltParts CSP on / (frame-ancestors 'self')
+PASS VoltParts CSP on /bridge/action-bridge.html (frame-ancestors absent)
+PASS VoltParts CSP on /admin (frame-ancestors 'none')
+PASS Mendwell agent-manifest.json is public with CORS *
+PASS Mendwell repair_service.network.json is public with CORS *
+PASS Mendwell links.json is public with CORS *
+PASS Mendwell bridge/agent-manifest.json is public with CORS *
+PASS Mendwell /.well-known/w3gent.json 200 CORS * version w3gent.capabilities/v1
+PASS Mendwell shares its booking as a window write
+PASS Mendwell receipts/check answers ok false for a made-up reference
+PASS Mendwell /api/admin/inventory without a cookie is refused
+PASS Mendwell free AI refuses a foreign Origin
+PASS Mendwell free AI lists exactly the free model
+PASS Mendwell CSP on / (frame-ancestors 'self')
+PASS Mendwell CSP on /bridge/action-bridge.html (frame-ancestors absent)
+PASS Mendwell CSP on /admin (frame-ancestors 'none')
+PASS VoltParts public availability feed has the watch shape (8 items, revision 6)
+PASS Mendwell's network names W3GENT as a partner
+PASS W3GENT's bridge manifest names bridge-actions.js
+PASS check_partner: VoltParts can be called from Mendwell
+PASS check_partner: Mendwell can be called from VoltParts
+PASS no response body contains a key or backend secret (31 responses scanned)
+
+All checks passed

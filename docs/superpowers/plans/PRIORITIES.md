@@ -69,7 +69,7 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [ ] **Differentiators (agreed 28 Nov, fixed scope: all seven, fully built, none skipped).** From a survey of the 124 sites in Rayo's index, spec §7 and the judging criteria: checking, auditing and ranking sites is saturated (about 25 entrants), while nobody does background or event-driven agents, owner analytics, mobile or receipts across sites. W3GENT's server and database are the advantage. They are built before Plan 8, in plans written one at a time:
   1. **"Who's waiting": demand signals for owners.** A verified site owner sees, per declared item, how many workspaces watch it, how many joined today and the conditions they use. Counts only, with a minimum group size so no person is identifiable, and no personal data. Shown on the owner's site page and in the provider's own view.
   2. **Installable agent inbox (mobile).** W3GENT as an installable web app (manifest, icons, offline shell), with one inbox where background agents report: alerts, receipts, and items waiting for the person's confirmation. Push already exists; it must work on Android Chrome. Spec §7 "Mobile application integration".
-  3. **Event callbacks to the calling site.** When a watch that another site started fires, W3GENT sends that site a signed event (Ed25519; no personal data; only if the visitor ticked "also tell <site>" in W3GENT's window), to an endpoint the site declares. The site's own agent follows up. Mendwell implements the receiving side and offers "your part is in, book the repair?". Spec §7 "looping and event-based agent implementations".
+  3. **Event callbacks to the calling site** (done 3 Dec, evidence `docs/evidence/plan-d3`; the full browser path is the owner's check). When a watch that another site started fires, W3GENT sends that site a signed event (Ed25519; no personal data; only if the visitor ticked "also tell <site>" in W3GENT's window), to an endpoint the site declares. The site's own agent follows up. Mendwell implements the receiving side and offers "your part is in, book the repair?". Spec §7 "looping and event-based agent implementations".
   4. **Watches across two sites.** One alert when conditions on two providers' declared feeds are both true (for example a VoltParts part in stock and a Mendwell slot within 2 days). It offers a two-step plan, each step in that provider's own window, with both receipts kept. Mendwell declares a watchable slots feed.
   5. **A watchable-feed standard, with outreach.** A "make your site watchable" generator and validator (in the app and in `community/`); JSON Feed (jsonfeed.org) accepted as a feed shape; Docs. The owner asks entrants with changing public data to declare feeds (candidates: Deadline Desk, Bounty Desk, Recalled?, Trial Readout, Disruption Ledger, Kasirku, boond).
   6. **Receipts wallet.** Every provider receipt from alerts, embeds, partner calls and two-site plans in one place, re-checked against the provider's own verify link, exportable, and included in the hash-linked activity. It builds on action attempts.
@@ -129,6 +129,15 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [ ] After all hackathon gates: agentify workspace (owner wants it started if time allows).
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
+
+Differentiator 3 (final review, 3 Dec):
+- [ ] A second caller's tick silently stops telling the first; the window doesn't say so.
+- [ ] The window shows the box unticked when the caller is already told.
+- [ ] Callback answers of 4xx other than 410 are retried.
+- [ ] A draft or ticked create makes three outbound fetches against an allowance sized for two.
+- [ ] Adding a callback records no activity entry.
+- [ ] `patch-runtime.mjs` doesn't syntax-check `action-transport.js`.
+- [ ] The capabilities v1 schema gained `events` without a version bump.
 
 O3 (final review, 3 Dec):
 - [ ] Unknown action names and made-up callers are counted; a hook-sourced "new site called you" isn't labelled as the hook's.

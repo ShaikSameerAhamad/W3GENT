@@ -31,6 +31,8 @@ workers_dev = true
 MODE = "b"
 PARTNER = "https://voltparts-agentic.vercel.app"
 SITE_ORIGIN = "https://mendwell-agentic.vercel.app"
+# W3GENT's callback key (base64 of the raw Ed25519 key published at https://w3gent.vercel.app/events.pub.pem).
+W3GENT_EVENTS_KEY = "QO2BR087uGxsOa3Lb+toz4U5YC4zumAt4Lr66aLnVT4="
 FREE_LLM_ENABLED = "true"
 FREE_MODELS = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 LLM_IP_10MIN = "40"
