@@ -1,6 +1,6 @@
-// Made with W3GENT · w3gent-kit-v1 · placeholder key, set at deploy
+// Made with W3GENT · w3gent-kit-v1 · 2026-12-03 · network source d59fcf960429
 // The key is public. It only counts reports that come from this site's own address.
-const KEY = "w3rk_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+const KEY = "w3rk_AU7w93yXZ58YNRNR0rZRpAO-CKUFht19iUH5XLQ4aws";
 const URL_ = "https://w3gent.vercel.app/api/public/calls";
 const totals = new Map();
 // Outside a page (a test run, a build script) nothing is counted.
