@@ -19,6 +19,18 @@ const nextConfig: NextConfig = {
       { source: "/textures/:path*", headers: immutable },
       { source: "/vendor/:path*", headers: immutable },
       ...staticHeaders(),
+      // A page request marked as a router prefetch that asks for no page data (never sent by a browser)
+      // makes Next's renderer throw, and its error page loses the middleware's headers. Next hides
+      // these request headers from middleware, so the error page is locked down here instead.
+      {
+        source: "/:path*",
+        has: [{ type: "header" as const, key: "next-router-prefetch" }],
+        missing: [{ type: "header" as const, key: "rsc" }],
+        headers: [
+          { key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" },
+          { key: "X-Robots-Tag", value: "noindex" },
+        ],
+      },
     ];
   },
 };
