@@ -83,7 +83,7 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
     - the public dashboard link, showing Health only until O2;
     - the landing page buttons;
     - clickable mockups of Overview and Inbox shown to the owner before any code.
-  - **O2: owner analytics and the watcher area.** D1 plan's Worker and provider tasks (items 1, 2, 6), built into the new structure, plus:
+  - [x] **O2: owner analytics and the watcher area** (done 3 Dec, evidence `docs/evidence/plan-o2`; the owner-run checks listed there are still pending; PR awaiting the owner). D1 plan's Worker and provider tasks (items 1, 2, 6), built into the new structure, plus:
     - Callers through W3GENT, as daily totals;
     - the Overview cards and "Since your last visit";
     - owner push alerts;
