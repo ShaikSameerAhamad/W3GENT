@@ -27,13 +27,14 @@ export function addWatch({ existing, name, origin, networkUrl, actionName, feedU
   }
   if (originOf(feedUrl) !== origin) return no("off_origin");
   if (!ACTION.test(actionName)) return no("action_name");
-  if (!itemKey || !fields?.length) return no("fields");
+  if (!itemKey || !fields?.length || fields.length > 20) return no("fields");
 
   const fresh = declarationFor({ site: { origin, networkUrl }, name: name?.trim() || "", caps: [{ actionName, effect: "read" }], choices: { watch: { actionName, feedUrl, itemKey, fields } } });
   if (!old) return { ok: true, declaration: fresh, replaced: false };
   const entry = old.capabilities.find((c) => c.action_name === actionName);
   if (entry && entry.effect !== "read") return no("not_a_read");
+  if (!entry && old.capabilities.length >= 100) return no("full");
   const added = fresh.capabilities[0];
-  const capabilities = entry ? old.capabilities.map((c) => (c === entry ? { ...c, watch: { ...added.watch, ...(c.watch?.followup_action ? { followup_action: c.watch.followup_action } : {}) } } : c)) : [...old.capabilities, added];
+  const capabilities = entry ? old.capabilities.map((c) => (c === entry ? { ...c, watch: { ...added.watch, min_poll_interval_seconds: Math.max(60, c.watch?.min_poll_interval_seconds ?? 60), ...(c.watch?.followup_action ? { followup_action: c.watch.followup_action } : {}) } } : c)) : [...old.capabilities, added];
   return { ok: true, declaration: { ...old, capabilities }, replaced: Boolean(entry?.watch) };
 }

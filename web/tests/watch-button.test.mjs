@@ -55,3 +55,33 @@ test("a missing or crafted link is refused", () => {
   assert.ok(parseWatchLink(q({})));
   for (const over of [{ provider: undefined }, { provider: "javascript:alert(1)" }, { provider: "https://shop.example/x" }, { item: "" }, { item: "a".repeat(101) }, { field: "a b" }, { op: "ne" }, { value: "" }, { value: "x" }, { value: "Infinity" }, { action: "Bad Name" }, { value: undefined }]) assert.equal(parseWatchLink(q(over)), null, JSON.stringify(over));
 });
+
+test("review: loaded before the page is parsed, the button waits for its label", () => {
+  let Tag;
+  let ready;
+  const links = [];
+  let text = "";
+  class HTMLElement {
+    getAttribute() {
+      return null;
+    }
+    get textContent() {
+      return text;
+    }
+    attachShadow() {
+      return { replaceChildren: (...n) => links.push(...n) };
+    }
+  }
+  vm.runInNewContext(norm("../../community/button/w3gent-watch.js"), {
+    HTMLElement,
+    URLSearchParams,
+    location: { origin: "https://shop.example" },
+    customElements: { get: () => undefined, define: (_, c) => (Tag = c) },
+    document: { readyState: "loading", addEventListener: (_, f) => (ready = f), createElement: (t) => ({ tag: t }) },
+  });
+  new Tag().connectedCallback();
+  assert.equal(links.length, 0);
+  text = "Tell me";
+  ready();
+  assert.equal(links.find((n) => n.tag === "a").textContent, "Tell me");
+});

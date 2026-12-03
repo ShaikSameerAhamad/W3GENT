@@ -81,4 +81,4 @@ Copy the file to your site (no third-party script needed) and add:
 <w3gent-watch provider="https://your-site.example" item="BAT-1" field="stock" op="gt" value="0">Tell me when it's back</w3gent-watch>
 ```
 
-It is a link to W3GENT. The visitor sees what will be checked, read fresh from your declaration, and confirms there. Your site gets nothing back. `provider` defaults to the page's origin, `op` to `gt`, `value` to `0`; `action` names the watchable action when you declare more than one.
+It is a link to W3GENT. The visitor sees what will be checked, read fresh from your declaration, and confirms there. Your site gets no visitor details (its watch counts include these watches). `provider` defaults to the page's origin, `op` to `gt`, `value` to `0`; `action` names the watchable action when you declare more than one.

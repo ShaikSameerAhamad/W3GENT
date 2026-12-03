@@ -50,3 +50,14 @@ test("it refuses what it can't merge safely", () => {
   ];
   for (const [over, reason] of cases) assert.deepEqual(addWatch({ ...input, ...over }), { ok: false, reason }, reason);
 });
+
+test("review: a replaced watch keeps the provider's slower checks; a full file or too many fields is refused", () => {
+  const o = volt.provider.origin;
+  const slow = { ...volt, capabilities: [{ ...volt.capabilities[0], watch: { ...volt.capabilities[0].watch, min_poll_interval_seconds: 900 } }] };
+  const base = { ...input, origin: o, networkUrl: "", feedUrl: o + "/f.json", existing: { status: "found", declaration: slow } };
+  const r = addWatch({ ...base, actionName: "get_part_availability" });
+  assert.equal(r.declaration.capabilities[0].watch.min_poll_interval_seconds, 900);
+  const full = { ...volt, capabilities: Array.from({ length: 100 }, (_, i) => ({ action_name: "a" + i, effect: "read", reuse: "read" })) };
+  assert.deepEqual(addWatch({ ...base, existing: { status: "found", declaration: full } }), { ok: false, reason: "full" });
+  assert.deepEqual(addWatch({ ...input, fields: Array.from({ length: 21 }, (_, i) => "f" + i) }), { ok: false, reason: "fields" });
+});

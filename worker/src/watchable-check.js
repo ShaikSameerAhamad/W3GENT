@@ -6,12 +6,15 @@ import { fetchDeclaration } from "./declaration.js";
 import { feedItems } from "./watch-core.js";
 
 const FEED_BYTES = 262144;
+// Up to four reads in one check, inside the 25 s W3GENT's page waits.
+const TIMEOUT_MS = 5000;
+const MAX_FEEDS = 3;
 const ORIGIN = "https://w3gent.vercel.app";
 const FIELD = /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/;
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
-export function fetchPublicFeed(url, { allowLoopback = false, fetchImpl } = {}) {
-  return safeFetchText(url, { maxBytes: FEED_BYTES, allowLoopback, headers: { origin: ORIGIN, accept: "application/json" }, ...(fetchImpl ? { fetchImpl } : {}) });
+export function fetchPublicFeed(url, { allowLoopback = false, fetchImpl, timeoutMs } = {}) {
+  return safeFetchText(url, { maxBytes: FEED_BYTES, allowLoopback, headers: { origin: ORIGIN, accept: "application/json" }, ...(fetchImpl ? { fetchImpl } : {}), ...(timeoutMs ? { timeoutMs } : {}) });
 }
 
 function parseItems(text) {
@@ -51,9 +54,10 @@ export async function checkWatchable(origin, { allowLoopback = false, fetchImpl 
     checks.push({ id, label, pass, ...(pass ? {} : { fix }), ...(action ? { action } : {}) });
     return pass;
   };
-  const done = () => ({ ok: checks.every((c) => c.pass), checks });
+  let skipped = 0;
+  const done = () => ({ ok: checks.every((c) => c.pass), checks, ...(skipped ? { skipped } : {}) });
 
-  const got = await fetchDeclaration(origin, { allowLoopback, ...(fetchImpl ? { fetchImpl } : {}) });
+  const got = await fetchDeclaration(origin, { allowLoopback, timeoutMs: TIMEOUT_MS, ...(fetchImpl ? { fetchImpl } : {}) });
   const why = got.status === "none" ? "Publish a file at /.well-known/w3gent.json." : got.status === "unavailable" ? "It couldn't be read just now. Check the site is up and try again." : `It isn't a valid declaration (${got.reason}). ${UNREAD[got.reason] ?? "Make one with the generator."}`;
   if (!step("declaration", "A valid /.well-known/w3gent.json", got.status === "declared", why)) return done();
   const d = got.declaration;
@@ -61,10 +65,11 @@ export async function checkWatchable(origin, { allowLoopback = false, fetchImpl 
   const watchable = Object.values(d.capabilities).filter((c) => c.effect === "read" && c.watch);
   if (!step("watch", "A read action with a watch block", watchable.length > 0, "Add a watch block to one of your read actions.")) return done();
 
-  for (const c of watchable.slice(0, 3)) {
+  skipped = Math.max(0, watchable.length - MAX_FEEDS);
+  for (const c of watchable.slice(0, MAX_FEEDS)) {
     const w = c.watch;
     const at = (id, label, pass, fix) => step(id, label, pass, fix, c.actionName);
-    const read = await fetchPublicFeed(w.feed_url, { allowLoopback, fetchImpl });
+    const read = await fetchPublicFeed(w.feed_url, { allowLoopback, fetchImpl, timeoutMs: TIMEOUT_MS });
     if (!at("feed", "The feed can be read (at most 256 KB, no redirect)", read.ok, UNREAD[read.reason] ?? "It couldn't be read just now.")) break;
     if (!at("cors", "The feed is open to browsers (CORS *)", read.headers?.get?.("access-control-allow-origin") === "*", "Serve it with Access-Control-Allow-Origin: *")) break;
     const items = parseItems(read.text);

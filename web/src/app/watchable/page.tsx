@@ -7,6 +7,7 @@ import PublicShell from "@/components/shell/PublicShell";
 import { addWatch, type ExistingDeclaration } from "@/lib/app/watchable.js";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
 
+type Result = { ok: boolean; checks: Check[]; skipped?: number };
 type Check = { id: string; label: string; pass: boolean; fix?: string; action?: string };
 type Fields = { items: number; keys: string[]; numericFields: string[]; existing: ExistingDeclaration; origin: string; feedUrl: string };
 
@@ -17,6 +18,7 @@ const READ_WORDS: Record<string, string> = {
   not_found: "There's nothing at that address (404).",
   too_large: "That feed is larger than 256 KB.",
   redirects: "That address redirects. Give the feed's final address.",
+  unreadable: "That address couldn't be read just now.",
   rate_limited: "Too many checks from this network today. Try again tomorrow.",
 };
 const MAKE_WORDS: Record<string, string> = {
@@ -28,7 +30,8 @@ const MAKE_WORDS: Record<string, string> = {
   network_url: "Give your agent network's address, on the same site as the feed.",
   name: "Give your site's name.",
   action_name: "An action name is lowercase letters, numbers and _, such as get_stock.",
-  fields: "Pick the item key and at least one number.",
+  fields: "Pick the item key and 1 to 20 numbers.",
+  full: "Your w3gent.json already lists 100 actions, the most it can hold.",
 };
 const field = "w-full rounded-lg border border-line bg-well px-3 py-2 text-sm text-ink";
 
@@ -48,7 +51,7 @@ const words = (reason: string) => READ_WORDS[reason] ?? reasonSentence(reason);
 
 export default function Watchable() {
   const [site, setSite] = useState("");
-  const [result, setResult] = useState<{ ok: boolean; checks: Check[] } | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [form, setForm] = useState({ feedUrl: "", name: "", networkUrl: "", actionName: "" });
@@ -110,6 +113,7 @@ export default function Watchable() {
         {result ? (
           <div className="space-y-2" data-testid="check-result">
             <p role="status" className="text-sm font-medium">{result.ok ? "W3GENT can watch this site." : "Not watchable yet."}</p>
+            {result.skipped ? <p className="text-sm text-muted">Only the first 3 watched actions were tested ({result.skipped} more).</p> : null}
             <ul className="space-y-1.5 text-sm">
               {result.checks.map((c, i) => (
                 <li key={i}>
@@ -192,7 +196,7 @@ export default function Watchable() {
         </p>
         <pre className="overflow-auto rounded-xl border border-line bg-well p-4 font-mono text-[11px] text-dim">{`<script src="/watch-button.js" defer></script>
 <w3gent-watch item="BAT-1" field="stock" op="gt" value="0">Tell me when it's back</w3gent-watch>`}</pre>
-        <p className="text-muted">It opens W3GENT, where the visitor checks and confirms. Your site gets nothing back.</p>
+        <p className="text-muted">It opens W3GENT, where the visitor checks and confirms. Your site gets no visitor details.</p>
       </section>
     </PublicShell>
   );

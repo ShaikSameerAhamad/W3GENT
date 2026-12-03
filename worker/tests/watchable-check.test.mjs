@@ -90,3 +90,29 @@ test("the field lookup names the keys and numbers, with the existing declaration
   const jf = (await fields(env(), FEED_URL)).json;
   assert.deepEqual([jf.keys, jf.numericFields], [["id"], ["stock"]]);
 });
+
+test("review: an existing file is returned only when W3GENT accepts it, and each other answer is classed right", async () => {
+  const bad = { ...VOLT_DECL, capabilities: [{ ...VOLT_DECL.capabilities[0], effect: "Read" }] };
+  const cases = [
+    [bad, { status: "invalid" }],
+    ["<!doctype html><title>app</title>", { status: "none" }],
+    [410, { status: "none" }],
+    [403, { status: "invalid" }],
+    [429, { status: "unavailable" }],
+  ];
+  for (const [decl, expected] of cases) {
+    up({ decl });
+    assert.deepEqual((await fields(env(), FEED_URL)).json.existing, expected, String(decl).slice(0, 20));
+  }
+  up({ feed: 500 });
+  assert.deepEqual((await fields(env(), FEED_URL)).json, { ok: false, reason: "unreadable" });
+});
+
+test("review: more than three watched actions is said, and each fetch has 5 s", async () => {
+  const caps = [1, 2, 3, 4].map((n) => ({ ...VOLT_DECL.capabilities[0], action_name: "read_" + n }));
+  up({ decl: { ...VOLT_DECL, capabilities: caps } });
+  const r = (await check(env(), BASE)).json;
+  assert.equal(r.skipped, 1);
+  const src = (await import("node:fs")).readFileSync(new URL("../src/watchable-check.js", import.meta.url), "utf8");
+  assert.match(src, /TIMEOUT_MS = 5000/);
+});

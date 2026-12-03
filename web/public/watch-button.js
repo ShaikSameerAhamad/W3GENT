@@ -13,6 +13,11 @@
     "w3gent-watch",
     class extends HTMLElement {
       connectedCallback() {
+        // Loaded without defer, the element exists before its label has been read.
+        if (document.readyState === "loading") return document.addEventListener("DOMContentLoaded", () => this.render(), { once: true });
+        this.render();
+      }
+      render() {
         const get = (name, fallback) => this.getAttribute(name) ?? fallback;
         const query = new URLSearchParams({ provider: get("provider", location.origin), item: get("item", ""), field: get("field", ""), op: get("op", "gt"), value: get("value", "0") });
         if (get("action", null)) query.set("action", get("action", ""));

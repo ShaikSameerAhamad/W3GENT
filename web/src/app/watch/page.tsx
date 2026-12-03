@@ -1,6 +1,6 @@
 "use client";
 // Where a <w3gent-watch> button lands: what W3GENT would check, read fresh from the provider, and
-// nothing is created until the visitor presses Start.
+// no watch is created until the visitor presses Start.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { parseWatchLink, type WatchLink } from "@/lib/agentic/watch-link.js";
@@ -8,7 +8,7 @@ import { pushState, subscribe } from "@/lib/agentic/push-client.js";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
 import PublicShell from "@/components/shell/PublicShell";
 
-type Draft = { provider: { name: string; origin: string }; field: string; trueNow: boolean; current: { value: number; sourceTime: string | null }; describe: { title: string } };
+type Draft = { provider: { name: string; origin: string }; followupAction: string | null; field: string; trueNow: boolean; current: { value: number; sourceTime: string | null }; describe: { title: string } };
 type State = { step: "loading" } | { step: "refused"; reason: string } | { step: "draft"; body: WatchLink; draft: Draft; offer: boolean } | { step: "done"; id: string; title: string; existing: boolean; alertsOn: boolean };
 
 const post = async (path: string, body?: unknown) => {
@@ -70,13 +70,17 @@ export default function WatchFromLink() {
       {state.step === "refused" ? <p role="alert" className="text-sm">{state.reason}</p> : null}
       {state.step === "draft" ? (
         <section data-testid="watch-link" className="space-y-3">
+          <p className="break-all text-sm">
+            A watch on <span className="font-mono font-medium">{new URL(state.draft.provider.origin).host}</span>
+          </p>
           <h1 className="text-xl font-semibold tracking-tight">{state.draft.describe.title}</h1>
-          <p className="break-all font-mono text-xs text-muted">{state.draft.provider.origin}</p>
+          <p className="text-xs text-faint">The names above are the site&apos;s own words.</p>
           <p className="text-sm">
             Now: {state.draft.field} is {state.draft.current.value}.
           </p>
           <p className="text-sm text-muted">
             W3GENT&apos;s server checks {state.draft.provider.name}&apos;s public feed {every(state.body.cadence)}, even with every tab closed, and alerts you once when this becomes true. Nothing is reserved.
+            {state.draft.followupAction ? ` The alert offers the site's "${state.draft.followupAction}", confirmed in its own window.` : null}
           </p>
           {state.draft.trueNow ? <p className="text-sm text-muted">This is already true now. You&apos;ll be alerted the next time it becomes true after being false.</p> : null}
           {state.offer ? (
