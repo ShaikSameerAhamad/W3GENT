@@ -1,4 +1,5 @@
 "use client";
+import { ensureWorkspace } from "@/lib/app/ensure.js";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -35,7 +36,7 @@ export default function Onboarding() {
     setAddress(value);
     setBusy(true);
     setProblem(null);
-    await fetch("/api/workspace/ensure", { method: "POST" }).catch(() => null);
+    await ensureWorkspace();
     const r = await importSite(value, { ask, source: "url", review }).catch(() => ({ ok: false as const, reason: "unknown" }));
     if (!r.ok) {
       setProblem({ reason: r.reason, detail: "detail" in r ? (r.detail as string | undefined) : undefined });
@@ -143,7 +144,7 @@ export default function Onboarding() {
             <span className="ml-auto rounded-full border border-good/25 bg-good/10 px-2.5 py-1 text-[11px] text-good">Healthy</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
-            {["Who's waiting", "Calls", "Alert → order"].map((l) => (
+            {["Who's waiting", "Calls", "Alert → receipt"].map((l) => (
               <div key={l} className="rounded-xl border border-white/5 bg-raised p-3">
                 <span className="text-[11px] text-faint">{l}</span>
                 <span className="mt-2 block h-5 w-12 rounded bg-white/12" />

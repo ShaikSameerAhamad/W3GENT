@@ -42,7 +42,7 @@ export async function recheck(watch, { ask, fetchImpl = (...a) => fetch(...a) })
   if (new TextEncoder().encode(body).length > MAX_BYTES) return { ok: false, reason: "invalid_feed" };
   const item = readFeedItem(body, watch.itemKey, watch.itemValue, watch.field);
   if (!item.ok) return item;
-  return { ok: true, value: item.value, trueNow: evaluate(watch, item.value), sourceTime: item.sourceTime };
+  return { ok: true, value: item.value, trueNow: evaluate(watch, item.value), sourceTime: item.sourceTime, revision: item.revision };
 }
 
 export function prefillArgs(schema, watch) {

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { ensureWorkspace } from "@/lib/app/ensure.js";
 
 export type WorkspaceStatus = "loading" | "ready" | "no_cookie" | "backend_unavailable" | "limited";
 export type Workspace = { id: string; createdAt: string };
@@ -17,14 +18,10 @@ export function useWorkspace(): WorkspaceView {
 
   const refresh = useCallback(async () => {
     try {
-      // The first ensure only sets the cookie; the second, sent with it, creates the workspace.
-      // Still "pending" after the second call means this browser didn't keep the cookie.
-      const ensure = async () => {
-        const r = await fetch("/api/workspace/ensure", { method: "POST", cache: "no-store" });
-        return { status: r.status, body: await r.json().catch(() => null) };
-      };
-      let ensured = await ensure();
-      if (ensured.body?.pending) ensured = await ensure();
+      // The page's one shared ensure (two at once could each set a different cookie). Still
+      // "pending" after it means this browser didn't keep the cookie.
+      const ensured = await ensureWorkspace();
+      if (ensured.status === 0) return setState({ status: "backend_unavailable" });
       if (ensured.status === 429) return setState({ status: "limited" });
       if (ensured.status >= 500) return setState({ status: "backend_unavailable" });
       if (ensured.body?.pending) return setState({ status: "no_cookie" });

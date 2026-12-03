@@ -83,5 +83,17 @@ check("/app/sites/<id> redirects to /app/s/<id>", oldSite.status === 308 && (old
 check("/app/s/<id> serves the site area", (await get("/app/s/site_000000000000")).status === 200);
 const noDash = await get("/d/" + "x".repeat(43));
 check("an unknown public dashboard is 404 and noindex", noDash.status === 404 && noDash.headers.get("x-robots-tag") === "noindex", `status ${noDash.status}, x-robots-tag ${noDash.headers.get("x-robots-tag")}`);
+// O2: installable app, offline page, owner analytics and the public demand route.
+const mf = await get("/manifest.webmanifest");
+const mfBody = await mf.json().catch(() => ({}));
+check("/manifest.webmanifest opens on the Inbox, standalone", mf.status === 200 && mfBody.start_url === "/app/inbox" && mfBody.display === "standalone" && (mfBody.icons || []).length === 3, `status ${mf.status}`);
+const offline = await get("/offline.html");
+check("/offline.html is the offline page", offline.status === 200 && (await offline.text()).includes("You're offline"), `status ${offline.status}`);
+const swText = await (await get("/sw.js")).text();
+check("/sw.js keeps only the shell cache", swText.includes('"w3gent-shell-v1"') && swText.includes('"/offline.html"'), "");
+const noWs = await get("/api/sites/site_000000000000/analytics");
+check("analytics without a workspace is refused", noWs.status === 401, `status ${noWs.status}`);
+const badKey = await get("/api/public/demand?origin=" + encodeURIComponent("https://voltparts-agentic.vercel.app"), { headers: { authorization: "Bearer w3dk_" + "x".repeat(43) } });
+check("/api/public/demand refuses a wrong key", badKey.status === 401, `status ${badKey.status}`);
 console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed");
 process.exit(failed ? 1 : 0);

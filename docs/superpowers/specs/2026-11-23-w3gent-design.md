@@ -428,6 +428,20 @@ WebAgentica (MIT Media Lab's Project NANDA and USI, Apache-2.0, `github.com/proj
 - **"At most."** Before a live test or Compare, W3GENT says what the pinned runtime allows per message: 24 agent calls, 4 partner calls (1 per partner site) and 90 seconds.
 - **Credits and independence.** Docs and the README credit WebAgentica. W3GENT says it "reads" their packages and publishes an index in their format, and never says "official" or "partnered". Concepts such as signed packages, run plans and "requirements are not permissions" are credited to them.
 
+### 7.15 Owner value, inbox, receipts and operations (amendment, 1 Dec)
+
+Built in O2 (`docs/superpowers/plans/2026-12-01-w3gent-o2-owner-analytics-watcher.md`), with the owner workspace design (`2026-12-01-w3gent-owner-workspace-design.md`) and the Worker and provider tasks of the D1 plan.
+- **Privacy floor.** Every number an owner sees that comes from watchers is a count of distinct workspaces; under 3 it is hidden ("fewer than 3"), and an item with fewer than 3 watchers isn't named. Demand is per origin, so it is shown only for sites at the root of their origin.
+- **Demand keys.** A verified owner can create one key per site (`w3dk_…`, shown once, stored hashed) so their own server reads the same counts from `/api/public/demand`. It stops working when the verification fails, the base changes or a new key replaces it.
+- **Receipt check links.** A provider's window may return a `verifyUrl` on its own origin. W3GENT reads it from its server (SSRF guard, 8 s, 4 KB) and stores only the reference, a status word and the time. VoltParts and Mendwell answer status only, with a token derived from the receipt's own proof.
+- **Receipt evidence.** An alert's attempt keeps what was true when the visitor confirmed: the value, revision and source time from the browser's recheck, and the hash of the provider's declaration.
+- **What a call is.** Through W3GENT: a share link or embed run of a read action, and a write outcome from a share link, an embed or an alert. Watch starts and alerts aren't calls. Calls are kept as daily totals per site base, caller, action, channel and outcome, for 90 days, counted from O2's deploy.
+- **Site events and owner alerts.** An hourly pass (minute 47 of the every-minute cron) re-checks every verified site's files, oldest first and within the free plan's subrequest budget, and records site events: a check that started failing, files that changed, a waiting milestone (3, 10, 25, 50, 100), a new calling site. A verified owner gets at most one push per site per day bundling them, and can turn it off per site. Analytics are per site and shared by every workspace that verified it; keys, alerts and dashboards are per workspace.
+- **Drift Guard.** A watch saves the hashes of the provider's manifest, network file and declaration when it starts. On an alert, the browser compares them before the provider's window can open; a change, or files it can't read, needs the visitor's "I've reviewed these changes".
+- **The installable app.** A web app manifest and icons, and a service worker that caches exactly the offline page and one icon (this reverses Plan 6's "caches nothing" for those two files only) and never an API answer.
+- **Measurement.** Daily totals in `product_stats`, written by the routes that see each event. No third-party analytics and no public route.
+- **Operations.** An owner-only console runs as a separate Worker, `w3gent-ops`, on its own `workers.dev` address behind Cloudflare Access. The Worker checks Access's signed token on every request and refuses by default. It shows growth, system health and abuse counts, and records three actions: hide a listing, pause a site's call hook, revoke a public dashboard or share. It never shows secrets, push endpoints or anything a person typed.
+
 ## 8. Decided by the owner (23 Nov)
 
 - Keep the whole product scope and present W3GENT as one whole; the hackathon is a milestone.

@@ -30,9 +30,18 @@ IP_WATCHABLE_READS_DAY = "300"
 WS_PACKAGE_CHECKS_DAY = "30"
 WS_FILE_CHECKS_DAY = "100"
 IP_DASHBOARD_READS_DAY = "600"
+# O2: who's waiting (public demand reads per IP and per demand key).
+IP_DEMAND_READS_DAY = "300"
+DEMAND_READS_DAY = "500"
+# O2: calls through W3GENT are counted from this day (set at deploy).
+CALLS_COUNTING_SINCE = "2026-12-02"
+# O2: the hourly owner pass (minute 47 of the every-minute cron): verified sites re-checked and owner pushes per run.
+OWNER_RECHECK_PER_RUN = "6"
+OWNER_PUSH_PER_RUN = "3"
 # Web Push (Plan 6): the public VAPID key; its private half is the secret VAPID_PRIVATE_JWK.
 VAPID_PUBLIC_KEY = "BNh9oVKZG5S-BbwklEw40r_VrNAP8tml2f_cXJGOTh6-hQrL4Q9wa1EbznR6l8B8ByTx8kLo0OJMglcycNQs2NQ"
 
-# Daily recheck of public listings and watched declarations (Plans 4, 6); watch checks every minute (Plan 6).
+# Daily recheck of public listings and watched declarations (Plans 4, 6); watch checks every minute (Plan 6);
+# the hourly owner pass on its own trigger (O2).
 [triggers]
-crons = ["17 3 * * *", "* * * * *"]
+crons = ["17 3 * * *", "* * * * *", "47 * * * *"]

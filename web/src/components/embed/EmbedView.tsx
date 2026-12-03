@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EmbedView as View } from "@/server/embed-headers.js";
 import { formFields, collectArgs, type FormField } from "@/lib/agentic/schema-form.js";
-import { runRead, runWrite, viewerFields, type BridgeClientClass, type ResultRow, type WriteResult } from "@/lib/agentic/embed-run.js";
+import { runRead, runWrite, viewerFields, eventBody, type BridgeClientClass, type ResultRow, type WriteResult } from "@/lib/agentic/embed-run.js";
 import { acceptHello, guessHost, post } from "@/lib/agentic/embed-envelope.js";
 
 // Exact copy (plan Global Constraints).
@@ -119,7 +119,11 @@ export default function EmbedView({ view, token }: { view: View; token: string }
     setProblem(null);
     const r = await runRead({ bridgeUrl: view.capability!.bridgeUrl, actionName: view.capability!.actionName, effect: view.capability!.effect, args: got.args, Client });
     setBusy(false);
-    if (r.ok) setRows(r.rows);
+    if (r.ok) {
+      setRows(r.rows);
+      // One run of the provider's read through W3GENT: a call the site's owner sees (design 7.15).
+      void event("read_ran");
+    }
     else setProblem(READ_PROBLEMS[r.reason] ?? `${providerName} didn't answer: ${r.detail}`);
   };
 
@@ -130,7 +134,7 @@ export default function EmbedView({ view, token }: { view: View; token: string }
   }, [Client]);
 
   const event = (kind: string) =>
-    fetch(`/api/embeds/${token}/events`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind }) }).catch(() => null);
+    fetch(`/api/embeds/${token}/events`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(eventBody(kind, framed)) }).catch(() => null);
 
   // Called in the viewer's click: runWrite opens the provider's window before anything awaits.
   const write = () => {
@@ -155,7 +159,7 @@ export default function EmbedView({ view, token }: { view: View; token: string }
         await fetch("/api/action-attempts", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ shareToken: token, status: r.outcome, ...(r.reference ? { providerReference: r.reference } : {}), ...(r.summary ? { summary: r.summary } : {}) }),
+          body: JSON.stringify({ shareToken: token, status: r.outcome, ...(r.reference ? { providerReference: r.reference } : {}), ...(r.summary ? { summary: r.summary } : {}), ...(r.verifyUrl ? { verifyUrl: r.verifyUrl } : {}) }),
         }).catch(() => null);
       }
     });
@@ -246,7 +250,7 @@ export default function EmbedView({ view, token }: { view: View; token: string }
 
           {!isWrite && rows ? (
             <section aria-label="Result" className="space-y-2">
-              <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-1 text-sm">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
                 {rows.map((r) => (
                   <div key={r.label} className="contents">
                     <dt className="font-mono text-xs text-muted">{r.label}</dt>

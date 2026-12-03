@@ -1,29 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { ChangeItem } from "@/lib/agentic/diff.js";
+import { changeLine, type ChangeItem } from "@/lib/agentic/diff.js";
 
-const NOUN: Record<ChangeItem["kind"], string> = {
-  front_man: "front agent",
-  agent: "agent",
-  peer: "partner",
-  action: "action",
-  mcp: "MCP server",
-  allowed_peer: "allowed peer",
-  peer_policy: "peer policy",
-  private_field: "private-field rule",
-  coded_tools: "coded tools",
-  model_policy: "model policy",
-};
-
-// One plain line per change, e.g. "Added partner https://…".
-export function changeLine(item: ChangeItem): string {
-  if (item.kind === "coded_tools") return item.name === "true" ? "Now publishes coded tools" : "No longer publishes coded tools";
-  if (item.kind === "peer_policy") return `Changed peer policy to ${item.name}`;
-  if (item.kind === "front_man") return `Changed front agent to ${item.name}`;
-  if (item.kind === "model_policy") return "Changed model policy";
-  const verb = item.change === "added" ? "Added" : item.change === "removed" ? "Removed" : "Changed";
-  return `${verb} ${NOUN[item.kind]} ${item.name}`;
-}
+// One plain line per change lives in diff.js so plain modules (Drift Guard) share it.
+export { changeLine };
 
 type Pending = { items: ChangeItem[]; resolve: (ok: boolean) => void };
 

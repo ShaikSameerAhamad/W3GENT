@@ -18,6 +18,31 @@ export function createApi(fetchImpl = (...args) => fetch(...args)) {
   };
 }
 
+const OPS = { gt: ">", gte: "≥", equals: "=", lte: "≤", lt: "<" };
+const few = (n) => (n === null || n === undefined ? "fewer than 3" : String(n));
+// "Who's waiting on W3GENT": the same counts the owner sees on W3GENT, under the same floor of 3.
+export function renderDemand(r) {
+  const head = "<h2>Who's waiting on W3GENT</h2>";
+  if (r?.ok && r.configured === false) return `<section class="panel">${head}<p>Not connected. On W3GENT, verify this site, open it and create a demand key, then set it as this backend's W3GENT_DEMAND_KEY secret.</p></section>`;
+  if (!r?.ok) return `<section class="panel">${head}<p class="admin-msg">${escapeHtml(r?.reason || "W3GENT is unavailable. Try again later.")}</p></section>`;
+  const d = r.demand;
+  if (!d.items.length) return `<section class="panel">${head}<p>${d.hiddenItems ? "No item has 3 or more watchers yet." : "No one watches this site's items on W3GENT yet."}</p></section>`;
+  const items = d.items.map((i) => {
+    const conditions = i.conditions.map((c) => `<li>${escapeHtml(c.field)} ${escapeHtml(OPS[c.op] ?? c.op)} ${escapeHtml(c.value)} · ${escapeHtml(c.watching)}</li>`).join("");
+    const other = i.otherConditions !== 0 ? `<li>Other conditions · ${escapeHtml(few(i.otherConditions))}</li>` : "";
+    const from = i.startedFrom.length ? `<p>Started from: ${i.startedFrom.map((s) => `${escapeHtml(s.host === "w3gent.vercel.app" ? "W3GENT" : s.host)} ${escapeHtml(s.watching)}`).join(" · ")}</p>` : "";
+    return `<li><strong>${escapeHtml(i.item)} · ${escapeHtml(i.watching)} watching · ${escapeHtml(few(i.joinedToday))} joined today</strong><ul>${conditions}${other}</ul>${from}</li>`;
+  }).join("");
+  return `<section class="panel">${head}<p>Counts only: a number under 3 shows as "fewer than 3", and no one's identity or data is shared.</p><ul class="demand">${items}</ul></section>`;
+}
+
+// Loads and draws the panel into a node of its own, after the site's own sections.
+export async function mountDemand(api, root) {
+  const box = document.createElement("div");
+  root.append(box);
+  box.innerHTML = renderDemand(await api("demand"));
+}
+
 export const login = (api, password) => api("session", { method: "POST", body: { password } });
 export const logout = (api) => api("session", { method: "DELETE" });
 

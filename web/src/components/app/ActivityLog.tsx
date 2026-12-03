@@ -1,4 +1,5 @@
 "use client";
+import { ensureWorkspace } from "@/lib/app/ensure.js";
 import { useEffect, useState } from "react";
 import Skeleton from "@/components/app/Skeleton";
 
@@ -13,7 +14,7 @@ export default function ActivityLog() {
   const [chain, setChain] = useState<Chain | null>(null);
   useEffect(() => {
     void (async () => {
-      await fetch("/api/workspace/ensure", { method: "POST" }).catch(() => null);
+      await ensureWorkspace();
       fetch("/api/activity?limit=100", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error("activity " + r.status))))
         .then((d) => {

@@ -74,6 +74,20 @@ export const ALLOWED_ROUTES = [
   { method: "POST", path: "watches/external", slow: true },
   { method: "GET", pattern: /^watches\/wat_[0-9a-f]{12}\/events\/wev_[0-9a-f]{12}$/ },
   { method: "POST", pattern: /^watches\/wat_[0-9a-f]{12}\/events\/wev_[0-9a-f]{12}\/seen$/ },
+  // O2: owner analytics and the watcher area.
+  { method: "GET", pattern: new RegExp(`^sites/${SITE}/demand$`) },
+  { method: "POST", pattern: new RegExp(`^sites/${SITE}/demand-key$`) },
+  { method: "DELETE", pattern: new RegExp(`^sites/${SITE}/demand-key$`) },
+  // An owner's own server reads its demand with its key; the only route that forwards authorization.
+  { method: "GET", path: "public/demand", public: true, forwardAuth: true },
+  { method: "GET", path: "receipts" },
+  { method: "POST", path: "receipts/check", slow: true },
+  { method: "POST", pattern: /^receipts\/att_[0-9a-f]{12}\/check$/, slow: true },
+  { method: "GET", path: "receipts/export" },
+  { method: "GET", pattern: new RegExp(`^sites/${SITE}/analytics$`) },
+  { method: "GET", path: "inbox" },
+  { method: "POST", path: "inbox/dismiss" },
+  { method: "PATCH", pattern: new RegExp(`^sites/${SITE}/owner-alerts$`) },
 ];
 
 const matches = (r, method, routePath) => r.method === method && (r.path ? r.path === routePath : r.pattern.test(routePath));
@@ -173,6 +187,7 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
   url.search = new URL(request.url).search;
   const headers = { "x-demo-auth": target.auth, "x-client-ip": clientIp(request) };
   if (!route.public) headers["x-workspace-secret"] = secret;
+  if (route.forwardAuth && request.headers.get("authorization")) headers.authorization = String(request.headers.get("authorization")).slice(0, 200);
   if (body !== undefined) headers["content-type"] = "application/json";
 
   let upstream;
@@ -188,7 +203,8 @@ export async function proxyApi(request, routePath, { env = process.env, fetchImp
   } catch {
     return reply({ ok: false, reason: "backend_unavailable" }, 503);
   }
-  if (routePath === "workspace/forget" && upstream.ok) setCookie = clearedWorkspaceCookie();
+  // A workspace already gone (401) is forgotten too: the cookie that points at it goes (Plan 1 M4).
+  if (routePath === "workspace/forget" && (upstream.ok || upstream.status === 401)) setCookie = clearedWorkspaceCookie();
   const extra = setCookie ? { "set-cookie": setCookie } : {};
   return new Response(text, {
     status: upstream.status,

@@ -42,7 +42,9 @@ export function classifyWrite(v) {
     return { outcome: "failed", detail: m.slice(0, 300) };
   }
   if (v && v.ok === true && typeof v.reference === "string" && REFERENCE.test(v.reference)) {
-    return { outcome: "confirmed", reference: v.reference, ...(typeof v.summary === "string" ? { summary: v.summary.slice(0, 200) } : {}) };
+    // The provider's receipt check link (design 7.15); the Worker checks its origin and the rest.
+    const verifyUrl = typeof v.verifyUrl === "string" && v.verifyUrl.length <= 500 ? { verifyUrl: v.verifyUrl } : {};
+    return { outcome: "confirmed", reference: v.reference, ...(typeof v.summary === "string" ? { summary: v.summary.slice(0, 200) } : {}), ...verifyUrl };
   }
   if (v && v.outcome === "unknown") return { outcome: "unknown", detail: String(v.reason || "").slice(0, 300) };
   const reason = String(v?.reason || "");
@@ -86,3 +88,7 @@ export function flattenResult(value) {
   walk(value, []);
   return rows.slice(0, 40);
 }
+
+// What an embed or share link reports about one call (design 7.15): framed is an embed, a full
+// page is a share link.
+export const eventBody = (kind, framed) => ({ kind, via: framed ? "embed" : "link" });

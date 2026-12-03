@@ -12,12 +12,16 @@ export function buildCommands({ sites, currentSiteId }) {
     const n = siteName(current);
     items.push(
       { id: "site-overview", label: "Overview", hint: n, href: base },
+      { id: "site-waiting", label: "Who's waiting", hint: n, href: base + "/waiting" },
+      { id: "site-callers", label: "Callers", hint: n, href: base + "/callers" },
       { id: "site-actions", label: "Actions & kit", hint: n, href: base + "/actions" },
       { id: "site-health", label: "Health", hint: n, href: base + "/health" },
     );
   }
   items.push(
-    { id: "watches", label: "Watches", hint: "Your alerts", href: "/app/watches" },
+    { id: "inbox", label: "Inbox", hint: "Alerts and receipts", href: "/app/inbox" },
+    { id: "watches", label: "Watches", hint: "Your watches", href: "/app/watches" },
+    { id: "receipts", label: "Receipts", hint: "Provider receipts", href: "/app/receipts" },
     { id: "discover", label: "Discover", hint: "Find agentic sites", href: "/app/discover" },
     { id: "compare", label: "Compare", hint: "Compare sites", href: "/app/compare" },
     { id: "docs", label: "Help & docs", hint: "How W3GENT works", href: "/app/docs" },

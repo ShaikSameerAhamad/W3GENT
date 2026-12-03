@@ -1,6 +1,6 @@
 // VoltParts owner admin: change stock per SKU. Each save is checked against the revision
 // the page loaded and is logged as an admin stock event.
-import { escapeHtml as h, mountAdmin } from "./admin-core.js";
+import { escapeHtml as h, mountAdmin, mountDemand } from "./admin-core.js";
 
 export async function saveStockRow(api, row, typed) {
   const text = String(typed).trim();
@@ -30,7 +30,7 @@ async function render(api, root) {
   if (data.status === 401) return false;
   if (!data.ok) { root.innerHTML = `<p class="admin-msg">${h(data.reason || "Could not load stock.")}</p>`; return true; }
   const messages = {}, typed = {};
-  const draw = () => { root.innerHTML = renderInventory(data, messages, typed); };
+  const draw = () => { root.innerHTML = renderInventory(data, messages, typed); void mountDemand(api, root); };
   draw();
   root.onclick = async (event) => {
     const button = event.target.closest("[data-save]");

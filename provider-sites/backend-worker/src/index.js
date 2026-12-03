@@ -1,6 +1,6 @@
 import { json, err } from "./http.js";
 import { DEVICES, SERVICES, findDevice, asPart, validContact, proof, id, dates, allowedTimes, qPart, qRepair, slots } from "./catalog.js";
-import { safeEqual } from "./crypto.js";
+import { safeEqual, receiptCheckToken } from "./crypto.js";
 import { handleChat, handleModels } from "./llm.js";
 import { handleAdmin } from "./admin.js";
 
@@ -20,6 +20,8 @@ try{
  if(p==="/llm/v1/models"&&method==="GET")return handleModels(env);
  if(p==="/llm/v1/chat/completions"&&method==="POST")return handleChat(request,env);
  if(publicAvailability){const [parts,meta]=await Promise.all([db.prepare("SELECT sku,stock,price,device_id,category,revision FROM parts ORDER BY sku").all(),db.prepare("SELECT value FROM meta WHERE key='inventory_revision'").first()]);return json({ok:true,currency:"INR",demo:true,revision:Number(meta.value),updatedAt:new Date().toISOString(),items:parts.results.map(x=>({sku:x.sku,stock:x.stock,price:x.price,deviceId:x.device_id,category:x.category,revision:x.revision}))},200,true)}
+ // W3GENT's receipt check link: status only, never names, emails, SKUs, totals or slots.
+ if(method==="GET"&&p==="/api/receipts/check"){const ref=u.searchParams.get("reference")||"",given=u.searchParams.get("check")||"";const row=mode==="a"?await db.prepare("SELECT id,proof,created_at FROM reservations WHERE id=?").bind(ref).first():await db.prepare("SELECT id,proof,created_at FROM appointments WHERE id=?").bind(ref).first();if(!row||!(await safeEqual(given,await receiptCheckToken(row.proof))))return json({ok:false,reason:"Receipt not found."});return json({ok:true,reference:row.id,kind:mode==="a"?"reservation":"appointment",status:mode==="a"?"reserved":"confirmed",createdAt:row.created_at,demo:true})}
  if(method==="GET"&&mode==="a"){
   if(p==="/api/catalog"||p==="/api/parts"||p==="/api/compatibility"){let rows=(await db.prepare("SELECT * FROM parts ORDER BY sku").all()).results.map(asPart);
    if(p==="/api/catalog")return json({ok:true,devices:DEVICES,parts:rows,asOf:new Date().toISOString(),currency:"INR",demo:true,repairPartnerUrl:env.PARTNER});
@@ -40,7 +42,7 @@ try{
  if(method==="POST"&&p==="/api/reservations"&&mode==="a"){
   const x=await request.json();if(!validContact(x.contactName,x.contactEmail))return err("Enter a valid name and email in the supplier-owned form.");
   if(typeof x.idempotencyKey!=="string"||!/^[-a-zA-Z0-9_]{10,120}$/.test(x.idempotencyKey))return err("A valid request key is required.");
-  const existing=await db.prepare("SELECT * FROM reservations WHERE idempotency=?").bind(x.idempotencyKey).first();if(existing)return json({ok:true,alreadyProcessed:true,reference:existing.id,proof:existing.proof,sku:existing.sku,quantity:existing.quantity,total:existing.total,currency:"INR",status:"reserved",demo:true});
+  const existing=await db.prepare("SELECT * FROM reservations WHERE idempotency=?").bind(x.idempotencyKey).first();if(existing)return json({ok:true,alreadyProcessed:true,reference:existing.id,proof:existing.proof,check:await receiptCheckToken(existing.proof),sku:existing.sku,quantity:existing.quantity,total:existing.total,currency:"INR",status:"reserved",demo:true});
   const quote=await qPart(db,x.sku,x.quantity);if(!quote.ok)return json(quote);
   if(!Number.isInteger(x.expectedRevision)||x.expectedRevision!==quote.expectedRevision)return err("Inventory changed. Refresh the quote before reserving.");
   const rid=id("VP"),token=proof(),now=new Date().toISOString();
@@ -52,17 +54,17 @@ try{
     db.prepare("UPDATE meta SET value=CAST(CAST(value AS INTEGER)+1 AS TEXT) WHERE key='inventory_revision' AND EXISTS(SELECT 1 FROM reservations WHERE id=?)").bind(rid)
    ]);
    if(result[0].meta.changes!==1||result[1].meta.changes!==1)return err("Stock changed during reservation. Refresh availability.");
-   return json({ok:true,reference:rid,proof:token,sku:quote.sku,quantity:quote.quantity,total:quote.total,currency:"INR",status:"reserved",demo:true});
+   return json({ok:true,reference:rid,proof:token,check:await receiptCheckToken(token),sku:quote.sku,quantity:quote.quantity,total:quote.total,currency:"INR",status:"reserved",demo:true});
   }catch(e){if(String(e).includes("UNIQUE"))return err("Stock or request changed. Refresh the quote; do not retry an unknown outcome.");throw e}
  }
  if(method==="POST"&&p==="/api/appointments"&&mode==="b"){
   const x=await request.json();if(!validContact(x.contactName,x.contactEmail))return err("Enter a valid name and email in the repair-site form.");
   if(typeof x.idempotencyKey!=="string"||!/^[-a-zA-Z0-9_]{10,120}$/.test(x.idempotencyKey))return err("A valid request key is required.");
-  const existing=await db.prepare("SELECT * FROM appointments WHERE idempotency=?").bind(x.idempotencyKey).first();if(existing)return json({ok:true,alreadyProcessed:true,reference:existing.id,proof:existing.proof,status:"confirmed",serviceId:existing.service_id,slotAt:existing.slot_at,demo:true});
+  const existing=await db.prepare("SELECT * FROM appointments WHERE idempotency=?").bind(x.idempotencyKey).first();if(existing)return json({ok:true,alreadyProcessed:true,reference:existing.id,proof:existing.proof,check:await receiptCheckToken(existing.proof),status:"confirmed",serviceId:existing.service_id,slotAt:existing.slot_at,demo:true});
   const estimate=qRepair(x.serviceId,x.device);if(!estimate.ok)return json(estimate);
   if(!dates().includes(x.date)||!allowedTimes.includes(x.time))return err("Choose an available date and listed appointment time.");
   const at=x.date+"T"+x.time+":00",rid=id("MW"),token=proof(),now=new Date().toISOString();
-  try{const ins=await db.prepare("INSERT INTO appointments(id,proof,service_id,device_id,slot_at,customer_name,customer_email,idempotency,created_at) SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM blocked_slots WHERE slot_at=?)").bind(rid,token,x.serviceId,estimate.device.id,at,x.contactName.trim(),x.contactEmail.trim(),x.idempotencyKey,now,at).run();if(ins.meta.changes!==1)return err("That slot isn't available.");return json({ok:true,reference:rid,proof:token,status:"confirmed",serviceId:x.serviceId,serviceName:estimate.service.name,deviceId:estimate.device.id,slotAt:at,labor:estimate.service.labor,currency:"INR",partsIncluded:false,demo:true})}catch(e){if(String(e).includes("UNIQUE"))return err("The requested slot is booked or this request was already processed.");throw e}
+  try{const ins=await db.prepare("INSERT INTO appointments(id,proof,service_id,device_id,slot_at,customer_name,customer_email,idempotency,created_at) SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM blocked_slots WHERE slot_at=?)").bind(rid,token,x.serviceId,estimate.device.id,at,x.contactName.trim(),x.contactEmail.trim(),x.idempotencyKey,now,at).run();if(ins.meta.changes!==1)return err("That slot isn't available.");return json({ok:true,reference:rid,proof:token,check:await receiptCheckToken(token),status:"confirmed",serviceId:x.serviceId,serviceName:estimate.service.name,deviceId:estimate.device.id,slotAt:at,labor:estimate.service.labor,currency:"INR",partsIncluded:false,demo:true})}catch(e){if(String(e).includes("UNIQUE"))return err("The requested slot is booked or this request was already processed.");throw e}
  }
  return err("Unknown API endpoint.",404);
 }catch(e){console.error(e);return err("Internal API error.",500)}

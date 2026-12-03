@@ -29,8 +29,9 @@ test("the bottom bar and the More sheet reach every section", async ({ page }) =
   await addGood(page);
   const bar = page.getByRole("navigation", { name: "Main" }).last();
   await expect(bar.getByRole("link", { name: "Overview" })).toBeVisible();
-  await bar.getByRole("link", { name: "Watches" }).click();
-  await page.waitForURL(/\/app\/watches$/);
+  // O2: the bar is Overview · Callers · Inbox · More (the approved Phone mockup).
+  await bar.getByRole("link", { name: "Inbox" }).click();
+  await page.waitForURL(/\/app\/inbox$/);
   await bar.getByRole("button", { name: "More" }).click();
   const sheet = page.getByRole("dialog", { name: "More" });
   await expect(sheet.getByRole("link", { name: "Health" })).toBeVisible();

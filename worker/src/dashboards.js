@@ -6,13 +6,15 @@ import { hit, utcDay } from "./limits.js";
 import { base64url, hashId } from "./crypto.js";
 import { recordActivity } from "./activity.js";
 import { recheckVerificationRow } from "./trust.js";
+import { ownerAnalytics } from "./calls.js";
+import { bump } from "./stats.js";
 
 const DAY_MS = 86400000;
 
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 // The brand a site's manifest declares, without a trailing "Agent" (the same rule as the web's
 // siteDisplayName), else its network name.
-const displayName = (snap, networkName) => {
+export const displayName = (snap, networkName) => {
   const brand = typeof snap?.brand === "string" ? snap.brand.trim() : "";
   return brand.replace(/\s+agent$/i, "").trim() || brand || (typeof snap?.name === "string" && snap.name ? snap.name : networkName);
 };
@@ -61,6 +63,7 @@ export async function dashboardRoute(db, ws, request, path, now) {
     .bind(id("dsh_"), ws.id, site.id, await tokenHash(token), now)
     .run();
   await recordActivity(db, ws.id, "dashboard.created", { origin: site.origin }, now);
+  await bump(db, now, "public_dashboards_on");
   return json({ ok: true, url: "/d/" + token });
 }
 
@@ -103,6 +106,8 @@ export async function publicDashboardRoute(db, request, path, env, now) {
     ok: true,
     site: { name: displayName(snap, row.network_name), origin: row.origin, description: typeof snap.description === "string" ? snap.description : "" },
     health: { checks: row.files_check ? JSON.parse(row.files_check) : [], checkedAt: row.files_checked_at ?? null, verified: true, listed: listing?.status === "listed" },
+    // The same numbers the owner sees for 7 days, under the same floor; site events stay the owner's.
+    analytics: await ownerAnalytics(db, row, { days: 7, nowIso: now, env, withEvents: false }),
     generatedAt: now,
   });
 }

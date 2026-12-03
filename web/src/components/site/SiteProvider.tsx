@@ -1,4 +1,5 @@
 "use client";
+import { ensureWorkspace } from "@/lib/app/ensure.js";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConsent } from "@/components/app/useConsent";
@@ -89,7 +90,7 @@ export function SiteProvider({ id, children }: { id: string; children: React.Rea
     setCaps(null);
     setLive({ running: false, steps: [] });
     void (async () => {
-      await fetch("/api/workspace/ensure", { method: "POST" }).catch(() => null);
+      await ensureWorkspace();
       await Promise.all([load(), loadCaps()]);
     })();
   }, [load, loadCaps]);

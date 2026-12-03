@@ -143,7 +143,7 @@ test("the public dashboard answers health only, never workspace ids or the token
   const token = (await call(e, "POST", `/sites/${site.id}/dashboard`)).json.url.slice(3);
   const r = await callWorker(worker, e, "GET", "/public/dashboards/" + token);
   assert.equal(r.status, 200, r.text);
-  assert.deepEqual(Object.keys(r.json).sort(), ["generatedAt", "health", "ok", "site"]);
+  assert.deepEqual(Object.keys(r.json).sort(), ["analytics", "generatedAt", "health", "ok", "site"]); // O2 adds the analytics (owner design §9)
   assert.deepEqual(r.json.site, { name: "parts_supply", origin: BASE, description: "Phone parts with live stock." });
   assert.deepEqual(Object.keys(r.json.health).sort(), ["checkedAt", "checks", "listed", "verified"]);
   assert.equal(r.json.health.verified, true);

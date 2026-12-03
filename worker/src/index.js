@@ -17,7 +17,13 @@ import { capabilitySharesRoute, embedViewRoute, embedEventRoute } from "./shares
 import { pushRoute, pushKeyRoute } from "./push.js";
 import { watchesRoute, publicWatchableRoute } from "./watches.js";
 import { dashboardRoute, publicDashboardRoute } from "./dashboards.js";
+import { demandRoute, publicDemandRoute } from "./demand.js";
+import { receiptsRoute } from "./receipts.js";
+import { analyticsRoute } from "./calls.js";
+import { inboxRoute } from "./inbox.js";
+import { bump } from "./stats.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
+import { runOwnerPass } from "./owner-pass.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
 
@@ -40,7 +46,10 @@ async function workspaceRoute(request, env, path, now) {
       if (!(await hit(db, "wsnew:" + day, ip, Number(env.WS_NEW_IP_DAY || 50), day)).ok) return err("workspace_limit", 429);
     }
     const ws = await ensureWorkspace(db, secret, now);
-    if (ws.created) await recordActivity(db, ws.id, "workspace.created", {}, now);
+    if (ws.created) {
+      await recordActivity(db, ws.id, "workspace.created", {}, now);
+      await bump(db, now, "workspaces_new");
+    }
     return json({ ok: true, workspaceId: ws.id, created: ws.created });
   }
   const ws = await resolveWorkspace(db, secret, now);
@@ -77,6 +86,10 @@ async function workspaceRoute(request, env, path, now) {
   }
   return (
     (await dashboardRoute(db, ws, request, path, now)) ??
+    (await demandRoute(db, ws, request, path, now, env)) ??
+    (await receiptsRoute(db, ws, request, path, now, env)) ??
+    (await analyticsRoute(db, ws, request, path, now, env)) ??
+    (await inboxRoute(db, ws, request, path, now)) ??
     (await trustRoute(db, ws, request, path, now, env)) ??
     (await listingsRoute(db, ws, request, path, now, env)) ??
     (await sharesRoute(db, ws, request, path, now, env)) ??
@@ -109,6 +122,7 @@ export default {
         return json(await signIndex(await buildIndexContent(env.DB, new Date().toISOString()), key));
       }
       if (path.startsWith("/public/dashboards/")) return (await publicDashboardRoute(env.DB, request, path, env, new Date().toISOString())) ?? err("not_found", 404);
+      if (path === "/public/demand" && request.method === "GET") return publicDemandRoute(env.DB, request, env, new Date().toISOString());
       if (path === "/public/watchable" && request.method === "GET") return publicWatchableRoute(env.DB, request, env, new Date().toISOString());
       const embed = path.match(/^\/embeds\/([^/]+)(\/events)?$/);
       if (embed && !embed[2] && request.method === "GET") return embedViewRoute(env.DB, embed[1], new Date().toISOString(), env);
@@ -116,7 +130,7 @@ export default {
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/")) {
+      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/") || path === "/receipts" || path.startsWith("/receipts/") || path === "/inbox" || path.startsWith("/inbox/")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }
@@ -129,10 +143,16 @@ export default {
   // Cron Triggers: every minute, the due watches and the push queue; daily, the public listings
   // whose check is oldest, the watched sites' declarations, and long-hidden listings.
   async scheduled(event, env, ctx) {
-    const now = new Date().toISOString();
+    const at = Number.isFinite(event?.scheduledTime) ? new Date(event.scheduledTime) : new Date();
+    const now = at.toISOString();
     const log = (what) => (e) => console.error(what + " stopped:", String(e?.message || e).slice(0, 200));
     if (event?.cron === "* * * * *") {
       ctx.waitUntil(runWatches(env.DB, env, now).catch(log("watch run")));
+      return;
+    }
+    // Hourly, on its own trigger (an hourly cron gets the longer wall-clock limit): the owner pass.
+    if (event?.cron === "47 * * * *") {
+      ctx.waitUntil(runOwnerPass(env.DB, env, now).catch(log("owner pass")));
       return;
     }
     ctx.waitUntil(

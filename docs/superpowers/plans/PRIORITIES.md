@@ -83,7 +83,7 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
     - the public dashboard link, showing Health only until O2;
     - the landing page buttons;
     - clickable mockups of Overview and Inbox shown to the owner before any code.
-  - **O2: owner analytics and the watcher area.** D1 plan's Worker and provider tasks (items 1, 2, 6), built into the new structure, plus:
+  - [x] **O2: owner analytics and the watcher area** (done 3 Dec, evidence `docs/evidence/plan-o2`; the owner-run checks listed there are still pending; PR awaiting the owner). D1 plan's Worker and provider tasks (items 1, 2, 6), built into the new structure, plus:
     - Callers through W3GENT, as daily totals;
     - the Overview cards and "Since your last visit";
     - owner push alerts;
@@ -129,6 +129,19 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [ ] After all hackathon gates: agentify workspace (owner wants it started if time allows).
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
+
+O2 (final review, 2 Dec):
+- [ ] W3GENT's own row is folded into "Other sites" under 3 calls and counts as "a new site called you"; "1 sites" plural.
+- [ ] An unknown Access `kid` isn't refetched, so the ops console refuses for up to an hour after Access rotates its key.
+- [ ] Ops holds don't hold: a revoked public dashboard can be turned on again at once; "Hide listing" has no undo; `expireHiddenListings` can delete an ops-hidden row.
+- [ ] Indexes on `action_attempts(watch_event_id)` and `sites(network_url)`.
+- [ ] `site_events`, `site_callers`, `product_samples` and `ops_actions` are never pruned.
+- [ ] The every-minute `ops_state` write is about 1,440 D1 writes a day.
+- [ ] The Inbox works out "waiting" over the newest 60 alerts only.
+- [ ] Callers/Overview show "not_verified" verbatim if verification lapses while the page is open.
+- [ ] `InstallSupport` can miss a `beforeinstallprompt` that fires before hydration.
+- [ ] The public Callers table shows outcome counts of 1–2 (calls, not people).
+- [ ] The owner pass doesn't count D1 queries against the per-invocation cap (it has its own invocation and caps of 6 sites and 3 pushes).
 
 O1 (final review, 2 Dec):
 - [ ] Health sections are in a fixed order, so a failing full test isn't on top.

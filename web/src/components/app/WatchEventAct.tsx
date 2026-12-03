@@ -5,6 +5,8 @@ import { recheck, prefillArgs } from "@/lib/agentic/watch-act.js";
 import { formFields, collectArgs } from "@/lib/agentic/schema-form.js";
 import { runWrite, viewerFields, type BridgeClientClass, type WriteResult } from "@/lib/agentic/embed-run.js";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
+import { driftCheck, type DriftResult } from "@/lib/agentic/drift.js";
+import { loadRuntimeModules } from "@/lib/agentic/inspect.js";
 import { apiJson, loadWindowedBridgeClient, type Capability } from "@/components/app/reuse";
 import { when, type Watch, type WatchEvent } from "@/components/app/watch";
 
@@ -28,7 +30,10 @@ const RECHECK_PROBLEMS: Record<string, string> = {
 // follow-up action in the provider's own window. The outcome is kept in this workspace; a lost
 // answer is "unknown" and this page offers no second attempt.
 export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { watch: Watch; event: WatchEvent; followup: Capability | null; ask: Ask }) {
-  const [state, setState] = useState<{ ok: true; value: number; trueNow: boolean; sourceTime: string | null } | { ok: false; reason: string } | null>(null);
+  const [state, setState] = useState<{ ok: true; value: number; trueNow: boolean; sourceTime: string | null; revision: string | null } | { ok: false; reason: string } | null>(null);
+  // Drift Guard: the provider's files against the watch's fingerprints (null while it checks).
+  const [drift, setDrift] = useState<DriftResult | null>(null);
+  const [reviewed, setReviewed] = useState(false);
   const [Client, setClient] = useState<BridgeClientClass | null>(null);
   const [busy, setBusy] = useState(false);
   // An earlier visit's confirmed or unknown outcome stays in force after a reload or a second click.
@@ -44,8 +49,14 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
 
   const run = () => {
     setState(null);
-    void recheck(w, { ask }).then(setState);
+    setDrift(null);
+    setReviewed(false);
+    void recheck(w, { ask }).then(async (r) => {
+      setState(r);
+      if (r.ok && r.trueNow) setDrift(w.drift ? await driftCheck(w, { ask, loadRuntime: loadRuntimeModules }) : { status: "none" });
+    });
   };
+  const driftOk = drift !== null && (drift.status === "none" || drift.status === "same" || reviewed);
   useEffect(run, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (followup) void loadWindowedBridgeClient().then((c) => setClient(() => c));
@@ -53,7 +64,7 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
 
   // In the visitor's click: runWrite opens the provider's window before anything awaits.
   const act = () => {
-    if (!Client || !followup || busy || locked) return;
+    if (!Client || !followup || busy || locked || !driftOk) return;
     const got = collectArgs(fields, values);
     if (!got.ok) return setErrors(got.errors);
     setErrors({});
@@ -66,7 +77,20 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
         await apiJson("/api/action-attempts", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ watchEventId: ev.id, status: r.outcome, ...(r.reference ? { providerReference: r.reference } : {}), ...(r.summary ? { summary: r.summary } : {}) }),
+          body: JSON.stringify({
+            watchEventId: ev.id,
+            status: r.outcome,
+            ...(r.reference ? { providerReference: r.reference } : {}),
+            ...(r.summary ? { summary: r.summary } : {}),
+            ...(r.verifyUrl ? { verifyUrl: r.verifyUrl } : {}),
+            // Receipt evidence (design 7.15): what was true when the visitor confirmed.
+            evidence: {
+              value: state?.ok ? state.value : null,
+              revision: state?.ok ? (state.revision?.slice(0, 100) ?? null) : null,
+              sourceTime: state?.ok ? (state.sourceTime?.slice(0, 100) ?? null) : null,
+              declarationHash: drift && "declarationHash" in drift ? drift.declarationHash : null,
+            },
+          }),
         });
       }
     });
@@ -105,6 +129,25 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
         ) : null}
       </section>
 
+      {state?.ok && state.trueNow && drift && (drift.status === "changed" || drift.status === "unavailable") ? (
+        <section data-testid="drift-review" className="space-y-2 rounded-lg border border-warn/30 bg-warn/[0.06] p-4">
+          <h2 className="font-semibold">
+            {drift.status === "changed" ? `${drift.lines.length} ${drift.lines.length === 1 ? "thing" : "things"} changed on this site since you set this watch` : "W3GENT couldn't compare this site's files right now."}
+          </h2>
+          {drift.status === "changed" ? (
+            <ul className="space-y-0.5 font-mono text-xs break-all">
+              {drift.lines.map((l, i) => (
+                <li key={i}>{l}</li>
+              ))}
+            </ul>
+          ) : null}
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
+            I&apos;ve reviewed these changes
+          </label>
+        </section>
+      ) : null}
+
       {state?.ok && state.trueNow ? (
         followup && form?.ok ? (
           <section className="space-y-3 rounded-lg border border-divider bg-surface p-4">
@@ -128,7 +171,7 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
                   {errors[f.name] ? <span className="block text-vermilion">{errors[f.name]}</span> : null}
                 </label>
               ))}
-              <button type="submit" disabled={!Client || busy || locked} className="rounded-md bg-vermilion px-4 py-2 font-medium text-charcoal disabled:opacity-60">
+              <button type="submit" disabled={!Client || busy || locked || !driftOk} className="rounded-md bg-vermilion px-4 py-2 font-medium text-charcoal disabled:opacity-60">
                 Continue at {hostOf(w.provider.origin)}
               </button>
               <p className="text-xs text-muted">{provider} opens its own window, where you check it and confirm. W3GENT never sees what you type there.</p>

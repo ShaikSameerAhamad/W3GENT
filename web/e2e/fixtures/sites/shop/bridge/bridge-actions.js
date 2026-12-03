@@ -32,7 +32,7 @@ export function registerActions(x) {
         if (host) from.textContent = "Requested from " + host;
         const yes = document.createElement("button");
         yes.textContent = "Confirm";
-        yes.onclick = () => resolve({ ok: true, reference: "SHOP-0001", summary: "Reserved " + args.quantity + " × " + args.sku + "." });
+        yes.onclick = () => resolve({ ok: true, reference: "SHOP-0001", summary: "Reserved " + args.quantity + " × " + args.sku + ".", verifyUrl: location.origin + "/api/receipts/check?reference=SHOP-0001&check=shopcheck" });
         const no = document.createElement("button");
         no.textContent = "Cancel";
         no.onclick = () => resolve({ ok: false, reason: "Cancelled in the shop's window." });

@@ -66,6 +66,10 @@ for (const s of SITES) {
     const r = await get(`${s.origin}/bridge/bridge-actions.js`);
     expect(r.status === 200 && r.text.includes(s.write), "bridge-actions.js does not register the write");
   });
+  await check(`${s.name} receipts/check answers ok false for a made-up reference`, async () => {
+    const r = await get(`${s.origin}/api/receipts/check?reference=NOPE-0000&check=${"0".repeat(32)}`);
+    expect(r.status === 200 && r.json?.ok === false && r.json?.reason === "Receipt not found.", `HTTP ${r.status}`);
+  });
   await check(`${s.name} /api/admin/inventory without a cookie is refused`, async () => {
     const r = await get(`${s.origin}/api/admin/${s.name === "VoltParts" ? "inventory" : "schedule"}`);
     expect(r.status === 401, `HTTP ${r.status}`);

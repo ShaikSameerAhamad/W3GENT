@@ -12,6 +12,8 @@ import { removeSiteWatches, forgetWatches } from "./watches.js";
 import { checkSiteFiles } from "./site-check.js";
 import { loopback } from "./capabilities.js";
 import { dashboardFor, removeDashboards, forgetDashboards } from "./dashboards.js";
+import { removeDemandKey, forgetDemandKeys } from "./demand.js";
+import { bump, sample } from "./stats.js";
 
 const MAX_SNAPSHOT = 65536;
 const MAX_STEPS = 200;
@@ -82,6 +84,7 @@ const toSite = (r, verified = new Set()) => ({
   lastTestId: r.last_test_id,
   filesCheck: filesOf(r),
   verified: verified.has(r.id),
+  ownerAlerts: Number(r.owner_alerts ?? 1) === 1,
 });
 const toTest = (r) => ({ id: r.id, siteId: r.site_id, outcome: r.outcome, reason: r.reason, steps: JSON.parse(r.steps), startedAt: r.started_at, endedAt: r.ended_at });
 const toConn = (r) => ({ id: r.id, fromSiteId: r.from_site_id, toSiteId: r.to_site_id, createdAt: r.created_at });
@@ -140,15 +143,18 @@ async function importSite(db, ws, request, now, env) {
     const newId = id("site_");
     await db
       .prepare(
-        "INSERT INTO sites(id, workspace_id, network_url, origin, network_name, source, status, manifest_hash, network_hash, snapshot, fetched_at, last_test_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL) " +
+        "INSERT INTO sites(id, workspace_id, network_url, origin, network_name, source, status, manifest_hash, network_hash, snapshot, fetched_at, last_test_id, added_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL,?) " +
           "ON CONFLICT(workspace_id, network_url) DO UPDATE SET source=excluded.source, manifest_hash=excluded.manifest_hash, network_hash=excluded.network_hash, snapshot=excluded.snapshot, fetched_at=excluded.fetched_at, " +
           "status=CASE WHEN sites.network_hash=excluded.network_hash AND sites.manifest_hash=excluded.manifest_hash THEN sites.status ELSE 'declared' END",
       )
-      .bind(newId, ws.id, parsed.networkUrl, parsed.origin, parsed.networkName, b.source, "declared", b.manifestHash, b.networkHash, snapshot, now)
+      .bind(newId, ws.id, parsed.networkUrl, parsed.origin, parsed.networkName, b.source, "declared", b.manifestHash, b.networkHash, snapshot, now, now)
       .run();
     const row = await db.prepare("SELECT * FROM sites WHERE workspace_id=? AND network_url=?").bind(ws.id, parsed.networkUrl).first();
     // The upsert updated a row another import inserted first: that's an update, not a new site.
-    if (row.id === newId) await recordActivity(db, ws.id, "site.added", { networkName: parsed.networkName, origin: parsed.origin, source: b.source }, now);
+    if (row.id === newId) {
+      await recordActivity(db, ws.id, "site.added", { networkName: parsed.networkName, origin: parsed.origin, source: b.source }, now);
+      await bump(db, now, "sites_added");
+    }
     else await recordActivity(db, ws.id, "site.updated", { networkName: parsed.networkName, origin: parsed.origin }, now);
     return json({ ok: true, site: toSite(row) });
   }
@@ -186,19 +192,34 @@ async function addTest(db, ws, siteId, request, now, env) {
 }
 
 // The server's files check for any added site (the same checks a public listing needs), stored on the
-// site so its Overview, the public dashboard and the daily recheck share one result. A site the Worker
-// couldn't reach keeps its last result.
+// site so its Overview, the public dashboard and the hourly owner pass (owner-pass.js) share one result.
+// A site the Worker couldn't reach keeps its last result.
+export const hashesOf = (files) => (files.manifestHash ? JSON.stringify({ manifestHash: files.manifestHash, networkHash: files.networkHash }) : null);
 const TRANSIENT = new Set(["couldn't be reached", "took too long"]);
+export const transientFiles = (files) => files.checks.some((c) => c.status === "failed" && [...TRANSIENT].some((t) => String(c.detail).endsWith(t)));
 async function fileCheck(db, ws, siteId, now, env) {
   const site = await getSite(db, ws, siteId);
   if (!site) return err("not_found", 404);
   const day = utcDay(Date.parse(now));
   if (!(await hit(db, `wfcheck:${day}`, ws.id, limit(env, "WS_FILE_CHECKS_DAY", 100), day)).ok) return err("rate_limited", 429);
   const files = await checkSiteFiles(baseOf(site.network_url), site.network_name, { allowLoopback: loopback(env) });
-  const transient = files.checks.some((c) => c.status === "failed" && [...TRANSIENT].some((t) => String(c.detail).endsWith(t)));
-  if (files.subrequestLimit || transient) return err("site_unreachable", 503);
-  await db.prepare("UPDATE sites SET files_check=?, files_checked_at=? WHERE id=?").bind(JSON.stringify(files.checks), now, siteId).run();
+  if (files.subrequestLimit || transientFiles(files)) return err("site_unreachable", 503);
+  await db.prepare("UPDATE sites SET files_check=?, files_checked_at=?, files_hashes=? WHERE id=?").bind(JSON.stringify(files.checks), now, hashesOf(files), siteId).run();
+  // The first real number an owner sees: time from adding the site to its first stored check (design 7.15).
+  if (!site.files_check && site.added_at) await sample(db, now, "first_number_ms", Date.parse(now) - Date.parse(site.added_at));
   return json({ ok: true, filesCheck: { checks: files.checks, checkedAt: now } });
+}
+
+// Owner alerts for one verified site, per workspace (Settings → Notifications).
+async function setOwnerAlerts(db, ws, siteId, request, now) {
+  const site = await getSite(db, ws, siteId);
+  if (!site) return err("not_found", 404);
+  const b = await body(request);
+  if (!b || typeof b.on !== "boolean") return err("invalid_setting", 400);
+  if (!(await verifiedIds(db, ws)).has(siteId)) return err("not_verified", 403);
+  await db.prepare("UPDATE sites SET owner_alerts=? WHERE id=?").bind(b.on ? 1 : 0, siteId).run();
+  await recordActivity(db, ws.id, b.on ? "owner_alerts.on" : "owner_alerts.off", { origin: site.origin }, now);
+  return json({ ok: true, ownerAlerts: b.on });
 }
 
 async function siteDetail(db, ws, siteId) {
@@ -224,6 +245,7 @@ async function removeSite(db, ws, siteId, now) {
     removeCapabilities(db, ws, siteId),
     ...removeSiteWatches(db, ws, siteId),
     removeDashboards(db, ws, siteId),
+    removeDemandKey(db, ws, siteId),
     db.prepare("DELETE FROM sites WHERE id=?").bind(siteId),
   ]);
   await recordActivity(db, ws.id, "site.removed", { networkName: site.network_name, origin: site.origin }, now);
@@ -263,7 +285,7 @@ export async function siteCounts(db, ws) {
 }
 
 export async function forgetSites(db, ws) {
-  return [forgetDashboards(db, ws), forgetListings(db, ws), forgetCapabilities(db, ws), ...forgetShares(db, ws), forgetPush(db, ws), ...forgetWatches(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
+  return [forgetDashboards(db, ws), forgetDemandKeys(db, ws), forgetListings(db, ws), forgetCapabilities(db, ws), ...forgetShares(db, ws), forgetPush(db, ws), ...forgetWatches(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
 }
 
 // Returns a Response for a sites/connections route, or null when the path isn't one.
@@ -283,6 +305,8 @@ export async function sitesRoute(db, ws, request, path, now, env = {}) {
   if (site && m === "DELETE") return removeSite(db, ws, site[1], now);
   const fc = path.match(/^\/sites\/(site_[0-9a-f]{12})\/file-check$/);
   if (fc && m === "POST") return fileCheck(db, ws, fc[1], now, env);
+  const oa = path.match(/^\/sites\/(site_[0-9a-f]{12})\/owner-alerts$/);
+  if (oa && m === "PATCH") return setOwnerAlerts(db, ws, oa[1], request, now);
   const tests = path.match(/^\/sites\/(site_[0-9a-f]{12})\/tests$/);
   if (tests && m === "POST") return addTest(db, ws, tests[1], request, now, env);
   if (path === "/connections" && m === "GET") {

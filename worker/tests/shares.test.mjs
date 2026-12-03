@@ -157,7 +157,7 @@ test("removing the site revokes its shares and drops its capabilities; forgettin
   assert.deepEqual({ s: Number(left.s), c: Number(left.c), a: Number(left.a) }, { s: 0, c: 0, a: 0 });
 });
 
-test("action attempts store status and reference, and activity holds no reference", async () => {
+test("action attempts store status and reference; the viewer's activity holds the reference (receipts, design 7.15) but never the summary", async () => {
   serve({ decl: VOLT_DECL });
   const e = env();
   const { caps } = await siteWithCapabilities(e);
@@ -172,7 +172,8 @@ test("action attempts store status and reference, and activity holds no referenc
   const activity = (await call(e, "GET", "/activity", { secret: S2 })).json.items;
   const a = activity.find((x) => x.kind === "action.attempt");
   assert.equal(a.detail.status, "confirmed");
-  assert.ok(!JSON.stringify(activity).includes("VP-ABC123"));
+  assert.equal(a.detail.reference, "VP-ABC123");
+  assert.ok(!JSON.stringify(activity).includes("Reserved 1"));
   assert.equal((await call(e, "GET", "/activity", { secret: S1 })).json.items.filter((x) => x.kind === "action.attempt").length, 0, "the share's owner never sees it");
   for (const bad of [
     { shareToken: s.token, status: "proposed" },

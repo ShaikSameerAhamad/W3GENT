@@ -50,3 +50,18 @@ export const IconColumns = ({ size, className }: P) => (
 export const IconArrowRight = ({ size, className }: P) => (
   <svg {...base(size)} className={className}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 );
+export const IconUsers = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5" /></svg>
+);
+export const IconSignal = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}><path d="M4 20v-4M9 20v-8M14 20V8M19 20V4" /></svg>
+);
+export const IconInbox = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}><path d="M3 13h5l1.5 3h5L16 13h5" /><path d="M5.5 5h13L21 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6Z" /></svg>
+);
+export const IconReceipt = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}><path d="M6 2h12v20l-3-2-3 2-3-2-3 2Z" /><path d="M9 7h6M9 11h6M9 15h4" /></svg>
+);
+export const IconBell = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10.3 21a2 2 0 0 0 3.4 0" /></svg>
+);

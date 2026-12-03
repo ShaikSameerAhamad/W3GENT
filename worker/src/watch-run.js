@@ -27,7 +27,7 @@ export function pushPayload(w, ev) {
     title: d.title,
     body: `${w.field} is now ${ev.observed} (seen ${seen} UTC). Nothing is reserved; open to recheck and decide.`,
     url: `/app/watches/${w.id}/event/${ev.id}`,
-    tag: w.id,
+    tag: "watch-" + w.id,
   };
 }
 
@@ -148,7 +148,10 @@ export async function runWatches(db, env, now, { fetchImpl } = {}) {
     }
   }
   const pushed = await sendQueued(db, env, now, limit(env, "PUSH_PER_RUN", 3), fetchImpl);
-  return { checked, events, pushed, ...(stoppedAt ? { stoppedAt } : {}) };
+  const summary = { checked, events, pushed, ...(stoppedAt ? { stoppedAt } : {}) };
+  // The ops console's "last every-minute pass".
+  await db.prepare("INSERT INTO ops_state(key, value) VALUES('watch_run', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify({ at: now, ...summary })).run();
+  return summary;
 }
 
 // Daily: is each watched feed still declared? Withdrawn when the provider took it away; a

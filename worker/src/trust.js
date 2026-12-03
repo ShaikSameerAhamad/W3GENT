@@ -5,6 +5,7 @@ import { json, err } from "./http.js";
 import { recordActivity } from "./activity.js";
 import { hit, utcDay } from "./limits.js";
 import { safeFetchText } from "./safe-fetch.js";
+import { bump } from "./stats.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const baseOf = (networkUrl) => networkUrl.slice(0, networkUrl.lastIndexOf("/"));
@@ -37,7 +38,10 @@ async function check(db, ws, siteId, now, env) {
   const day = utcDay(Date.parse(now));
   if (!(await hit(db, `wverify:${day}`, ws.id, Number(env?.WS_VERIFY_CHECKS_DAY || 50), day)).ok) return err("rate_limited", 429);
   const { found } = await recheckVerificationRow(db, row, now, env);
-  if (found && row.status !== "verified") await recordActivity(db, ws.id, "site.verified", { networkName: site.network_name, origin: site.origin }, now);
+  if (found && row.status !== "verified") {
+    await recordActivity(db, ws.id, "site.verified", { networkName: site.network_name, origin: site.origin }, now);
+    await bump(db, now, "sites_verified");
+  }
   return json({ ok: true, verification: await verificationFor(db, ws, siteId) });
 }
 

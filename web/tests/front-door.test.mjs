@@ -16,7 +16,13 @@ test("a verified site wins over watches and over a followed last site", () => {
   assert.deepEqual(frontDoor({ sites: [F, V], lastSiteId: F.id, hasWatches: true }), { kind: "site", siteId: V.id });
 });
 test("watches win over followed sites", () => {
-  assert.deepEqual(frontDoor({ sites: [F], lastSiteId: F.id, hasWatches: true }), { kind: "watches" });
+  assert.deepEqual(frontDoor({ sites: [F], lastSiteId: F.id, hasWatches: true }), { kind: "inbox" });
+});
+// O2: the Inbox is the watcher's front door (design §5 rule 2).
+test("watches or receipts send the front door to the inbox", () => {
+  assert.deepEqual(frontDoor({ sites: [], lastSiteId: null, hasWatches: true, hasReceipts: false }), { kind: "inbox" });
+  assert.deepEqual(frontDoor({ sites: [F], lastSiteId: null, hasWatches: false, hasReceipts: true }), { kind: "inbox" });
+  assert.deepEqual(frontDoor({ sites: [V], lastSiteId: null, hasWatches: true, hasReceipts: true }), { kind: "site", siteId: V.id });
 });
 test("a followed last site, else the first followed site", () => {
   const F2 = s("site_dddddddddddd", false);
@@ -37,7 +43,7 @@ test("commands list the open site's pages, the app's pages and every site", () =
   assert.ok(hrefs.includes(`/app/s/${V.id}`));
   assert.ok(hrefs.includes(`/app/s/${V.id}/actions`));
   assert.ok(hrefs.includes(`/app/s/${V.id}/health`));
-  for (const h of ["/app/watches", "/app/discover", "/app/compare", "/app/docs", "/app/settings"]) assert.ok(hrefs.includes(h), h);
+  for (const h of ["/app/inbox", "/app/watches", "/app/receipts", "/app/discover", "/app/compare", "/app/docs", "/app/settings", `/app/s/${V.id}/waiting`, `/app/s/${V.id}/callers`]) assert.ok(hrefs.includes(h), h);
   assert.ok(hrefs.includes(`/app/s/${F.id}`));
   assert.equal(new Set(items.map((i) => i.id)).size, items.length, "ids are unique");
   assert.ok(!buildCommands({ sites: [], currentSiteId: null }).some((i) => i.href.startsWith("/app/s/")));

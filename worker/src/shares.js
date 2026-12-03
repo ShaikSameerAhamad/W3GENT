@@ -7,6 +7,7 @@ import { hit, utcDay } from "./limits.js";
 import { base64url, hashId } from "./crypto.js";
 import { exactOrigin, fetchDeclaration, reuseFor, frameAncestorsFor } from "./declaration.js";
 import { loopback } from "./capabilities.js";
+import { countCall, W3GENT_CALLER } from "./calls.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const baseOf = (networkUrl) => networkUrl.slice(0, networkUrl.lastIndexOf("/"));
@@ -19,6 +20,24 @@ const reusableAs = (effect, allowed) => (effect === "read" ? allowed.reuse !== "
 const REFERENCE = /^[A-Za-z0-9_-]{1,64}$/;
 const ATTEMPT_STATUSES = ["confirmed", "cancelled", "failed", "unknown"];
 const limit = (env, name, fallback) => Number(env?.[name] || fallback);
+const EVIDENCE_KEYS = ["value", "revision", "sourceTime", "declarationHash"];
+const evidenceValue = (v) => v === null || (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && v.length <= 100);
+const validEvidence = (e) => isObj(e) && Object.keys(e).length === EVIDENCE_KEYS.length && EVIDENCE_KEYS.every((k) => Object.hasOwn(e, k) && evidenceValue(e[k]));
+
+// A provider's receipt check link is kept only on the attempt's own origin, over HTTPS (or loopback
+// HTTP in tests), with no credentials or fragment; anything else is dropped and the receipt kept.
+export function keepVerifyUrl(raw, origin, env) {
+  if (typeof raw !== "string" || raw.length > 500) return null;
+  let u;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  const loopbackOk = env?.VERIFY_ALLOW_LOOPBACK === "1" && u.protocol === "http:" && ["127.0.0.1", "localhost"].includes(u.hostname);
+  if (!(u.protocol === "https:" || loopbackOk) || u.username || u.password || u.hash || raw.includes("#")) return null;
+  return u.origin === origin ? u.href : null;
+}
 
 export const toShare = (r, { withToken = true } = {}) => ({
   id: r.id,
@@ -103,13 +122,18 @@ async function verifiedFor(db, ws, base) {
   return Boolean(v);
 }
 
-async function act(db, ws, shareId, verb, now) {
+async function act(db, ws, shareId, verb, now, env) {
   const row = await db.prepare("SELECT * FROM shares WHERE id=?").bind(shareId).first();
   if (!row) return err("share_not_found", 404);
   const owner = row.workspace_id === ws.id;
   const siteOwner = await verifiedFor(db, ws, row.site_base);
   if (!owner && !siteOwner) return err("not_share_owner", 403);
   if (row.status === "revoked") return err("share_revoked", 409);
+  const changes = verb === "revoke" || (verb === "pause" && row.status === "active") || (verb === "resume" && row.status === "paused");
+  // A control that changes nothing records nothing; one that does counts against a daily allowance.
+  if (!changes) return json({ ok: true, share: toShare(row, { withToken: owner }) });
+  const day = utcDay(Date.parse(now));
+  if (!(await hit(db, `wshare:${day}`, ws.id, limit(env, "WS_SHARE_CONTROLS_DAY", 200), day)).ok) return err("rate_limited", 429);
   if (verb === "pause" && row.status === "active") {
     await db.prepare("UPDATE shares SET status='paused', paused_by=? WHERE id=?").bind(owner ? "owner" : "site_owner", shareId).run();
   } else if (verb === "resume" && row.status === "paused") {
@@ -147,7 +171,9 @@ async function attempt(db, ws, request, now, env) {
     (fromShare ? typeof b.shareToken === "string" && TOKEN.test(b.shareToken) : typeof b.watchEventId === "string" && /^wev_[0-9a-f]{12}$/.test(b.watchEventId)) &&
     ATTEMPT_STATUSES.includes(b.status) &&
     (b.providerReference === undefined || (typeof b.providerReference === "string" && REFERENCE.test(b.providerReference))) &&
-    (b.summary === undefined || (typeof b.summary === "string" && b.summary.length <= 200));
+    (b.summary === undefined || (typeof b.summary === "string" && b.summary.length <= 200)) &&
+    // Evidence is what the visitor's browser saw on an alert when they confirmed (design 7.15).
+    (b.evidence === undefined || (fromWatch && validEvidence(b.evidence)));
   let share = null;
   let event = null;
   if (valid && fromShare) share = await db.prepare("SELECT id, origin, action_name FROM shares WHERE token=?").bind(b.shareToken).first();
@@ -167,10 +193,12 @@ async function attempt(db, ws, request, now, env) {
   if (!(await hit(db, `wattempt:${day}`, ws.id, limit(env, "WS_ATTEMPTS_DAY", 200), day)).ok) return err("rate_limited", 429);
   const id = "att_" + hex(6);
   await db
-    .prepare("INSERT INTO action_attempts(id, workspace_id, share_id, watch_event_id, origin, action_name, status, provider_reference, summary, created_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
-    .bind(id, ws.id, share?.id ?? null, event?.id ?? null, source.origin, source.action_name, b.status, b.providerReference ?? null, b.summary ?? null, now)
+    .prepare("INSERT INTO action_attempts(id, workspace_id, share_id, watch_event_id, origin, action_name, status, provider_reference, summary, created_at, verify_url, evidence) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(id, ws.id, share?.id ?? null, event?.id ?? null, source.origin, source.action_name, b.status, b.providerReference ?? null, b.summary ?? null, now, keepVerifyUrl(b.verifyUrl, source.origin, env), b.evidence ? JSON.stringify(b.evidence) : null)
     .run();
-  await recordActivity(db, ws.id, "action.attempt", { action: source.action_name, origin: source.origin, status: b.status, via: share ? "share" : "watch" }, now);
+  // An alert's write outcome is a call through W3GENT; a share's is counted by its embed event already.
+  if (event && b.status !== "failed") await countCall(db, { base: source.origin, caller: W3GENT_CALLER, actionName: source.action_name, channel: "alert", outcome: b.status }, now);
+  await recordActivity(db, ws.id, "action.attempt", { action: source.action_name, origin: source.origin, status: b.status, via: share ? "share" : "watch", ...(b.providerReference ? { reference: b.providerReference } : {}) }, now);
   return json({ ok: true, attempt: { id, actionName: source.action_name, origin: source.origin, status: b.status, providerReference: b.providerReference ?? null, summary: b.summary ?? null, createdAt: now } });
 }
 
@@ -187,7 +215,7 @@ export async function capabilitySharesRoute(db, ws, request, path, now, env = {}
   const c = path.match(/^\/capabilities\/(cap_[0-9a-f]{12})\/shares$/);
   if (c && m === "POST") return create(db, ws, c[1], request, now, env);
   const a = path.match(/^\/shares\/(shr_[0-9a-f]{12})\/(pause|resume|revoke)$/);
-  if (a && m === "POST") return act(db, ws, a[1], a[2], now);
+  if (a && m === "POST") return act(db, ws, a[1], a[2], now, env);
   const s = path.match(/^\/sites\/(site_[0-9a-f]{12})\/site-shares$/);
   if (s && m === "GET") return siteShares(db, ws, s[1]);
   if (path === "/action-attempts" && m === "POST") return attempt(db, ws, request, now, env);
@@ -233,13 +261,26 @@ export async function embedViewRoute(db, token, now, env = {}) {
 export async function embedEventRoute(db, token, request, now, env = {}) {
   if (!TOKEN.test(token)) return err("share_not_found", 404);
   const b = await request.json().catch(() => null);
-  const column = b && typeof b.kind === "string" && Object.hasOwn(EVENT_COLUMNS, b.kind) ? EVENT_COLUMNS[b.kind] : null;
-  if (!column) return err("invalid_event", 400);
-  const row = await db.prepare("SELECT id, status FROM shares WHERE token=?").bind(token).first();
+  const kind = b && typeof b.kind === "string" ? b.kind : null;
+  const column = kind && Object.hasOwn(EVENT_COLUMNS, kind) ? EVENT_COLUMNS[kind] : null;
+  const via = b?.via === undefined ? "embed" : b.via;
+  if ((!column && kind !== "read_ran") || !["embed", "link"].includes(via)) return err("invalid_event", 400);
+  const row = await db.prepare("SELECT id, status, effect, site_base, action_name FROM shares WHERE token=?").bind(token).first();
   if (!row) return err("share_not_found", 404);
+  // A read share has no write window and a write share runs no read: such events can only be made up.
+  if ((row.effect === "read") !== (kind === "read_ran")) return err("invalid_event", 400);
   const day = utcDay(Date.parse(now));
   const ip = await hashId(env.BACKEND_KEY ?? "", request.headers.get("x-client-ip") || "unknown");
   if (!(await hit(db, `embedev:${day}`, `${row.id}:${ip}`, limit(env, "EMBED_EVENTS_IP_DAY", 100), day)).ok) return err("rate_limited", 429);
-  if (row.status === "active") await db.prepare(`UPDATE shares SET ${column}=${column}+1 WHERE id=?`).bind(row.id).run();
+  if (row.status === "active") {
+    if (column) await db.prepare(`UPDATE shares SET ${column}=${column}+1 WHERE id=?`).bind(row.id).run();
+    // A call through W3GENT (design 7.15): a read run or a write outcome; opening the window isn't one.
+    // Anyone holding a share link can send these, so counted calls are capped per share and per site
+    // each day; past a cap the event is still accepted, and not counted.
+    if (kind !== "write_opened") {
+      const counted = (await hit(db, `embedcall:${day}`, row.id, limit(env, "EMBED_CALLS_SHARE_DAY", 200), day)).ok && (await hit(db, `basecall:${day}`, row.site_base, limit(env, "CALLS_BASE_DAY", 2000), day)).ok;
+      if (counted) await countCall(db, { base: row.site_base, caller: W3GENT_CALLER, actionName: row.action_name, channel: via, outcome: kind === "read_ran" ? "ok" : kind }, now);
+    }
+  }
   return json({ ok: true });
 }

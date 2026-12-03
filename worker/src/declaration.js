@@ -142,14 +142,16 @@ export async function fetchDeclaration(origin, { allowLoopback = false, fetchImp
     if (transient(got)) return { status: "unavailable", reason: got.reason };
     return { status: "invalid", reason: got.reason };
   }
+  // The file's fingerprint (SHA-256 of its text, as a browser computes it) for Drift Guard.
+  const sha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(got.text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
   let value;
   try {
     value = JSON.parse(got.text);
   } catch {
-    return { status: "invalid", reason: "not_json" };
+    return { status: "invalid", reason: "not_json", sha256 };
   }
   const parsed = parseDeclaration(value, { allowLoopback });
-  return parsed.ok ? { status: "declared", declaration: parsed.declaration } : { status: "invalid", reason: parsed.reason };
+  return parsed.ok ? { status: "declared", declaration: parsed.declaration, sha256 } : { status: "invalid", reason: parsed.reason, sha256 };
 }
 
 const off = (basis) => ({ reuse: "none", embedOrigins: [], basis });

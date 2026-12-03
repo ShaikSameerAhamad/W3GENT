@@ -1,5 +1,6 @@
 "use client";
 import PageHeader from "@/components/app/PageHeader";
+import Skeleton from "@/components/app/Skeleton";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -79,7 +80,7 @@ function Watches() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Your watches</h2>
-        {watches?.length ? watches.map((w) => <WatchCard key={w.id} watch={w} onChanged={() => void load()} />) : <p className="text-sm text-muted">{watches ? "No watches yet. Open a site that publishes a watchable feed and start one here." : "Loading…"}</p>}
+        {watches?.length ? watches.map((w) => <WatchCard key={w.id} watch={w} onChanged={() => void load()} />) : watches ? <p className="text-sm text-muted">No watches yet. Open a site that publishes a watchable feed and start one here.</p> : <div className="ws-panel p-5"><Skeleton lines={3} /></div>}
       </section>
     </div>
   );
@@ -87,7 +88,7 @@ function Watches() {
 
 export default function WatchesPage() {
   return (
-    <Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
+    <Suspense fallback={<Skeleton lines={4} className="mt-6" />}>
       <Watches />
     </Suspense>
   );

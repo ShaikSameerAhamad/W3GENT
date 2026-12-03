@@ -114,7 +114,7 @@ test("closed tab: one push for a change, none on a replay, and the alert leads t
   const payload = decrypt(first.body, r);
   expect(payload.title).toBe("Fixture shop: BAT-1 stock > 0");
   expect(payload.body).toMatch(/^stock is now 3 \(seen \d\d:\d\d UTC\)\. Nothing is reserved; open to recheck and decide\.$/);
-  expect(payload.tag).toBe(watch.id);
+  expect(payload.tag).toBe("watch-" + watch.id); // O2: one tag per watch, so a second alert renotifies
   expect(payload.url).toMatch(new RegExp(`^/app/watches/${watch.id}/event/wev_[0-9a-f]{12}$`));
   // The same state seen again: no second alert.
   await runCron(api, watch.id);

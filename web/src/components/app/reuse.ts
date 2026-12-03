@@ -1,3 +1,4 @@
+import { ensureWorkspace } from "@/lib/app/ensure.js";
 // Shared types and words for capabilities and shares (Worker shapes, plan Task 2).
 import type { BridgeClientClass } from "@/lib/agentic/embed-run.js";
 
@@ -90,17 +91,6 @@ export function loadWindowedBridgeClient(): Promise<BridgeClientClass> {
 // A page opened directly (a notification click, a bookmark) may be the first W3GENT page this
 // browser sees. One shared ensure, as useWorkspace does: the first call sets the cookie, the
 // second creates the workspace.
-let ensuring: Promise<void> | null = null;
-function ensureWorkspace(): Promise<void> {
-  ensuring ??= (async () => {
-    const once = () => fetch("/api/workspace/ensure", { method: "POST", cache: "no-store" }).then((r) => r.json()).catch(() => null);
-    if ((await once())?.pending) await once();
-  })().finally(() => {
-    ensuring = null;
-  });
-  return ensuring;
-}
-
 export async function apiJson(path: string, init?: RequestInit): Promise<{ ok: boolean; status: number; data: Record<string, unknown> | null }> {
   const call = async () => {
     const r = await fetch(path, { cache: "no-store", ...init }).catch(() => null);

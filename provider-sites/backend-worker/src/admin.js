@@ -118,6 +118,22 @@ async function setSlot(db, body) {
   return json({ ok: true, slotAt, blocked });
 }
 
+// Who's waiting on W3GENT (design 7.15): read server-side from W3GENT's public demand route with
+// this site's demand key, a Worker secret. The key goes only to W3GENT's origin.
+async function demand(env, fetchImpl) {
+  if (!env.W3GENT_DEMAND_KEY || !env.SITE_ORIGIN) return json({ ok: true, configured: false });
+  const url = `${env.W3GENT_ORIGIN || "https://w3gent.vercel.app"}/api/public/demand?origin=${encodeURIComponent(env.SITE_ORIGIN)}`;
+  try {
+    const r = await fetchImpl(url, { headers: { authorization: "Bearer " + env.W3GENT_DEMAND_KEY, accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+    if (r.status === 401) return json({ ok: false, reason: "W3GENT refused this key. Create a new one on W3GENT." });
+    const data = await r.json().catch(() => null);
+    if (!r.ok || !data?.ok || !Array.isArray(data.items)) throw new Error("bad answer");
+    return json({ ok: true, configured: true, demand: data });
+  } catch {
+    return json({ ok: false, reason: "W3GENT is unavailable. Try again later." });
+  }
+}
+
 // Returns a Response for /admin/* paths, or null for any other path.
 export async function handleAdmin(request, env, { now = Date.now } = {}) {
   const { pathname } = new URL(request.url);
@@ -127,6 +143,7 @@ export async function handleAdmin(request, env, { now = Date.now } = {}) {
   if (pathname === "/admin/login" && method === "POST") return login(request, env, now);
   if (!(await verifyToken(env, request.headers.get("x-admin-token"), now()))) return err("Please sign in again.", 401);
   const db = env.DB;
+  if (pathname === "/admin/demand" && method === "GET") return demand(env, (...a) => fetch(...a));
   if (env.MODE === "a" && pathname === "/admin/inventory" && method === "GET") return inventory(db);
   if (env.MODE === "a" && pathname === "/admin/stock" && method === "POST") return saveStock(db, await request.json().catch(() => null));
   if (env.MODE === "b" && pathname === "/admin/schedule" && method === "GET") return schedule(db);

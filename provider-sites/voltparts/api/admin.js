@@ -4,7 +4,7 @@ import { fail, sameOrigin, clientIp, backend, relay } from "./_http.js";
 
 const COOKIE = "w3_admin";
 const ATTRS = "HttpOnly; Secure; SameSite=Strict; Path=/api/admin";
-const ROUTES = { inventory: "GET", stock: "POST", schedule: "GET", slots: "POST" };
+const ROUTES = { inventory: "GET", stock: "POST", schedule: "GET", slots: "POST", demand: "GET" };
 
 function readCookie(req) {
   for (const part of String(req.headers.cookie || "").split(";")) {

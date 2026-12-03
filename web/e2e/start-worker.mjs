@@ -1,6 +1,6 @@
 // Starts w3gent-api locally for browser tests: local D1 with migrations applied, test-only secrets,
 // and the free-AI upstream pointed at the stub router. Never uses real keys.
-import { writeFileSync } from "node:fs";
+import { writeFileSync, rmSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { TEST_BACKEND_KEY } from "./start-worker-key.mjs";
@@ -33,6 +33,9 @@ writeFileSync(
 );
 const shell = process.platform === "win32";
 const npx = shell ? "npx.cmd" : "npx";
+// Every run starts from an empty local D1: rows left by earlier runs (hundreds of active watches on
+// the fixture shop) would otherwise fill the every-minute run's batch and starve new watches.
+rmSync(worker + ".wrangler/state/v3/d1", { recursive: true, force: true });
 const migrate = spawnSync(npx, ["wrangler", "d1", "migrations", "apply", "DB", "--local"], { cwd: worker, stdio: "inherit", shell });
 if (migrate.status !== 0) process.exit(migrate.status ?? 1);
 // --test-scheduled: GET /__scheduled?cron=... runs a Cron Trigger on demand (local only).
