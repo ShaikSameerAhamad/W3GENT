@@ -16,11 +16,14 @@ try{
  const u=new URL(request.url),p=u.pathname,db=env.DB,mode=env.MODE,method=request.method;
  if(method==="GET"&&p==="/health")return json({ok:true,service:mode==="a"?"voltparts":"mendwell",database:"D1",demo:true});
  const publicAvailability=mode==="a"&&p==="/api/public/availability.json"&&method==="GET";
- if(!publicAvailability&&!(await backendAuthorized(request,env)))return err("Unauthorized backend request.",403);
+ const publicSlots=mode==="b"&&p==="/api/public/slots.json"&&method==="GET";
+ if(!publicAvailability&&!publicSlots&&!(await backendAuthorized(request,env)))return err("Unauthorized backend request.",403);
  if(p.startsWith("/admin/"))return handleAdmin(request,env);
  if(p==="/api/w3gent/events"&&mode==="b"&&(method==="POST"||method==="GET"))return handleEvents(request,env);
  if(p==="/llm/v1/models"&&method==="GET")return handleModels(env);
  if(p==="/llm/v1/chat/completions"&&method==="POST")return handleChat(request,env);
+ // Days until each repair service's next free slot, for W3GENT watches. 99 when none is free.
+ if(publicSlots){const all=dates(),items=[];for(const s of SERVICES){let days=99;for(let i=0;i<all.length;i++){const x=await slots(db,all[i],s.id);if(x.ok&&x.slots.some(t=>t.available)){days=i+1;break}}items.push({serviceId:s.id,days_to_next_slot:days})}return json({ok:true,demo:true,updatedAt:new Date().toISOString(),items},200,true)}
  if(publicAvailability){const [parts,meta]=await Promise.all([db.prepare("SELECT sku,stock,price,device_id,category,revision FROM parts ORDER BY sku").all(),db.prepare("SELECT value FROM meta WHERE key='inventory_revision'").first()]);return json({ok:true,currency:"INR",demo:true,revision:Number(meta.value),updatedAt:new Date().toISOString(),items:parts.results.map(x=>({sku:x.sku,stock:x.stock,price:x.price,deviceId:x.device_id,category:x.category,revision:x.revision}))},200,true)}
  // W3GENT's receipt check link: status only, never names, emails, SKUs, totals or slots.
  if(method==="GET"&&p==="/api/receipts/check"){const ref=u.searchParams.get("reference")||"",given=u.searchParams.get("check")||"";const row=mode==="a"?await db.prepare("SELECT id,proof,created_at FROM reservations WHERE id=?").bind(ref).first():await db.prepare("SELECT id,proof,created_at FROM appointments WHERE id=?").bind(ref).first();if(!row||!(await safeEqual(given,await receiptCheckToken(row.proof))))return json({ok:false,reason:"Receipt not found."});return json({ok:true,reference:row.id,kind:mode==="a"?"reservation":"appointment",status:mode==="a"?"reserved":"confirmed",createdAt:row.created_at,demo:true})}
