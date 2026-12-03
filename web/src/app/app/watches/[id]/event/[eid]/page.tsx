@@ -11,7 +11,8 @@ import type { Watch, WatchEvent } from "@/components/app/watch";
 export default function WatchEventPage() {
   const { id, eid } = useParams<{ id: string; eid: string }>();
   const { ask, dialog } = useConsent();
-  const [data, setData] = useState<{ watch: Watch; event: WatchEvent; followup: Capability | null } | "missing" | null>(null);
+  type Step = { watch: Watch; event: WatchEvent; followup: Capability | null };
+  const [data, setData] = useState<{ steps: Step[] } | "missing" | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -20,8 +21,11 @@ export default function WatchEventPage() {
       const watch = w.data?.watch as Watch | undefined;
       const event = w.data?.event as WatchEvent | undefined;
       if (!w.ok || !watch || !event) return setData("missing");
-      const followup = watch.siteId ? (((c.data?.capabilities as Capability[]) ?? []).find((x) => x.siteId === watch.siteId && x.actionName === watch.followupAction) ?? null) : null;
-      setData({ watch, event, followup });
+      const step = (s: { watch: Watch; event: WatchEvent }): Step => ({ ...s, followup: s.watch.siteId ? (((c.data?.capabilities as Capability[]) ?? []).find((x) => x.siteId === s.watch.siteId && x.actionName === s.watch.followupAction) ?? null) : null });
+      const partner = w.data?.partner as { watch: Watch; event: WatchEvent } | undefined;
+      const steps = [step({ watch, event }), ...(partner ? [step(partner)] : [])];
+      // The same order whichever of the two alerts was opened.
+      setData({ steps: steps.sort((a, b) => Number(Boolean(a.event.pairSecondary)) - Number(Boolean(b.event.pairSecondary))) });
       if (!event.seenAt) void apiJson(`/api/watches/${watch.id}/events/${event.id}/seen`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     })();
   }, [id, eid]);
@@ -34,7 +38,18 @@ export default function WatchEventPage() {
       </Link>
       {data === "missing" ? <p className="text-sm">This alert isn&apos;t in this browser&apos;s workspace. Alerts open in the browser that set the watch.</p> : null}
       {data === null ? <p className="text-sm text-muted">Loading…</p> : null}
-      {data && data !== "missing" ? <WatchEventAct watch={data.watch} event={data.event} followup={data.followup} ask={ask} /> : null}
+      {data && data !== "missing"
+        ? data.steps.map((s, i) => (
+            <section key={s.event.id} data-testid="alert-step" className="space-y-3">
+              {data.steps.length > 1 ? (
+                <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">
+                  Step {i + 1} of {data.steps.length} · {s.watch.provider.name}
+                </h2>
+              ) : null}
+              <WatchEventAct watch={s.watch} event={s.event} followup={s.followup} ask={ask} />
+            </section>
+          ))
+        : null}
     </div>
   );
 }

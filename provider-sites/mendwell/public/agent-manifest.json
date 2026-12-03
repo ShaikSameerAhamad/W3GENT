@@ -117,6 +117,7 @@
     "capabilities": [
       {
         "action_name": "get_open_slots",
+        "watch": {"feed_url": "https://mendwell-agentic.vercel.app/api/public/slots.json", "item_key": "serviceId", "safe_fields": [{"name": "days_to_next_slot", "type": "integer"}], "min_poll_interval_seconds": 300, "followup_action": "book_appointment"},
         "effect": "read",
         "reuse": "read",
         "embed_origins": "*",

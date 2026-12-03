@@ -4,6 +4,7 @@ import Skeleton from "@/components/app/Skeleton";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import PairComposer from "@/components/app/PairComposer";
 import WatchComposer from "@/components/app/WatchComposer";
 import WatchCard from "@/components/app/WatchCard";
 import { useConsent } from "@/components/app/useConsent";
@@ -78,9 +79,18 @@ function Watches() {
         ) : null}
       </section>
 
+      {new Set(caps.map((c) => c.providerName)).size > 1 ? (
+        <details className="ws-panel p-4">
+          <summary className="cursor-pointer text-sm font-semibold">Watch two things together</summary>
+          <div className="mt-3">
+            <PairComposer caps={caps} ask={ask} onActivated={() => void load()} />
+          </div>
+        </details>
+      ) : null}
+
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Your watches</h2>
-        {watches?.length ? watches.map((w) => <WatchCard key={w.id} watch={w} onChanged={() => void load()} />) : watches ? <p className="text-sm text-muted">No watches yet. Open a site that publishes a watchable feed and start one here.</p> : <div className="ws-panel p-5"><Skeleton lines={3} /></div>}
+        {watches?.length ? watches.map((w) => <WatchCard key={w.id} watch={w} partner={w.pairId ? watches.find((x) => x.pairId === w.pairId && x.id !== w.id) : undefined} onChanged={() => void load()} />) : watches ? <p className="text-sm text-muted">No watches yet. Open a site that publishes a watchable feed and start one here.</p> : <div className="ws-panel p-5"><Skeleton lines={3} /></div>}
       </section>
     </div>
   );

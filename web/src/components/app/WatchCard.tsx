@@ -6,7 +6,7 @@ import { apiJson } from "@/components/app/reuse";
 import { CADENCE_WORDS, ERROR_WORDS, STATUS_WORDS, when, type Watch } from "@/components/app/watch";
 
 // One watch: what it checks, how the last checks went, and its controls.
-export default function WatchCard({ watch: w, onChanged, link = true }: { watch: Watch; onChanged: () => void; link?: boolean }) {
+export default function WatchCard({ watch: w, onChanged, link = true, partner }: { watch: Watch; onChanged: () => void; link?: boolean; partner?: Watch }) {
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const act = async (path: string, method = "POST") => {
@@ -53,6 +53,11 @@ export default function WatchCard({ watch: w, onChanged, link = true }: { watch:
       {w.lastError && w.failures > 0 ? (
         <p className="text-xs text-muted">
           Last check failed: {ERROR_WORDS[w.lastError] ?? w.lastError}. W3GENT retries less often until it works again.
+        </p>
+      ) : null}
+      {w.pairId ? (
+        <p data-testid="watch-pair" className="text-xs">
+          Alerts only together with {partner ? partner.describe.title : "its other watch"}. Pause or delete acts on both.
         </p>
       ) : null}
       {w.requestedBy ? <p className="text-xs">Started from {w.requestedBy}, in W3GENT&apos;s own window.</p> : null}

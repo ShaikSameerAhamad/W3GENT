@@ -11,6 +11,7 @@ import { fetchFeed } from "./watches.js";
 import { evaluate, indexFeed, itemFrom, nextDue, dedupeKey, describe } from "./watch-core.js";
 import { sendToWorkspace, subscriptionsFor, pushReady } from "./push.js";
 import { sendCallbacks } from "./callbacks.js";
+import { checkPairs, pairPayload } from "./watch-pairs.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const limit = (env, name, fallback) => {
@@ -42,7 +43,8 @@ async function checkWatch(db, w, item, now) {
   const match = evaluate({ op: w.op, value: w.value }, item.value);
   const statements = [];
   let eventId = null;
-  if (match && !w.last_match) {
+  // A paired watch never alerts on its own (checkPairs does, when both are true).
+  if (match && !w.last_match && !w.pair_id) {
     eventId = "wev_" + hex(6);
     statements.push(
       db
@@ -88,7 +90,7 @@ async function sendQueued(db, env, now, max, fetchImpl) {
       await done();
       continue;
     }
-    const r = await sendToWorkspace(db, env, q.workspace_id, pushPayload(q, { id: q.e_id, observed: q.observed, created_at: q.e_created }), now, fetchImpl ? { fetchImpl } : {});
+    const r = await sendToWorkspace(db, env, q.workspace_id, q.pair_id ? await pairPayload(db, q, { id: q.e_id }) : pushPayload(q, { id: q.e_id, observed: q.observed, created_at: q.e_created }), now, fetchImpl ? { fetchImpl } : {});
     const left = r.sent ? 1 : (await subscriptionsFor(db, env, q.workspace_id)).length;
     if (r.sent) pushed++;
     // Sent, nothing left to send to, or retried for an hour: stop trying (it stays in the app).
@@ -122,6 +124,7 @@ export async function runWatches(db, env, now, { fetchImpl } = {}) {
   let parsed = 0;
   let checked = 0;
   let events = 0;
+  const pairs = new Set();
   let stoppedAt;
   for (let i = 0; i < feeds.length; i++) {
     const [, watches] = feeds[i];
@@ -145,9 +148,12 @@ export async function runWatches(db, env, now, { fetchImpl } = {}) {
         item = itemFrom(indexes.get(w.item_key), w.item_value, w.field);
       }
       events += await checkWatch(db, w, item, now);
+      if (w.pair_id) pairs.add(w.pair_id);
       checked++;
     }
   }
+  // A pair that can't be written this run is tried again next run; it never holds up pushes.
+  events += await checkPairs(db, pairs, now).catch((e) => (console.error("pairs stopped:", String(e?.message || e).slice(0, 200)), 0));
   const pushed = await sendQueued(db, env, now, limit(env, "PUSH_PER_RUN", 3), fetchImpl);
   // After push, and never at its expense: a site's endpoint failing changes nothing else.
   const told = await sendCallbacks(db, env, now, fetchImpl ? { fetchImpl } : {}).catch((e) => (console.error("callbacks stopped:", String(e?.message || e).slice(0, 200)), 0));
