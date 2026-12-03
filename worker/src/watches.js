@@ -70,7 +70,7 @@ const withDrift = (w, now) => {
   } catch {}
   return { ...toWatch(w, Date.parse(now)), drift };
 };
-const toEvent = (r) => ({ id: r.id, watchId: r.watch_id, observed: r.observed, revision: r.revision, sourceTime: r.source_time, createdAt: r.created_at, pushedAt: r.pushed_at, seenAt: r.seen_at });
+const toEvent = (r) => ({ id: r.id, watchId: r.watch_id, observed: r.observed, revision: r.revision, sourceTime: r.source_time, createdAt: r.created_at, pushedAt: r.pushed_at, seenAt: r.seen_at, pairSecondary: Boolean(r.pair_secondary) });
 // An alert with its latest outcome, so its page stays locked after a reload.
 async function withAttempt(db, ws, e) {
   const a = await db.prepare("SELECT status, provider_reference FROM action_attempts WHERE watch_event_id=? AND workspace_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1").bind(e.id, ws.id).first();
@@ -205,7 +205,7 @@ async function create(db, ws, request, now, env, external, retried = null, given
   const endpoint = external && b.tell === true ? await callbackEndpoint(b.requestedBy, env) : null;
   if (external) {
     const same = await db
-      .prepare("SELECT * FROM watches WHERE workspace_id=? AND origin=? AND action_name=? AND item_value=? AND field=? AND op=? AND value=? AND status IN ('active','paused') ORDER BY created_at LIMIT 1")
+      .prepare("SELECT * FROM watches WHERE workspace_id=? AND origin=? AND action_name=? AND item_value=? AND field=? AND op=? AND value=? AND status IN ('active','paused') AND pair_id IS NULL ORDER BY created_at LIMIT 1")
       .bind(ws.id, r.origin, actionName, itemValue, cond.field, cond.op, cond.value)
       .first();
     if (same) {
@@ -236,7 +236,7 @@ async function create(db, ws, request, now, env, external, retried = null, given
       "INSERT INTO watches(id, workspace_id, site_id, capability_id, origin, provider_name, action_name, followup_action, feed_url, item_key, item_value, field, op, value, cadence, status, last_match, last_value, last_revision, last_source_time, last_checked_at, last_ok_at, failures, due_at, created_at, requested_by, drift) " +
         "SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?" +
         // Another window may have made the same watch since the check above: then nothing is inserted.
-        (external ? " WHERE NOT EXISTS(SELECT 1 FROM watches WHERE workspace_id=? AND origin=? AND action_name=? AND item_value=? AND field=? AND op=? AND value=? AND status IN ('active','paused'))" : ""),
+        (external ? " WHERE NOT EXISTS(SELECT 1 FROM watches WHERE workspace_id=? AND origin=? AND action_name=? AND item_value=? AND field=? AND op=? AND value=? AND status IN ('active','paused') AND pair_id IS NULL)" : ""),
     )
     .bind(id, ws.id, r.link.siteId, r.link.capabilityId, r.origin, providerName, actionName, entry.watch.followup_action ?? null, entry.watch.feed_url, entry.watch.item_key, itemValue, cond.field, cond.op, cond.value, cadence, "active", trueNow ? 1 : 0, item.value, item.revision, item.sourceTime, now, now, due, now, r.requestedBy ?? null, drift, ...(external ? [ws.id, r.origin, actionName, itemValue, cond.field, cond.op, cond.value] : []))
     .run();
@@ -312,7 +312,7 @@ async function act(db, ws, id, verb, now, env) {
   if (changes) {
     if (!(await writeAllowed(db, ws, now, env))) return err("rate_limited", 429);
     for (const x of await withPair(db, ws, w)) {
-      if (verb === "pause") await db.prepare("UPDATE watches SET status='paused', pair_met=0 WHERE id=? AND status='active'").bind(x.id).run();
+      if (verb === "pause") await db.prepare("UPDATE watches SET status='paused' WHERE id=? AND status='active'").bind(x.id).run();
       else await db.prepare("UPDATE watches SET status='active', due_at=? WHERE id=? AND status!='withdrawn'").bind(now, x.id).run();
     }
     await recordActivity(db, ws.id, verb === "pause" ? "watch.paused" : "watch.resumed", { watch: id }, now);
@@ -346,9 +346,11 @@ export async function publicWatchableRoute(db, request, env, now) {
   return cached({ ok: true, provider: { name: fetched.declaration.provider.name, origin }, feeds, basis: "declared" });
 }
 
+// A pair goes with either of its sites: half a pair could never alert.
+const SITE_OR_PARTNER = "workspace_id=? AND (site_id=? OR pair_id IN (SELECT pair_id FROM watches WHERE workspace_id=? AND site_id=? AND pair_id IS NOT NULL))";
 export const removeSiteWatches = (db, ws, siteId) => [
-  db.prepare("DELETE FROM watch_events WHERE workspace_id=? AND watch_id IN (SELECT id FROM watches WHERE site_id=? AND workspace_id=?)").bind(ws.id, siteId, ws.id),
-  db.prepare("DELETE FROM watches WHERE workspace_id=? AND site_id=?").bind(ws.id, siteId),
+  db.prepare(`DELETE FROM watch_events WHERE workspace_id=? AND watch_id IN (SELECT id FROM watches WHERE ${SITE_OR_PARTNER})`).bind(ws.id, ws.id, siteId, ws.id, siteId),
+  db.prepare(`DELETE FROM watches WHERE ${SITE_OR_PARTNER}`).bind(ws.id, siteId, ws.id, siteId),
 ];
 export const forgetWatches = (db, ws) => ["watch_events", "watches"].map((t) => db.prepare(`DELETE FROM ${t} WHERE workspace_id=?`).bind(ws.id));
 

@@ -132,3 +132,59 @@ test("a pair needs two providers, valid sides and this workspace's capabilities;
   assert.equal((await call(x.e, "POST", "/watch-pairs", { secret: S2, body: { cadence: 60, a: x.a, b: x.b } })).status, 404);
   assert.equal(x.e.DB.raw.prepare("SELECT COUNT(*) AS n FROM watches").get().n, 0);
 });
+
+// Final review.
+const bothTrue = async () => {
+  const x = await setup();
+  const pair = (await x.make()).json.pair;
+  x.s.feed = feed(3, 7);
+  x.s.days = 1;
+  await x.run(1);
+  return { ...x, pair };
+};
+
+test("a failed read or a pause doesn't send the same alert again", async () => {
+  const x = await bothTrue();
+  x.s.slotsDown = true;
+  await x.run(2);
+  x.s.slotsDown = false;
+  await x.run(20);
+  assert.equal(x.rows().length, 2, "after a failed read");
+  await call(x.e, "POST", `/watches/${x.pair.watches[0].id}/pause`);
+  await call(x.e, "POST", `/watches/${x.pair.watches[0].id}/resume`);
+  await x.run(21);
+  assert.equal(x.rows().length, 2, "after pause and resume");
+});
+
+test("a site's own start_watch never joins a paired watch", async () => {
+  const x = await setup();
+  await x.make();
+  const body = { provider: M, actionName: "get_open_slots", item: "battery", field: "days_to_next_slot", op: "lte", value: 2, cadence: 60, requestedBy: "https://voltparts-agentic.vercel.app" };
+  const r = (await call(x.e, "POST", "/watches/external", { body })).json;
+  assert.equal(r.existing, undefined, JSON.stringify(r));
+  assert.equal(r.watch.pairId, null);
+});
+
+test("removing one provider's site removes the whole pair", async () => {
+  const x = await bothTrue();
+  const siteId = x.pair.watches[1].siteId;
+  assert.equal((await call(x.e, "DELETE", `/sites/${siteId}`)).status, 200);
+  assert.equal(x.e.DB.raw.prepare("SELECT COUNT(*) AS n FROM watches").get().n, 0);
+  assert.equal(x.rows().length, 0);
+});
+
+test("if writing the alert fails, the pair is not marked as alerted and pushes still go out", async () => {
+  const x = await setup();
+  await x.make();
+  x.s.feed = feed(3, 7);
+  x.s.days = 1;
+  const batch = x.e.DB.batch.bind(x.e.DB);
+  let fail = true;
+  x.e.DB.batch = (list) => (fail && list.some((st) => /pair_secondary/.test(st.sql)) ? Promise.reject(new Error("too many subrequests")) : batch(list));
+  const summary = await x.run(1);
+  assert.equal(summary.pushed, 0);
+  assert.equal(x.rows().length, 0);
+  fail = false;
+  await x.run(2);
+  assert.equal(x.rows().length, 2);
+});

@@ -152,7 +152,8 @@ export async function runWatches(db, env, now, { fetchImpl } = {}) {
       checked++;
     }
   }
-  events += await checkPairs(db, pairs, now);
+  // A pair that can't be written this run is tried again next run; it never holds up pushes.
+  events += await checkPairs(db, pairs, now).catch((e) => (console.error("pairs stopped:", String(e?.message || e).slice(0, 200)), 0));
   const pushed = await sendQueued(db, env, now, limit(env, "PUSH_PER_RUN", 3), fetchImpl);
   // After push, and never at its expense: a site's endpoint failing changes nothing else.
   const told = await sendCallbacks(db, env, now, fetchImpl ? { fetchImpl } : {}).catch((e) => (console.error("callbacks stopped:", String(e?.message || e).slice(0, 200)), 0));

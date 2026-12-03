@@ -23,7 +23,9 @@ export default function WatchEventPage() {
       if (!w.ok || !watch || !event) return setData("missing");
       const step = (s: { watch: Watch; event: WatchEvent }): Step => ({ ...s, followup: s.watch.siteId ? (((c.data?.capabilities as Capability[]) ?? []).find((x) => x.siteId === s.watch.siteId && x.actionName === s.watch.followupAction) ?? null) : null });
       const partner = w.data?.partner as { watch: Watch; event: WatchEvent } | undefined;
-      setData({ steps: [step({ watch, event }), ...(partner ? [step(partner)] : [])] });
+      const steps = [step({ watch, event }), ...(partner ? [step(partner)] : [])];
+      // The same order whichever of the two alerts was opened.
+      setData({ steps: steps.sort((a, b) => Number(Boolean(a.event.pairSecondary)) - Number(Boolean(b.event.pairSecondary))) });
       if (!event.seenAt) void apiJson(`/api/watches/${watch.id}/events/${event.id}/seen`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     })();
   }, [id, eid]);

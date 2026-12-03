@@ -44,11 +44,14 @@ export function useConsent() {
       pending.resolve(ok);
       // A waiting question about the same origin is answered by the same yes.
       const same = (p: Pending) => ok && !pending.extra.redirectFrom && !p.extra.redirectFrom && p.origin === pending.origin;
-      const rest = queue.slice(1);
-      rest.filter(same).forEach((p) => p.resolve(true));
-      setQueue((q) => q.slice(1).filter((p) => !same(p)));
+      // Answered inside the update, so one added since this render is never dropped unanswered.
+      setQueue((q) => {
+        const rest = q.slice(1);
+        rest.filter(same).forEach((p) => p.resolve(true));
+        return rest.filter((p) => !same(p));
+      });
     },
-    [pending, queue],
+    [pending],
   );
 
   useEffect(() => {
