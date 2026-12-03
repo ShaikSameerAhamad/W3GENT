@@ -1,7 +1,9 @@
 // The call hook an owner installs (owner design 10.5): one small module beside bridge-actions.js.
 // It counts calls to the site's shared actions and sends totals to W3GENT. It never sends arguments
 // or results, never waits for W3GENT and never changes what an action returns or throws.
-export const oneLine = (s) => String(s).replace(/[\r\n  ]+/g, " ");
+// Built with RegExp: a literal line separator inside a regex literal breaks the file.
+const BREAKS = new RegExp("[\r\n\\u2028\\u2029]+", "g");
+export const oneLine = (s) => String(s).replace(BREAKS, " ");
 
 const BODY = `const URL_ = "https://w3gent.vercel.app/api/public/calls";
 const totals = new Map();
