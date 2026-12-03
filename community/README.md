@@ -50,3 +50,35 @@ Put a `watch` block on a **read** action in your declaration to let people watch
 - The feed must be on your own origin, served as JSON with CORS `*`, at most 256 KB: an array of items, or `{ "items": [...], "revision": …, "updatedAt": "…" }`. Each item has the `item_key` field; an item's own `revision`/`updatedAt` win over the feed's.
 - A condition is one comparison on one `integer` or `number` safe field: `{ "field": "stock", "op": "gt", "value": 0 }`, with `op` one of `gt`, `gte`, `equals`, `lte`, `lt`.
 - W3GENT checks no more often than `min_poll_interval_seconds` (and at most once a minute), alerts once when the condition turns true after being false, and offers your `followup_action` in your own window. A match is never a reservation.
+
+## Make your site watchable (the standard in five minutes)
+
+1. Serve a public number as a feed on your own origin, JSON with `Access-Control-Allow-Origin: *`, at most 256 KB.
+2. Publish `/.well-known/w3gent.json` with a `watch` block on the read action that returns it. The generator at https://w3gent.vercel.app/watchable writes it for you and keeps what you already publish.
+3. Test it: the same page, or `node watchable/cli.mjs https://your-site.example` (Node 22, nothing to install).
+4. Optionally add the button.
+
+### Feed shapes
+
+- A JSON array of items, or `{ "items": [...], "revision": ..., "updatedAt": "..." }`.
+- A [JSON Feed](https://jsonfeed.org) 1.x: set `item_key` to `id`, and put the numbers in each item's `_w3gent` object. `date_modified` is read as the update time and `_w3gent.revision` as the revision. Nothing else of an item is read.
+
+```json
+{ "version": "https://jsonfeed.org/version/1.1", "title": "Repair slots",
+  "items": [{ "id": "screen", "date_modified": "2026-12-03T10:00:00Z", "_w3gent": { "next_in_days": 2 } }] }
+```
+
+A watch is one number on an item that already exists. "A new item appeared" isn't a condition; publish a count if that is what people wait for.
+
+Once you publish a declaration, actions you don't list stop being reusable.
+
+### The `<w3gent-watch>` button (`button/w3gent-watch.js`)
+
+Copy the file to your site (no third-party script needed) and add:
+
+```html
+<script src="/w3gent-watch.js" defer></script>
+<w3gent-watch provider="https://your-site.example" item="BAT-1" field="stock" op="gt" value="0">Tell me when it's back</w3gent-watch>
+```
+
+It is a link to W3GENT. The visitor sees what will be checked, read fresh from your declaration, and confirms there. Your site gets nothing back. `provider` defaults to the page's origin, `op` to `gt`, `value` to `0`; `action` names the watchable action when you declare more than one.

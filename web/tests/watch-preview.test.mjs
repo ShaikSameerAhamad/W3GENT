@@ -39,3 +39,9 @@ test("a non-JSON or oversized feed is invalid_feed; an error answer is feed_unav
   const many = { items: Array.from({ length: 250 }, (_, i) => ({ sku: "S" + i, stock: i })) };
   assert.equal((await previewFeed(DECL, { ask: yes, fetchImpl: web(many).fetchImpl })).items.length, 200);
 });
+
+test("a JSON Feed previews its _w3gent numbers under each id", async () => {
+  const w = web({ version: "https://jsonfeed.org/version/1.1", items: [{ id: "screen", _w3gent: { stock: 3, price: 5 } }] });
+  const r = await previewFeed({ ...DECL, item_key: "id" }, { ask: async () => true, fetchImpl: w.fetchImpl });
+  assert.deepEqual(r.items, [{ key: "screen", values: { stock: 3, price: 5 } }]);
+});

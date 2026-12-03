@@ -4,7 +4,7 @@ import { json, err } from "./http.js";
 import { base64url } from "./crypto.js";
 import { bump } from "./stats.js";
 import { hit, utcDay } from "./limits.js";
-import { safeFetchText } from "./safe-fetch.js";
+import { fetchPublicFeed, feedFields } from "./watchable-check.js";
 import { parseDeclaration } from "./declaration.js";
 import { loopback } from "./capabilities.js";
 
@@ -20,29 +20,6 @@ async function answer(db, ws, site, verified) {
   return json({ ok: true, madeAt: kit?.made_at ?? null, changed: Boolean(kit && kit.network_hash !== site.network_hash), verified, key: k?.report_key ?? null, lastReportAt: k?.last_report_at ?? null });
 }
 
-const FEED_BYTES = 262144;
-const FIELD = /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/;
-const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-
-// What a watch block could use: a key is a text field every item has with a different value; a safe
-// field is a number every item has.
-function feedFields(text) {
-  let feed;
-  try {
-    feed = JSON.parse(text);
-  } catch {
-    return null;
-  }
-  const items = (Array.isArray(feed) ? feed : Array.isArray(feed?.items) ? feed.items : []).filter(isObj);
-  if (!items.length) return null;
-  const names = Object.keys(items[0]).filter((n) => FIELD.test(n));
-  return {
-    items: items.length,
-    keys: names.filter((n) => items.every((it) => typeof it[n] === "string") && new Set(items.map((it) => it[n])).size === items.length),
-    numericFields: names.filter((n) => items.every((it) => Number.isFinite(it[n]))),
-  };
-}
-
 // The feed is read only from the site's own origin, through the safe fetch.
 async function checkFeed(db, ws, site, body, now, env) {
   let url;
@@ -54,7 +31,7 @@ async function checkFeed(db, ws, site, body, now, env) {
   if (!url || url.origin !== site.origin || url.username || url.password || url.href.length > 2048) return json({ ok: false, reason: "off_origin" });
   const day = utcDay(Date.parse(now));
   if (!(await hit(db, `kitfeed:${day}`, ws.id, 20, day)).ok) return err("rate_limited", 429);
-  const got = await safeFetchText(url.href, { maxBytes: FEED_BYTES, allowLoopback: loopback(env), headers: { origin: "https://w3gent.vercel.app", accept: "application/json" } });
+  const got = await fetchPublicFeed(url.href, { allowLoopback: loopback(env) });
   if (!got.ok) return json({ ok: false, reason: got.reason });
   const fields = feedFields(got.text);
   return json(fields ? { ok: true, ...fields } : { ok: false, reason: "not_a_feed" });

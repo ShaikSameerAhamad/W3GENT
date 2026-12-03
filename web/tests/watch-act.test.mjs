@@ -46,3 +46,9 @@ test("prefill sets only the item key the action declares", () => {
   assert.deepEqual(prefillArgs({ type: "object", properties: { serviceId: { type: "string" } } }, WATCH), {});
   assert.deepEqual(prefillArgs(null, WATCH), {});
 });
+
+test("the browser reads a JSON Feed exactly as the Worker does", async () => {
+  const worker = await import("../../worker/src/watch-core.js");
+  const f = JSON.stringify({ version: "https://jsonfeed.org/version/1.1", items: [{ id: "screen", date_modified: "2026-12-03T10:00:00Z", stock: 9, _w3gent: { stock: 3, revision: 7 } }] });
+  for (const key of ["screen", "nope"]) assert.deepEqual(readFeedItem(f, "id", key, "stock"), worker.readFeedItem(f, "id", key, "stock"), key);
+});
