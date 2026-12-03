@@ -140,7 +140,7 @@ export default {
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/") || path === "/receipts" || path.startsWith("/receipts/") || path === "/inbox" || path.startsWith("/inbox/")) {
+      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path === "/watch-pairs" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/") || path === "/receipts" || path.startsWith("/receipts/") || path === "/inbox" || path.startsWith("/inbox/")) {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }

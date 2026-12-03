@@ -20,8 +20,8 @@ export async function inboxFor(db, ws, nowIso) {
     await db
       .prepare(
         "SELECT e.id, e.watch_id, e.observed, e.created_at, e.seen_at, e.dismissed_at, w.provider_name, w.item_value, w.field, w.op, w.value, w.followup_action, w.requested_by, " +
-          "EXISTS(SELECT 1 FROM action_attempts a WHERE a.watch_event_id=e.id AND a.workspace_id=e.workspace_id AND a.status IN ('confirmed','unknown')) AS acted " +
-          "FROM watch_events e JOIN watches w ON w.id=e.watch_id WHERE e.workspace_id=? AND w.workspace_id=? ORDER BY e.created_at DESC, e.rowid DESC LIMIT 60",
+          "(SELECT COUNT(DISTINCT a.watch_event_id) FROM action_attempts a WHERE a.watch_event_id IN (e.id, e.pair_event) AND a.workspace_id=e.workspace_id AND a.status IN ('confirmed','unknown')) >= (CASE WHEN e.pair_event IS NULL THEN 1 ELSE 2 END) AS acted " +
+          "FROM watch_events e JOIN watches w ON w.id=e.watch_id WHERE e.workspace_id=? AND w.workspace_id=? AND e.pair_secondary=0 ORDER BY e.created_at DESC, e.rowid DESC LIMIT 60",
       )
       .bind(ws.id, ws.id)
       .all()

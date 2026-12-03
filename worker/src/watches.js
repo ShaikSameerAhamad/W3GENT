@@ -11,6 +11,7 @@ import { fetchDeclaration, reuseFor, exactOrigin } from "./declaration.js";
 import { hashId } from "./crypto.js";
 import { loopback } from "./capabilities.js";
 import { checkSiteFiles } from "./site-check.js";
+import { newPairId, pairPartner } from "./watch-pairs.js";
 import { parseCondition, evaluate, readFeedItem, validCadence, isStale, describe, CADENCES } from "./watch-core.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -33,6 +34,7 @@ export function toWatch(r, nowMs = Date.now()) {
     siteId: r.site_id || null,
     capabilityId: r.capability_id || null,
     requestedBy: hostOf(r.requested_by),
+    pairId: r.pair_id ?? null,
     // The site that is told when this fires, if the visitor ticked it.
     tells: hostOf(r.callback_url),
     provider: { name: r.provider_name, origin: r.origin },
@@ -192,8 +194,8 @@ async function draft(db, ws, request, now, env, external) {
   return json({ ok: true, draft: { ...r.draft, tell: endpoint ? { host: new URL(b.requestedBy).host } : null } });
 }
 
-async function create(db, ws, request, now, env, external, retried = null) {
-  const raw = retried ?? (await request.json().catch(() => null));
+async function create(db, ws, request, now, env, external, retried = null, given = null) {
+  const raw = given ?? retried ?? (await request.json().catch(() => null));
   const b = external ? externalBody(raw, env) : appBody(raw);
   if (!b) return err("invalid_watch", 400);
   if (!retried && !(await draftAllowed(db, ws, now, env))) return err("rate_limited", 429);
@@ -270,6 +272,38 @@ async function driftAtStart(db, ws, r, env, now) {
 const own = (db, ws, id) => db.prepare("SELECT * FROM watches WHERE id=? AND workspace_id=?").bind(id, ws.id).first();
 
 // Pause and resume count as writes; one that changes nothing records nothing.
+const pairSide = (v) => isObj(v) && Object.keys(v).every((k) => ["capabilityId", "itemValue", "field", "op", "value"].includes(k));
+
+// Two watches on two providers, made like any watch and then tied together. All or nothing.
+async function createPair(db, ws, request, now, env) {
+  const b = await request.json().catch(() => null);
+  if (!isObj(b) || Object.keys(b).some((k) => !["a", "b", "cadence"].includes(k)) || !pairSide(b.a) || !pairSide(b.b)) return err("invalid_watch", 400);
+  const caps = [];
+  for (const side of [b.a, b.b]) caps.push(await db.prepare("SELECT s.origin FROM capabilities c JOIN sites s ON s.id=c.site_id WHERE c.id=? AND c.workspace_id=?").bind(String(side.capabilityId), ws.id).first());
+  if (caps.some((c) => !c)) return err("capability_not_found", 404);
+  if (caps[0].origin === caps[1].origin) return err("same_provider", 422);
+  const made = [];
+  const undo = () => Promise.all(made.map((id) => db.prepare("DELETE FROM watches WHERE id=? AND workspace_id=?").bind(id, ws.id).run()));
+  for (const side of [b.a, b.b]) {
+    const res = await create(db, ws, request, now, env, false, null, { ...side, cadence: b.cadence });
+    if (!res.ok) {
+      await undo();
+      return res;
+    }
+    made.push((await res.json()).watch.id);
+  }
+  const pairId = newPairId();
+  // Already both true when created: alert the next time they become true together.
+  const both = await db.prepare("SELECT COUNT(*) AS n FROM watches WHERE id IN (?,?) AND last_match=1").bind(...made).first();
+  await db.prepare("UPDATE watches SET pair_id=?, pair_met=? WHERE id IN (?,?) AND workspace_id=?").bind(pairId, Number(both.n) === 2 ? 1 : 0, ...made, ws.id).run();
+  const watches = [];
+  for (const id of made) watches.push(toWatch(await own(db, ws, id), Date.parse(now)));
+  return json({ ok: true, pair: { id: pairId, watches } });
+}
+
+// A watch and, when paired, the other one.
+const withPair = async (db, ws, w) => (w.pair_id ? (await db.prepare("SELECT * FROM watches WHERE pair_id=? AND workspace_id=?").bind(w.pair_id, ws.id).all()).results : [w]);
+
 async function act(db, ws, id, verb, now, env) {
   const w = await own(db, ws, id);
   if (!w) return err("watch_not_found", 404);
@@ -277,8 +311,10 @@ async function act(db, ws, id, verb, now, env) {
   const changes = (verb === "pause" && w.status === "active") || (verb === "resume" && w.status === "paused");
   if (changes) {
     if (!(await writeAllowed(db, ws, now, env))) return err("rate_limited", 429);
-    if (verb === "pause") await db.prepare("UPDATE watches SET status='paused' WHERE id=?").bind(id).run();
-    else await db.prepare("UPDATE watches SET status='active', due_at=? WHERE id=?").bind(now, id).run();
+    for (const x of await withPair(db, ws, w)) {
+      if (verb === "pause") await db.prepare("UPDATE watches SET status='paused', pair_met=0 WHERE id=? AND status='active'").bind(x.id).run();
+      else await db.prepare("UPDATE watches SET status='active', due_at=? WHERE id=? AND status!='withdrawn'").bind(now, x.id).run();
+    }
     await recordActivity(db, ws.id, verb === "pause" ? "watch.paused" : "watch.resumed", { watch: id }, now);
   }
   return json({ ok: true, watch: toWatch(await own(db, ws, id), Date.parse(now)) });
@@ -318,6 +354,7 @@ export const forgetWatches = (db, ws) => ["watch_events", "watches"].map((t) => 
 
 export async function watchesRoute(db, ws, request, path, now, env = {}) {
   const m = request.method;
+  if (path === "/watch-pairs" && m === "POST") return createPair(db, ws, request, now, env);
   if (path === "/watches/draft" && m === "POST") return draft(db, ws, request, now, env, false);
   if (path === "/watches/external/draft" && m === "POST") return draft(db, ws, request, now, env, true);
   if (path === "/watches" && m === "POST") return create(db, ws, request, now, env, false);
@@ -341,13 +378,14 @@ export async function watchesRoute(db, ws, request, path, now, env = {}) {
     const w = await own(db, ws, ev[1]);
     const e = w && (await db.prepare("SELECT * FROM watch_events WHERE id=? AND watch_id=? AND workspace_id=?").bind(ev[2], w.id, ws.id).first());
     if (!e) return err("watch_not_found", 404);
-    return json({ ok: true, watch: withDrift(w, now), event: await withAttempt(db, ws, e) });
+    const other = await pairPartner(db, ws, w, e);
+    return json({ ok: true, watch: withDrift(w, now), event: await withAttempt(db, ws, e), ...(other ? { partner: { watch: withDrift(other.watch, now), event: await withAttempt(db, ws, other.event) } } : {}) });
   }
   if (one && m === "DELETE") {
     const w = await own(db, ws, one[1]);
     if (!w) return err("watch_not_found", 404);
     if (!(await writeAllowed(db, ws, now, env))) return err("rate_limited", 429);
-    await db.batch([db.prepare("DELETE FROM watch_events WHERE watch_id=? AND workspace_id=?").bind(w.id, ws.id), db.prepare("DELETE FROM watches WHERE id=?").bind(w.id)]);
+    await db.batch((await withPair(db, ws, w)).flatMap((x) => [db.prepare("DELETE FROM watch_events WHERE watch_id=? AND workspace_id=?").bind(x.id, ws.id), db.prepare("DELETE FROM watches WHERE id=?").bind(x.id)]));
     await recordActivity(db, ws.id, "watch.deleted", { watch: w.id }, now);
     return json({ ok: true });
   }
