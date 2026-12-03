@@ -92,7 +92,7 @@ test("a valid token shows growth, system health and abuse", async () => {
   assert.equal(r.headers.get("cache-control"), "no-store");
   assert.equal(r.headers.get("x-robots-tag"), "noindex");
   assert.match(r.headers.get("content-security-policy"), /default-src 'none'/);
-  for (const words of ["Growth", "workspaces_new", "System health", "Every-minute pass", "Push queue", "Abuse", "ipwatchable", "ffffffffffff", "Arrives with the call hook (O3)", "Set CF_ANALYTICS_TOKEN to see D1 writes"]) assert.ok(r.text.includes(words), words);
+  for (const words of ["Growth", "workspaces_new", "System health", "Every-minute pass", "Push queue", "Abuse", "ipwatchable", "ffffffffffff", "No hook reports were dropped", "Set CF_ANALYTICS_TOKEN to see D1 writes"]) assert.ok(r.text.includes(words), words);
   assert.match(r.text, /first_number_ms[^<]*<\/td><td>3000/);
   assert.ok(!r.text.includes("f".repeat(13)), "keys are cut to 12 chars");
   assert.ok(!r.text.includes("ws_under"), "rows under their limit aren't abuse");
@@ -172,4 +172,12 @@ test("D1 writes say how to enable them without CF_ANALYTICS_TOKEN, and show rows
   assert.match(html, /42,000 of 100,000 rows written today/);
   assert.equal(s.graphql.variables.accountTag, "acct123");
   assert.ok(!html.includes("cf-token"));
+});
+
+test("the abuse view lists sites whose hook reports were dropped", async () => {
+  web();
+  const e = opsEnv();
+  e.DB.raw.prepare("INSERT INTO hook_drops(base, day) VALUES(?,?)").run("https://busy.example", new Date().toISOString().slice(0, 10));
+  const r = await get(e, "/", await jwt());
+  assert.match(r.text, /Dropped hook reports[\s\S]*https:\/\/busy\.example/);
 });

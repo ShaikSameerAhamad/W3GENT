@@ -121,6 +121,7 @@ export async function renderConsole(db, env, { nowMs = Date.now(), email = "", d
     .filter((r) => r.count > limitFor(r.prefix, env))
     .slice(0, 10)
     .map((r) => tr([h(r.prefix), `<code>${h(r.key)}</code>`, num(r.count), num(limitFor(r.prefix, env))]));
+  const drops = (await db.prepare("SELECT base, day FROM hook_drops ORDER BY day DESC, base LIMIT 20").all()).results.map((d) => tr([h(d.base), h(d.day)]));
   // What the actions act on: public listings and dashboards (by public address only).
   const listed = (await db.prepare("SELECT id, name, base, status FROM listings ORDER BY created_at DESC LIMIT 50").all()).results.map((l) =>
     tr([h(l.name), h(l.base), h(l.status), l.status === "hidden" ? "" : form("/actions/hide-listing", `<input type="hidden" name="listingId" value="${h(l.id)}">`, "Hide")]),
@@ -141,7 +142,7 @@ button{background:#171a20;color:#f4efe6;border:1px solid rgba(255,255,255,.1);bo
 <header><h1>W3GENT ops</h1><p>Signed in through Cloudflare Access as ${h(email)}. Read-only views; every action is recorded.</p>${done ? `<p class="done" role="status">${h(done)}</p>` : ""}</header>
 <section><h2>Growth</h2>${table(["Metric", "Today", "7 days", "30 days"], growth, "No measurements yet.")}</section>
 <section><h2>System health</h2>${table(["", ""], health, "")}</section>
-<section><h2>Abuse</h2>${table(["Limit", "Key", "Count", "Limit"], limited, "No limit was exceeded today.")}<p>Dropped hook reports: Arrives with the call hook (O3).</p></section>
+<section><h2>Abuse</h2>${table(["Limit", "Key", "Count", "Limit"], limited, "No limit was exceeded today.")}<h2>Dropped hook reports</h2>${table(["Base", "Day"], drops, "No hook reports were dropped.")}</section>
 <div class="grid">
 <section><h2>Listings</h2>${table(["Name", "Base", "Status", ""], listed, "No listings.")}</section>
 <section><h2>Public dashboards</h2>${table(["Site", ""], dashboards, "No public dashboards.")}</section>

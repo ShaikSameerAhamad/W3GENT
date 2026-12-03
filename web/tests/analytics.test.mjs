@@ -2,7 +2,7 @@
 // Worker's analytics answer. Real data only: an empty metric is "—" with its next step.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tileValues, deltaLine, chartSeries, sinceLines, PALETTE } from "../src/lib/app/analytics.js";
+import { tileValues, deltaLine, chartSeries, sinceLines, otherSitesLine, PALETTE } from "../src/lib/app/analytics.js";
 
 const answer = (over = {}) => ({
   ok: true,
@@ -102,4 +102,13 @@ test("a receipt's evidence line names the watched field", async () => {
   assert.equal(evidenceLine({ field: "price", evidence: { value: 849, revision: "7", sourceTime: "2026-12-02T10:00:00.000Z", declarationHash: "a".repeat(64) } }), "Seen at confirm: price 849 · revision 7 · source time 2026-12-02T10:00:00.000Z · declaration aaaaaaaaaaaa");
   assert.equal(evidenceLine({ field: null, evidence: { value: null, revision: null, sourceTime: null, declarationHash: null } }), "Seen at confirm: value not recorded");
   assert.equal(evidenceLine({ field: "stock", evidence: null }), null);
+});
+
+test("the Calls tile names the hook once it reports, and small groups are worded for one or many", () => {
+  assert.equal(tileValues(answer()).calls.source, "Through W3GENT");
+  const hooked = answer({ calls: { total: 4, previousTotal: 0, callers: [], other: { calls: 0, callers: 0 }, byDay: [], hook: { installed: true, lastReportAt: null, droppedToday: false } } });
+  assert.equal(tileValues(hooked).calls.source, "Through W3GENT and your hook");
+  assert.equal(tileValues(hooked).calls.line, "calls counted");
+  assert.equal(otherSitesLine(1), "1 site with fewer than 3 calls");
+  assert.equal(otherSitesLine(2), "2 sites with fewer than 3 calls each");
 });

@@ -197,6 +197,13 @@ A simple walkthrough of everything that works today, Plans 1–7b and O1 (the ow
 
 ---
 
+## 16. Export kit and call hook (verified owner)
+
+1. Open your site, then **Actions & kit**, then **Export kit** and click **Make the kit**.
+2. Click through the files; each has a header with `w3gent-kit-v1`, the date and your network file's hash. **Download kit (.zip)** and open it.
+3. Under **Choose what w3gent.json allows**, pick a read, give your public feed's address and **Check feed**; pick fields and look at `w3gent.json`.
+4. Put `bridge/w3gent-calls.js` on your site as `bridge/README.md` says. Call an action from a partner site, then open **Callers**: the caller shows as "hook" within a minute or two.
+
 ## Quick checklist
 
 | # | Test | Pass? |

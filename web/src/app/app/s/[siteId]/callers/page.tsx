@@ -18,7 +18,8 @@ function Callers({ id }: { id: string }) {
         <h2 className="flex-1 text-[15px] font-semibold">Who called · 30 days</h2>
         {data.countingSince ? <p className="text-xs text-faint">Counting since {dayWord(data.countingSince)}</p> : null}
       </div>
-      <CallersTable a={data} />
+      {data.calls.hook?.droppedToday ? <p role="status" className="mb-3 text-[13px] text-warn">Some calls weren&apos;t counted today</p> : null}
+      <CallersTable a={data} base={`/app/s/${id}`} />
     </section>
   );
 }

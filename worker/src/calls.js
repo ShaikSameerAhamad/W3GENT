@@ -26,30 +26,58 @@ export async function countCall(db, { base, caller, actionName, channel, outcome
     .run();
   // A caller is news once it has made 3 calls: below that it's folded away like any small group.
   const c = await db.prepare("INSERT INTO site_callers(base, caller, first_seen, calls) VALUES(?,?,?,1) ON CONFLICT(base, caller) DO UPDATE SET calls=calls+1 RETURNING calls").bind(base, caller, nowIso).first();
-  if (Number(c?.calls) === DEMAND_MIN_GROUP) await recordSiteEvent(db, base, "new_caller", { caller }, caller, nowIso);
+  if (caller !== W3GENT_CALLER && Number(c?.calls) === DEMAND_MIN_GROUP) await recordSiteEvent(db, base, "new_caller", { caller }, caller, nowIso);
 }
 
-export const dropOldCalls = (db, nowIso) => db.prepare("DELETE FROM call_totals WHERE day < ?").bind(dayOf(Date.parse(nowIso) - KEEP_DAYS * DAY_MS)).run();
+export async function dropOldCalls(db, nowIso) {
+  const cut = dayOf(Date.parse(nowIso) - KEEP_DAYS * DAY_MS);
+  await db.batch(["call_totals", "hook_drops"].map((t) => db.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(cut)));
+}
 
 const label = (caller) => (caller === W3GENT_CALLER ? "W3GENT" : caller);
+
+async function hookPart(db, base, today) {
+  const k = await db.prepare("SELECT MAX(last_report_at) AS last FROM hook_keys WHERE base=?").bind(base).first();
+  const d = await db.prepare("SELECT 1 AS x FROM hook_drops WHERE base=? AND day=?").bind(base, today).first();
+  return { installed: Boolean(k?.last) || Boolean(await db.prepare("SELECT 1 AS x FROM call_totals WHERE base=? AND channel='hook' LIMIT 1").bind(base).first()), lastReportAt: k?.last ?? null, droppedToday: Boolean(d) };
+}
 
 async function callsPart(db, base, days, nowMs) {
   const from = dayOf(nowMs - (days - 1) * DAY_MS);
   const prevFrom = dayOf(nowMs - (2 * days - 1) * DAY_MS);
   const rows = (await db.prepare("SELECT day, caller, action_name, channel, outcome, n FROM call_totals WHERE base=? AND day>=?").bind(base, prevFrom).all()).results;
-  const cur = rows.filter((r) => r.day >= from);
-  const previousTotal = rows.filter((r) => r.day < from).reduce((a, r) => a + Number(r.n), 0);
+  // A call W3GENT made can be seen twice: by W3GENT and by the site's hook. Per day and action the
+  // larger count is shown (the hook's, when it saw them all), so a part install, a lost report or a
+  // forged one never erases what W3GENT itself counted. W3GENT's rows still say how each was made.
+  const seen = new Map();
+  for (const r of rows) {
+    if (r.caller !== W3GENT_CALLER) continue;
+    const k = r.day + " " + r.action_name;
+    const t = seen.get(k) ?? { hook: 0, own: 0 };
+    t[r.channel === "hook" ? "hook" : "own"] += Number(r.n);
+    seen.set(k, t);
+  }
+  const counts = (r) => {
+    if (r.caller !== W3GENT_CALLER) return true;
+    const t = seen.get(r.day + " " + r.action_name);
+    return (r.channel === "hook") === (t.hook >= t.own);
+  };
+  const all = rows.filter((r) => r.day >= from);
+  const cur = all.filter(counts);
+  const previousTotal = rows.filter((r) => r.day < from && counts(r)).reduce((a, r) => a + Number(r.n), 0);
   const byCaller = new Map();
-  for (const r of cur) {
-    if (!byCaller.has(r.caller)) byCaller.set(r.caller, { caller: r.caller, label: label(r.caller), source: r.caller === W3GENT_CALLER ? "w3gent" : "hook", calls: 0, lastSeen: r.day, channels: { embed: 0, link: 0, alert: 0 }, byAction: new Map() });
+  for (const r of all) {
+    if (!byCaller.has(r.caller)) byCaller.set(r.caller, { caller: r.caller, label: label(r.caller), source: "w3gent", calls: 0, lastSeen: r.day, channels: { embed: 0, link: 0, alert: 0 }, byAction: new Map() });
     const c = byCaller.get(r.caller);
     const n = Number(r.n);
-    c.calls += n;
+    const counted = counts(r) ? n : 0;
+    c.calls += counted;
+    if (r.channel === "hook") c.source = "hook";
     if (r.day > c.lastSeen) c.lastSeen = r.day;
     if (CHANNELS.includes(r.channel)) c.channels[r.channel] += n;
     if (!c.byAction.has(r.action_name)) c.byAction.set(r.action_name, { actionName: r.action_name, calls: 0, confirmed: 0, cancelled: 0, unknown: 0 });
     const a = c.byAction.get(r.action_name);
-    a.calls += n;
+    a.calls += counted;
     if (["confirmed", "cancelled", "unknown"].includes(r.outcome)) a[r.outcome] += n;
   }
   // A caller with fewer than 3 calls in the period is folded into "Other sites" (it could name a person's site).
@@ -78,7 +106,7 @@ async function callsPart(db, base, days, nowMs) {
     }
     byDay.push({ day, parts: [...parts].map(([caller, n]) => ({ caller, n })) });
   }
-  return { total: cur.reduce((a, r) => a + Number(r.n), 0), previousTotal, callers: shown, other, byDay };
+  return { total: cur.reduce((a, r) => a + Number(r.n), 0), previousTotal, callers: shown, other, byDay, hook: await hookPart(db, base, dayOf(nowMs)) };
 }
 
 async function waitingPart(db, site, base, nowIso) {

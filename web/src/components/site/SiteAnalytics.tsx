@@ -110,7 +110,7 @@ export default function SiteAnalytics({ id }: { id: string }) {
                   See all
                 </Link>
               </div>
-              <CallersTable a={data} limit={4} />
+              <CallersTable a={data} limit={4} base={`/app/s/${id}`} />
             </section>
             <SinceLastVisit id={id} events={data.events} />
           </div>

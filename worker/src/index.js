@@ -8,6 +8,8 @@ import { handleChat, handleModels } from "./llm.js";
 import { hit, utcDay } from "./limits.js";
 import { hashId } from "./crypto.js";
 import { sitesRoute, siteCounts, forgetSites } from "./sites.js";
+import { kitRoute } from "./kit.js";
+import { hookReportRoute } from "./hook.js";
 import { trustRoute } from "./trust.js";
 import { reportRoute, sharesRoute } from "./reports.js";
 import { directoryRoute, nandaSearchRoute } from "./discovery.js";
@@ -85,6 +87,7 @@ async function workspaceRoute(request, env, path, now) {
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });
   }
   return (
+    (await kitRoute(db, ws, request, path, now, env)) ??
     (await dashboardRoute(db, ws, request, path, now)) ??
     (await demandRoute(db, ws, request, path, now, env)) ??
     (await receiptsRoute(db, ws, request, path, now, env)) ??
@@ -122,6 +125,7 @@ export default {
         return json(await signIndex(await buildIndexContent(env.DB, new Date().toISOString()), key));
       }
       if (path.startsWith("/public/dashboards/")) return (await publicDashboardRoute(env.DB, request, path, env, new Date().toISOString())) ?? err("not_found", 404);
+      if (path === "/public/calls" && request.method === "POST") return hookReportRoute(env.DB, request, env, new Date().toISOString());
       if (path === "/public/demand" && request.method === "GET") return publicDemandRoute(env.DB, request, env, new Date().toISOString());
       if (path === "/public/watchable" && request.method === "GET") return publicWatchableRoute(env.DB, request, env, new Date().toISOString());
       const embed = path.match(/^\/embeds\/([^/]+)(\/events)?$/);

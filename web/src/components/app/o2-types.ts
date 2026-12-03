@@ -63,7 +63,7 @@ export type Analytics = {
   countingSince: string | null;
   generatedAt: string;
   waiting: { rootOnly: boolean; watching: number | null; joinedToday: number | null; items: DemandItem[]; hiddenItems: number };
-  calls: { total: number; previousTotal: number; callers: CallerRow[]; other: { calls: number; callers: number }; byDay: { day: string; parts: { caller: string; n: number }[] }[] };
+  calls: { total: number; previousTotal: number; callers: CallerRow[]; other: { calls: number; callers: number }; byDay: { day: string; parts: { caller: string; n: number }[] }[]; hook?: { installed: boolean; lastReportAt: string | null; droppedToday: boolean } };
   alerts: { alerts: number | null; receipts: number | null };
   events?: SiteEvent[];
 };

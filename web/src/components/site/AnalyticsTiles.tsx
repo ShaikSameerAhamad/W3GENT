@@ -30,7 +30,7 @@ export default function AnalyticsTiles({ a, base }: { a: Analytics; base: string
   return (
     <div className="grid gap-3.5 tab:grid-cols-3">
       <TileCard id="tile-waiting" title="Waiting" source="Through W3GENT" t={t.waiting} base={base} />
-      <TileCard id="tile-calls" title={a.days === 1 ? "Calls today" : `Calls · ${a.days} days`} source="Through W3GENT" t={t.calls} base={base} />
+      <TileCard id="tile-calls" title={a.days === 1 ? "Calls today" : `Calls · ${a.days} days`} source={t.calls.source ?? "Through W3GENT"} t={t.calls} base={base} />
       <TileCard id="tile-conversion" title="Alert → receipt · 30 days" source="Through W3GENT" t={t.conversion} base={base} />
     </div>
   );
