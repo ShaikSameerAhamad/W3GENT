@@ -112,6 +112,7 @@
       "origin": "https://mendwell-agentic.vercel.app",
       "network_url": "https://mendwell-agentic.vercel.app/repair_service"
     },
+    "events": {"endpoint": "https://mendwell-agentic.vercel.app/api/w3gent/events"},
     "capabilities": [
       {
         "action_name": "get_open_slots",
