@@ -36,7 +36,23 @@ export function evaluate(condition, observed) {
 
 const text = (v) => (v === undefined || v === null ? null : String(v).slice(0, 100));
 
-// The feed is an array of items, or { items: [...], revision?, updatedAt? }. Parsed once and indexed
+// A feed is an array of items, { items: [...] }, or a JSON Feed (jsonfeed.org): there an item is
+// named by its `id`, its numbers are in `_w3gent` (the format's custom extension) and
+// date_modified is the source time. Nothing else of a JSON Feed item is read.
+export function feedItems(feed) {
+  const items = Array.isArray(feed) ? feed : Array.isArray(feed?.items) ? feed.items : null;
+  if (!items) return null;
+  if (!(typeof feed.version === "string" && feed.version.startsWith("https://jsonfeed.org/version/"))) return { items, top: Array.isArray(feed) ? {} : feed };
+  return {
+    top: {},
+    items: items.filter(isObj).map((it) => {
+      const own = isObj(it._w3gent) ? it._w3gent : {};
+      return { ...own, id: it.id, ...(it.date_modified === undefined ? {} : { updatedAt: it.date_modified }) };
+    }),
+  };
+}
+
+// A plain feed may carry revision and updatedAt for all its items. Parsed once and indexed
 // by item key, so many watches on one feed cost one parse.
 export function indexFeed(feedText, itemKey) {
   let feed;
@@ -45,13 +61,13 @@ export function indexFeed(feedText, itemKey) {
   } catch {
     return { ok: false, reason: "invalid_feed" };
   }
-  const items = Array.isArray(feed) ? feed : Array.isArray(feed?.items) ? feed.items : null;
-  if (!items) return { ok: false, reason: "invalid_feed" };
+  const list = feedItems(feed);
+  if (!list) return { ok: false, reason: "invalid_feed" };
   const byKey = new Map();
-  for (const it of items) {
+  for (const it of list.items) {
     if (isObj(it) && it[itemKey] !== undefined && !byKey.has(String(it[itemKey]))) byKey.set(String(it[itemKey]), it);
   }
-  return { ok: true, top: Array.isArray(feed) ? {} : feed, byKey };
+  return { ok: true, top: list.top, byKey };
 }
 
 export function readFeedItem(feedText, itemKey, itemValue, field) {

@@ -1,5 +1,6 @@
 // w3gent-api: W3GENT's backend. Reached only through the site's own /api proxy,
 // which adds the backend key and the browser's workspace secret.
+import { watchableCheckRoute, feedFieldsRoute } from "./watchable-routes.js";
 import { json, err } from "./http.js";
 import { safeEqual } from "./crypto.js";
 import { validSecret, ensureWorkspace, resolveWorkspace } from "./workspace.js";
@@ -134,6 +135,8 @@ export default {
       if (path === "/public/calls" && request.method === "POST") return hookReportRoute(env.DB, request, env, new Date().toISOString());
       if (path === "/public/demand" && request.method === "GET") return publicDemandRoute(env.DB, request, env, new Date().toISOString());
       if (path === "/public/watchable" && request.method === "GET") return publicWatchableRoute(env.DB, request, env, new Date().toISOString());
+      if (path === "/public/watchable-check" && request.method === "GET") return watchableCheckRoute(env.DB, request, env, new Date().toISOString());
+      if (path === "/public/feed-fields" && request.method === "GET") return feedFieldsRoute(env.DB, request, env, new Date().toISOString());
       const embed = path.match(/^\/embeds\/([^/]+)(\/events)?$/);
       if (embed && !embed[2] && request.method === "GET") return embedViewRoute(env.DB, embed[1], new Date().toISOString(), env);
       if (embed && embed[2] && request.method === "POST") return embedEventRoute(env.DB, embed[1], request, new Date().toISOString(), env);

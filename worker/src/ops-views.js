@@ -19,6 +19,7 @@ const LIMITS = {
   ipday: ["LLM_IP_DAY", 300],
   siteday: ["LLM_SITE_DAY", 3000],
   ipwatchable: ["IP_WATCHABLE_READS_DAY", 300],
+  ipcheck: ["IP_WATCHABLE_CHECKS_DAY", 60],
   ipdashboard: ["IP_DASHBOARD_READS_DAY", 600],
   ipdemand: ["IP_DEMAND_READS_DAY", 300],
   demandkey: ["DEMAND_READS_DAY", 500],

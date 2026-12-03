@@ -2,6 +2,8 @@
 // before offering anything, and prefill the provider's follow-up action with the watched item.
 // readFeedItem/evaluate are the browser's copies of the Worker's watch-core rules; a test
 // keeps them identical on the same feeds.
+import { feedItems } from "./feed.js";
+
 export const RECHECK_PURPOSE = "recheck its public feed before anything is offered";
 const MAX_BYTES = 262144;
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -14,13 +16,13 @@ export function readFeedItem(feedText, itemKey, itemValue, field) {
   } catch {
     return { ok: false, reason: "invalid_feed" };
   }
-  const items = Array.isArray(feed) ? feed : Array.isArray(feed?.items) ? feed.items : null;
-  if (!items) return { ok: false, reason: "invalid_feed" };
-  const item = items.find((it) => isObj(it) && it[itemKey] !== undefined && String(it[itemKey]) === String(itemValue));
+  const list = feedItems(feed);
+  if (!list) return { ok: false, reason: "invalid_feed" };
+  const item = list.items.find((it) => isObj(it) && it[itemKey] !== undefined && String(it[itemKey]) === String(itemValue));
   if (!item) return { ok: false, reason: "item_not_found" };
   const value = item[field];
   if (typeof value !== "number" || !Number.isFinite(value)) return { ok: false, reason: "field_missing" };
-  const top = Array.isArray(feed) ? {} : feed;
+  const { top } = list;
   const time = item.updatedAt ?? top.updatedAt;
   return { ok: true, value, revision: text(item.revision ?? top.revision), sourceTime: typeof time === "string" ? time.slice(0, 40) : null };
 }

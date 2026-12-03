@@ -217,6 +217,12 @@ A simple walkthrough of everything that works today, Plans 1–7b and O1 (the ow
 2. On **Watches**, open **Watch two things together**: VoltParts `stock > 0` for a part, and Mendwell `days_to_next_slot <= 2` for `battery`. Click **Watch both**.
 3. When both become true you get one notification. Its page shows **Step 1 of 2** and **Step 2 of 2**; confirm each in that site's own window, then see both in **Receipts**.
 
+## 19. Make a site watchable
+
+1. Open https://w3gent.vercel.app/watchable and test `https://voltparts-agentic.vercel.app`: every line says Pass.
+2. Under **Make w3gent.json**, read `https://voltparts-agentic.vercel.app/api/public/availability.json`: it says you already publish a file.
+3. On VoltParts, under **Check fit**, press **Alert me when the Pixel 7a screen is back**, then **Start watch** on W3GENT. The watch shows on **Watches**.
+
 ## Quick checklist
 
 | # | Test | Pass? |

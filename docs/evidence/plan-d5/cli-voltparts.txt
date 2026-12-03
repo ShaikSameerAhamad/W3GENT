@@ -1,0 +1,10 @@
+PASS  A valid /.well-known/w3gent.json
+PASS  It names this site
+PASS  A read action with a watch block
+PASS  The feed can be read (at most 256 KB, no redirect) (get_part_availability)
+PASS  The feed is open to browsers (CORS *) (get_part_availability)
+PASS  JSON with at least one item (get_part_availability)
+PASS  Every item has its own "sku" (get_part_availability)
+PASS  The watched fields are numbers (get_part_availability)
+
+W3GENT can watch this site.
