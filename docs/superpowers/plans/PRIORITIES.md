@@ -190,7 +190,7 @@ Plan 7b (final review, 26 Nov):
 - [ ] Test gaps: no local/central name-mismatch test, no cross-implementation golden vector, no real-concurrency index test, the activity retry path isn't asserted.
 
 Plan 7 (final review, 26 Nov):
-- [ ] Two windows confirmed within about a second can both create the same watch (the check and the insert are separate statements).
+- [x] Two windows confirmed within about a second can both create the same watch (the check and the insert are separate statements). (fixed 3 Dec)
 - [ ] An external start links by origin and action, not by the site's `network_url`.
 - [ ] `requestedBy` isn't checked against the caller list on the server (only same-origin pages can POST).
 - [ ] `startArgs` accepts `http://` providers on production; the window ensures a workspace before the Worker refuses.
@@ -216,7 +216,7 @@ Plan 5 (final review, 25 Nov):
 - [ ] An `unavailable` embed view sends `frame-ancestors 'none'`, so hosts see a refused frame instead of "couldn't check".
 - [ ] The embed view's declaration fetch uses the 8 s default while the middleware waits 3 s.
 - [x] `buildCsp` defaults to scope "app" (the permissive one); default to "page" (Plan 6, evidence `docs/evidence/plan-06`).
-- [ ] Requests with `next-router-prefetch` skip the middleware on `/embed` (no CSP; the page trusts a client `x-w3g-embed` for that response only).
+- [x] Requests with `next-router-prefetch` skip the middleware on `/embed` (no CSP; the page trusts a client `x-w3g-embed` for that response only). (fixed 3 Dec)
 - [ ] No-op pause/resume still record activity; share controls have no daily limit.
 - [ ] Embed events for write kinds are accepted on read shares.
 - [x] Schema and parser differ on empty name/description and duplicate `embed_origins` (Plan 6, evidence `docs/evidence/plan-06`).
@@ -237,7 +237,7 @@ Plan 4 (final review, 25 Nov):
 - [ ] Test gaps: Shuffle again asserts only the seed; no pre-deploy test of the Next `/index.json` route; the listing e2e uses the real `/index`.
 
 Plan 3 (final review, 24 Nov):
-- [ ] A shared report joins the site's current snapshot with an old test: store a snapshot hash with each test.
+- [x] A shared report joins the site's current snapshot with an old test: store a snapshot hash with each test. (fixed 3 Dec)
 - [x] `importSite` downloads the whole site list to find one site: add `?networkUrl=` (Plan 4 Task 5).
 - [x] A transient verification-check failure un-verifies a site: downgrade only on a 200 without the code, or a 404 (Plan 4 final review #2, 7-day grace).
 - [x] safe-fetch misses `[::7f00:1]`, `64:ff9b::/96`, `2002::/16`, `198.18/15`, `224/4`+ and `localhost.` (Plan 4 Task 1).
