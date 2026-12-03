@@ -27,13 +27,14 @@ type Pending = { origin: string; purpose: string; extra: Extra; resolve: (ok: bo
 // W3GENT's consent card: nothing contacts another site's origin until the user allows it.
 // An approval is remembered for that origin for this browser session only; a denial sends nothing.
 export function useConsent() {
-  const [pending, setPending] = useState<Pending | null>(null);
+  const [queue, setQueue] = useState<Pending[]>([]);
+  const pending = queue[0] ?? null;
   const denyRef = useRef<HTMLButtonElement>(null);
 
   // A redirect's destination is unknown until it is followed, so that question is never remembered.
   const ask = useCallback((origin: string, purpose: string, extra: Extra = {}) => {
     if (!extra.redirectFrom && remembered(origin)) return Promise.resolve(true);
-    return new Promise<boolean>((resolve) => setPending({ origin, purpose, extra, resolve }));
+    return new Promise<boolean>((resolve) => setQueue((q) => [...q, { origin, purpose, extra, resolve }]));
   }, []);
 
   const decide = useCallback(
@@ -41,9 +42,13 @@ export function useConsent() {
       if (!pending) return;
       if (ok && !pending.extra.redirectFrom) remember(pending.origin);
       pending.resolve(ok);
-      setPending(null);
+      // A waiting question about the same origin is answered by the same yes.
+      const same = (p: Pending) => ok && !pending.extra.redirectFrom && !p.extra.redirectFrom && p.origin === pending.origin;
+      const rest = queue.slice(1);
+      rest.filter(same).forEach((p) => p.resolve(true));
+      setQueue((q) => q.slice(1).filter((p) => !same(p)));
     },
-    [pending],
+    [pending, queue],
   );
 
   useEffect(() => {

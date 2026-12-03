@@ -211,6 +211,12 @@ A simple walkthrough of everything that works today, Plans 1–7b and O1 (the ow
 3. On W3GENT's watch page you see **mendwell-agentic.vercel.app is told when this fires** with a stop button.
 4. Restock the part in VoltParts' admin. Within a few minutes, open Mendwell again: it offers to book the repair.
 
+## 18. Watch two things together
+
+1. Add VoltParts and Mendwell, and read each one's actions on **Actions & kit**.
+2. On **Watches**, open **Watch two things together**: VoltParts `stock > 0` for a part, and Mendwell `days_to_next_slot <= 2` for `battery`. Click **Watch both**.
+3. When both become true you get one notification. Its page shows **Step 1 of 2** and **Step 2 of 2**; confirm each in that site's own window, then see both in **Receipts**.
+
 ## Quick checklist
 
 | # | Test | Pass? |

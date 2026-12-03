@@ -7,6 +7,8 @@ export type Watch = {
   // The host of the site whose visitor started it in W3GENT's window (Plan 7), or null.
   requestedBy: string | null;
   tells?: string | null;
+  // Set when this watch only alerts together with another (differentiator 4).
+  pairId?: string | null;
   provider: { name: string; origin: string };
   actionName: string;
   followupAction: string | null;

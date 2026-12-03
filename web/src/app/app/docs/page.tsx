@@ -99,6 +99,12 @@ export default function Docs() {
           If your site starts watches on W3GENT, add <span className="font-mono">{'"events": { "endpoint": "https://your.site/…" }'}</span> to your <span className="font-mono">/.well-known/w3gent.json</span> (your own origin). W3GENT&apos;s window then asks the visitor, unticked, whether to tell you. If they tick it, <span className="font-mono">start_watch</span> answers with a random <span className="font-mono">callbackRef</span>, and when the watch fires W3GENT posts one event with that reference, the item, the numbers and the follow-up action. No personal data. It is signed with Ed25519 over the RFC 8785 canonical body (headers <span className="font-mono">w3gent-signature</span>, <span className="font-mono">w3gent-key</span>); the key is at <a className="underline" href="/events.pub.pem">/events.pub.pem</a>. Answer 2xx; 410 stops it. Check <span className="font-mono">sentAt</span> and ignore ids you&apos;ve seen.
         </p>
       </section>
+      <section id="pairs" className="space-y-2">
+        <h2 className="font-semibold">Watching two things together</h2>
+        <p className="text-muted">
+          When two sites in your workspace publish watchable feeds, Watches offers &quot;Watch two things together&quot;: for example a part in stock at one and a repair slot within 2 days at another. You get one alert, only when both are true at once, with a two-step plan. Each step is rechecked and confirmed in that site&apos;s own window, and each keeps its own receipt. A side that is paused, failing or out of date counts as not true.
+        </p>
+      </section>
       <section id="owner-alerts" className="space-y-2">
         <h2 className="font-semibold">Owner alerts</h2>
         <p className="text-muted">
