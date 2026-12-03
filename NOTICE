@@ -14,9 +14,16 @@ This product includes third-party software:
    W3GENT copies these files at build time and changes them only through the
    documented patch scripts in web/agent/patches/ and provider-sites/*/patch-*.mjs.
 
+2. WebMCP template for agentified sites (optional step, not merged upstream on 3 Dec 2026)
+   Source: https://github.com/cognizant-ai-labs/agentic-web/pull/107
+   Path: skills/agentify-website/templates/webmcp.js
+   Commit: 53a1df74c505e2c73f1a28c3eec6150d696e76ac
+   License: Apache License 2.0
+   Copied unchanged into web/src/lib/app/kit/webmcp-template.js and given to owners in the Export kit.
+
 Formats implemented from published specifications (no code copied):
 
-2. WebAgentica agent.pkg 0.1, signed documents v0 and agent index v0
+3. WebAgentica agent.pkg 0.1, signed documents v0 and agent index v0
    Source: https://github.com/projnanda/webagentica (spec/agent-pkg-v0.md,
    spec/extensions/signed-document-v0.md, spec/extensions/agent-index-v0.md), read 26 Nov 2026
    License: Apache License 2.0
