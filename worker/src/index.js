@@ -8,6 +8,7 @@ import { handleChat, handleModels } from "./llm.js";
 import { hit, utcDay } from "./limits.js";
 import { hashId } from "./crypto.js";
 import { sitesRoute, siteCounts, forgetSites } from "./sites.js";
+import { kitRoute } from "./kit.js";
 import { trustRoute } from "./trust.js";
 import { reportRoute, sharesRoute } from "./reports.js";
 import { directoryRoute, nandaSearchRoute } from "./discovery.js";
@@ -85,6 +86,7 @@ async function workspaceRoute(request, env, path, now) {
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });
   }
   return (
+    (await kitRoute(db, ws, request, path, now)) ??
     (await dashboardRoute(db, ws, request, path, now)) ??
     (await demandRoute(db, ws, request, path, now, env)) ??
     (await receiptsRoute(db, ws, request, path, now, env)) ??
