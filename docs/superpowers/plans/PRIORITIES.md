@@ -83,7 +83,7 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
     - the public dashboard link, showing Health only until O2;
     - the landing page buttons;
     - clickable mockups of Overview and Inbox shown to the owner before any code.
-  - [x] **O2: owner analytics and the watcher area** (done 3 Dec, evidence `docs/evidence/plan-o2`; the owner-run checks listed there are still pending; PR awaiting the owner). D1 plan's Worker and provider tasks (items 1, 2, 6), built into the new structure, plus:
+  - [x] **O2: owner analytics and the watcher area** (done 3 Dec, evidence `docs/evidence/plan-o2`; the owner-run checks listed there are still pending; merged 3 Dec, PR #11). D1 plan's Worker and provider tasks (items 1, 2, 6), built into the new structure, plus:
     - Callers through W3GENT, as daily totals;
     - the Overview cards and "Since your last visit";
     - owner push alerts;
@@ -100,7 +100,7 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
         - abuse: top rate-limited IPs and workspaces, and dropped hook reports;
       - three recorded actions: hide a listing, pause a site's call hook, revoke a public dashboard or share;
       - it never shows secrets, push endpoints or anything a person typed.
-  - **O3: the Export kit and the call hook (owner, 1 Dec: "i want to do this now").** Built from a site's existing actions:
+  - [x] **O3: the Export kit and the call hook** (owner, 1 Dec: "i want to do this now"; done 3 Dec, evidence `docs/evidence/plan-o3`). Built from a site's existing actions:
     - SKILL.md with `references/actions.json`;
     - a WebMCP snippet following upstream PR #107;
     - an MCP starter Worker;
@@ -129,6 +129,17 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 - [ ] After all hackathon gates: agentify workspace (owner wants it started if time allows).
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
+
+O3 (final review, 3 Dec):
+- [ ] Unknown action names and made-up callers are counted; a hook-sourced "new site called you" isn't labelled as the hook's.
+- [ ] Replacing a site's only hook key counts `hook_first_report` again.
+- [ ] The hook's row caps don't count index rows or the fixed per-report writes.
+- [ ] SKILL.md name and description can carry tags or a reserved slug; Markdown links in third-party descriptions aren't escaped.
+- [ ] The MCP starter echoes any protocolVersion and answers batches with 202.
+- [ ] A failed declaration check disables the kit download until reload.
+- [ ] The public dashboard carries the hook's last report time to the millisecond, and says "your hook" to visitors.
+- [ ] The owner's own runs through W3GENT count as W3GENT calls.
+- [ ] No browser test of the hook inside a real bridge frame.
 
 O2 (final review, 2 Dec):
 - [ ] W3GENT's own row is folded into "Other sites" under 3 calls and counts as "a new site called you"; "1 sites" plural.
