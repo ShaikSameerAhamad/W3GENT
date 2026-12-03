@@ -8,7 +8,7 @@ const CALLER = "https://mendwell-agentic.vercel.app";
 let n = 0;
 
 // Loads a fresh copy of the generated module with fake timers, clock, beacon and pagehide.
-async function load({ beacon } = {}) {
+async function load({ beacon, page = true } = {}) {
   const sent = [];
   const timers = [];
   const listeners = {};
@@ -16,7 +16,7 @@ async function load({ beacon } = {}) {
   const env = {
     navigator: { sendBeacon: beacon ?? ((url, body) => (sent.push({ url, body }), true)) },
     setTimeout: (fn, ms) => timers.push({ fn, at: now + ms }),
-    addEventListener: (type, fn) => (listeners[type] = fn),
+    addEventListener: page ? (type, fn) => (listeners[type] = fn) : undefined,
     fetch: (url, init) => (sent.push({ url, body: init.body, init }), Promise.resolve()),
     Date: { now: () => now },
     Blob: class {
@@ -122,4 +122,12 @@ test("a failing beacon is swallowed, and a refused beacon falls back to fetch ke
 test("the file names its header and cannot be broken by it", async () => {
   assert.match(hookSource({ key: KEY, header: "W3GENT kit test" }), /^\/\/ W3GENT kit test\n/);
   assert.ok(!hookSource({ key: KEY, header: "a\nalert(1)" }).split("\n")[1].startsWith("alert"));
+});
+
+test("outside a page (no pagehide) nothing is counted or sent", async () => {
+  const h = await load({ page: false });
+  h.registry.register({ name: "r", effect: "read", execute: () => 1 });
+  assert.equal(h.defs.r.execute({}, ctx), 1);
+  h.advance(120000);
+  assert.equal(h.sent.length, 0);
 });

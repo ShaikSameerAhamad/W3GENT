@@ -7,6 +7,8 @@ export const oneLine = (s) => String(s).replace(BREAKS, " ");
 
 const BODY = `const URL_ = "https://w3gent.vercel.app/api/public/calls";
 const totals = new Map();
+// Outside a page (a test run, a build script) nothing is counted.
+const inPage = typeof addEventListener === "function";
 let waiting = false;
 let lastSent = 0;
 const bucket = (ms) => (ms < 100 ? "<100" : ms < 500 ? "<500" : ms < 2000 ? "<2000" : ms < 10000 ? "<10000" : "10000+");
@@ -37,7 +39,7 @@ function schedule() {
 function count(def, context, outcome, started) {
   try {
     const caller = context?.callerOrigin;
-    if (typeof caller !== "string" || !caller) return;
+    if (!inPage || typeof caller !== "string" || !caller) return;
     const key = [caller, def.name, outcome].join(" ");
     const t = totals.get(key) ?? { caller, action: def.name, effect: def.effect, outcome, ms_bucket: bucket(Date.now() - started), n: 0 };
     t.n += 1;
@@ -77,7 +79,7 @@ function wrap(def) {
   };
 }
 
-addEventListener("pagehide", send);
+if (inPage) addEventListener("pagehide", send);
 
 // Call once, before the site registers its shared actions.
 export function wrapActions(registry) {
