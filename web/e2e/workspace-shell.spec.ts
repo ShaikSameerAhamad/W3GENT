@@ -29,9 +29,10 @@ async function verifyByApi(page: Page, site: { id: string }, fileHost: string) {
   expect(v.verification.status).toBe("verified");
 }
 
-test("front door: nothing yet shows onboarding", async ({ page }) => {
+test("front door: nothing yet shows the waiting door, with the owner's way in", async ({ page }) => {
   await page.goto("/app");
-  await expect(page.getByRole("heading", { name: "Add your site. See who uses it." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are you waiting for?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add your site" })).toBeVisible();
   await expect(page).toHaveURL(/\/app$/);
 });
 

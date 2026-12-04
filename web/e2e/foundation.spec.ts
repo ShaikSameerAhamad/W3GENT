@@ -30,7 +30,7 @@ test("Launch Studio opens the app", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Launch Studio" }).first().click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole("heading", { name: "Add your site. See who uses it." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are you waiting for?" })).toBeVisible();
 });
 
 test("landing renders with no CSP violations", async ({ page }) => {

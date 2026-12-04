@@ -5,7 +5,7 @@ import { openSection } from "./site-nav";
 const VERIFIED = "http://127.0.0.1:8801/fixture_verified";
 
 test("a verified owner turns the dashboard on; the link shows health and no workspace data; off makes it 404", async ({ page, browser }) => {
-  await page.goto("/app");
+  await page.goto("/app?add=1");
   await page.getByLabel("Your site's address").fill(VERIFIED);
   await page.getByRole("button", { name: "Add site" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true }).click();

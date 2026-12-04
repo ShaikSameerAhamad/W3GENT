@@ -5,7 +5,7 @@ const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 export const KEY = "test-backend-key-0123456789";
 
 export function voltEnv(overrides = {}) {
-  const DB = createD1([here("../migrations/0001_baseline.sql"), here("../migrations/0002_foundation.sql"), here("../migrations/0003_w3gent_events.sql"), here("../seed-local.sql")]);
+  const DB = createD1([here("../migrations/0001_baseline.sql"), here("../migrations/0002_foundation.sql"), here("../migrations/0003_w3gent_events.sql"), here("../seed-local.sql"), here("../migrations/0004_demo_parts.sql")]);
   return { DB, MODE: "a", PARTNER: "https://mendwell-agentic.vercel.app", BACKEND_KEY: KEY, ...overrides };
 }
 

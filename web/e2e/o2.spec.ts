@@ -51,7 +51,7 @@ test("the sidebar lists Who's waiting, Callers, Inbox and Receipts in order, and
   await page.goto(`/app/s/${site.id}`);
   const nav = page.getByRole("navigation", { name: "Main" }).first();
   const labels = (await nav.getByRole("link").allTextContents()).map((t) => t.replace(/\d+$/, "").trim());
-  expect(labels.slice(0, 8)).toEqual(["Overview", "Who's waiting", "Callers", "Actions & kit", "Health", "Inbox", "Watches", "Receipts"]);
+  expect(labels.slice(0, 8)).toEqual(["Overview", "Who's waiting", "Callers", "Actions & kit", "Health", "Wait", "Inbox", "Receipts"]);
   await expect(nav.getByRole("link", { name: /^Inbox, \d+ new$/ })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Inbox" }).getByTestId("nav-unread")).toBeVisible();
 });

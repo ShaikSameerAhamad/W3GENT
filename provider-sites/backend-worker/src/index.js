@@ -4,6 +4,7 @@ import { safeEqual, receiptCheckToken } from "./crypto.js";
 import { handleChat, handleModels } from "./llm.js";
 import { handleAdmin } from "./admin.js";
 import { handleEvents } from "./events.js";
+import { expireDemo, demoRestock } from "./demo.js";
 
 // True when the request carries the backend key (a Worker secret) from the Vercel proxy.
 export async function backendAuthorized(request, env) {
@@ -19,6 +20,8 @@ try{
  const publicSlots=mode==="b"&&p==="/api/public/slots.json"&&method==="GET";
  if(!publicAvailability&&!publicSlots&&!(await backendAuthorized(request,env)))return err("Unauthorized backend request.",403);
  if(p.startsWith("/admin/"))return handleAdmin(request,env);
+ if(p==="/api/public/demo-restock"&&mode==="a"&&method==="POST")return demoRestock(request,env);
+ if(mode==="a"&&(publicAvailability||p==="/api/quote"||p==="/api/reservations"))await expireDemo(db);
  if(p==="/api/w3gent/events"&&mode==="b"&&(method==="POST"||method==="GET"))return handleEvents(request,env);
  if(p==="/llm/v1/models"&&method==="GET")return handleModels(env);
  if(p==="/llm/v1/chat/completions"&&method==="POST")return handleChat(request,env);
@@ -28,7 +31,7 @@ try{
  // W3GENT's receipt check link: status only, never names, emails, SKUs, totals or slots.
  if(method==="GET"&&p==="/api/receipts/check"){const ref=u.searchParams.get("reference")||"",given=u.searchParams.get("check")||"";const row=mode==="a"?await db.prepare("SELECT id,proof,created_at FROM reservations WHERE id=?").bind(ref).first():await db.prepare("SELECT id,proof,created_at FROM appointments WHERE id=?").bind(ref).first();if(!row||!(await safeEqual(given,await receiptCheckToken(row.proof))))return json({ok:false,reason:"Receipt not found."});return json({ok:true,reference:row.id,kind:mode==="a"?"reservation":"appointment",status:mode==="a"?"reserved":"confirmed",createdAt:row.created_at,demo:true})}
  if(method==="GET"&&mode==="a"){
-  if(p==="/api/catalog"||p==="/api/parts"||p==="/api/compatibility"){let rows=(await db.prepare("SELECT * FROM parts ORDER BY sku").all()).results.map(asPart);
+  if(p==="/api/catalog"||p==="/api/parts"||p==="/api/compatibility"){let rows=(await db.prepare("SELECT * FROM parts WHERE category<>'Demo' ORDER BY sku").all()).results.map(asPart);
    if(p==="/api/catalog")return json({ok:true,devices:DEVICES,parts:rows,asOf:new Date().toISOString(),currency:"INR",demo:true,repairPartnerUrl:env.PARTNER});
    const query=u.searchParams,dev=query.get("device")||"",cat=query.get("category")||"",search=query.get("search")||"";
    const found=findDevice(dev);if(p==="/api/compatibility"&&!found)return err("Device not in this verified demo catalogue. Please select one of the listed models.");

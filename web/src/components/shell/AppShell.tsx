@@ -6,7 +6,7 @@ import { SitesContext, useSitesState } from "@/components/shell/useSites";
 import { AskProvider, useAsk } from "@/components/shell/AskPanel";
 import CommandPalette from "@/components/shell/CommandPalette";
 import SiteSwitcher from "@/components/shell/SiteSwitcher";
-import { IconOverview, IconLayers, IconHeart, IconEye, IconCompass, IconHelp, IconSliders, IconSearch, IconSpark, IconMenu, IconColumns, IconUsers, IconSignal, IconInbox, IconReceipt } from "@/components/shell/icons";
+import { IconOverview, IconLayers, IconHeart, IconEye, IconCompass, IconHelp, IconSliders, IconSearch, IconSpark, IconMenu, IconColumns, IconUsers, IconSignal, IconInbox, IconReceipt, IconClock } from "@/components/shell/icons";
 
 type Item = { href: string; label: string; icon: React.ReactNode; active: boolean; badge?: number };
 const SITE_PATH = /^\/app\/s\/(site_[0-9a-f]{12})(?:\/|$)/;
@@ -80,6 +80,14 @@ function Shell({ children }: { children: React.ReactNode }) {
   }, [path]);
 
   const base = siteId ? `/app/s/${siteId}` : null;
+  // A visitor with no site has nothing to switch between: the waiting pages show the brand instead.
+  const visitor = !siteId && (path.startsWith("/app/wait") || path === "/app");
+  const brand = (
+    <Link href="/app/wait" className="flex items-center gap-2.5 px-1.5 py-1 text-[15px] font-semibold tracking-tight text-ink">
+      <span className="size-7 shrink-0 rounded-[9px] bg-gradient-to-br from-[#f47a3c] to-[#c8381a]" aria-hidden="true" />
+      <span>W3GENT</span>
+    </Link>
+  );
   const siteItems: Item[] = base
     ? [
         { href: base, label: "Overview", icon: <IconOverview />, active: path === base },
@@ -90,6 +98,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       ]
     : [];
   const inbox: Item = { href: "/app/inbox", label: "Inbox", icon: <IconInbox />, active: path.startsWith("/app/inbox"), badge: unread || undefined };
+  const wait: Item = { href: "/app/wait", label: "Wait", icon: <IconClock />, active: path.startsWith("/app/wait") || path === "/app" };
   const watches: Item = { href: "/app/watches", label: "Watches", icon: <IconEye />, active: path.startsWith("/app/watches") };
   const receipts: Item = { href: "/app/receipts", label: "Receipts", icon: <IconReceipt />, active: path.startsWith("/app/receipts") };
   const discover: Item = { href: "/app/discover", label: "Discover", icon: <IconCompass />, active: path.startsWith("/app/discover") || path.startsWith("/app/compare") };
@@ -111,7 +120,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             aria-label="W3GENT"
             className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-[72px] shrink-0 flex-col gap-1.5 rounded-[22px] border border-line bg-gradient-to-b from-[#111419] to-[#0d1014] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.04)] tab:flex desk:w-[244px] desk:p-3.5"
           >
-            <SiteSwitcher currentId={siteId} variant="sidebar" />
+            {visitor ? <div className="hidden desk:block">{brand}</div> : <SiteSwitcher currentId={siteId} variant="sidebar" />}
             <button
               type="button"
               onClick={() => setPaletteSignal((n) => n + 1)}
@@ -130,10 +139,11 @@ function Shell({ children }: { children: React.ReactNode }) {
                 <NavLink key={i.href} item={i} />
               ))}
               {group("You")}
+              <NavLink item={{ ...wait, active: path.startsWith("/app/wait") || (!base && path === "/app") }} />
               <NavLink item={inbox} />
-              <NavLink item={watches} />
               <NavLink item={receipts} />
               {group("Explore")}
+              <NavLink item={watches} />
               <NavLink item={discover} />
             </nav>
             <button
@@ -153,7 +163,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           <div className="min-w-0 flex-1 pb-28 tab:pb-0">
             <div className="mb-3 flex items-center gap-2.5 tab:hidden">
               <div className="min-w-0 flex-1">
-                <SiteSwitcher currentId={siteId} variant="topbar" />
+                {visitor ? brand : <SiteSwitcher currentId={siteId} variant="topbar" />}
               </div>
               <button type="button" onClick={() => setPaletteSignal((n) => n + 1)} aria-label="Search or ask" className="ws-ghost size-11 p-0">
                 <IconSearch size={17} />
@@ -177,7 +187,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                 { ...inbox, icon: <IconInbox size={22} /> },
               ]
             : [
-                { ...watches, icon: <IconEye size={22} /> },
+                { ...wait, icon: <IconClock size={22} /> },
                 { ...inbox, icon: <IconInbox size={22} /> },
                 { ...receipts, icon: <IconReceipt size={22} /> },
               ]
@@ -198,7 +208,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           <div className="fixed inset-0 z-40 flex items-end bg-black/55 tab:hidden" onClick={() => setMore(false)}>
             <div ref={moreSheet} role="dialog" aria-modal="true" aria-label="More" className="ws-panel ws-pop m-3 max-h-[80dvh] w-full overflow-y-auto p-2" onClick={(e) => e.stopPropagation()}>
               {[
-                ...(base ? [siteItems[1], siteItems[3], siteItems[4], watches, receipts] : []),
+                ...(base ? [siteItems[1], siteItems[3], siteItems[4], wait, watches, receipts] : [watches]),
                 discover,
                 { href: "/app/compare", label: "Compare sites", icon: <IconColumns />, active: path.startsWith("/app/compare") },
                 docs,

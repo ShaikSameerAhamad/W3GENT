@@ -196,6 +196,9 @@ async function attempt(db, ws, request, now, env) {
     .prepare("INSERT INTO action_attempts(id, workspace_id, share_id, watch_event_id, origin, action_name, status, provider_reference, summary, created_at, verify_url, evidence) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
     .bind(id, ws.id, share?.id ?? null, event?.id ?? null, source.origin, source.action_name, b.status, b.providerReference ?? null, b.summary ?? null, now, keepVerifyUrl(b.verifyUrl, source.origin, env), b.evidence ? JSON.stringify(b.evidence) : null)
     .run();
+  // A demo wait has done its job once its reservation is confirmed: a later restock of that
+  // shared demo part must not alert this person again.
+  if (event && b.status === "confirmed") await db.prepare("UPDATE watches SET status='paused' WHERE id=(SELECT watch_id FROM watch_events WHERE id=?) AND workspace_id=? AND item_value LIKE 'DEMO-%'").bind(event.id, ws.id).run();
   // An alert's write outcome is a call through W3GENT; a share's is counted by its embed event already.
   if (event && b.status !== "failed") await countCall(db, { base: source.origin, caller: W3GENT_CALLER, actionName: source.action_name, channel: "alert", outcome: b.status }, now);
   await recordActivity(db, ws.id, "action.attempt", { action: source.action_name, origin: source.origin, status: b.status, via: share ? "share" : "watch", ...(b.providerReference ? { reference: b.providerReference } : {}) }, now);

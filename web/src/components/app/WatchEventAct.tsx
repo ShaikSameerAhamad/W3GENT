@@ -29,7 +29,8 @@ const RECHECK_PROBLEMS: Record<string, string> = {
 // A watch alert: the evidence, a fresh recheck in this browser, and only then the provider's own
 // follow-up action in the provider's own window. The outcome is kept in this workspace; a lost
 // answer is "unknown" and this page offers no second attempt.
-export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { watch: Watch; event: WatchEvent; followup: Capability | null; ask: Ask }) {
+// `simple` is the waiting journey's view: one button and plain words; the checks are the same.
+export default function WatchEventAct({ watch: w, event: ev, followup, ask, simple, onDone, onGone }: { watch: Watch; event: WatchEvent; followup: Capability | null; ask: Ask; simple?: boolean; onDone?: (r: WriteResult) => void; onGone?: () => void }) {
   const [state, setState] = useState<{ ok: true; value: number; trueNow: boolean; sourceTime: string | null; revision: string | null } | { ok: false; reason: string } | null>(null);
   // Drift Guard: the provider's files against the watch's fingerprints (null while it checks).
   const [drift, setDrift] = useState<DriftResult | null>(null);
@@ -44,7 +45,14 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const form = useMemo(() => (followup ? formFields(followup.inputSchema) : null), [followup]);
   const fields = form?.ok ? viewerFields(form.fields) : [];
-  const [values, setValues] = useState<Record<string, string>>(() => (followup ? prefillArgs(followup.inputSchema, w) : {}));
+  const prefilled = useMemo<Record<string, string>>(() => {
+    if (!followup) return {};
+    const p: Record<string, string> = prefillArgs(followup.inputSchema, w);
+    // The journey asks for one; the provider's window shows it before anything is done.
+    if (simple && (followup.inputSchema as { properties?: Record<string, unknown> }).properties?.quantity) p.quantity = "1";
+    return p;
+  }, [followup, w, simple]);
+  const [values, setValues] = useState<Record<string, string>>(() => prefilled);
   const locked = result?.outcome === "confirmed" || result?.outcome === "unknown";
 
   const run = () => {
@@ -73,6 +81,7 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
     void runWrite({ bridgeUrl: followup.bridgeUrl, actionName: followup.actionName, args: got.args, requestedFrom: null, Client }).then(async (r) => {
       setBusy(false);
       setResult(r);
+      onDone?.(r);
       if (r.outcome !== "failed") {
         await apiJson("/api/action-attempts", {
           method: "POST",
@@ -99,6 +108,7 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
   const provider = w.provider.name;
   return (
     <div className="space-y-4 text-sm">
+      {simple ? null : (
       <section className="space-y-1 rounded-lg border border-divider bg-surface p-4">
         <h1 className="text-lg font-semibold">{w.describe.title}</h1>
         <p data-testid="alert-evidence">
@@ -106,8 +116,9 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
         </p>
         <p className="text-xs text-muted">A match is not a reservation. W3GENT rechecks now, in your browser, before offering anything.</p>
       </section>
+      )}
 
-      <section data-testid="alert-recheck" role="status" className="space-y-2 rounded-lg border border-divider bg-surface p-4">
+      <section data-testid="alert-recheck" role="status" className={simple ? "space-y-2" : "space-y-2 rounded-lg border border-divider bg-surface p-4"}>
         {!state ? <p>Rechecking {provider}&apos;s feed…</p> : null}
         {state && !state.ok ? (
           <>
@@ -118,13 +129,20 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
           </>
         ) : null}
         {state?.ok && !state.trueNow ? (
-          <p data-testid="alert-changed">
-            This changed since the alert: {w.field} is now {state.value}.
-          </p>
+          <>
+            <p data-testid="alert-changed">
+              This changed since the alert: {w.field} is now {state.value}.
+            </p>
+            {onGone ? (
+              <button type="button" onClick={onGone} className="ws-btn w-full py-3.5">
+                It&apos;s gone again. Keep waiting
+              </button>
+            ) : null}
+          </>
         ) : null}
         {state?.ok && state.trueNow ? (
-          <p data-testid="alert-still-true">
-            Still true now: {w.field} is {state.value} (provider&apos;s update time {when(state.sourceTime)}).
+          <p data-testid="alert-still-true" className={simple ? "text-good" : undefined}>
+            {simple ? `Checked again just now: still ${state.value}.` : `Still true now: ${w.field} is ${state.value} (provider's update time ${when(state.sourceTime)}).`}
           </p>
         ) : null}
       </section>
@@ -150,11 +168,15 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
 
       {state?.ok && state.trueNow ? (
         followup && form?.ok ? (
-          <section className="space-y-3 rounded-lg border border-divider bg-surface p-4">
-            <h2 className="font-semibold">
-              {provider}&apos;s <span className="font-mono">{followup.actionName}</span>
-            </h2>
-            {followup.description ? <p className="text-xs text-muted">{followup.description}</p> : null}
+          <section className={simple ? "space-y-3" : "space-y-3 rounded-lg border border-divider bg-surface p-4"}>
+            {simple ? null : (
+              <>
+                <h2 className="font-semibold">
+                  {provider}&apos;s <span className="font-mono">{followup.actionName}</span>
+                </h2>
+                {followup.description ? <p className="text-xs text-muted">{followup.description}</p> : null}
+              </>
+            )}
             <form
               className="space-y-2"
               onSubmit={(e) => {
@@ -162,19 +184,19 @@ export default function WatchEventAct({ watch: w, event: ev, followup, ask }: { 
                 act();
               }}
             >
-              {fields.map((f) => (
+              {fields.filter((f) => !simple || !prefilled[f.name]).map((f) => (
                 <label key={f.name} className="block text-xs">
                   <span className="font-mono">{f.name}</span>
                   {f.required ? " *" : ""}
                   {f.description ? <span className="text-muted"> · {f.description}</span> : null}
-                  <input value={values[f.name] ?? ""} onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} className="mt-1 w-full rounded-md border border-divider bg-charcoal px-3 py-1.5" />
+                  <input value={values[f.name] ?? ""} onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} className="mt-1 w-full rounded-md border border-divider bg-charcoal px-3 py-1.5 text-base" />
                   {errors[f.name] ? <span className="block text-vermilion">{errors[f.name]}</span> : null}
                 </label>
               ))}
-              <button type="submit" disabled={!Client || busy || locked || !driftOk} className="rounded-md bg-vermilion px-4 py-2 font-medium text-charcoal disabled:opacity-60">
-                Continue at {hostOf(w.provider.origin)}
+              <button type="submit" disabled={!Client || busy || locked || !driftOk} className={simple ? "ws-btn w-full py-3.5 text-[15px]" : "rounded-md bg-vermilion px-4 py-2 font-medium text-charcoal disabled:opacity-60"}>
+                {simple ? `${/^reserve/.test(followup.actionName) ? "Reserve" : /^book/.test(followup.actionName) ? "Book" : "Continue"} on ${provider}` : `Continue at ${hostOf(w.provider.origin)}`}
               </button>
-              <p className="text-xs text-muted">{provider} opens its own window, where you check it and confirm. W3GENT never sees what you type there.</p>
+              <p className="text-xs text-muted">{provider} opens its own window, where you check it and confirm. W3GENT never sees what you type there.{simple ? " For this demo, any test name and email will do." : ""}</p>
             </form>
             <div role="status" data-testid="alert-outcome">
               {busy ? <p>Waiting for you to confirm in {provider}&apos;s window…</p> : null}

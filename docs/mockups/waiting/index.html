@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>W3GENT waiting mockups</title>
+<style>
+:root{--page:#050608;--side:#0f1216;--panel:#13161c;--raised:#181b22;--well:#0b0d11;--line:rgba(255,255,255,.07);--ink:#f4efe6;--dim:#9aa0aa;--faint:#6c727c;--ember:#e8592c;--good:#47c98e;--warn:#e5a93c;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--page);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,sans-serif;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.tour{position:sticky;top:0;z-index:5;background:#000;border-bottom:1px solid var(--line);padding:8px 12px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--faint)}
+.tour button{border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--dim)}
+.tour button[aria-current=true]{border-color:var(--ember);color:var(--ink)}
+.tour select{background:var(--raised);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:3px 6px}
+.shell{display:flex;gap:16px;padding:16px;max-width:1100px;margin:0 auto}
+nav{width:76px;flex:none;background:var(--side);border:1px solid var(--line);border-radius:22px;padding:12px 6px;display:flex;flex-direction:column;gap:4px;align-self:flex-start;position:sticky;top:60px}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0;border-radius:14px;color:var(--faint);font-size:10.5px}
+nav button.on{background:var(--raised);color:var(--ink)}
+nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.badge{background:var(--ember);color:#fff;border-radius:9px;font-size:9px;padding:0 5px;margin-left:22px;margin-top:-30px;height:15px;line-height:15px}
+main{flex:1;min-width:0;max-width:680px;margin:0 auto;padding:8px 0 90px}
+.screen{display:none}.screen.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.screen.on{animation:none}.pulse{animation:none!important}}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.08;letter-spacing:-.03em;font-weight:650}
+h2{font-size:22px;letter-spacing:-.02em;font-weight:620}
+.sub{color:var(--dim);margin-top:8px}
+.panel{border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#15181e,#101318);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.28);padding:18px;margin-top:14px}
+.row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}.row:hover{background:rgba(255,255,255,.025)}
+.ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:rgba(232,89,44,.14);color:var(--ember)}
+.ico.g{background:rgba(71,201,142,.13);color:var(--good)}
+.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.grow{flex:1;min-width:0}.t{font-weight:560}.s{font-size:12.5px;color:var(--faint)}
+.chip{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:2px 8px;color:var(--dim);white-space:nowrap}
+.chev{color:var(--faint)}
+.paste{display:flex;gap:8px;background:var(--well);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:5px;margin-top:8px}
+.paste input{flex:1;min-width:0;background:transparent;border:0;padding:8px 10px;outline:none}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;background:var(--ember);color:#fff;font-weight:600;border-radius:12px;padding:11px 18px}
+.btn.wide{width:100%;margin-top:14px;padding:14px}
+.ghost{display:inline-flex;justify-content:center;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 16px;color:var(--ink)}
+.owner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+.back{color:var(--dim);font-size:13px;margin-bottom:10px}
+.big{font-size:52px;font-weight:660;letter-spacing:-.04em;line-height:1}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.kv:last-child{border-bottom:0}.kv span:first-child{color:var(--faint)}.kv span:last-child{text-align:right}
+.note{border:1px solid rgba(229,169,60,.28);background:rgba(229,169,60,.07);border-radius:14px;padding:12px 14px;margin-top:12px;font-size:13.5px}
+.live{display:flex;align-items:center;gap:9px;color:var(--good);font-size:13px;font-weight:560}
+.pulse{width:9px;height:9px;border-radius:50%;background:var(--good);animation:p 1.8s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(71,201,142,.5)}100%{box-shadow:0 0 0 10px rgba(71,201,142,0)}}
+.steps{display:flex;gap:5px;margin-bottom:16px}.steps i{height:4px;flex:1;border-radius:3px;background:var(--raised)}.steps i.done{background:var(--ember)}
+.win{border:1px solid rgba(255,255,255,.14);border-radius:14px;overflow:hidden;margin-top:14px;background:#f7f5f0;color:#16181c}
+.win .bar{background:#e6e2da;padding:7px 12px;font-size:12px;color:#555}
+.win .body{padding:18px}.win input{width:100%;margin-top:8px;padding:10px;border:1px solid #ccc;border-radius:9px;background:#fff;color:#16181c}
+label.check{display:flex;gap:9px;align-items:center;margin-top:14px;font-size:14px}
+.mock{font-size:11.5px;color:var(--faint);margin-top:22px}
+@media (max-width:760px){
+ .shell{padding:12px 16px;display:block}
+ nav{position:fixed;bottom:10px;left:10px;right:10px;top:auto;width:auto;flex-direction:row;justify-content:space-around;z-index:6;padding:6px}
+ nav button{flex:1;padding:6px 0}.badge{margin-left:24px}
+}
+</style>
+</head>
+<body>
+
+<div class="tour">
+  <span>Mockup · tap through, or jump:</span>
+  <button data-go="home">1 Start</button><button data-go="confirm">2 Confirm</button><button data-go="waiting">3 Waiting</button><button data-go="alert">4 Alert</button><button data-go="window">5 Seller</button><button data-go="receipt">6 Receipt</button>
+  <label>Edge case:
+    <select id="edge">
+      <option value="">none</option>
+      <option value="blocked">Notifications blocked</option>
+      <option value="already">Already available</option>
+      <option value="unreachable">Site unreachable</option>
+      <option value="gone">Taken before confirm</option>
+      <option value="popup">Pop-up blocked</option>
+      <option value="nodata">Pasted site has no data</option>
+    </select>
+  </label>
+</div>
+
+<div class="shell">
+<nav aria-label="Main">
+  <button class="on" data-go="home"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Wait</button>
+  <button data-go="waiting"><svg viewBox="0 0 24 24"><path d="M4 13h4l2 3h4l2-3h4M5 5h14l2 8v6H3v-6z"/></svg>Inbox<span class="badge" id="badge" hidden>1</span></button>
+  <button data-go="receipt"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Receipts</button>
+  <button><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg>More</button>
+</nav>
+
+<main>
+
+<section class="screen on" id="home">
+  <h1>What are you waiting for?</h1>
+  <p class="sub">Pick one. W3GENT keeps checking, even with this tab closed.</p>
+  <div class="panel" style="padding:0;overflow:hidden">
+    <button class="row" data-go="confirm">
+      <span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21 11v3M7 11v3M11 11v3"/></svg></span>
+      <span class="grow"><span class="t">Pixel 7a battery back in stock</span><br><span class="s">VoltParts · about 1 minute to see it work</span></span>
+      <span class="chip">demo</span><span class="chev">›</span>
+    </button>
+    <button class="row" data-go="confirm">
+      <span class="ico g"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg></span>
+      <span class="grow"><span class="t">A repair slot within 2 days</span><br><span class="s">Mendwell · screen and battery repairs</span></span>
+      <span class="chip">demo</span><span class="chev">›</span>
+    </button>
+  </div>
+  <div class="panel">
+    <label class="t" for="site">Something else</label>
+    <div class="s">Paste the address of a site that shares live data.</div>
+    <div class="paste"><input id="site" placeholder="shop.example"><button class="ghost" id="look">Look</button></div>
+    <div class="note" id="nodata" hidden>This site doesn't publish data we can watch yet. <u>Send its owner this link</u> so they can add it in a few minutes.</div>
+  </div>
+  <div class="owner">
+    <div class="grow"><div class="t">Run a site?</div><div class="s">See who is waiting for what you sell.</div></div>
+    <button class="ghost">Add your site</button>
+  </div>
+</section>
+
+<section class="screen" id="confirm">
+  <button class="back" data-go="home">‹ Back</button>
+  <div class="steps"><i class="done"></i><i></i><i></i><i></i></div>
+  <h2>Pixel 7a battery</h2>
+  <p class="sub">VoltParts · voltparts-agentic.vercel.app · demo part</p>
+  <div class="panel">
+    <div class="s">Now</div>
+    <div class="big" id="nowValue">0</div>
+    <div class="s" id="nowText">in stock · checked just now</div>
+  </div>
+  <div class="panel">
+    <div class="kv"><span>Tell me when</span><span>stock is more than 0</span></div>
+    <div class="kv"><span>How often</span><span>every minute, even with this tab closed</span></div>
+    <div class="kv"><span>What happens then</span><span>you confirm on VoltParts. Nothing is reserved for you</span></div>
+  </div>
+  <label class="check" id="pushRow"><input type="checkbox" checked> Also alert me in this browser</label>
+  <div class="note" id="blocked" hidden>Notifications are blocked here. That's fine: the alert will be in your Inbox.</div>
+  <div class="note" id="already" hidden><b>It's available now.</b> Reserve it, or wait for the next time it comes back.</div>
+  <button class="btn wide" data-go="waiting" id="startBtn">Start waiting</button>
+</section>
+
+<section class="screen" id="waiting">
+  <button class="back" data-go="home">‹ Start</button>
+  <div class="steps"><i class="done"></i><i class="done"></i><i></i><i></i></div>
+  <div class="live"><span class="pulse"></span>Waiting for you</div>
+  <h2 style="margin-top:8px">Pixel 7a battery back in stock</h2>
+  <p class="sub">You can close this tab.</p>
+  <div class="note" id="unreachable" hidden><b>Couldn't check just now.</b> Last good value: 0, four minutes ago. We'll keep trying.</div>
+  <div class="panel">
+    <div class="kv"><span>Last check</span><span>20 seconds ago</span></div>
+    <div class="kv"><span>It said</span><span>0 in stock</span></div>
+    <div class="kv"><span>Next check</span><span>in 40 seconds</span></div>
+  </div>
+  <div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <div class="grow"><div class="t">This is a demo part</div><div class="s">Real stock rarely changes while you watch. Restock it and see what happens.</div></div>
+    <button class="btn" data-go="alert">Restock it (demo)</button>
+  </div>
+</section>
+
+<section class="screen" id="alert">
+  <button class="back" data-go="home">‹ Start</button>
+  <div class="steps"><i class="done"></i><i class="done"></i><i class="done"></i><i></i></div>
+  <div class="panel" style="border-color:rgba(71,201,142,.35)">
+    <div class="live">It's back</div>
+    <div class="big" style="margin-top:10px">3</div>
+    <div class="s">in stock · checked 14:02 · ₹1,250 each</div>
+    <div class="note" id="gone" hidden><b>It's gone again.</b> Someone took the last one. Still waiting?</div>
+    <div class="note" id="popup" hidden>Your browser blocked VoltParts' window. Press the button to open it.</div>
+    <button class="btn wide" data-go="window" id="reserveBtn">Reserve on VoltParts</button>
+  </div>
+  <p class="s" style="margin-top:12px">We recheck, then VoltParts' own window opens. You decide there.</p>
+</section>
+
+<section class="screen" id="window">
+  <button class="back" data-go="alert">‹ Back</button>
+  <div class="steps"><i class="done"></i><i class="done"></i><i class="done"></i><i></i></div>
+  <h2>Confirm on VoltParts</h2>
+  <p class="sub">This is the seller's own window, not W3GENT.</p>
+  <div class="win">
+    <div class="bar">voltparts-agentic.vercel.app · for a page on w3gent.vercel.app</div>
+    <div class="body">
+      <b>Reserve 1 × Pixel 7a battery</b>
+      <div style="font-size:13px;color:#666">₹1,250 · no payment · use any test name and email</div>
+      <input placeholder="Name" aria-label="Name"><input placeholder="Email" aria-label="Email">
+      <button class="btn wide" data-go="receipt" style="background:#b4531f">Confirm reservation</button>
+      <button data-go="alert" style="width:100%;margin-top:8px;color:#555">Cancel</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="receipt">
+  <div class="steps"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i></div>
+  <div class="ico g" style="width:56px;height:56px;border-radius:18px"><svg viewBox="0 0 24 24" style="width:28px;height:28px"><path d="M20 6 9 17l-5-5"/></svg></div>
+  <h2 style="margin-top:14px">Done. We did the waiting.</h2>
+  <p class="sub">W3GENT waited. VoltParts has your reservation.</p>
+  <div class="panel">
+    <div class="kv"><span>VoltParts' reference</span><span>VP-SAMPLE-0000</span></div>
+    <div class="kv"><span>Started waiting</span><span>14:01</span></div>
+    <div class="kv"><span>It came back</span><span>14:02</span></div>
+    <div class="kv"><span>You confirmed</span><span>14:02 on VoltParts</span></div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn">See your receipt</button><button class="ghost" data-go="home">Wait for something else</button></div>
+  <div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <div class="grow"><div class="t">Also wait for a repair slot?</div><div class="s">One alert when both are true: your part and a Mendwell slot.</div></div>
+    <button class="ghost" data-go="confirm">Add it</button>
+  </div>
+</section>
+
+<p class="mock">Mockup only. Values, times and the reference are sample data; nothing here contacts any site.</p>
+</main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+function go(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id));
+  document.querySelectorAll(".tour [data-go]").forEach(b=>b.setAttribute("aria-current",b.dataset.go===id));
+  $("badge").hidden = id!=="alert";
+  window.scrollTo(0,0);
+}
+document.addEventListener("click",(e)=>{const t=e.target.closest("[data-go]"); if(t) go(t.dataset.go);});
+const WHERE={blocked:"confirm",already:"confirm",unreachable:"waiting",gone:"alert",popup:"alert",nodata:"home"};
+$("edge").addEventListener("change",(e)=>{
+  const v=e.target.value;
+  Object.keys(WHERE).forEach(k=>$(k).hidden=k!==v);
+  $("pushRow").hidden=v==="blocked";
+  $("nowValue").textContent=v==="already"?"6":"0";
+  $("startBtn").textContent=v==="already"?"Wait for the next time":"Start waiting";
+  $("reserveBtn").textContent=v==="gone"?"Keep waiting":v==="popup"?"Open VoltParts' window":"Reserve on VoltParts";
+  $("reserveBtn").dataset.go=v==="gone"?"waiting":"window";
+  if(v) go(WHERE[v]);
+});
+$("look").addEventListener("click",()=>{$("nodata").hidden=false;});
+go("home");
+</script>
+</body>
+</html>

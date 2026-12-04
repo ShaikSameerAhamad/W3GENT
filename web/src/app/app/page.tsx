@@ -5,10 +5,11 @@ import { Suspense } from "react";
 import { useSites } from "@/components/shell/useSites";
 import { frontDoor } from "@/lib/app/front-door.js";
 import Onboarding from "@/components/onboarding/Onboarding";
+import WaitDoor from "@/components/wait/WaitDoor";
 import Skeleton from "@/components/app/Skeleton";
 
 // /app is the front door: your verified site, else your Inbox (watches or receipts), else a site you follow, else
-// onboarding. "Add a site" (?add=1) always shows onboarding.
+// the waiting door. "Add a site" (?add=1) always shows the owner's onboarding.
 function FrontDoor() {
   const router = useRouter();
   const params = useSearchParams();
@@ -32,7 +33,8 @@ function FrontDoor() {
     if (!adding && target) router.replace(target);
   }, [adding, target, router]);
 
-  if (adding || door?.kind === "onboarding") return <Onboarding />;
+  if (adding) return <Onboarding />;
+  if (door?.kind === "onboarding") return <WaitDoor />;
   return (
     <div className="ws-panel mx-auto mt-6 max-w-2xl p-6">
       <Skeleton lines={4} />

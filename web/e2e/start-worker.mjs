@@ -29,6 +29,7 @@ writeFileSync(
     `VAPID_PRIVATE_JWK='${JSON.stringify({ kty: jwk.kty, crv: jwk.crv, d: jwk.d, x: jwk.x, y: jwk.y })}'`,
     `PUSH_STORE_KEY=${pushStoreKey}`,
     "PUSH_PER_RUN=10",
+    "DEMO_ORIGINS=http://127.0.0.1:8802",
   ].join("\n") + "\n",
 );
 const shell = process.platform === "win32";

@@ -113,6 +113,8 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
     - Compare → "watch these sites, first match" (with item 4);
     - a one-sentence watch bar (optional).
   - Track P: agentifying ordinary websites (the 20 Nov deferral stands).
+- [ ] **W3GENT Events (added 4 Dec by the owner; not designed yet).** Serve MCP Events (`io.modelcontextprotocol/events`, SEP-3415, beta) from declared feeds, on the watch engine: `events/list` and `events/poll` without a login; webhook delivery (Standard Webhooks) with API keys; "new item" and "item changed" besides number conditions. It extends watches; it isn't a new engine.
+- [ ] Plan 8 is stopped (owner, 4 Dec): no Plan 8 work until the owner restarts it. Research comes first (docs/research/). Its items stay listed.
 - [ ] Plan 8 Hardening and submission. Includes:
   - propose the `model_policy` format in the spec §7 discussion;
   - add W3GENT to `docs/agentic_websites.md` (the owner sends the PR);

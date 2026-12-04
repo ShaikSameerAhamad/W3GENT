@@ -36,6 +36,8 @@ for (const [name, port] of Object.entries(SITES)) {
   const stock = { n: 0, rev: "1", fail: 0, at: "2026-11-25T00:00:00.000Z" };
   // O2: GET /__item?sku=X&n=2 adds an item to "shop"'s feed, so a test can watch an item no other test does.
   const extraItems = new Map();
+  // The waiting front door: "shop"'s one demo item, restocked by POST /api/public/demo-restock.
+  let demoStock = 0;
   http
     .createServer((req, res) => {
       if (req.url === "/__log") {
@@ -73,7 +75,12 @@ for (const [name, port] of Object.entries(SITES)) {
           return res.end("down");
         }
         res.writeHead(200, { "content-type": "application/json", ...cors });
-        return res.end(JSON.stringify({ updatedAt: stock.at, items: [{ sku: "BAT-1", stock: stock.n, revision: stock.rev }, { sku: "CHR-2", stock: 9, revision: "1" }, ...[...extraItems].map(([sku, n]) => ({ sku, stock: n, revision: "1" }))] }));
+        return res.end(JSON.stringify({ updatedAt: stock.at, items: [{ sku: "BAT-1", stock: stock.n, revision: stock.rev }, { sku: "CHR-2", stock: 9, revision: "1" }, { sku: "DEMO-PXL7A-01", stock: demoStock, revision: String(demoStock + 1) }, ...[...extraItems].map(([sku, n]) => ({ sku, stock: n, revision: "1" }))] }));
+      }
+      if (name === "shop" && req.url === "/api/public/demo-restock" && req.method === "POST") {
+        demoStock = 3;
+        res.writeHead(200, { "content-type": "application/json" });
+        return res.end(JSON.stringify({ ok: true, stock: 3 }));
       }
       if (name === "shop" && req.url.startsWith("/__item")) {
         const q = new URL(req.url, "http://x").searchParams;
@@ -93,6 +100,7 @@ for (const [name, port] of Object.entries(SITES)) {
         verifyText = null;
         log.length = 0;
         Object.assign(stock, { n: 0, rev: "1", fail: 0 });
+        demoStock = 0;
         res.writeHead(200, cors);
         return res.end("reset");
       }

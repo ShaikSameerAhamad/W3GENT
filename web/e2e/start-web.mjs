@@ -9,7 +9,7 @@ const [port = "3100", backend = "http://127.0.0.1:8788", flag] = process.argv.sl
 const shell = process.platform === "win32";
 const npm = shell ? "npm.cmd" : "npm";
 const npx = shell ? "npx.cmd" : "npx";
-const env = { ...process.env, W3GENT_ORIGIN: "http://localhost:3100", W3GENT_WATCH_CALLERS: "http://127.0.0.1:8806", BACKEND_URL: backend, BACKEND_AUTH: TEST_BACKEND_KEY };
+const env = { ...process.env, W3GENT_ORIGIN: "http://localhost:3100", W3GENT_WATCH_CALLERS: "http://127.0.0.1:8806", NEXT_PUBLIC_DEMO_SHOP: "http://127.0.0.1:8802", NEXT_PUBLIC_DEMO_REPAIR: "http://127.0.0.1:8806", BACKEND_URL: backend, BACKEND_AUTH: TEST_BACKEND_KEY };
 if (flag !== "--no-build") {
   const built = spawnSync(npm, ["run", "build"], { cwd: web, env, stdio: "inherit", shell });
   if (built.status !== 0) process.exit(built.status ?? 1);

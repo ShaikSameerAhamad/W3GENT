@@ -8,6 +8,7 @@
 - Differentiator 5 (watchable-feed standard) deployed 3 Dec: `/watchable`, JSON Feed, community checker, `<w3gent-watch>` (docs/evidence/plan-d5). Tests: root 8, Worker 419, web 332, provider 159, browser 113/113. Outreach and a button-started production watch are owner-run. No gate status changed. Next: differentiator 7, then Plan 8
 - Differentiator 7 (MCP, A2A, check API, badge) deployed 4 Dec: `/mcp`, `/a2a`, Agent Card, `/api/v1/check`, `/badge.svg`, `agent_mcp.available: true` (docs/evidence/plan-d7). Tests: root 8, Worker 457, web 337, browser 115/115; live smoke, official SDK clients and `check_partner` both ways pass. Authenticated MCP not done. No gate status changed. Next: Plan 8
 - 4 Dec: Vercel firewall rate limit live on the four agent addresses (300 per 10 minutes per IP; docs/evidence/plan-d7/rate-limit.txt). No gate status changed
+- 4 Dec: waiting front door deployed (docs/evidence/waiting-door): a new visitor starts with what they are waiting for. Unit tests root 8, Worker 463, web 344, providers 168; browser 118 (affected files rerun green; CI on the PR). Seller-window confirm on production is owner-run. No gate status changed
 - Build/commit SHA: see `git log`
 - W3GENT public URL: https://w3gent.vercel.app
 - Provider A HTTPS URL: https://voltparts-agentic.vercel.app (VoltParts, parts and stock)
