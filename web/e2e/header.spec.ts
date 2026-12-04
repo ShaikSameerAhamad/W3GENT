@@ -5,7 +5,8 @@ test("the header holds search, agent files, alerts and Ask agent; the sidebar ho
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/app/discover");
   const header = page.getByRole("banner");
-  await expect(header.getByRole("link", { name: "W3GENT home" })).toBeVisible();
+  await expect(header.getByRole("button", { name: /Switch site|Choose a site/ })).toBeVisible();
+  await expect(header.getByRole("link", { name: "W3GENT home" })).toHaveCount(0);
   await expect(header.getByRole("button", { name: "Search or ask" })).toBeVisible();
   await expect(header.getByRole("button", { name: "Agent files" })).toBeVisible();
   await expect(header.getByRole("link", { name: /^Alerts/ })).toHaveAttribute("href", "/app/inbox");

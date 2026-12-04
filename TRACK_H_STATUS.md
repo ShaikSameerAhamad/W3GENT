@@ -123,3 +123,5 @@ List H-P1/P features intentionally not implemented, with relevant master FR IDs.
 Every /app page now has one header: site switcher, Search, Agent files, alerts, Ask agent. The sidebar lists pages only and gains Compare. "Ask W3GENT" is renamed "Ask agent". One fresh review; its findings (switcher on narrow phones, deep links under the header, popover fallback) fixed with tests in web/e2e/header.spec.ts. No gate status changes.
 
 Deployed to production on 2026-12-04 (web only). Evidence: web/scripts/smoke-live.mjs, all checks passed; header, sidebar and Discover read on https://w3gent.vercel.app. 125 browser tests and the unit tests passed locally.
+
+Header and sidebar joined into one frame with an expand button, and the square mark beside the site dropdown removed (owner request). 128 browser tests passed; deployed to production on 2026-12-04. No separate review for this follow-up.

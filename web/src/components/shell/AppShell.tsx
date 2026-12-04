@@ -137,11 +137,13 @@ function Shell({ children }: { children: React.ReactNode }) {
         <header data-app-header className="sticky top-0 z-[35] flex h-16 items-center gap-2 border-b border-line bg-[#0d1014] pr-3 tab:gap-2.5 tab:pr-4">
           {/* The corner where header and sidebar meet: as wide as the sidebar, holding the site dropdown. */}
           <div data-testid="frame-corner" className="flex h-full min-w-0 flex-1 items-center gap-2 pl-3 tab:w-[72px] tab:flex-none tab:justify-center tab:border-r tab:border-line tab:px-2.5 full:w-[244px] full:justify-start">
-            <Link href="/app/wait" aria-label="W3GENT home" className={`flex shrink-0 items-center gap-2.5 text-[15px] font-semibold tracking-tight text-ink ${visitor ? "" : "tab:hidden full:flex"}`}>
-              <span className="size-7 shrink-0 rounded-[9px] bg-gradient-to-br from-[#f47a3c] to-[#c8381a]" aria-hidden="true" />
-              <span className={visitor ? "tab:hidden full:block" : "hidden"}>W3GENT</span>
-            </Link>
-            {visitor ? null : (
+            {/* A visitor has no site to switch, so the corner names the product instead. */}
+            {visitor ? (
+              <Link href="/app/wait" aria-label="W3GENT home" className="flex shrink-0 items-center gap-2.5 text-[15px] font-semibold tracking-tight text-ink">
+                <span className="size-7 shrink-0 rounded-[9px] bg-gradient-to-br from-[#f47a3c] to-[#c8381a]" aria-hidden="true" />
+                <span className="tab:hidden full:block">W3GENT</span>
+              </Link>
+            ) : (
               <div className="min-w-0 max-w-[260px] flex-1">
                 <SiteSwitcher currentId={siteId} />
               </div>
