@@ -15,10 +15,13 @@ import { captureCapabilities } from "@/lib/agentic/capture.js";
 import { previewFeed, type WatchDecl } from "@/lib/agentic/watch-preview.js";
 import { evaluate } from "@/lib/agentic/watch-act.js";
 import { pushState, subscribe } from "@/lib/agentic/push-client.js";
-import { countStep, itemName, pickDemoItem, stage, type WaitExample } from "@/lib/app/wait.js";
+import { countStep, itemName, pickDemoItem, stage, watchBlock, type WaitExample } from "@/lib/app/wait.js";
 import type { Watch } from "@/components/app/watch";
 
-type Ready = { cap: Capability; item: string; value: number; existing?: string };
+const NOTHING_SENT = "Nothing was sent to the site, so there is nothing to wait on yet.";
+// The example screen needs only the provider's public data; `cap` is filled for your own site.
+type Ready = { cap: Capability | null; item: string; value: number; existing?: string; pollSeconds: number };
+const PURPOSE = "read its public data and agent files, to set up this wait";
 const EVERY: Record<number, string> = { 60: "every minute", 300: "every 5 minutes", 900: "every 15 minutes", 3600: "every hour" };
 
 function Confirm() {
@@ -36,49 +39,78 @@ function Confirm() {
   const [busy, setBusy] = useState(false);
   const started = useRef(-1);
   const sending = useRef(false);
+  // W3GENT's own records of the site (import, actions), made while the person reads the screen.
+  const setup = useRef<Promise<Capability | { problem: string }> | null>(null);
+
+  // Import the site and save what it shares, unless this browser's workspace already has it.
+  async function prepare(origin: string): Promise<Capability | { problem: string }> {
+    await ensureWorkspace();
+    const usable = (c: Capability) => c.watch && c.effect === "read" && c.basis === "declared";
+    const have = await apiJson("/api/capabilities");
+    const known = ((have.data?.capabilities as Capability[]) ?? []).find((c) => usable(c) && c.bridgeUrl.startsWith(origin + "/"));
+    if (known) return known;
+    const added = await importSite(origin + "/", { ask, source: "url", review }).catch(() => ({ ok: false as const, reason: "unknown" }));
+    if (!added.ok) return { problem: added.reason === "consent_denied" ? NOTHING_SENT : reasonSentence(added.reason) };
+    const list = await apiJson("/api/sites");
+    const full = ((list.data?.sites as { id: string; networkUrl: string; origin: string; networkName: string }[]) ?? []).find((s) => s.id === added.site.id);
+    if (!full) return { problem: reasonSentence("backend_unavailable") };
+    const got = await captureCapabilities(full, { ask, Client: await loadBridgeClient() });
+    if (!got.ok) return { problem: reasonSentence(got.reason) };
+    const saved = await apiJson(`/api/sites/${full.id}/capabilities`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bridgeUrl: got.bridgeUrl, providerName: got.providerName, catalog: got.catalog }) });
+    return ((saved.data?.capabilities as Capability[]) ?? []).find(usable) ?? { problem: "This site isn't sharing data W3GENT can wait on right now." };
+  }
+  const prepared = (origin: string) => prepare(origin).catch(() => ({ problem: reasonSentence("backend_unavailable") }));
+
+  // A demo wait already running in this browser is reopened rather than doubled.
+  async function runningDemo(provider: string): Promise<{ id: string; item: string } | null> {
+    await ensureWorkspace();
+    const mine = await apiJson("/api/watches");
+    for (const w of ((mine.data?.watches as Watch[]) ?? []).filter((w) => w.status === "active" && w.provider.origin === provider && /^DEMO-/.test(w.itemValue))) {
+      const d = await apiJson(`/api/watches/${w.id}`);
+      if (d.ok && stage((d.data?.events as never[]) ?? []) === "waiting") return { id: w.id, item: w.itemValue };
+    }
+    return null;
+  }
 
   useEffect(() => {
     if (!site || started.current === attempt) return;
     started.current = attempt;
     setProblem(null);
     setReady(null);
+    setup.current = null;
     void (async () => {
-      await ensureWorkspace();
-      if (attempt === 0) void countStep("pick");
+      if (attempt === 0) void ensureWorkspace().then(() => countStep("pick"));
       void pushState(window).then(setPush).catch(() => null);
-      const added = await importSite(site + "/", { ask, source: "url", review }).catch(() => ({ ok: false as const, reason: "unknown" }));
-      if (!added.ok) return setProblem(added.reason === "consent_denied" ? "Nothing was sent to the site, so there is nothing to wait on yet." : reasonSentence(added.reason));
-      const list = await apiJson("/api/sites");
-      const full = ((list.data?.sites as { id: string; networkUrl: string; origin: string; networkName: string }[]) ?? []).find((s) => s.id === added.site.id);
-      if (!full) return setProblem(reasonSentence("backend_unavailable"));
-      const got = await captureCapabilities(full, { ask, Client: await loadBridgeClient() });
-      if (!got.ok) return setProblem(reasonSentence(got.reason));
-      const saved = await apiJson(`/api/sites/${full.id}/capabilities`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bridgeUrl: got.bridgeUrl, providerName: got.providerName, catalog: got.catalog }) });
-      const caps = (saved.data?.capabilities as Capability[]) ?? [];
-      const cap = caps.find((c) => c.watch && c.effect === "read" && c.basis === "declared");
-      if (!cap) return setProblem("This site isn't sharing data W3GENT can wait on right now.");
-      if (!example) return setReady({ cap, item: "", value: 0 });
+      // One consent card, before anything contacts the site.
+      if (!(await ask(site, PURPOSE))) return setProblem(NOTHING_SENT);
+      setup.current = prepared(site);
+      if (!example) {
+        const cap = await setup.current;
+        return "problem" in cap ? setProblem(cap.problem) : setReady({ cap, item: "", value: 0, pollSeconds: 60 });
+      }
 
-      const feed = await previewFeed(cap.watch as unknown as WatchDecl, { ask });
-      if (!feed.ok) return setProblem(feed.reason === "consent_denied" ? "Nothing was sent to the site, so there is nothing to wait on yet." : "Couldn't read the site's data just now.");
+      // The screen needs only the provider's public files: show it while the setup carries on.
+      const running = example.demoItem ? runningDemo(example.provider).catch(() => null) : Promise.resolve(null);
+      const declaration = await fetch(site + "/.well-known/w3gent.json", { credentials: "omit", cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null);
+      const watch = watchBlock(declaration, site, example.field);
+      if (!watch) return setProblem("This site isn't sharing data W3GENT can wait on right now.");
+      const feed = await previewFeed(watch as unknown as WatchDecl, { ask });
+      if (!feed.ok) return setProblem(feed.reason === "consent_denied" ? NOTHING_SENT : "Couldn't read the site's data just now.");
       let item = example.item ? feed.items.find((i) => i.key === example.item) : null;
       let existing: string | undefined;
       if (example.demoItem) {
-        // A demo wait already running in this browser is reopened rather than doubled.
-        const mine = await apiJson("/api/watches");
-        for (const w of ((mine.data?.watches as Watch[]) ?? []).filter((w) => w.status === "active" && w.provider.origin === example.provider && /^DEMO-/.test(w.itemValue))) {
-          const d = await apiJson(`/api/watches/${w.id}`);
-          if (d.ok && stage((d.data?.events as never[]) ?? []) === "waiting") {
-            existing = w.id;
-            item = feed.items.find((i) => i.key === w.itemValue) ?? null;
-            break;
-          }
+        const mine = await running;
+        if (mine) {
+          existing = mine.id;
+          item = feed.items.find((i) => i.key === mine.item) ?? null;
         }
         item ??= pickDemoItem(feed.items, example.field);
         if (!item) return setProblem("Every demo part is taken just now. Try again in a few minutes, or wait for a repair slot instead.");
       }
       if (!item) return setProblem("That item isn't in the site's data any more.");
-      setReady({ cap, item: item.key, value: Number(item.values[example.field]), existing });
+      setReady({ cap: null, item: item.key, value: Number(item.values[example.field]), existing, pollSeconds: Number((watch as { min_poll_interval_seconds?: number }).min_poll_interval_seconds || 60) });
     })().catch(() => setProblem(reasonSentence("backend_unavailable")));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [site, attempt]);
@@ -91,9 +123,15 @@ function Confirm() {
     setProblem(null);
     // From the click, so the notification prompt comes from the person's gesture.
     if (push === "off" && alertMe) await subscribe({ win: window }).catch(() => null);
-    const decl = ready.cap.watch as unknown as { min_poll_interval_seconds?: number };
+    const cap = await (setup.current ?? prepared(x.provider));
+    if ("problem" in cap) {
+      setBusy(false);
+      sending.current = false;
+      return setProblem(cap.problem);
+    }
+    const decl = cap.watch as unknown as { min_poll_interval_seconds?: number };
     const cadence = [60, 300, 900, 3600].find((c) => c >= Number(decl.min_poll_interval_seconds || 60)) ?? 3600;
-    const r = await apiJson("/api/watches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ capabilityId: ready.cap.id, itemValue: ready.item, field: x.field, op: x.op, value: x.value, cadence }) });
+    const r = await apiJson("/api/watches", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ capabilityId: cap.id, itemValue: ready.item, field: x.field, op: x.op, value: x.value, cadence }) });
     setBusy(false);
     sending.current = false;
     if (!r.ok) return setProblem(reasonSentence(String(r.data?.reason || "backend_unavailable")));
@@ -103,7 +141,7 @@ function Confirm() {
 
   const now = ready && example ? ready.value : 0;
   const already = Boolean(ready && example && evaluate({ op: example.op, value: example.value }, now));
-  const cadenceWords = EVERY[Number((ready?.cap.watch as { min_poll_interval_seconds?: number } | null)?.min_poll_interval_seconds ?? 60)] ?? "regularly";
+  const cadenceWords = EVERY[ready?.pollSeconds ?? 60] ?? "regularly";
 
   return (
     <div className="mx-auto max-w-[640px] space-y-5 py-2 desk:py-8">
@@ -133,7 +171,7 @@ function Confirm() {
         </p>
       ) : null}
 
-      {ready && !example ? <WatchComposer cap={ready.cap} ask={ask} onActivated={(w) => router.push(`/app/wait/${w.id}`)} /> : null}
+      {ready?.cap && !example ? <WatchComposer cap={ready.cap} ask={ask} onActivated={(w) => router.push(`/app/wait/${w.id}`)} /> : null}
 
       {ready && example ? (
         <>
@@ -186,7 +224,7 @@ function Confirm() {
           {push === "denied" && !(already && !example.demoItem) ? <p className="text-sm text-dim">Notifications are blocked here. That&apos;s fine: the alert will be in your Inbox.</p> : null}
           {already && !example.demoItem ? null : (
             <button type="button" disabled={busy} className="ws-btn w-full py-3.5 text-[15px]" onClick={() => void start(example)}>
-              {busy ? "Starting…" : ready.existing ? "Continue waiting" : already ? "Wait for the next time" : "Start waiting"}
+              {busy ? "Setting up…" : ready.existing ? "Continue waiting" : already ? "Wait for the next time" : "Start waiting"}
             </button>
           )}
         </>

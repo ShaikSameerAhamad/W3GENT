@@ -50,6 +50,12 @@ export function stage(events) {
   return e.latestAttempt?.status === "unknown" ? "unknown" : "alert";
 }
 
+// What the provider's own declaration lets people watch with this field, or null.
+export function watchBlock(declaration, origin, field) {
+  const list = declaration?.provider?.origin === origin && Array.isArray(declaration.capabilities) ? declaration.capabilities : [];
+  return list.find((c) => c?.effect === "read" && c.watch?.safe_fields?.some((f) => f.name === field))?.watch ?? null;
+}
+
 // A daily count of how far people get. Never in the way.
 export function countStep(step, fetchImpl = (...a) => fetch(...a)) {
   return fetchImpl("/api/stats/step", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ step }) }).catch(() => null);
