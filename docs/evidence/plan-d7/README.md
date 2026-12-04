@@ -24,7 +24,11 @@ No critical findings. Four important ones, all about one caller using up shared 
 ## Not done
 - No authenticated MCP (no logins until after the hackathon) and no remote chat with W3GENT's agents.
 - Not connected from Claude Code, Claude Desktop or Cursor themselves (SDK clients only).
-- Many callers together can still use up a day's shared totals, and the Worker's free request quota. A Vercel firewall rate limit on the four addresses is the next step (owner's decision).
+- Many callers together can still use up a day's shared totals and the Worker's free request quota; the firewall limit below is per caller.
+- No alerts on these addresses and no load test.
+
+## Firewall rate limit (added 4 Dec, owner approved)
+Vercel WAF rule "Agent endpoints rate limit": 300 requests per 10 minutes per IP on `/mcp`, `/a2a`, `/api/v1/check`, `/badge.svg`, then 429. Counted per region. Live test: [rate-limit.txt](rate-limit.txt) (300 pass, the rest 429; the rest of the site unaffected). Undo: `vercel firewall rules` from `web/`.
 
 ## Rulings
 - A2A: a missing `A2A-Version` header is served as 1.0 (lenient). The official SDK sends it.

@@ -1,0 +1,7 @@
+GET /mcp x330: {"405":300,"429":30} first 429 in batch starting at request 301
+/a2a 429
+/api/v1/check 429
+/badge.svg 429
+/ 200
+/agent-manifest.json 200
+/.well-known/agent-card.json 200
