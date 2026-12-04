@@ -28,6 +28,12 @@ test("build produces a patched runtime and network", { skip: skipReason(haveOffl
   assert.ok(!readFileSync(join(dir, "public", "runtime", "llm.js"), "utf8").includes("W3GENT"));
   assert.ok(readFileSync(join(dir, "public", "runtime", "ui.js"), "utf8").includes("w3gent-nvidia-router"));
   JSON.parse(readFileSync(join(dir, "public", "w3gent.network.json"), "utf8"));
+  // Differentiator 7: the manifest says where W3GENT's public tools are, in the discovery files too.
+  assert.equal(manifest.agent_mcp.available, true);
+  assert.match(manifest.agent_mcp.url, /\/mcp$/);
+  assert.deepEqual(manifest.agent_mcp.tools, ["search_sites", "check_site", "list_watchable", "start_watch"]);
+  assert.match(manifest.agent_mcp.note, /not a remote chat/);
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, "public", "agent-mcp.json"), "utf8")), manifest.agent_mcp);
   assert.ok(existsSync(join(dir, "public", "runtime", "LICENSE.txt")));
 });
 

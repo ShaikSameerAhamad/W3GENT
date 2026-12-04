@@ -1,0 +1,1 @@
+export function proxyAgent(request: Request, what: "mcp" | "a2a" | "card" | "check" | "badge", options?: { env?: Record<string, string | undefined>; fetchImpl?: typeof fetch; timeoutMs?: number }): Promise<Response>;

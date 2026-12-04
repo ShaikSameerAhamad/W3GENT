@@ -1,0 +1,4 @@
+official MCP SDK: server w3gent tools search_sites,check_site,list_watchable,start_watch
+call isError false sites 1
+upstream runtime client tools 4 reply {"ok":true,"total":77,"sites":[{"name":"
+official A2A SDK reply {"messageId":"139a1c45-83bc-47ba-b91c-55de5f3d71e3","contextId":"cec6adc7-5e3c-4056-b1af-402ebc50aa80","taskId":"","role":2,"parts":[{"content":{"$case":"text","value":"No sites matched."},"filename":

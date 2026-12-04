@@ -40,7 +40,7 @@ export const config = {
   matcher: [
     {
       source:
-        "/((?!api/|_next/static|_next/image|favicon\\.ico|apple-icon\\.png|runtime/|bridge/|models/|textures/|vendor/|brand/|\\.well-known/|agent-manifest\\.json|agent-mcp\\.json|links\\.json|site-actions\\.js|w3gent\\.hocon|embed\\.js|watch-button\\.js|sw\\.js|w3gent/|[^/]+\\.network\\.json).*)",
+        "/((?!api/|_next/static|_next/image|favicon\\.ico|apple-icon\\.png|runtime/|bridge/|models/|textures/|vendor/|brand/|\\.well-known/|agent-manifest\\.json|agent-mcp\\.json|links\\.json|site-actions\\.js|w3gent\\.hocon|embed\\.js|watch-button\\.js|mcp$|a2a$|badge\\.svg|sw\\.js|w3gent/|[^/]+\\.network\\.json).*)",
     },
   ],
 };

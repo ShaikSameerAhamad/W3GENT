@@ -67,6 +67,18 @@ test("the MCP starter runs: it lists the tools, stubs the reads and sends writes
   assert.ok(files["mcp-server/wrangler.toml"].includes('main = "src/index.js"'));
 });
 
+test("the MCP starter answers only versions it speaks and refuses batches", async () => {
+  const mod = await import("data:text/javascript;base64," + Buffer.from(build()["mcp-server/src/index.js"]).toString("base64") + "#versions");
+  const send = (body) => mod.default.fetch(new Request("https://mcp.example/mcp", { method: "POST", body: JSON.stringify(body) }));
+  const init = await (await send({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "1999-01-01" } })).json();
+  assert.equal(init.result.protocolVersion, "2025-11-25");
+  for (const body of [[{ jsonrpc: "2.0", id: 1, method: "ping" }], 5, null]) {
+    const r = await send(body);
+    assert.equal(r.status, 400, JSON.stringify(body));
+    assert.equal((await r.json()).error.code, -32600);
+  }
+});
+
 test("w3gent.json starts closed, takes the owner's choices and passes W3GENT's parser", () => {
   const d = JSON.parse(build()["w3gent.json"]);
   assert.deepEqual(d.capabilities.map((c) => [c.action_name, c.reuse, c.embed_origins]), [["get_part_availability", "read", []], ["reserve_part", "none", []]]);

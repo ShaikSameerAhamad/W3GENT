@@ -189,6 +189,22 @@ export default function Docs() {
         </ul>
         <p className="text-muted">The watch then works like any other: W3GENT&apos;s server checks it with every tab closed, and the visitor&apos;s alert opens in W3GENT, where it rechecks before anything is offered.</p>
       </section>
+      <section id="agents" className="space-y-2">
+        <h2 className="font-semibold">For other agents: MCP, A2A, check API and badge</h2>
+        <p className="text-muted">
+          Any agent can use W3GENT&apos;s public abilities without an account: search the open index, check a site&apos;s agent files, list what a provider lets people watch, and prepare a watch. Preparing a watch creates nothing: it returns a link to W3GENT&apos;s page where a person confirms. No model runs behind these addresses, and none of them can reach a workspace.
+        </p>
+        <p className="text-muted">MCP (Streamable HTTP, no login):</p>
+        <pre className="overflow-x-auto rounded-lg border border-white/10 p-3 text-xs"><code>{"claude mcp add --transport http w3gent https://w3gent.vercel.app/mcp"}</code></pre>
+        <p className="text-muted">
+          A2A 1.0 (JSON-RPC): the card is at <a className="underline" href="/.well-known/agent-card.json"><span className="font-mono">/.well-known/agent-card.json</span></a>. Send <span className="font-mono">search &lt;words&gt;</span>, <span className="font-mono">check &lt;address&gt;</span>, <span className="font-mono">watchable &lt;origin&gt;</span>, or a data part with a skill and its input.
+        </p>
+        <p className="text-muted">The file check as JSON, and as a badge for a README:</p>
+        <pre className="overflow-x-auto rounded-lg border border-white/10 p-3 text-xs"><code>{"https://w3gent.vercel.app/api/v1/check?site=https://your.site\n![W3GENT files check](https://w3gent.vercel.app/badge.svg?site=https://your.site)"}</code></pre>
+        <p className="text-muted">
+          The check reads a site&apos;s public agent files and nothing else. It does not run the site&apos;s agents, and a pass is not a certification. A pass is reused for 6 hours and a fail for 10 minutes; the badge reuses a pass for up to a day and shows its date; when no fresh check is allowed it shows the last one it has, however old, still dated. Requests are limited per caller, per checked site and per day. W3GENT&apos;s manifest says <span className="font-mono">agent_mcp.available: true</span> for these tools only: there is no remote chat with W3GENT&apos;s agents, and no authenticated MCP yet.
+        </p>
+      </section>
       <section className="space-y-2">
         <h2 className="font-semibold">Security model, in brief</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">
@@ -198,10 +214,6 @@ export default function Docs() {
           <li>Live tests give the tested site a private field; if it reaches a partner, the test fails.</li>
           <li>Embeds run in an isolated frame on W3GENT&apos;s origin and talk to the host page only through a versioned message envelope with an origin and nonce check, carrying status words, never references or inputs.</li>
         </ul>
-      </section>
-      <section className="space-y-2">
-        <h2 className="font-semibold">Coming next</h2>
-        <p className="text-muted">Other agentic sites calling W3GENT: for example a repair shop&apos;s assistant setting a watch for a part it&apos;s waiting on, in W3GENT&apos;s own window.</p>
       </section>
       <section id="interop" className="space-y-2">
         <h2 className="font-semibold">Credits and interoperability</h2>

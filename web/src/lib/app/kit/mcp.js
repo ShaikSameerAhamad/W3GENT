@@ -1,7 +1,8 @@
 // mcp-server/ (owner design 10.3): a Cloudflare Worker that speaks MCP over Streamable HTTP, with
 // one tool per shared action. W3GENT can't see which API a bridge action calls, so reads are stubs;
 // writes only ever point at the site's own page.
-const SERVER = `const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const SERVER = `const VERSIONS = ["2025-11-25", "2025-06-18"];
+const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const text = (value, isError) => ({ content: [{ type: "text", text: value }], ...(isError ? { isError: true } : {}) });
 
 async function callTool(name, args) {
@@ -20,11 +21,13 @@ export default {
     } catch {
       return reply({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400);
     }
-    const { id, method, params = {} } = message ?? {};
+    // One message per request: a batch is not a message.
+    if (!message || typeof message !== "object" || Array.isArray(message)) return reply({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid request" } }, 400);
+    const { id, method, params = {} } = message;
     if (id === undefined) return new Response(null, { status: 202 });
     const result = (r) => reply({ jsonrpc: "2.0", id, result: r });
     const fail = (code, msg) => reply({ jsonrpc: "2.0", id, error: { code, message: msg } });
-    if (method === "initialize") return result({ protocolVersion: params.protocolVersion || "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: SITE.name, version: "1.0.0" } });
+    if (method === "initialize") return result({ protocolVersion: VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: SITE.name, version: "1.0.0" } });
     if (method === "ping") return result({});
     if (method === "tools/list") return result({ tools: TOOLS });
     if (method === "tools/call") {
