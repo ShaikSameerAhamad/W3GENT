@@ -6,7 +6,9 @@ import { safeEqual } from "./crypto.js";
 import { validSecret, ensureWorkspace, resolveWorkspace } from "./workspace.js";
 import { recordActivity, listActivity, clampLimit, verifyChain, exportActivity } from "./activity.js";
 import { handleChat, handleModels } from "./llm.js";
-import { hit, utcDay } from "./limits.js";
+import { hit, utcDay, purgeOld } from "./limits.js";
+import { agentRoute } from "./agent-routes.js";
+import { pruneChecks } from "./agent-tools.js";
 import { hashId } from "./crypto.js";
 import { sitesRoute, siteCounts, forgetSites } from "./sites.js";
 import { kitRoute } from "./kit.js";
@@ -112,6 +114,8 @@ export default {
       const path = new URL(request.url).pathname;
       if (request.method === "GET" && path === "/health") return json({ ok: true, service: "w3gent-api" });
       if (!(await backendAuthorized(request, env))) return err("Unauthorized backend request.", 403);
+      // Differentiator 7: W3GENT for other agents (MCP, A2A, check API, badge).
+      if (path.startsWith("/public/agent/")) return await agentRoute(request, env, path, new Date().toISOString());
       if (path === "/llm/v1/models" && request.method === "GET") return handleModels(env);
       if (path === "/llm/v1/chat/completions" && request.method === "POST") return handleChat(request, env);
       if (path === "/directory" && request.method === "GET") return directoryRoute();
@@ -173,6 +177,8 @@ export default {
         await recheckListings(env.DB, env, now).catch(log("listing recheck"));
         await recheckWatchDeclarations(env.DB, env, now).catch(log("watch declaration recheck"));
         await expireHiddenListings(env.DB, now).catch(log("listing expiry"));
+        await pruneChecks(env.DB, now).catch(log("site check expiry"));
+        await purgeOld(env.DB, Date.parse(now)).catch(log("counter expiry"));
       })(),
     );
   },
