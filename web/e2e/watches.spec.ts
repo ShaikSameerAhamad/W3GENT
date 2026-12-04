@@ -29,8 +29,9 @@ test("a browser whose first W3GENT page is Watches or Capabilities gets a worksp
   await expect(page.getByText("Backend unavailable")).toHaveCount(0);
   await page.context().clearCookies();
   await page.goto("/app/capabilities");
-  // O1: with no site yet, Capabilities (now each site's Actions & kit) sends people to add one.
-  await expect(page.getByRole("heading", { name: "Add your site. See who uses it." })).toBeVisible();
+  // With no site yet, Capabilities (now each site's Actions & kit) opens the waiting door, which has the owner's link.
+  await expect(page.getByRole("heading", { name: "What are you waiting for?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add your site" })).toBeVisible();
   await expect(page.getByText("Backend unavailable")).toHaveCount(0);
   expect((await page.context().cookies()).some((c) => c.name === "w3g_ws")).toBe(true);
 });

@@ -25,7 +25,7 @@ test("public availability needs no key and sends CORS *", async () => {
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("access-control-allow-origin"), "*");
   assert.deepEqual(Object.keys(r.json), ["ok", "currency", "demo", "revision", "updatedAt", "items"]);
-  assert.equal(r.json.items.length, 8);
+  assert.equal(r.json.items.filter((i) => !i.sku.startsWith("DEMO-")).length, 8);
 });
 
 test("quote refuses quantity 0 and 4", async () => {

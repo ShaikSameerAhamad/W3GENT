@@ -265,7 +265,7 @@ test("removing a site in the browser really removes it", async ({ page }) => {
   await page.getByRole("button", { name: "Remove site from this workspace" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
   await page.waitForURL(/\/app$/);
-  await expect(page.getByRole("heading", { name: "Add your site. See who uses it." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are you waiting for?" })).toBeVisible();
   const api = await page.request.get("/api/sites");
   expect(((await api.json()).sites as { networkName: string }[]).some((s) => s.networkName === "fixture_nested")).toBe(false);
 });
@@ -349,7 +349,7 @@ test("the open index is shuffled per visitor and filters keep its order", async 
 // Plan 4 Task 5 (O1: through onboarding and Health): a business adds its site, proves it runs it,
 // lists it and unlists it.
 test("a business lists its site after proving ownership", async ({ page }) => {
-  await page.goto("/app");
+  await page.goto("/app?add=1");
   await page.getByLabel("Your site's address").fill(site(8801, "fixture_verified"));
   await page.getByRole("button", { name: "Add site" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true }).click();

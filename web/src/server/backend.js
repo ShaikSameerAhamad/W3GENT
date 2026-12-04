@@ -57,6 +57,9 @@ export const ALLOWED_ROUTES = [
   { method: "POST", path: "watches/draft", slow: true },
   { method: "POST", path: "watches", slow: true },
   { method: "POST", path: "watch-pairs", slow: true },
+  // The waiting front door.
+  { method: "POST", pattern: /^watches\/wat_[0-9a-f]{12}\/demo-restock$/, slow: true },
+  { method: "POST", path: "stats/step" },
   { method: "GET", path: "watches" },
   { method: "GET", pattern: /^watches\/wat_[0-9a-f]{12}$/ },
   { method: "DELETE", pattern: /^watches\/wat_[0-9a-f]{12}$/ },

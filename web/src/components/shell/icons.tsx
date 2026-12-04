@@ -5,6 +5,9 @@ const base = (size = 18) => ({ width: size, height: size, viewBox: "0 0 24 24", 
 export const IconOverview = ({ size, className }: P) => (
   <svg {...base(size)} className={className}><rect x="3" y="3" width="7" height="9" rx="2" /><rect x="14" y="3" width="7" height="5" rx="2" /><rect x="14" y="12" width="7" height="9" rx="2" /><rect x="3" y="16" width="7" height="5" rx="2" /></svg>
 );
+export const IconClock = ({ size, className }: P) => (
+  <svg {...base(size)} className={className}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+);
 export const IconLayers = ({ size, className }: P) => (
   <svg {...base(size)} className={className}><path d="M12 2 3 7l9 5 9-5-9-5Z" /><path d="m3 12 9 5 9-5M3 17l9 5 9-5" /></svg>
 );

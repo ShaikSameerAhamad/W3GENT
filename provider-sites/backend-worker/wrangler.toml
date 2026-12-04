@@ -1,5 +1,6 @@
 # One code base, two Workers. Deploy with: npx wrangler deploy --env voltparts|mendwell
-# Secrets (never in this file): BACKEND_KEY, NVIDIA_API_KEY, ADMIN_PASSWORD, ADMIN_SESSION_KEY, W3GENT_DEMAND_KEY (optional).
+# Secrets (never in this file): BACKEND_KEY, NVIDIA_API_KEY, ADMIN_PASSWORD, ADMIN_SESSION_KEY, W3GENT_DEMAND_KEY (optional),
+# DEMO_RESTOCK_KEY (VoltParts only: the same value as W3GENT's; without it nothing can restock the demo).
 main = "src/index.js"
 compatibility_date = "2026-10-01"
 # Dashboard-only vars are dropped on deploy: every var lives here, every secret is a Worker secret.

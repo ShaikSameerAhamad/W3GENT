@@ -6,7 +6,7 @@ test.use({ viewport: { width: 375, height: 812 } });
 const GOOD = "http://127.0.0.1:8790/fixture_good";
 
 async function addGood(page: Page) {
-  await page.goto("/app");
+  await page.goto("/app?add=1");
   await page.getByLabel("Your site's address").fill(GOOD);
   await page.getByRole("button", { name: "Add site" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true }).click();
