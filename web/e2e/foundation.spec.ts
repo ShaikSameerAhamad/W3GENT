@@ -5,7 +5,7 @@ const TEST_BACKEND_KEY = "e2e-backend-key-not-a-secret-0001";
 
 // O1: W3GENT's agent lives in the Ask panel; open it first.
 async function openAsk(page: import("@playwright/test").Page) {
-  if (!(await page.getByTestId("ask-panel").isVisible())) await page.getByRole("button", { name: "Ask W3GENT" }).first().click();
+  if (!(await page.getByTestId("ask-panel").isVisible())) await page.getByRole("button", { name: "Ask agent" }).first().click();
   await expect(page.getByTestId("ask-panel")).toBeVisible();
 }
 

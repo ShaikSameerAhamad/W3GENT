@@ -14,8 +14,8 @@ const host = (s: ShellSite) => {
 };
 
 // The site switcher: the open site, and a menu attached to it with the sites this workspace verified,
-// the ones it follows, and "Add a site". `placement` keeps the menu beside the icon rail.
-export default function SiteSwitcher({ currentId, variant }: { currentId: string | null; variant: "sidebar" | "topbar" }) {
+// the ones it follows, and "Add a site". It sits in the header.
+export default function SiteSwitcher({ currentId }: { currentId: string | null }) {
   const router = useRouter();
   const { sites, yours, following } = useSites();
   const [open, setOpen] = useState(false);
@@ -73,7 +73,6 @@ export default function SiteSwitcher({ currentId, variant }: { currentId: string
     </button>
   );
 
-  const rail = variant === "sidebar";
   return (
     <div ref={wrap} className="relative w-full">
       <button
@@ -83,17 +82,14 @@ export default function SiteSwitcher({ currentId, variant }: { currentId: string
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={current ? `Site: ${siteDisplayName(current)}. Switch site` : "Choose a site"}
-        title={rail ? (current ? siteDisplayName(current) : "Choose a site") : undefined}
-        className={`flex w-full items-center gap-3 rounded-[14px] border border-white/[0.07] bg-raised p-2 text-left outline-none transition-colors hover:border-white/15 ${
-          rail ? "justify-center border-transparent bg-transparent p-1.5 desk:justify-start desk:border-white/[0.07] desk:bg-raised desk:p-2" : ""
-        }`}
+        className="flex h-11 w-full items-center gap-2.5 rounded-[14px] border border-white/[0.07] bg-raised px-1.5 text-left outline-none transition-colors hover:border-white/15"
       >
-        <span className={`${current && !current.verified ? "ws-mark-off" : "ws-mark"} size-[34px] shrink-0`} aria-hidden="true" />
-        <span className={`min-w-0 flex-1 ${rail ? "hidden desk:block" : ""}`}>
+        <span className={`${current && !current.verified ? "ws-mark-off" : "ws-mark"} size-[30px] shrink-0`} aria-hidden="true" />
+        <span className="min-w-0 flex-1 leading-tight">
           <span className="block truncate text-sm font-semibold text-ink">{current ? siteDisplayName(current) : "Choose a site"}</span>
           <span className="block truncate text-xs text-faint">{current ? (current.verified ? "Verified owner" : "Public view") : "No site open"}</span>
         </span>
-        <IconChevrons size={16} className={`shrink-0 text-faint ${rail ? "hidden desk:block" : ""}`} />
+        <IconChevrons size={16} className="shrink-0 text-faint" />
       </button>
 
       {open ? (
@@ -101,9 +97,7 @@ export default function SiteSwitcher({ currentId, variant }: { currentId: string
           role="menu"
           aria-label="Switch site"
           onKeyDown={onMenuKey}
-          className={`ws-panel ws-pop absolute z-50 w-[300px] max-w-[calc(100vw-24px)] p-1.5 shadow-[0_24px_60px_rgba(0,0,0,.6)] ${
-            rail ? "top-0 left-[calc(100%+14px)] desk:top-[calc(100%+8px)] desk:left-0" : "top-[calc(100%+8px)] left-0"
-          }`}
+          className="ws-panel ws-pop absolute top-[calc(100%+8px)] left-0 z-50 max-h-[calc(100dvh-80px)] w-[300px] max-w-[calc(100vw-24px)] overflow-y-auto p-1.5 max-tab:fixed max-tab:top-[68px] max-tab:left-3 shadow-[0_24px_60px_rgba(0,0,0,.6)]"
         >
           {yours.length ? (
             <>
