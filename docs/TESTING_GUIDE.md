@@ -19,7 +19,7 @@ A simple walkthrough of everything that works today, Plans 1–7b and O1 (the ow
 
 1. Go to https://w3gent.vercel.app and click **Launch Studio**.
 2. With nothing added yet, you see **"Add your site. See who uses it."** with one address field and **Try one: VoltParts / Mendwell**.
-3. On a computer, the menu is a sidebar: your site, **Search or ask**, Overview · Actions & kit · Health, Watches, Discover, **Ask W3GENT**, Help & docs, Settings. On a narrow window it shrinks to icons; on a phone it's a bar at the bottom with **More**.
+3. A header sits on every page: **site switcher**, **Search**, **Agent files**, alerts and **Ask agent**. On a computer the sidebar lists the pages; on a narrow window it shrinks to icons; on a phone they are a bar at the bottom with **More**.
 
 ✅ **Pass if:** the page loads with no errors, and the menu fits the window at every width.
 
@@ -27,10 +27,10 @@ A simple walkthrough of everything that works today, Plans 1–7b and O1 (the ow
 
 ## 2. Talk to W3GENT's agent
 
-1. Click **Ask W3GENT** (sidebar, or the ✦ button on a phone). A panel opens on the right.
+1. Click **Ask agent** in the header. A panel opens on the right.
 2. Type: **What is in my workspace?** and wait for the answer.
-3. Close the panel, open **Settings**, then open **Ask W3GENT** again.
-4. Press **Ctrl K** (or **/**), type a question and pick **Ask W3GENT: …**: it's put in the chat box, not sent.
+3. Close the panel, open **Settings**, then open **Ask agent** again.
+4. Press **Ctrl K** (or **/**), type a question and pick **Ask agent: …**: it's put in the chat box, not sent.
 
 ✅ **Pass if:** it answers with your real workspace, and the conversation is still there after changing pages.
 
@@ -41,7 +41,7 @@ A simple walkthrough of everything that works today, Plans 1–7b and O1 (the ow
 1. On the first screen, click **Try one: VoltParts** (or type `https://voltparts-agentic.vercel.app` and click **Add site**).
 2. A card asks to read VoltParts' public files. Click **Allow**.
 3. VoltParts' **Overview** opens. The header pill says **Healthy · 9/9 checks** within a few seconds: W3GENT's server checked its files.
-4. Click the site name at the top of the sidebar. The menu shows **Your sites** and **Following · public view**, and **Add a site**. Add Mendwell the same way.
+4. Click the site name in the header. The menu shows **Your sites** and **Following · public view**, and **Add a site**. Add Mendwell the same way.
 
 ✅ **Pass if:**
 - each site opens on its own Overview, with "Verify … to see who's waiting and who calls it" until you verify it;
@@ -228,7 +228,7 @@ A simple walkthrough of everything that works today, Plans 1–7b and O1 (the ow
 | # | Test | Pass? |
 |---|---|---|
 | 1 | App opens; the menu fits desktop, tablet and phone | ☐ |
-| 2 | Ask W3GENT answers with real data and keeps the chat across pages | ☐ |
+| 2 | Ask agent answers with real data and keeps the chat across pages | ☐ |
 | 3 | Add VoltParts and Mendwell; health pill shows the server check | ☐ |
 | 4 | Health sections, full test, shared report | ☐ |
 | 5 | Compare two sites | ☐ |

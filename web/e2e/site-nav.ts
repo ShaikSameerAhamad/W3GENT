@@ -27,6 +27,6 @@ export async function switchTo(page: Page, name: string) {
 }
 // W3GENT's own agent lives in the Ask panel: open it (once) before typing to it.
 export async function openAsk(page: Page) {
-  if (!(await page.getByTestId("ask-panel").isVisible())) await page.getByRole("button", { name: "Ask W3GENT" }).first().click();
+  if (!(await page.getByTestId("ask-panel").isVisible())) await page.getByRole("button", { name: "Ask agent" }).first().click();
   await expect(page.getByTestId("ask-panel")).toBeVisible();
 }

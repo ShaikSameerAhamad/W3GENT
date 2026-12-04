@@ -227,9 +227,9 @@ export default function Settings() {
       </Section>
 
       <Section id="ai-model" title="AI model">
-        <p className="text-dim">A free, limited demo AI works without a key. To use your own provider and key, open the AI model tab in Ask W3GENT. Your key stays in this browser and is sent only to the provider you choose.</p>
+        <p className="text-dim">A free, limited demo AI works without a key. To use your own provider and key, open the AI model tab in Ask agent. Your key stays in this browser and is sent only to the provider you choose.</p>
         <button type="button" className="ws-ghost" onClick={() => ask.open()}>
-          Open Ask W3GENT
+          Open Ask agent
         </button>
       </Section>
 

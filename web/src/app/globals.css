@@ -350,3 +350,26 @@ html.is-loading body {
 @media (prefers-reduced-motion: reduce) {
   .ws-pop, .ws-slide, .ws-skeleton { animation: none; }
 }
+
+/* The app header is sticky: deep links and focused fields must land below it. */
+html:has([data-app-header]) {
+  scroll-padding-top: 72px;
+}
+/* A browser without popovers would show the agent files menu open all the time. */
+@supports not selector(:popover-open) {
+  [data-popover-only] {
+    display: none !important;
+  }
+}
+
+/* "full:" = the workspace sidebar is showing its labels: the person's choice, else the window's width. */
+@custom-variant full {
+  [data-side="open"] & {
+    @slot;
+  }
+  @media (width >= 1180px) {
+    [data-side="auto"] & {
+      @slot;
+    }
+  }
+}

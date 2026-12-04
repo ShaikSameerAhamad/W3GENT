@@ -6,7 +6,8 @@ import { SitesContext, useSitesState } from "@/components/shell/useSites";
 import { AskProvider, useAsk } from "@/components/shell/AskPanel";
 import CommandPalette from "@/components/shell/CommandPalette";
 import SiteSwitcher from "@/components/shell/SiteSwitcher";
-import { IconOverview, IconLayers, IconHeart, IconEye, IconCompass, IconHelp, IconSliders, IconSearch, IconSpark, IconMenu, IconColumns, IconUsers, IconSignal, IconInbox, IconReceipt, IconClock } from "@/components/shell/icons";
+import AgentFiles from "@/components/shell/AgentFiles";
+import { IconOverview, IconLayers, IconHeart, IconEye, IconCompass, IconHelp, IconSliders, IconSearch, IconSpark, IconMenu, IconColumns, IconUsers, IconSignal, IconInbox, IconReceipt, IconClock, IconBell } from "@/components/shell/icons";
 
 type Item = { href: string; label: string; icon: React.ReactNode; active: boolean; badge?: number };
 const SITE_PATH = /^\/app\/s\/(site_[0-9a-f]{12})(?:\/|$)/;
@@ -18,18 +19,18 @@ function NavLink({ item }: { item: Item }) {
       aria-current={item.active ? "page" : undefined}
       aria-label={item.badge ? `${item.label}, ${item.badge} new` : item.label}
       title={item.label}
-      className={`relative flex items-center justify-center gap-3 rounded-[11px] px-2.5 py-2.5 text-sm outline-none transition-colors desk:justify-start desk:py-2 ${
+      className={`relative flex items-center justify-center gap-3 rounded-[11px] px-2.5 py-2.5 text-sm outline-none transition-colors full:justify-start full:py-2 ${
         item.active ? "bg-white/[0.07] text-ink shadow-[inset_0_1px_0_rgba(255,255,255,.06)]" : "text-dim hover:bg-white/[0.04] hover:text-ink"
       }`}
     >
       <span className="shrink-0">{item.icon}</span>
-      <span className="hidden flex-1 truncate desk:block">{item.label}</span>
+      <span className="hidden flex-1 truncate full:block">{item.label}</span>
       {item.badge ? (
         <>
-          <span data-testid="nav-unread" className="hidden rounded-full bg-ember px-1.5 text-[11px] font-semibold text-[#1a0d07] desk:inline">
+          <span data-testid="nav-unread" className="hidden rounded-full bg-ember px-1.5 text-[11px] font-semibold text-[#1a0d07] full:inline">
             {item.badge}
           </span>
-          <span className="absolute top-2 right-2 size-[7px] rounded-full bg-ember desk:hidden" aria-hidden="true" />
+          <span className="absolute top-2 right-2 size-[7px] rounded-full bg-ember full:hidden" aria-hidden="true" />
         </>
       ) : null}
     </Link>
@@ -44,6 +45,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   const [more, setMore] = useState(false);
   const [unread, setUnread] = useState(0);
   const [isMac, setIsMac] = useState(false);
+  // "auto" follows the window width until the person picks; the pick is kept in this browser.
+  const [side, setSide] = useState<"auto" | "open" | "closed">("auto");
+  const [roomy, setRoomy] = useState(false);
   const moreButton = useRef<HTMLButtonElement>(null);
   const moreSheet = useRef<HTMLDivElement>(null);
 
@@ -55,6 +59,17 @@ function Shell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (pathSite && known(pathSite) && sites.lastSiteId !== pathSite) sites.setLastSite(pathSite);
   });
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("w3gent-sidebar");
+      if (saved === "open" || saved === "closed") setSide(saved);
+    } catch {}
+    const media = window.matchMedia("(min-width: 1180px)");
+    const onChange = () => setRoomy(media.matches);
+    onChange();
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
   useEffect(() => setIsMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)), []);
   // The More sheet: focus moves in when it opens, Esc closes it, and focus goes back to More.
   useEffect(() => {
@@ -82,12 +97,14 @@ function Shell({ children }: { children: React.ReactNode }) {
   const base = siteId ? `/app/s/${siteId}` : null;
   // A visitor with no site has nothing to switch between: the waiting pages show the brand instead.
   const visitor = !siteId && (path.startsWith("/app/wait") || path === "/app");
-  const brand = (
-    <Link href="/app/wait" className="flex items-center gap-2.5 px-1.5 py-1 text-[15px] font-semibold tracking-tight text-ink">
-      <span className="size-7 shrink-0 rounded-[9px] bg-gradient-to-br from-[#f47a3c] to-[#c8381a]" aria-hidden="true" />
-      <span>W3GENT</span>
-    </Link>
-  );
+  const expanded = side === "open" || (side === "auto" && roomy);
+  const toggleSide = () => {
+    const next = expanded ? "closed" : "open";
+    setSide(next);
+    try {
+      localStorage.setItem("w3gent-sidebar", next);
+    } catch {}
+  };
   const siteItems: Item[] = base
     ? [
         { href: base, label: "Overview", icon: <IconOverview />, active: path === base },
@@ -101,37 +118,73 @@ function Shell({ children }: { children: React.ReactNode }) {
   const wait: Item = { href: "/app/wait", label: "Wait", icon: <IconClock />, active: path.startsWith("/app/wait") || path === "/app" };
   const watches: Item = { href: "/app/watches", label: "Watches", icon: <IconEye />, active: path.startsWith("/app/watches") };
   const receipts: Item = { href: "/app/receipts", label: "Receipts", icon: <IconReceipt />, active: path.startsWith("/app/receipts") };
-  const discover: Item = { href: "/app/discover", label: "Discover", icon: <IconCompass />, active: path.startsWith("/app/discover") || path.startsWith("/app/compare") };
+  const discover: Item = { href: "/app/discover", label: "Discover", icon: <IconCompass />, active: path.startsWith("/app/discover") };
+  const compare: Item = { href: "/app/compare", label: "Compare", icon: <IconColumns />, active: path.startsWith("/app/compare") };
   const docs: Item = { href: "/app/docs", label: "Help & docs", icon: <IconHelp />, active: path.startsWith("/app/docs") };
   const settings: Item = { href: "/app/settings", label: "Settings", icon: <IconSliders />, active: path.startsWith("/app/settings") };
-  const group = (label: string) => <p className="hidden px-2.5 pt-4 pb-1 text-xs text-faint desk:block">{label}</p>;
+  const group = (label: string) => <p className="hidden px-2.5 pt-4 pb-1 text-xs text-faint full:block">{label}</p>;
   const shortcut = isMac ? "⌘K" : "Ctrl K";
 
   return (
     <SitesContext.Provider value={sites}>
       <div
+        data-side={side}
         className="min-h-dvh bg-page font-ui text-ink [background-image:radial-gradient(900px_500px_at_80%_-10%,rgba(232,89,44,.08),transparent_60%)]"
         // Older components (trust card, listing, capabilities) use the landing tokens; inside the
         // workspace those tokens take the workspace's surfaces so every page reads as one product.
         style={{ "--color-surface": "#13161c", "--color-divider": "rgba(255,255,255,.08)", "--color-charcoal": "#0b0d11", "--color-muted": "#9aa0aa", "--color-ivory": "#f4efe6" } as React.CSSProperties}
       >
-        <div className="flex gap-4 p-3 tab:p-4">
+        <header data-app-header className="sticky top-0 z-[35] flex h-16 items-center gap-2 border-b border-line bg-[#0d1014] pr-3 tab:gap-2.5 tab:pr-4">
+          {/* The corner where header and sidebar meet: as wide as the sidebar, holding the site dropdown. */}
+          <div data-testid="frame-corner" className="flex h-full min-w-0 flex-1 items-center gap-2 pl-3 tab:w-[72px] tab:flex-none tab:justify-center tab:border-r tab:border-line tab:px-2.5 full:w-[244px] full:justify-start">
+            {/* A visitor has no site to switch, so the corner names the product instead. */}
+            {visitor ? (
+              <Link href="/app/wait" aria-label="W3GENT home" className="flex shrink-0 items-center gap-2.5 text-[15px] font-semibold tracking-tight text-ink">
+                <span className="size-7 shrink-0 rounded-[9px] bg-gradient-to-br from-[#f47a3c] to-[#c8381a]" aria-hidden="true" />
+                <span className="tab:hidden full:block">W3GENT</span>
+              </Link>
+            ) : (
+              <div className="min-w-0 max-w-[260px] flex-1">
+                <SiteSwitcher currentId={siteId} />
+              </div>
+            )}
+          </div>
+          <button type="button" onClick={toggleSide} aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={expanded} title={expanded ? "Collapse sidebar" : "Expand sidebar"} className="hidden size-10 shrink-0 items-center justify-center rounded-xl text-dim hover:bg-white/[0.05] hover:text-ink tab:flex">
+            <IconMenu size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setPaletteSignal((n) => n + 1)}
+            aria-label="Search or ask"
+            title={`Search or ask (${shortcut})`}
+            className="ml-auto flex h-10 min-w-10 shrink-0 items-center justify-center gap-2.5 rounded-xl border border-line bg-well px-3 text-[13px] text-faint hover:text-dim desk:w-[240px] desk:justify-start"
+          >
+            <IconSearch size={16} />
+            <span className="hidden flex-1 text-left desk:block">Search</span>
+            <kbd className="hidden rounded-md border border-white/10 px-1.5 font-mono text-[11px] desk:inline">{shortcut}</kbd>
+          </button>
+          <AgentFiles />
+          <Link href="/app/inbox" aria-label={unread ? `Alerts, ${unread} new` : "Alerts"} title="Alerts" className="relative hidden size-10 shrink-0 items-center justify-center rounded-xl border border-line text-dim hover:text-ink tab:flex">
+            <IconBell size={17} />
+            {unread ? <span className="absolute -top-1 -right-1 rounded-full bg-ember px-1.5 text-[10px] font-bold text-[#170a05]">{unread}</span> : null}
+          </Link>
+          <button
+            type="button"
+            onClick={() => ask.open()}
+            aria-label="Ask agent"
+            title="Ask agent"
+            className="flex h-10 min-w-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-ember/40 bg-ember/[0.1] px-3 text-sm text-ink hover:bg-ember/[0.18]"
+          >
+            <IconSpark size={17} className="shrink-0 text-ember" />
+            <span className="hidden tab:block">Ask agent</span>
+          </button>
+        </header>
+
+        <div className="flex">
           <aside
             aria-label="W3GENT"
-            className="sticky top-4 hidden h-[calc(100dvh-2rem)] w-[72px] shrink-0 flex-col gap-1.5 rounded-[22px] border border-line bg-gradient-to-b from-[#111419] to-[#0d1014] p-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,.04)] tab:flex desk:w-[244px] desk:p-3.5"
+            className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-[72px] shrink-0 flex-col gap-1.5 border-r border-line bg-[#0d1014] p-2.5 tab:flex full:w-[244px] full:p-3"
           >
-            {visitor ? <div className="hidden desk:block">{brand}</div> : <SiteSwitcher currentId={siteId} variant="sidebar" />}
-            <button
-              type="button"
-              onClick={() => setPaletteSignal((n) => n + 1)}
-              aria-label="Search or ask"
-              title={`Search or ask (${shortcut})`}
-              className="flex items-center justify-center gap-2.5 rounded-xl border border-line bg-well px-2.5 py-2.5 text-[13px] text-faint transition-colors hover:text-dim desk:justify-start desk:py-2"
-            >
-              <IconSearch size={16} />
-              <span className="hidden flex-1 text-left desk:block">Search or ask</span>
-              <kbd className="hidden rounded-md border border-white/10 px-1.5 font-mono text-[11px] desk:inline">{shortcut}</kbd>
-            </button>
             {/* Only the list scrolls: the aside itself must not clip the switcher's menu, which opens past its edge. */}
             <nav aria-label="Main" className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1">
               {siteItems.length ? group(site?.verified === false ? "Site" : "Your site") : null}
@@ -143,35 +196,15 @@ function Shell({ children }: { children: React.ReactNode }) {
               <NavLink item={inbox} />
               <NavLink item={receipts} />
               {group("Explore")}
-              <NavLink item={watches} />
               <NavLink item={discover} />
+              <NavLink item={compare} />
+              <NavLink item={watches} />
             </nav>
-            <button
-              type="button"
-              onClick={() => ask.open()}
-              aria-label="Ask W3GENT"
-              title="Ask W3GENT"
-              className="mb-1 flex items-center justify-center gap-3 rounded-[11px] border border-ember/25 bg-ember/[0.08] px-2.5 py-2.5 text-sm text-ink transition-colors hover:bg-ember/[0.14] desk:justify-start desk:py-2"
-            >
-              <IconSpark size={18} className="shrink-0 text-ember" />
-              <span className="hidden flex-1 text-left desk:block">Ask W3GENT</span>
-            </button>
             <NavLink item={docs} />
             <NavLink item={settings} />
           </aside>
 
-          <div className="min-w-0 flex-1 pb-28 tab:pb-0">
-            <div className="mb-3 flex items-center gap-2.5 tab:hidden">
-              <div className="min-w-0 flex-1">
-                {visitor ? brand : <SiteSwitcher currentId={siteId} variant="topbar" />}
-              </div>
-              <button type="button" onClick={() => setPaletteSignal((n) => n + 1)} aria-label="Search or ask" className="ws-ghost size-11 p-0">
-                <IconSearch size={17} />
-              </button>
-              <button type="button" onClick={() => ask.open()} aria-label="Ask W3GENT" className="ws-btn size-11 p-0">
-                <IconSpark size={17} />
-              </button>
-            </div>
+          <div className="min-w-0 flex-1 p-3 pb-28 tab:p-5">
             <main id="main">{children}</main>
           </div>
         </div>
@@ -210,7 +243,7 @@ function Shell({ children }: { children: React.ReactNode }) {
               {[
                 ...(base ? [siteItems[1], siteItems[3], siteItems[4], wait, watches, receipts] : [watches]),
                 discover,
-                { href: "/app/compare", label: "Compare sites", icon: <IconColumns />, active: path.startsWith("/app/compare") },
+                { ...compare, label: "Compare sites" },
                 docs,
                 settings,
               ].map((i) => (
@@ -219,6 +252,10 @@ function Shell({ children }: { children: React.ReactNode }) {
                   {i.label}
                 </Link>
               ))}
+              <button type="button" popoverTarget="agent-files" className="flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-[15px] text-ink hover:bg-white/[0.05]">
+                <span className="text-dim"><IconLayers /></span>
+                Agent files
+              </button>
             </div>
           </div>
         ) : null}

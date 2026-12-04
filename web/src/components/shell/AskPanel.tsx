@@ -62,7 +62,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         ref={panel}
         role="dialog"
         aria-modal="true"
-        aria-label="Ask W3GENT"
+        aria-label="Ask agent"
         hidden={!isOpen}
         inert={!isOpen}
         data-testid="ask-panel"
@@ -71,7 +71,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-3 border-b border-line px-4 py-3.5">
           <span className="ws-mark size-7 rounded-full" aria-hidden="true" />
           <span className="min-w-0 flex-1">
-            <b className="block text-sm font-semibold">Ask W3GENT</b>
+            <b className="block text-sm font-semibold">Ask agent</b>
             <span className="text-xs text-faint">Its agents run in your browser</span>
           </span>
           <button type="button" data-ask-close onClick={close} aria-label="Close" className="ws-ghost size-9 p-0">

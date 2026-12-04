@@ -117,7 +117,7 @@ test("the palette's last row hands the typed question to Ask without sending it"
   await openPalette(page);
   await expect(page.getByRole("combobox", { name: "Search or ask" })).toBeFocused();
   await page.keyboard.type("which sites call mine");
-  await page.getByRole("option", { name: /Ask W3GENT: which sites call mine/ }).click();
+  await page.getByRole("option", { name: /Ask agent: which sites call mine/ }).click();
   await expect(page.getByTestId("ask-panel")).toBeVisible();
   await expect(page.locator('[data-ns-slot="chat"]').getByPlaceholder(/Type a request/)).toHaveValue("which sites call mine", { timeout: 30_000 });
 });

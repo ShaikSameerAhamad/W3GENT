@@ -8,8 +8,8 @@ import { IconSearch, IconSpark, IconArrowRight } from "@/components/shell/icons"
 
 const typing = (el: EventTarget | null) => el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 
-// Jump anywhere by typing: the open site's pages, the app's pages, every site, or ask W3GENT.
-// Opens with ⌘K / Ctrl K anywhere, with "/" outside text fields, or from the sidebar's field.
+// Jump anywhere by typing: the open site's pages, the app's pages, every site, or ask the agent.
+// Opens with ⌘K / Ctrl K anywhere, with "/" outside text fields, or from the header's Search.
 export default function CommandPalette({ currentSiteId, openSignal }: { currentSiteId: string | null; openSignal: number }) {
   const router = useRouter();
   const ask = useAsk();
@@ -88,7 +88,7 @@ export default function CommandPalette({ currentSiteId, openSignal }: { currentS
               setQ(e.target.value);
               setActive(0);
             }}
-            placeholder="Jump to a page or site, or ask W3GENT"
+            placeholder="Jump to a page or site, or ask the agent"
             aria-label="Search or ask"
             role="combobox"
             aria-expanded="true"
@@ -113,10 +113,10 @@ export default function CommandPalette({ currentSiteId, openSignal }: { currentS
               <span className="min-w-0 flex-1 truncate">
                 {q.trim() ? (
                   <>
-                    Ask W3GENT: <span className="text-ink">{q.trim()}</span>
+                    Ask agent: <span className="text-ink">{q.trim()}</span>
                   </>
                 ) : (
-                  "Ask W3GENT"
+                  "Ask agent"
                 )}
               </span>
               <IconArrowRight size={15} className="text-faint" />

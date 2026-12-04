@@ -2,11 +2,9 @@
 import { siteDisplayName } from "@/lib/app/site-name.js";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useAsk } from "@/components/shell/AskPanel";
 import { useSite } from "@/components/site/SiteProvider";
 import { healthSummary } from "@/lib/app/site-health.js";
 import HelpLink from "@/components/app/HelpLink";
-import { IconSpark } from "@/components/shell/icons";
 
 const PILL = {
   healthy: "border-good/25 bg-good/10 text-good",
@@ -14,10 +12,9 @@ const PILL = {
   unchecked: "border-white/10 bg-white/[0.04] text-dim",
 };
 
-// A site page's header: its title, the site's address, its health at a glance and the Ask button.
+// A site page's header: its title, the site's address, and its health at a glance.
 // On phones a short tab row stands in for the sidebar's site group.
 export default function SiteHeader({ title, help, intro }: { title: string; help: string; intro?: string }) {
-  const ask = useAsk();
   const path = usePathname();
   const { id, detail, fileCheck } = useSite();
   const site = detail && typeof detail === "object" ? detail.site : null;
@@ -48,10 +45,6 @@ export default function SiteHeader({ title, help, intro }: { title: string; help
             {fileCheck.busy && h.status === "unchecked" ? "Checking…" : h.label}
           </span>
         ) : null}
-        <button type="button" onClick={() => ask.open()} className="ws-btn hidden tab:inline-flex">
-          <IconSpark size={15} />
-          Ask W3GENT
-        </button>
       </div>
       {intro ? <p className="max-w-2xl px-1 text-sm text-dim">{intro}</p> : null}
       <nav aria-label="Site pages" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 tab:hidden">

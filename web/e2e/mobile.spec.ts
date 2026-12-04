@@ -41,7 +41,7 @@ test("the bottom bar and the More sheet reach every section", async ({ page }) =
 
 test("Ask opens full screen on a phone and closes with its button", async ({ page }) => {
   await addGood(page);
-  await page.getByRole("button", { name: "Ask W3GENT" }).first().click();
+  await page.getByRole("button", { name: "Ask agent" }).first().click();
   const panel = page.getByTestId("ask-panel");
   await expect(panel).toBeVisible();
   const box = await panel.boundingBox();
