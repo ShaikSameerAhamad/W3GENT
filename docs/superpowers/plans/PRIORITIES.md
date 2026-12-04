@@ -132,6 +132,14 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
   - **run the official validation script** that the upstream README says will be published before the deadline, and record its result in the evidence.
 - [ ] After all hackathon gates: agentify workspace (owner wants it started if time allows).
 
+## UI notes from the owner (4 Dec, noted for later: do not start until the owner says)
+
+- [ ] Ask agent, Agent activity tab: the agent card is white and its name cannot be read.
+- [ ] Ask agent header: use the W3GENT logo in place of the orange ball.
+- [ ] Ask agent chat: "New chat" is badly placed (below the message box).
+- [ ] Sites (the header's site dropdown): show each website's favicon in place of the coloured ball.
+- [ ] Easy step-by-step tutorial for new users, with a "Skip tutorial" option.
+
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
 
 Differentiator 7 (review, 4 Dec):
