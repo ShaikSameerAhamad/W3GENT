@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { waitExamples, pickDemoItem, itemName, stage, matchExample } from "../src/lib/app/wait.js";
+import { waitExamples, pickDemoItem, itemName, stage, matchExample, watchBlock } from "../src/lib/app/wait.js";
 import { proxyApi, routeTimeout } from "../src/server/backend.js";
 
 const SHOP = "https://voltparts-agentic.vercel.app";
@@ -50,6 +50,15 @@ test("an example's words are used only for the very wait it describes", () => {
   const slot = { provider: { origin: list[1].provider }, field: "days_to_next_slot", op: "lte", value: 2, itemValue: "battery" };
   assert.equal(matchExample(slot, list)?.id, "slot");
   assert.equal(matchExample({ ...slot, itemValue: "screen" }, list), null);
+});
+
+test("the watch block comes from the provider's own declaration, for a read that has the field", () => {
+  const watch = { feed_url: SHOP + "/f.json", item_key: "sku", safe_fields: [{ name: "stock", type: "integer" }] };
+  const decl = { provider: { origin: SHOP }, capabilities: [{ action_name: "buy", effect: "irreversible", watch }, { action_name: "read", effect: "read", watch }] };
+  assert.equal(watchBlock(decl, SHOP, "stock"), watch);
+  assert.equal(watchBlock(decl, SHOP, "price"), null);
+  assert.equal(watchBlock(decl, "https://other.example", "stock"), null);
+  for (const bad of [null, {}, { provider: { origin: SHOP }, capabilities: "x" }]) assert.equal(watchBlock(bad, SHOP, "stock"), null);
 });
 
 test("the proxy passes the two new routes with the visitor's workspace, and only as POST", async () => {

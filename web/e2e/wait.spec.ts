@@ -71,6 +71,25 @@ test("on a phone nothing scrolls sideways, and a site with no shared data is sai
   expect(((await (await page.request.get("/api/watches")).json()).watches as unknown[]).length).toBe(1);
 });
 
+test("the item and its value show before W3GENT has finished setting up", async ({ page }) => {
+  let release: () => void = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  // Hold the server's saving of the site: the screen must not wait for it.
+  await page.route("**/api/sites", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+  await page.goto("/app/wait/new?pick=part");
+  await allowIfAsked(page, page.getByTestId("wait-now"));
+  await expect(page.getByTestId("wait-now")).toContainText("0");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Starting waits for the setup, says so, then carries on by itself.
+  await page.getByRole("button", { name: "Start waiting" }).click();
+  await expect(page.getByRole("button", { name: "Setting up…" })).toBeDisabled();
+  release();
+  await expect(page.getByTestId("wait-waiting")).toBeVisible({ timeout: 40_000 });
+});
+
 test("saying no to the consent card sends nothing and says so", async ({ page }) => {
   await page.goto("/app/wait/new?pick=part");
   await page.getByRole("dialog").getByRole("button", { name: "Don't allow" }).click();
