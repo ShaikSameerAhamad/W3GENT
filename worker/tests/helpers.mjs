@@ -9,7 +9,7 @@ export const S2 = "B".repeat(42) + "_";
 export const S3 = "c-".repeat(21) + "z";
 
 export function env(overrides = {}) {
-  const DB = createD1([here("../migrations/0001_foundation.sql"), here("../migrations/0002_sites.sql"), here("../migrations/0003_trust.sql"), here("../migrations/0004_listings.sql"), here("../migrations/0005_found_at.sql"), here("../migrations/0006_reuse.sql"), here("../migrations/0007_watches.sql"), here("../migrations/0008_watch_fixes.sql"), here("../migrations/0009_watch_callers.sql"), here("../migrations/0010_webagentica.sql"), here("../migrations/0011_webagentica_fixes.sql"), here("../migrations/0012_owner_workspace.sql"), here("../migrations/0013_owner_analytics.sql"), here("../migrations/0014_kit_hook.sql"), here("../migrations/0015_callbacks.sql"), here("../migrations/0016_test_snapshots.sql"), here("../migrations/0017_watch_pairs.sql")]);
+  const DB = createD1([here("../migrations/0001_foundation.sql"), here("../migrations/0002_sites.sql"), here("../migrations/0003_trust.sql"), here("../migrations/0004_listings.sql"), here("../migrations/0005_found_at.sql"), here("../migrations/0006_reuse.sql"), here("../migrations/0007_watches.sql"), here("../migrations/0008_watch_fixes.sql"), here("../migrations/0009_watch_callers.sql"), here("../migrations/0010_webagentica.sql"), here("../migrations/0011_webagentica_fixes.sql"), here("../migrations/0012_owner_workspace.sql"), here("../migrations/0013_owner_analytics.sql"), here("../migrations/0014_kit_hook.sql"), here("../migrations/0015_callbacks.sql"), here("../migrations/0016_test_snapshots.sql"), here("../migrations/0017_watch_pairs.sql"), here("../migrations/0018_site_checks.sql")]);
   return { DB, BACKEND_KEY: KEY, ...overrides };
 }
 
