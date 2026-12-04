@@ -119,6 +119,7 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
   - Otari feedback for the Devpost form;
   - a published negative test suite with refusal counts for W3GENT's guarantees (consent, feed origin fixed by the provider, locked outcomes, no private fields to partners), as WebAgentica does for its contract;
   - the demo story: no install, works while you're away, real provider receipts;
+  - alerts when the agent endpoints fail or are abused, and a small load test (4 Dec);
   - **re-pin done 3 Dec** to `d6d1591` (155 commits): official `publisher_funded` router instead of our patch, runner and CRUSE from the runtime itself, Trusted Types and Connect-with-Otari fixes included. Still open from the list below: the build checks' `EVERY_SITE` convention for reads shared with every site, `check_partner` both ways on production after deploy, and the validator once published. Re-check upstream again before submitting.
   - **re-pin the Cognizant runtime** (checked 28 Nov: upstream `cognizant-ai-labs/agentic-web` is 86 commits past our pin `e342997`, at `90d561d`; the spec `docs/worldwide_agentic_web_mvp_spec.md` is unchanged, still MVP Profile 0.3, 18 Nov). For W3GENT, VoltParts and Mendwell:
     - replace our "free own-site router" foundation patch with the official `llm_router.publisher_funded: true`. Its anchors are gone upstream; `byok_router` must differ from `base_url`, which W3GENT's Otari router already does;
@@ -280,7 +281,7 @@ Plan 1:
 
 ## Waiting on the owner
 
-- [ ] Decide on a Vercel firewall rate limit for `/mcp`, `/a2a`, `/api/v1/check` and `/badge.svg`.
+- [x] Vercel firewall rate limit for `/mcp`, `/a2a`, `/api/v1/check` and `/badge.svg` (added 4 Dec, evidence `docs/evidence/plan-d7`).
 - [ ] Connect W3GENT's MCP server from your own Claude Code: `claude mcp add --transport http w3gent https://w3gent.vercel.app/mcp`.
 - [ ] Register W3GENT in NANDA Index (a personal org verified by email; a DNS TXT challenge isn't possible on `vercel.app`).
 - [ ] Watch push on production in your own Chrome (the built-in browser can't grant notifications): the owner-run check in `docs/evidence/plan-06/README.md`. Expect exactly one notification with every W3GENT tab closed, then the recheck and VoltParts' window.
