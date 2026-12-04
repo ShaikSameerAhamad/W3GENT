@@ -36,8 +36,10 @@ A data part `{ "skill": "check_site", "input": { … } }`, or plain text `search
 ## Safety and limits
 
 - Every outside address goes through the safe fetch (HTTPS, no private addresses, no redirects, size and time caps).
-- Per day: 600 requests per caller IP and 20,000 in total; 60 fresh checks per caller IP, 30 per checked host, 1,000 in total; 300 declaration reads per host. Request body at most 16 KB.
-- Check results are kept (D1 `site_checks`): a pass for 6 hours, a fail for 10 minutes. The badge reuses any result under 24 hours and shows an older one when a fresh check isn't allowed. Rows older than 30 days are deleted daily. A cached badge view writes nothing.
+- Per day: 600 requests per caller and 10,000 in total; 60 fresh checks per caller (5 per site), 30 per checked host, 1,000 in total; 30 declaration reads per caller per host and 300 per host. A caller is an IPv4 address or an IPv6 /64. A refused request writes nothing. Request body at most 16 KB.
+- A network file on another host spends that host's allowance too. A declaration is reused for 5 minutes.
+- Check results are kept (D1 `site_checks`): a pass for 6 hours, a fail for 10 minutes. The badge reuses a pass for 24 hours and a fail for 1 hour, and shows the last result, dated, when a fresh check isn't allowed. Rows older than 30 days are deleted daily. A cached badge view writes nothing.
+- Not covered: many callers together can still use up a day's shared totals; a firewall rate limit would be the next step.
 - A browser `Origin` that isn't an http(s) origin is refused (403).
 - The badge says only "passed" or "failed" the **file check**, with the date. Never "verified", "certified" or "conformant". It contains no third-party text.
 

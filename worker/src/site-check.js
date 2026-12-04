@@ -15,7 +15,7 @@ const corsOk = (headers) => {
   return v === "*" || v === ORIGIN;
 };
 
-export async function checkSiteFiles(base, networkName, { fetchImpl = fetch, allowLoopback = false } = {}) {
+export async function checkSiteFiles(base, networkName, { fetchImpl = fetch, allowLoopback = false, mayFetch } = {}) {
   const checks = [];
   let failed = false;
   const mark = (id, ok, detail) => {
@@ -28,7 +28,7 @@ export async function checkSiteFiles(base, networkName, { fetchImpl = fetch, all
     for (const id of CHECK_IDS.slice(checks.length)) checks.push({ id, status: "failed", detail: "not checked" });
     // The files' fingerprints (the same SHA-256 of the text a browser computes), when both were read.
     const hashes = texts.manifest !== undefined && texts.network !== undefined ? { manifestHash: await sha256(texts.manifest), networkHash: await sha256(texts.network) } : {};
-    return { ok: !failed && checks.every((c) => c.status === "passed"), checks, networkUrl: base + "/" + networkName, ...hashes, ...(subrequestLimit ? { subrequestLimit: true } : {}), ...extra };
+    return { ok: !failed && checks.every((c) => c.status === "passed"), checks, networkUrl: base + "/" + networkName, networkName, ...hashes, ...(subrequestLimit ? { subrequestLimit: true } : {}), ...extra };
   };
   let subrequestLimit = false;
   const get = async (url) => {
@@ -58,6 +58,9 @@ export async function checkSiteFiles(base, networkName, { fetchImpl = fetch, all
     mark("manifest_valid", false, "agent-manifest.json is not valid JSON");
     return finish();
   }
+  // With no network named, the manifest's first one is checked.
+  const first = manifest?.networks?.[0]?.name;
+  if (!networkName && typeof first === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(first)) networkName = first;
   const entry = Array.isArray(manifest?.networks) ? manifest.networks.find((n) => n && n.name === networkName) : null;
   const entryOk = entry && typeof entry.front_man === "string" && typeof entry.hocon === "string" && entry.hocon;
   if (!mark("manifest_valid", Boolean(entryOk), entryOk ? `lists network ${networkName}` : `lists no network named ${networkName} with a front agent and a file`)) return finish({ manifest });
@@ -69,6 +72,8 @@ export async function checkSiteFiles(base, networkName, { fetchImpl = fetch, all
     mark("network_found", false, "its network file address is invalid");
     return finish({ manifest });
   }
+  // The caller may hold back a read of another server; then there is no result at all.
+  if (mayFetch && !(await mayFetch(fileUrl))) return finish({ held: true });
   const n = await get(fileUrl);
   if (n.ok) texts.network = n.text;
   if (!mark("network_found", n.ok, n.ok ? "the network file is public" : `the network file ${REASONS[n.reason] || n.reason}`)) return finish({ manifest });

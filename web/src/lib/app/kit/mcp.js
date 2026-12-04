@@ -1,7 +1,7 @@
 // mcp-server/ (owner design 10.3): a Cloudflare Worker that speaks MCP over Streamable HTTP, with
 // one tool per shared action. W3GENT can't see which API a bridge action calls, so reads are stubs;
 // writes only ever point at the site's own page.
-const SERVER = `const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
+const SERVER = `const VERSIONS = ["2025-11-25", "2025-06-18"];
 const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const text = (value, isError) => ({ content: [{ type: "text", text: value }], ...(isError ? { isError: true } : {}) });
 

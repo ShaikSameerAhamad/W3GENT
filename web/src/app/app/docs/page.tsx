@@ -202,7 +202,7 @@ export default function Docs() {
         <p className="text-muted">The file check as JSON, and as a badge for a README:</p>
         <pre className="overflow-x-auto rounded-lg border border-white/10 p-3 text-xs"><code>{"https://w3gent.vercel.app/api/v1/check?site=https://your.site\n![W3GENT files check](https://w3gent.vercel.app/badge.svg?site=https://your.site)"}</code></pre>
         <p className="text-muted">
-          The check reads a site&apos;s public agent files and nothing else. It does not run the site&apos;s agents, and a pass is not a certification. A pass is reused for 6 hours and a fail for 10 minutes; the badge may show a result up to a day old, with its date. Requests are limited per caller, per checked site and per day. W3GENT&apos;s manifest says <span className="font-mono">agent_mcp.available: true</span> for these tools only: there is no remote chat with W3GENT&apos;s agents, and no authenticated MCP yet.
+          The check reads a site&apos;s public agent files and nothing else. It does not run the site&apos;s agents, and a pass is not a certification. A pass is reused for 6 hours and a fail for 10 minutes; the badge reuses a pass for up to a day and shows its date; when no fresh check is allowed it shows the last one it has, however old, still dated. Requests are limited per caller, per checked site and per day. W3GENT&apos;s manifest says <span className="font-mono">agent_mcp.available: true</span> for these tools only: there is no remote chat with W3GENT&apos;s agents, and no authenticated MCP yet.
         </p>
       </section>
       <section className="space-y-2">

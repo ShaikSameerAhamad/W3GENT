@@ -4,6 +4,8 @@ import { env as baseEnv } from "./helpers.mjs";
 import { BASE, VOLT_DECL, DECL_URL, restoreFetch } from "./reuse-helpers.mjs";
 import { DIRECTORY_URL, resetDiscoveryMemo } from "../src/discovery.js";
 
+import { resetAgentMemo } from "../src/agent-tools.js";
+
 export { BASE, restoreFetch };
 export const NOW = "2026-12-04T10:00:00.000Z";
 export const SITE = "https://shop.example";
@@ -15,6 +17,7 @@ const cors = { "access-control-allow-origin": "*" };
 
 export function env(overrides = {}) {
   resetDiscoveryMemo();
+  resetAgentMemo();
   return baseEnv(overrides);
 }
 

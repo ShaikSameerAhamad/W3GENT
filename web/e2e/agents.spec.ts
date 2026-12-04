@@ -12,7 +12,9 @@ test("MCP, A2A, the card, the check API and the badge answer on the site", async
   expect(mcp.headers()["set-cookie"]).toBeUndefined();
   expect((await request.get("/mcp")).status()).toBe(405);
 
-  const card = await (await request.get("/.well-known/agent-card.json")).json();
+  const cardResponse = await request.get("/.well-known/agent-card.json");
+  expect(cardResponse.headersArray().filter((h) => h.name.toLowerCase() === "access-control-allow-origin").map((h) => h.value)).toEqual(["*"]);
+  const card = await cardResponse.json();
   expect(card.supportedInterfaces[0].protocolBinding).toBe("JSONRPC");
 
   const a2a = await request.post("/a2a", { headers: { "a2a-version": "1.0" }, data: { jsonrpc: "2.0", id: 1, method: "SendMessage", params: { message: { messageId: "m1", role: "ROLE_USER", parts: [{ text: "check " + SITE }] } } } });

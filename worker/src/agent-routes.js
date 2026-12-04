@@ -49,7 +49,7 @@ export async function agentRoute(request, env, path, now) {
   const ctx = { db: env.DB, env, ip: request.headers.get("x-client-ip") || "unknown", now };
   if (path === "/public/agent/mcp") return handleMcp(request, ctx);
   if (path === "/public/agent/a2a") return handleA2a(request, ctx);
-  if (request.method !== "GET") return err("not_found", 404);
+  if (request.method !== "GET" && request.method !== "HEAD") return err("not_found", 404);
   if (path === "/public/agent/card") return card(env);
   if (path === "/public/agent/check") return checkApi(request, ctx);
   if (path === "/public/agent/badge") return badge(request, ctx);
