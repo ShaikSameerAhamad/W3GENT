@@ -82,14 +82,14 @@ export default function SiteSwitcher({ currentId }: { currentId: string | null }
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={current ? `Site: ${siteDisplayName(current)}. Switch site` : "Choose a site"}
-        className="flex h-11 w-full items-center gap-2.5 rounded-[14px] border border-white/[0.07] bg-raised px-1.5 text-left outline-none transition-colors hover:border-white/15"
+        className="flex h-11 w-full items-center gap-2.5 rounded-[14px] border border-white/[0.07] bg-raised px-1.5 text-left outline-none transition-colors hover:border-white/15 tab:justify-center full:justify-start"
       >
         <span className={`${current && !current.verified ? "ws-mark-off" : "ws-mark"} size-[30px] shrink-0`} aria-hidden="true" />
-        <span className="min-w-0 flex-1 leading-tight">
+        <span className="min-w-0 flex-1 leading-tight tab:hidden full:block">
           <span className="block truncate text-sm font-semibold text-ink">{current ? siteDisplayName(current) : "Choose a site"}</span>
           <span className="block truncate text-xs text-faint">{current ? (current.verified ? "Verified owner" : "Public view") : "No site open"}</span>
         </span>
-        <IconChevrons size={16} className="shrink-0 text-faint" />
+        <IconChevrons size={16} className="shrink-0 text-faint tab:hidden full:block" />
       </button>
 
       {open ? (

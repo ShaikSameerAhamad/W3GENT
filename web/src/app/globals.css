@@ -361,3 +361,15 @@ html:has([data-app-header]) {
     display: none !important;
   }
 }
+
+/* "full:" = the workspace sidebar is showing its labels: the person's choice, else the window's width. */
+@custom-variant full {
+  [data-side="open"] & {
+    @slot;
+  }
+  @media (width >= 1180px) {
+    [data-side="auto"] & {
+      @slot;
+    }
+  }
+}

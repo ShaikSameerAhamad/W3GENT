@@ -70,3 +70,31 @@ test("a deep link lands below the header, and Ctrl K closes the agent files", as
   await page.keyboard.press("Control+k");
   await expect(page.getByTestId("agent-files")).toBeHidden();
 });
+
+test("header and sidebar make one frame, with the site dropdown in their corner", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/app/discover");
+  const side = (await page.getByRole("complementary", { name: "W3GENT" }).boundingBox())!;
+  const head = (await page.getByRole("banner").first().boundingBox())!;
+  expect(side.x).toBe(0);
+  expect(side.y).toBe(head.y + head.height);
+  const corner = (await page.getByTestId("frame-corner").boundingBox())!;
+  expect(corner.x).toBe(0);
+  expect(corner.width).toBe(side.width);
+  await expect(page.getByTestId("frame-corner").getByRole("button", { name: /Switch site|Choose a site/ })).toBeVisible();
+});
+
+for (const [width, from, to] of [[900, 72, 244], [1280, 244, 72]]) {
+  test(`at ${width}px the sidebar can be switched between icons and full, and it is remembered`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/app/discover");
+    const side = page.getByRole("complementary", { name: "W3GENT" });
+    const wide = async () => (await side.boundingBox())!.width;
+    await expect.poll(wide).toBe(from);
+    await page.getByRole("button", { name: /(Expand|Collapse) sidebar/ }).click();
+    await expect.poll(wide).toBe(to);
+    await expect(side.getByText("Discover", { exact: true })).toBeVisible({ visible: to === 244 });
+    await page.reload();
+    await expect.poll(wide).toBe(to);
+  });
+}
