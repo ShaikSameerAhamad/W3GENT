@@ -73,7 +73,7 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
   4. **Watches across two sites** (done 3 Dec, evidence `docs/evidence/plan-d4`; a real alert is the owner's check). One alert when conditions on two providers' declared feeds are both true (for example a VoltParts part in stock and a Mendwell slot within 2 days). It offers a two-step plan, each step in that provider's own window, with both receipts kept. Mendwell declares a watchable slots feed.
   5. **A watchable-feed standard, with outreach** (built and deployed 3 Dec, evidence `docs/evidence/plan-d5`; sending the outreach is the owner's). A "make your site watchable" generator and validator (in the app and in `community/`); JSON Feed (jsonfeed.org) accepted as a feed shape; Docs. The owner asks entrants with changing public data to declare feeds (candidates: Deadline Desk, Bounty Desk, Recalled?, Trial Readout, Disruption Ledger, Kasirku, boond).
   6. **Receipts wallet.** Every provider receipt from alerts, embeds, partner calls and two-site plans in one place, re-checked against the provider's own verify link, exportable, and included in the hash-linked activity. It builds on action attempts.
-  7. **MCP and A2A interface.** W3GENT's MCP server (`agent_mcp` available) with search, site checks and the watchable list, plus `start_watch`, which returns a link to W3GENT's own window for a person to confirm. An A2A Agent Card once a real A2A endpoint serves it. A JSON check API and a README badge (from the Agent Atlas comparison). Spec §7 "A2A discovery and hosted execution" and "Authenticated MCP and hosted bridges".
+  7. **MCP and A2A interface** (built and deployed 4 Dec, evidence `docs/evidence/plan-d7`; authenticated MCP not done). W3GENT's MCP server (`agent_mcp` available) with search, site checks and the watchable list, plus `start_watch`, which returns a link to W3GENT's own window for a person to confirm. An A2A Agent Card once a real A2A endpoint serves it. A JSON check API and a README badge (from the Agent Atlas comparison). Spec §7 "A2A discovery and hosted execution" and "Authenticated MCP and hosted bridges".
 - [ ] **Owner workspace (agreed 1 Dec; design `docs/superpowers/specs/2026-12-01-w3gent-owner-workspace-design.md`).** W3GENT rebuilt around the site, for owners of already-agentic sites first, judges second and watchers third (owner, 1 Dec: "im building saas product not some checklist"). Three plans, in order, before the remaining differentiators:
   - [x] **O1: the new structure** (done 2 Dec, evidence `docs/evidence/plan-o1`). Covers:
     - the shell, with "Your sites" (verified) and "Following" in the switcher;
@@ -131,6 +131,12 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
 
+Differentiator 7 (review, 4 Dec):
+- [ ] Older public routes still count refused requests (each costs a D1 write).
+- [ ] A site check upserts two row writes (the `checked_at` index).
+- [ ] A2A: `id: null` is refused; a missing `A2A-Version` is served as 1.0.
+- [ ] Not tried from Claude Code, Claude Desktop or Cursor.
+
 Differentiator 3 (final review, 3 Dec):
 - [ ] A second caller's tick silently stops telling the first; the window doesn't say so.
 - [ ] The window shows the box unticked when the caller is already told.
@@ -145,7 +151,7 @@ O3 (final review, 3 Dec):
 - [ ] Replacing a site's only hook key counts `hook_first_report` again.
 - [ ] The hook's row caps don't count index rows or the fixed per-report writes.
 - [ ] SKILL.md name and description can carry tags or a reserved slug; Markdown links in third-party descriptions aren't escaped.
-- [ ] The MCP starter echoes any protocolVersion and answers batches with 202.
+- [x] The MCP starter echoes any protocolVersion and answers batches with 202. (fixed 4 Dec)
 - [ ] A failed declaration check disables the kit download until reload.
 - [ ] The public dashboard carries the hook's last report time to the millisecond, and says "your hook" to visitors.
 - [ ] The owner's own runs through W3GENT count as W3GENT calls.
@@ -274,6 +280,8 @@ Plan 1:
 
 ## Waiting on the owner
 
+- [ ] Decide on a Vercel firewall rate limit for `/mcp`, `/a2a`, `/api/v1/check` and `/badge.svg`.
+- [ ] Connect W3GENT's MCP server from your own Claude Code: `claude mcp add --transport http w3gent https://w3gent.vercel.app/mcp`.
 - [ ] Register W3GENT in NANDA Index (a personal org verified by email; a DNS TXT challenge isn't possible on `vercel.app`).
 - [ ] Watch push on production in your own Chrome (the built-in browser can't grant notifications): the owner-run check in `docs/evidence/plan-06/README.md`. Expect exactly one notification with every W3GENT tab closed, then the recheck and VoltParts' window.
 - [ ] Add W3GENT's signed index in the WebAgentica Chrome Agent Browser (Settings → Search: `https://w3gent.vercel.app/index.agents.json`, pin the key at `/index.agents.pub.pem`) and confirm it loads; see `docs/evidence/plan-07b/README.md`.

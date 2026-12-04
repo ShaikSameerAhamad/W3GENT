@@ -113,7 +113,7 @@ for (const site of ["https://voltparts-agentic.vercel.app", "https://mendwell-ag
   check(`check API passes ${new URL(site).host}`, r.status === 200 && out.passed === true, JSON.stringify(out.checks?.filter((c) => c.status !== "passed") ?? out).slice(0, 160));
 }
 const image = await get("/badge.svg?site=" + encodeURIComponent("https://voltparts-agentic.vercel.app"));
-check("badge is an SVG saying passed, with a date", image.status === 200 && (image.headers.get("content-type") || "").includes("image/svg+xml") && /passed d{1,2} w{3} d{4}/.test(await image.text()));
+check("badge is an SVG saying passed, with a date", image.status === 200 && (image.headers.get("content-type") || "").includes("image/svg+xml") && /passed \d{1,2} \w{3,4} \d{4}/.test(await image.text()));
 const watch = await post("/mcp", { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "start_watch", arguments: { site: "https://voltparts-agentic.vercel.app", item: "BAT-PXL7A-01", field: "stock", op: "gt", value: 0 } } });
 const link = (await watch.json().catch(() => ({}))).result?.structuredContent;
 check("start_watch gives a link and creates nothing", link?.created === false && link.url?.startsWith(origin + "/watch?"), link?.url ?? link?.reason);

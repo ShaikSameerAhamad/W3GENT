@@ -1,0 +1,79 @@
+{
+  "name": "W3GENT",
+  "description": "The agentic web engine: search agentic websites, check their public agent files, see what they let people watch, and prepare a watch for a person to confirm. Fixed answers, no model, no login.",
+  "supportedInterfaces": [
+    {
+      "url": "https://w3gent.vercel.app/a2a",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "provider": {
+    "organization": "W3GENT",
+    "url": "https://w3gent.vercel.app"
+  },
+  "version": "1.0.0",
+  "documentationUrl": "https://w3gent.vercel.app/app/docs#agents",
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false
+  },
+  "defaultInputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "text/plain",
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "search_sites",
+      "name": "Search agentic websites",
+      "description": "Search W3GENT's open index of agentic websites (the official directory plus sites listed by their verified owners). There is no ranking: every call returns its own random order.",
+      "tags": [
+        "agentic web",
+        "search"
+      ],
+      "examples": [
+        "search pizza"
+      ]
+    },
+    {
+      "id": "check_site",
+      "name": "Check a site's agent files",
+      "description": "Check that a website's public agent files (agent-manifest.json and its network file) are reachable, readable by other sites and well formed. It does not run the site's agents.",
+      "tags": [
+        "agentic web",
+        "check"
+      ],
+      "examples": [
+        "check https://voltparts-agentic.vercel.app"
+      ]
+    },
+    {
+      "id": "list_watchable",
+      "name": "List what a site lets people watch",
+      "description": "What a provider's own public declaration lets people watch through W3GENT: the watchable actions, their item key and numeric fields.",
+      "tags": [
+        "watch",
+        "feeds"
+      ],
+      "examples": [
+        "watchable https://voltparts-agentic.vercel.app"
+      ]
+    },
+    {
+      "id": "start_watch",
+      "name": "Prepare a watch for a person to confirm",
+      "description": "Prepare a W3GENT watch on one number of a provider's declared public feed. It creates nothing: it returns a link to W3GENT's own page, where a person reads what would be watched and confirms or not.",
+      "tags": [
+        "watch",
+        "human confirmation"
+      ],
+      "examples": [
+        "{\"skill\":\"start_watch\",\"input\":{\"site\":\"https://voltparts-agentic.vercel.app\",\"item\":\"BAT-PXL7A-01\",\"field\":\"stock\",\"op\":\"gt\",\"value\":0}}"
+      ]
+    }
+  ]
+}
