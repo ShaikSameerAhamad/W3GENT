@@ -126,6 +126,6 @@ Deployed to production on 2026-12-04 (web only). Evidence: web/scripts/smoke-liv
 
 Header and sidebar joined into one frame with an expand button, and the square mark beside the site dropdown removed (owner request). 128 browser tests passed; deployed to production on 2026-12-04. No separate review for this follow-up.
 
-## 2026-12-05: UI notes (branch feat/ui-polish, not deployed)
+## 2026-12-05: UI notes (branch feat/ui-polish)
 
-Agent panel surfaces readable, W3GENT logo, New chat moved, site favicons read by W3GENT's server (GET /sites/:id/icon), a five-step skippable tutorial, and the landing's "See a live dashboard" link removed. One fresh review; its findings fixed. Needs a Worker and web deploy, and both demo provider sites for their new icons. No gate status changes.
+Agent panel surfaces readable, W3GENT logo, New chat moved, site favicons read by W3GENT's server (GET /sites/:id/icon), a five-step skippable tutorial, and the landing's "See a live dashboard" link removed. One fresh review; its findings fixed. Deployed to production on 2026-12-05: Worker cee3e62a, web, VoltParts and Mendwell; both smoke-live scripts passed and the VoltParts icon came back through w3gent.vercel.app. 133 browser tests passed. No gate status changes.
