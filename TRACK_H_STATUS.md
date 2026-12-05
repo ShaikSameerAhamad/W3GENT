@@ -145,3 +145,5 @@ Partner fix deployed 2026-12-05 (web). Ten live runs on a fresh page: 10 of 10 f
 ## 2026-12-05: trip page (branch feat/trip-page, not deployed)
 
 /app/trip: connect, check, ask both shops, wait for the real sold-out screen, book, reuse. Agents are told never to book unless asked. One fresh review; its findings fixed. The trip has not been run end to end against the live shops.
+
+Deployed 2026-12-05 (w3gent-api 34781bc6, web, both shop sites); both smoke checks passed. Run once on production: both shops connected, 9 of 9 file checks each, public data read (screen 0 in stock, ₹2,490; next slot in 1 day), the agents answered from both shops in 43 s, a wait on SCR-PXL7A-01 started, and the booking request listed Mendwell's free times and asked which (63 s). Not run: the booking window and receipt, the alert (needs a real restock), and step 6.
