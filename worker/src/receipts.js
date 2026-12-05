@@ -35,7 +35,7 @@ export const toReceipt = (r) => ({
   provider: r.provider_name ?? hostOf(r.origin),
   origin: r.origin,
   actionName: r.action_name,
-  via: r.watch_event_id ? "watch" : "share",
+  via: r.watch_event_id ? "watch" : r.share_id ? "share" : "chat",
   startedFrom: hostOf(r.requested_by),
   field: r.watch_field ?? null,
   status: r.status,

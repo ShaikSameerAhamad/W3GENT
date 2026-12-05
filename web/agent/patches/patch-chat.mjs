@@ -1,0 +1,62 @@
+// Build step: checked edits to the pinned runtime for W3GENT's own chat. One action is not done twice in a
+// chat, a "Decline" is not asked again in the same turn or called a timeout, and a partner's receipt is
+// announced to the page so it can be kept. Each edit throws if its needle is missing.
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+
+const EDITS = {
+  "actions.js": [
+    [
+      "      const requestId = `${invocationId}:${i}`;\n",
+      "      const requestId = `${invocationId}:${i}`;\n" +
+        '      const writeKey = entry.effect === "read" ? null : `${entry.ref}|${JSON.stringify(Object.entries({ quantity: entry.inputSchema?.properties?.quantity ? 1 : undefined, ...args }).filter(([k, v]) => k !== "requested_from" && v !== undefined).sort())}`;\n' +
+        "      const prior = writeKey && (globalThis.w3gentWrites ||= new Map()).get(writeKey);\n" +
+        "      if (prior) {\n" +
+        '        const message = prior === "unknown" ? "This was already tried in this chat and its outcome is unknown. It was NOT tried again. Tell the person to check with the site." : `Already done in this chat, reference ${prior}. It was NOT done again. Tell the person that reference; a new chat is needed to do it twice.`;\n' +
+        '        receipts.push({ action: entry.ref, requestId, status: "not_repeated", message, result: message });\n' +
+        "        continue;\n" +
+        "      }\n",
+    ],
+    [
+      '        receipts.push({ action: entry.ref, requestId, status: "succeeded", result });\n',
+      '        receipts.push({ action: entry.ref, requestId, status: "succeeded", result });\n' +
+        '        if (writeKey && result?.outcome === "unknown") globalThis.w3gentWrites.set(writeKey, "unknown");\n' +
+        "        else if (writeKey && result?.reference && result.ok !== false) {\n" +
+        "          globalThis.w3gentWrites.set(writeKey, result.reference);\n" +
+        '          globalThis.dispatchEvent?.(new CustomEvent("w3gent:receipt", { detail: { origin: new URL(entry.base).origin, action: entry.name, result } }));\n' +
+        "        }\n",
+    ],
+    [
+      '        receipts.push({ action: entry.ref, requestId, status: "unknown", error: String(error.message || error) });\n',
+      '        if (writeKey) globalThis.w3gentWrites.set(writeKey, "unknown");\n' +
+        '        receipts.push({ action: entry.ref, requestId, status: "unknown", error: String(error.message || error) });\n',
+    ],
+  ],
+  "engine.js": [
+    ["  resetHistory() {\n", "  resetHistory() {\n    globalThis.w3gentWrites?.clear();\n    this.declined?.clear();\n"],
+    ["  async requestConsent(info) {\n    const decide = async () => {\n", '  async requestConsent(info) {\n    const decide = async () => {\n      if (this.declined?.has(info.peerOrigin)) return "decline";\n'],
+    ['      return decision || "allow";\n', '      if (decision === "decline") (this.declined ||= new Set()).add(info.peerOrigin);\n      return decision || "allow";\n'],
+    ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n    this.declined = new Set();\n"],
+  ],
+  "runner.js": [
+    [
+      "return `The user declined to contact ${host}. Proceed without it and note that to the user.`;",
+      "return `The user pressed Decline, so ${host} was not contacted. Say plainly that you did not contact it because they did not allow it. It is not a timeout or an error. Do not ask or try again.`;",
+    ],
+  ],
+};
+
+export function applyChat(runtimeDir) {
+  for (const [name, edits] of Object.entries(EDITS)) {
+    const file = path.join(runtimeDir, name);
+    let text = fs.readFileSync(file, "utf8");
+    for (const [needle, replacement] of edits) {
+      if (text.split(needle).length !== 2) throw Error(`Chat hook missing or repeated in ${name}: ${needle.slice(0, 60)}`);
+      text = text.replace(needle, () => replacement);
+    }
+    fs.writeFileSync(file, text);
+    const check = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+    if (check.status !== 0) throw Error("Syntax check " + file + ": " + check.stderr);
+  }
+}

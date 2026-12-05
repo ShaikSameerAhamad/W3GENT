@@ -8,6 +8,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { applyFoundation } from "./patches/patch-foundation.mjs";
+import { applyChat } from "./patches/patch-chat.mjs";
 import { renderCallers, callersFromEnv } from "./callers.mjs";
 
 export const RUNTIME_PIN = "d6d15911048b46b74f7e5a212ebc55b3daf97951";
@@ -78,6 +79,7 @@ export function buildAgent({ webRoot, origin = process.env.W3GENT_ORIGIN || "htt
   fs.cpSync(path.join(skill, "runtime"), runtime, { recursive: true });
   normalizeLineEndings(runtime);
   applyFoundation(runtime);
+  applyChat(runtime);
 
   copyBrowserModules(webRoot);
   const template = fs.readFileSync(path.join(webRoot, "agent", "agent-manifest.template.json"), "utf8");

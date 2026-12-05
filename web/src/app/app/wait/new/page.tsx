@@ -154,7 +154,7 @@ function Confirm() {
       <Progress at={0} />
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">{example ? example.title : "Wait on this site"}</h1>
-        <p className="text-sm break-all text-dim">{site ? new URL(site).host : "No site chosen"}{example ? " · demo" : ""}</p>
+        <p className="text-sm break-all text-dim">{site ? new URL(site).host : "No site chosen"}{example?.demoItem ? " · demo" : ""}</p>
       </header>
 
       {!site ? <p className="text-sm">Go back and pick something to wait for.</p> : null}

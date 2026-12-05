@@ -261,3 +261,22 @@ test("write events on a read share are refused", async () => {
     assert.equal(r.json.reason, "invalid_event");
   }
 });
+
+test("a booking made in chat is kept when the shop gave its own check link, once", async () => {
+  const { e } = await writeShare();
+  const body = { chat: true, origin: new URL(BASE).origin, action: "reserve_part", status: "confirmed", providerReference: "VP-ABC123", summary: "Reserved 1 × battery", verifyUrl: CHECK };
+  const post = (b) => call(e, "POST", "/action-attempts", { body: b });
+  assert.equal((await post(body)).status, 200);
+  assert.equal((await post(body)).status, 409);
+  const list = (await call(e, "GET", "/receipts")).json.receipts.filter((r) => r.via === "chat");
+  assert.equal(list.length, 1);
+  assert.equal(list[0].reference, "VP-ABC123");
+  for (const bad of [{ ...body, providerReference: "X-1", verifyUrl: "https://elsewhere.example/check" }, { ...body, providerReference: "X-2", verifyUrl: undefined }, { ...body, providerReference: "X-3", status: "unknown" }, { ...body, providerReference: "X-4", origin: "javascript:alert(1)" }]) assert.equal((await post(bad)).status, 400);
+});
+
+test("a chat booking for a site this workspace never added is refused", async () => {
+  const { e } = await writeShare();
+  const origin = "https://stranger.example";
+  const r = await call(e, "POST", "/action-attempts", { body: { chat: true, origin, action: "reserve_part", status: "confirmed", providerReference: "X-9", verifyUrl: origin + "/check?r=X-9" } });
+  assert.equal(r.status, 403);
+});

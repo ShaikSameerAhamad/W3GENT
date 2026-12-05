@@ -14,7 +14,7 @@ const CHECK_WORDS: Record<string, (r: Receipt) => string> = {
   mismatch: () => "The provider answered for a different reference.",
   unreachable: () => "Couldn't reach the provider's check link. Try again later.",
 };
-const via = (r: Receipt) => (r.via === "watch" ? "From a watch alert" : "From a share link") + (r.startedFrom ? ` · Started from ${r.startedFrom}` : "");
+const via = (r: Receipt) => (r.via === "watch" ? "From a watch alert" : r.via === "chat" ? "Made in the agent chat" : "From a share link") + (r.startedFrom ? ` · Started from ${r.startedFrom}` : "");
 
 function ReceiptCard({ r, busy, onCheck }: { r: Receipt; busy: boolean; onCheck: () => void }) {
   const e = r.evidence;
@@ -121,7 +121,7 @@ export default function ReceiptsPage() {
       {receipts && !receipts.length ? (
         <div className="ws-panel flex flex-wrap items-center gap-3 p-5 text-sm">
           <IconReceipt size={18} className="text-faint" />
-          <span className="flex-1 text-dim">No receipts yet. When you act on an alert or a share link, the provider&apos;s receipt lands here.</span>
+          <span className="flex-1 text-dim">No receipts yet. When you act in the agent chat, on an alert or on a share link, the provider&apos;s receipt lands here.</span>
           <Link href="/app/inbox" className="ws-ghost">
             Open your inbox
           </Link>

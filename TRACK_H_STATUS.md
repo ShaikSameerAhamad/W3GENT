@@ -147,3 +147,7 @@ Partner fix deployed 2026-12-05 (web). Ten live runs on a fresh page: 10 of 10 f
 /app/trip: connect, check, ask both shops, wait for the real sold-out screen, book, reuse. Agents are told never to book unless asked. One fresh review; its findings fixed. The trip has not been run end to end against the live shops.
 
 Deployed 2026-12-05 (w3gent-api 34781bc6, web, both shop sites); both smoke checks passed. Run once on production: both shops connected, 9 of 9 file checks each, public data read (screen 0 in stock, ₹2,490; next slot in 1 day), the agents answered from both shops in 43 s, a wait on SCR-PXL7A-01 started, and the booking request listed Mendwell's free times and asked which (63 s). Not run: the booking window and receipt, the alert (needs a real restock), and step 6.
+
+## 2026-12-05: fixes from the owner's chat test (branch feat/trip-page, not deployed)
+
+A chat will not do the same booking or reservation twice; Decline is not asked again in that turn and is reported as not allowed; chat bookings with the shop's check link are kept in Receipts ("Made in the agent chat"); agents are told to state only what shops return and to ask one question at a time; the wait screen no longer calls the real screen "demo". The consent card already offers "Always allow". Not yet tried live.
