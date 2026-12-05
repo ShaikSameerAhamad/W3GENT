@@ -129,3 +129,7 @@ Header and sidebar joined into one frame with an expand button, and the square m
 ## 2026-12-05: UI notes (branch feat/ui-polish)
 
 Agent panel surfaces readable, W3GENT logo, New chat moved, site favicons read by W3GENT's server (GET /sites/:id/icon), a five-step skippable tutorial, and the landing's "See a live dashboard" link removed. One fresh review; its findings fixed. Deployed to production on 2026-12-05: Worker cee3e62a, web, VoltParts and Mendwell; both smoke-live scripts passed and the VoltParts icon came back through w3gent.vercel.app. 133 browser tests passed. No gate status changes.
+
+## 2026-12-05: web functions moved to Singapore (branch perf/function-region)
+
+web/vercel.json sets regions to sin1, next to the D1 database (APAC). Deployed; smoke-live passed. Median of 4 calls from the owner's machine (edge bom1), before → after: inbox 1599 → 317 ms, receipts 922 → 205, sites 1091 → 319, site detail 2312 → 306, watches 1075 → 320, workspace state 1059 → 224. Not measured from the US.
