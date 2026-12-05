@@ -137,3 +137,5 @@ web/vercel.json sets regions to sin1, next to the D1 database (APAC). Deployed; 
 ## 2026-12-05: one trip, first step (branch feat/one-trip, not deployed)
 
 Measured: a free-model reply ended with `length` at the 1,024-token cap, and one question took 12 model calls. Raised the cap to 3,072 and the free limits to 120 per 10 minutes, 900 per IP a day and 9,000 per site a day (W3GENT and both shops). Agents are told to use forms only to collect missing details, and the shops no longer turn "would you like me to…" into a Yes / Not now card. Unit tests pass. Reliability after the change is not yet measured. The trip page is not built.
+
+Deployed 2026-12-05 (w3gent-api dcd57e11, w3gent-voltparts-api a5d6efd2, w3gent-mendwell-api f158e113, web, both shop sites); both smoke checks passed. Ten live runs of the two-shop question: 5 full answers (24-39 s), 5 not: the agent claimed a shop had to be imported first, or the query timed out. No unwanted forms in any run. A fix to the specialist's instructions is committed, not deployed.
