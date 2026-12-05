@@ -10,6 +10,7 @@ import { revokeSiteShares, forgetShares } from "./shares.js";
 import { forgetPush } from "./push.js";
 import { removeSiteWatches, forgetWatches } from "./watches.js";
 import { checkSiteFiles } from "./site-check.js";
+import { siteIcon } from "./site-icon.js";
 import { loopback } from "./capabilities.js";
 import { dashboardFor, removeDashboards, forgetDashboards } from "./dashboards.js";
 import { removeDemandKey, forgetDemandKeys } from "./demand.js";
@@ -211,6 +212,14 @@ async function fileCheck(db, ws, siteId, now, env) {
   return json({ ok: true, filesCheck: { checks: files.checks, checkedAt: now } });
 }
 
+async function icon(db, ws, siteId, now, env) {
+  const site = await getSite(db, ws, siteId);
+  if (!site) return err("not_found", 404);
+  const day = utcDay(Date.parse(now));
+  if (!(await hit(db, `wicon:${day}`, ws.id, limit(env, "WS_ICONS_DAY", 300), day)).ok) return err("rate_limited", 429);
+  return json({ ok: true, icon: await siteIcon(site.origin, { allowLoopback: loopback(env) }) });
+}
+
 // Owner alerts for one verified site, per workspace (Settings → Notifications).
 async function setOwnerAlerts(db, ws, siteId, request, now) {
   const site = await getSite(db, ws, siteId);
@@ -307,6 +316,8 @@ export async function sitesRoute(db, ws, request, path, now, env = {}) {
   if (site && m === "DELETE") return removeSite(db, ws, site[1], now);
   const fc = path.match(/^\/sites\/(site_[0-9a-f]{12})\/file-check$/);
   if (fc && m === "POST") return fileCheck(db, ws, fc[1], now, env);
+  const ic = path.match(/^\/sites\/(site_[0-9a-f]{12})\/icon$/);
+  if (ic && m === "GET") return icon(db, ws, ic[1], now, env);
   const oa = path.match(/^\/sites\/(site_[0-9a-f]{12})\/owner-alerts$/);
   if (oa && m === "PATCH") return setOwnerAlerts(db, ws, oa[1], request, now);
   const tests = path.match(/^\/sites\/(site_[0-9a-f]{12})\/tests$/);

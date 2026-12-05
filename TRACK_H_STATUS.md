@@ -125,3 +125,7 @@ Every /app page now has one header: site switcher, Search, Agent files, alerts, 
 Deployed to production on 2026-12-04 (web only). Evidence: web/scripts/smoke-live.mjs, all checks passed; header, sidebar and Discover read on https://w3gent.vercel.app. 125 browser tests and the unit tests passed locally.
 
 Header and sidebar joined into one frame with an expand button, and the square mark beside the site dropdown removed (owner request). 128 browser tests passed; deployed to production on 2026-12-04. No separate review for this follow-up.
+
+## 2026-12-05: UI notes (branch feat/ui-polish, not deployed)
+
+Agent panel surfaces readable, W3GENT logo, New chat moved, site favicons read by W3GENT's server (GET /sites/:id/icon), a five-step skippable tutorial, and the landing's "See a live dashboard" link removed. One fresh review; its findings fixed. Needs a Worker and web deploy, and both demo provider sites for their new icons. No gate status changes.

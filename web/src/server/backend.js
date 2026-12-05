@@ -23,6 +23,7 @@ export const ALLOWED_ROUTES = [
   { method: "GET", path: "sites" },
   { method: "POST", path: "sites" },
   { method: "GET", pattern: new RegExp(`^sites/${SITE}$`) },
+  { method: "GET", pattern: new RegExp(`^sites/${SITE}/icon$`), slow: true },
   { method: "DELETE", pattern: new RegExp(`^sites/${SITE}$`) },
   { method: "POST", pattern: new RegExp(`^sites/${SITE}/tests$`) },
   { method: "POST", pattern: new RegExp(`^sites/${SITE}/verify$`) },

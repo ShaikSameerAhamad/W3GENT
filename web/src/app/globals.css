@@ -373,3 +373,43 @@ html:has([data-app-header]) {
     }
   }
 }
+
+/* The agent runtime paints some cards white; inside W3GENT's dark panel its pale text vanished. */
+#w3gent-agent :is(.ns-anode, .ns-widget, .ns-w-choice, .ns-w-choice:hover:not(:disabled), .ns-tbox, .ns-row, .ns-row pre, .ns-modal-card, .ns-modal-card pre, .ns-mact, .ns-linker) {
+  background: var(--ns-panelbg);
+  color: var(--ns-fg);
+}
+#w3gent-agent :is(.ns-consent, .ns-node.origin) {
+  background: #2a2110;
+  color: var(--ns-fg);
+}
+/* The consent card is where the person decides: its darker text is lightened with its background. */
+#w3gent-agent :is(.ns-consent-req, .ns-consent-done, .ns-consent button.ghost) {
+  color: var(--ns-fg);
+}
+/* "New chat" belongs to the conversation, not under the message box: top right of the chat. */
+#w3gent-agent .ns-chat {
+  position: relative;
+  padding-top: 36px;
+}
+#w3gent-agent #ns-newchat {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 1;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* The tutorial's ring around what its step is about. */
+[data-tour-on] {
+  outline: 2px solid #e8592c;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+@media (width < 760px) {
+  body[data-tour-open] main {
+    padding-bottom: 200px;
+  }
+}

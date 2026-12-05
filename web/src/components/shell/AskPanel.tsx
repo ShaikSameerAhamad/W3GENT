@@ -69,7 +69,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
         className="ws-panel ws-slide fixed inset-0 z-50 flex flex-col rounded-none tab:inset-auto tab:top-4 tab:right-4 tab:bottom-4 tab:w-[400px] tab:rounded-[22px]"
       >
         <div className="flex items-center gap-3 border-b border-line px-4 py-3.5">
-          <span className="ws-mark size-7 rounded-full" aria-hidden="true" />
+          <img src="/brand/icon-colour-on-dark.svg" alt="" className="h-6 w-9 shrink-0" />
           <span className="min-w-0 flex-1">
             <b className="block text-sm font-semibold">Ask agent</b>
             <span className="text-xs text-faint">Its agents run in your browser</span>
