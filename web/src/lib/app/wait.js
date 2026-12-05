@@ -24,6 +24,19 @@ export function waitExamples({ shop, repair } = {}) {
       value: 2,
       item: "battery",
     },
+    // The trip's wait: the shop's real sold-out screen. Not offered on the first screen.
+    {
+      id: "screen",
+      provider: shop || "https://voltparts-agentic.vercel.app",
+      title: "Pixel 7a screen back in stock",
+      who: "VoltParts",
+      about: "Alerts when the shop restocks it",
+      field: "stock",
+      op: "gt",
+      value: 0,
+      item: "SCR-PXL7A-01",
+      hidden: true,
+    },
   ];
 }
 

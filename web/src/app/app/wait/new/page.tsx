@@ -62,10 +62,10 @@ function Confirm() {
   const prepared = (origin: string) => prepare(origin).catch(() => ({ problem: reasonSentence("backend_unavailable") }));
 
   // A demo wait already running in this browser is reopened rather than doubled.
-  async function runningDemo(provider: string): Promise<{ id: string; item: string } | null> {
+  async function runningWait(provider: string, same: (item: string) => boolean): Promise<{ id: string; item: string } | null> {
     await ensureWorkspace();
     const mine = await apiJson("/api/watches");
-    for (const w of ((mine.data?.watches as Watch[]) ?? []).filter((w) => w.status === "active" && w.provider.origin === provider && /^DEMO-/.test(w.itemValue))) {
+    for (const w of ((mine.data?.watches as Watch[]) ?? []).filter((w) => w.status === "active" && w.provider.origin === provider && same(w.itemValue))) {
       const d = await apiJson(`/api/watches/${w.id}`);
       if (d.ok && stage((d.data?.events as never[]) ?? []) === "waiting") return { id: w.id, item: w.itemValue };
     }
@@ -90,7 +90,7 @@ function Confirm() {
       }
 
       // The screen needs only the provider's public files: show it while the setup carries on.
-      const running = example.demoItem ? runningDemo(example.provider).catch(() => null) : Promise.resolve(null);
+      const running = runningWait(example.provider, (key) => (example.demoItem ? /^DEMO-/.test(key) : key === example.item)).catch(() => null);
       const declaration = await fetch(site + "/.well-known/w3gent.json", { credentials: "omit", cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
@@ -109,6 +109,7 @@ function Confirm() {
         item ??= pickDemoItem(feed.items, example.field);
         if (!item) return setProblem("Every demo part is taken just now. Try again in a few minutes, or wait for a repair slot instead.");
       }
+      if (!example.demoItem) existing = (await running)?.id;
       if (!item) return setProblem("That item isn't in the site's data any more.");
       setReady({ cap: null, item: item.key, value: Number(item.values[example.field]), existing, pollSeconds: Number((watch as { min_poll_interval_seconds?: number }).min_poll_interval_seconds || 60) });
     })().catch(() => setProblem(reasonSentence("backend_unavailable")));
@@ -194,7 +195,7 @@ function Confirm() {
               <dd className="text-right">you confirm on {example.who}. Nothing is reserved for you</dd>
             </div>
           </dl>
-          {already && !example.demoItem ? (
+          {already && example.id === "slot" ? (
             <div data-testid="wait-already" className="space-y-3">
               <p className="text-sm">
                 <b>A slot is free now.</b> There is nothing to wait for.
@@ -207,7 +208,7 @@ function Confirm() {
               </Link>
             </div>
           ) : null}
-          {already && example.demoItem ? (
+          {already && example.id !== "slot" ? (
             <p data-testid="wait-already" className="rounded-2xl border border-warn/25 bg-warn/[0.07] p-4 text-sm">
               <b>It&apos;s available now.</b>{" "}
               <a href={example.provider} target="_blank" rel="noopener" className="text-ember underline underline-offset-4">
@@ -216,13 +217,13 @@ function Confirm() {
               , or wait for the next time it becomes available.
             </p>
           ) : null}
-          {push === "off" && !(already && !example.demoItem) ? (
+          {push === "off" && !(already && example.id === "slot") ? (
             <label className="flex items-center gap-2.5 text-sm">
               <input type="checkbox" checked={alertMe} onChange={(e) => setAlertMe(e.target.checked)} /> Also alert me in this browser
             </label>
           ) : null}
-          {push === "denied" && !(already && !example.demoItem) ? <p className="text-sm text-dim">Notifications are blocked here. That&apos;s fine: the alert will be in your Inbox.</p> : null}
-          {already && !example.demoItem ? null : (
+          {push === "denied" && !(already && example.id === "slot") ? <p className="text-sm text-dim">Notifications are blocked here. That&apos;s fine: the alert will be in your Inbox.</p> : null}
+          {already && example.id === "slot" ? null : (
             <button type="button" disabled={busy} className="ws-btn w-full py-3.5 text-[15px]" onClick={() => void start(example)}>
               {busy ? "Setting up…" : ready.existing ? "Continue waiting" : already ? "Wait for the next time" : "Start waiting"}
             </button>
