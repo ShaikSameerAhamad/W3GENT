@@ -21,11 +21,17 @@ Three runs on production with the free model: both shops answered fully in 26 s;
 - At most one consent card per shop.
 - Find why replies are cut off before building the view.
 
-## Practice parts
-Remove the DEMO- parts from the journey; use the real sold-out screen `SCR-PXL7A-01`.
-- A labelled button, "Restock for this demo", asks VoltParts (with W3GENT's existing key) to set it to 3 for ten minutes.
-- It returns to 0 only if nothing else changed it (an owner's admin change wins).
-- Same limits as today; if it is already in stock, say so and offer to reserve.
+## Real items only (owner, 5 Dec: no practice items, no demo restock)
+- The journey never uses DEMO- parts and has no "restock for this demo" button.
+- **Screen (sold out):** the wait is real and alerts when VoltParts restocks it in its own admin.
+- **To see an alert now:** wait for "Pixel 7a battery stock drops below today's number", then reserve one on VoltParts. The reservation changes real stock and fires the alert.
+- The reservation uses up real demo-shop stock; the owner refills it in VoltParts' admin.
+
+## Why replies are cut off (measured 5 Dec, one run of 12 model calls)
+The last call ended with `length` at 1024 completion tokens, the Worker's cap. The free model spends tokens on hidden reasoning, and the runtime does not act on that ending. One question took 12 model calls, against a limit of 40 per IP per 10 minutes.
+- Raise the cap, then measure ten runs; try less reasoning if that is not enough.
+- Put service `screen` and device `PXL7A` in the fixed question: Mendwell asked for them.
+- Count calls per trip against the limit.
 
 ## Edge cases
 | Case | Behaviour |
