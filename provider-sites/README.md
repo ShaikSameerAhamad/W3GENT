@@ -65,7 +65,7 @@ cd ../voltparts && npx vercel deploy                       # preview; check it, 
 
 ## Free AI limits and off-switch
 
-- Per IP: 40 model calls per 10 minutes and 300 per day. Per site: 3,000 per day. `max_tokens` ≤ 1,024. Each limit is set in `wrangler.toml`.
+- Per IP: 120 model calls per 10 minutes and 900 per day. Per site: 9,000 per day. `max_tokens` ≤ 3,072. Each limit is set in `wrangler.toml`.
 - The narrowest limit is checked first, so one noisy IP cannot use up the site's daily quota.
 - To turn it off after the hackathon, use either:
   - `FREE_LLM_ENABLED = "false"` in `wrangler.toml` and redeploy, or
