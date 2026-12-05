@@ -1,10 +1,12 @@
 import Link from "next/link";
 import PageHeader from "@/components/app/PageHeader";
+import TutorialAgain from "@/components/shell/TutorialAgain";
 
 export default function Docs() {
   return (
     <article className="mx-auto max-w-3xl space-y-5 text-sm leading-relaxed">
       <PageHeader title="Help & docs" intro="How W3GENT works, what it stores, and what it never does." />
+      <TutorialAgain />
       <section className="space-y-2">
         <h2 className="font-semibold">What works today</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">

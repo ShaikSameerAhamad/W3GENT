@@ -8,7 +8,12 @@ export default defineConfig({
   workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
-  use: { baseURL: "http://localhost:3100", browserName: "chromium" },
+  use: {
+    baseURL: "http://localhost:3100",
+    browserName: "chromium",
+    // The tutorial shows once per browser; every test but its own starts as having seen it.
+    storageState: { cookies: [], origins: [{ origin: "http://localhost:3100", localStorage: [{ name: "w3gent-tour", value: "done" }] }] },
+  },
   webServer: [
     { command: "node e2e/fixture-sites.mjs", url: "http://127.0.0.1:8790/agent-manifest.json", cwd: "..", reuseExistingServer: false },
     { command: "node e2e/stub-router.mjs", url: "http://127.0.0.1:8789/health", cwd: "..", reuseExistingServer: false },

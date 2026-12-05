@@ -7,6 +7,7 @@ import { AskProvider, useAsk } from "@/components/shell/AskPanel";
 import CommandPalette from "@/components/shell/CommandPalette";
 import SiteSwitcher from "@/components/shell/SiteSwitcher";
 import AgentFiles from "@/components/shell/AgentFiles";
+import Tutorial from "@/components/shell/Tutorial";
 import { IconOverview, IconLayers, IconHeart, IconEye, IconCompass, IconHelp, IconSliders, IconSearch, IconSpark, IconMenu, IconColumns, IconUsers, IconSignal, IconInbox, IconReceipt, IconClock, IconBell } from "@/components/shell/icons";
 
 type Item = { href: string; label: string; icon: React.ReactNode; active: boolean; badge?: number };
@@ -140,7 +141,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             {/* A visitor has no site to switch, so the corner names the product instead. */}
             {visitor ? (
               <Link href="/app/wait" aria-label="W3GENT home" className="flex shrink-0 items-center gap-2.5 text-[15px] font-semibold tracking-tight text-ink">
-                <span className="size-7 shrink-0 rounded-[9px] bg-gradient-to-br from-[#f47a3c] to-[#c8381a]" aria-hidden="true" />
+                <img src="/brand/icon-colour-on-dark.svg" alt="" className="h-6 w-9 shrink-0" />
                 <span className="tab:hidden full:block">W3GENT</span>
               </Link>
             ) : (
@@ -260,6 +261,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           </div>
         ) : null}
 
+        <Tutorial />
         <CommandPalette currentSiteId={siteId} openSignal={paletteSignal} />
       </div>
     </SitesContext.Provider>
