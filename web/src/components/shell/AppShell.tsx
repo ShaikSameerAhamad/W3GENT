@@ -121,6 +121,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const receipts: Item = { href: "/app/receipts", label: "Receipts", icon: <IconReceipt />, active: path.startsWith("/app/receipts") };
   const discover: Item = { href: "/app/discover", label: "Discover", icon: <IconCompass />, active: path.startsWith("/app/discover") };
   const compare: Item = { href: "/app/compare", label: "Compare", icon: <IconColumns />, active: path.startsWith("/app/compare") };
+  const trip: Item = { href: "/app/trip", label: "Full trip", icon: <IconSpark size={18} />, active: path.startsWith("/app/trip") };
   const docs: Item = { href: "/app/docs", label: "Help & docs", icon: <IconHelp />, active: path.startsWith("/app/docs") };
   const settings: Item = { href: "/app/settings", label: "Settings", icon: <IconSliders />, active: path.startsWith("/app/settings") };
   const group = (label: string) => <p className="hidden px-2.5 pt-4 pb-1 text-xs text-faint full:block">{label}</p>;
@@ -197,6 +198,7 @@ function Shell({ children }: { children: React.ReactNode }) {
               <NavLink item={inbox} />
               <NavLink item={receipts} />
               {group("Explore")}
+              <NavLink item={trip} />
               <NavLink item={discover} />
               <NavLink item={compare} />
               <NavLink item={watches} />
@@ -243,6 +245,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             <div ref={moreSheet} role="dialog" aria-modal="true" aria-label="More" className="ws-panel ws-pop m-3 max-h-[80dvh] w-full overflow-y-auto p-2" onClick={(e) => e.stopPropagation()}>
               {[
                 ...(base ? [siteItems[1], siteItems[3], siteItems[4], wait, watches, receipts] : [watches]),
+                trip,
                 discover,
                 { ...compare, label: "Compare sites" },
                 docs,

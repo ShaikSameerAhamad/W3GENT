@@ -34,7 +34,7 @@ export default function WaitDoor() {
 
   useEffect(() => {
     void ensureWorkspace().then(() => countStep("door"));
-    for (const x of EXAMPLES) {
+    for (const x of EXAMPLES.filter((e) => !e.hidden)) {
       fetch("/api/public/watchable?origin=" + encodeURIComponent(x.provider))
         .then((r) => r.json())
         .then((d) => setUp((s) => ({ ...s, [x.id]: Boolean(d?.feeds?.length) })))
@@ -92,7 +92,11 @@ export default function WaitDoor() {
           {STATUS_MESSAGES[ws.status as Exclude<typeof ws.status, "ready">]}
         </p>
       ) : null}
-      <div className="ws-panel overflow-hidden">{EXAMPLES.map(card)}</div>
+      <div className="ws-panel overflow-hidden">{EXAMPLES.filter((e) => !e.hidden).map(card)}</div>
+      <Link href="/app/trip" className="ws-panel block px-5 py-4 hover:border-white/20">
+        <span className="block text-[15px] font-semibold text-ink">Take the full trip: fix a Pixel 7a screen</span>
+        <span className="block text-xs text-faint">Two shops, their agents, a real wait and a real booking</span>
+      </Link>
 
       <form
         className="ws-panel space-y-2 p-4"

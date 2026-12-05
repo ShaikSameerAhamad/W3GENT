@@ -141,3 +141,7 @@ Measured: a free-model reply ended with `length` at the 1,024-token cap, and one
 Deployed 2026-12-05 (w3gent-api dcd57e11, w3gent-voltparts-api a5d6efd2, w3gent-mendwell-api f158e113, web, both shop sites); both smoke checks passed. Ten live runs of the two-shop question: 5 full answers (24-39 s), 5 not: the agent claimed a shop had to be imported first, or the query timed out. No unwanted forms in any run. A fix to the specialist's instructions is committed, not deployed.
 
 Partner fix deployed 2026-12-05 (web). Ten live runs on a fresh page: 10 of 10 full answers from both shops, 21-78 s (median about 40), no booking card. An earlier first run after the deploy opened a Mendwell booking card although the question said not to book (nothing was booked: the card needs a click), and left unanswered it blocked the next messages, even after "New chat". Both are open.
+
+## 2026-12-05: trip page (branch feat/trip-page, not deployed)
+
+/app/trip: connect, check, ask both shops, wait for the real sold-out screen, book, reuse. Agents are told never to book unless asked. One fresh review; its findings fixed. The trip has not been run end to end against the live shops.

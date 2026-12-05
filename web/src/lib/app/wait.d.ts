@@ -1,4 +1,4 @@
-export type WaitExample = { id: "part" | "slot"; provider: string; title: string; who: string; about: string; field: string; op: "gt" | "gte" | "equals" | "lte" | "lt"; value: number; demoItem?: boolean; item?: string };
+export type WaitExample = { id: "part" | "slot" | "screen"; provider: string; title: string; who: string; about: string; field: string; op: "gt" | "gte" | "equals" | "lte" | "lt"; value: number; demoItem?: boolean; hidden?: boolean; item?: string };
 export type FeedItem = { key: string; values: Record<string, number | string | boolean> };
 export function waitExamples(env?: { shop?: string; repair?: string }): WaitExample[];
 export function isDemoItem(key: string): boolean;
