@@ -63,15 +63,15 @@ test("unknown model → 400, upstream never called", async () => {
   assert.equal(calls.length, 0);
 });
 
-test("max_tokens capped at 1024, default 1024, n forced to 1", async () => {
+test("max_tokens capped at 3072, default 3072, n forced to 1", async () => {
   const calls = [];
   const e = env();
   await handleChat(chatRequest({ max_tokens: 5000, n: 3 }), e, { fetchImpl: upstreamOk(calls) });
   await handleChat(chatRequest({}), e, { fetchImpl: upstreamOk(calls) });
   await handleChat(chatRequest({ max_tokens: 200 }), e, { fetchImpl: upstreamOk(calls) });
-  assert.equal(calls[0].body.max_tokens, 1024);
+  assert.equal(calls[0].body.max_tokens, 3072);
   assert.equal(calls[0].body.n, 1);
-  assert.equal(calls[1].body.max_tokens, 1024);
+  assert.equal(calls[1].body.max_tokens, 3072);
   assert.equal(calls[2].body.max_tokens, 200);
   assert.equal(calls[0].url, "https://integrate.api.nvidia.com/v1/chat/completions");
 });

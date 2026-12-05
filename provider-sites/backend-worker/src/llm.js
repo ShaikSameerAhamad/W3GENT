@@ -4,7 +4,8 @@ import { hit, purgeOld, utcDay } from "./limits.js";
 import { hashId } from "./crypto.js";
 
 const NVIDIA_CHAT = "https://integrate.api.nvidia.com/v1/chat/completions";
-const MAX_TOKENS = 1024;
+// The free model spends part of this on hidden reasoning: 1024 cut replies off mid-sentence.
+const MAX_TOKENS = 3072;
 const MAX_MESSAGES = 120;
 export const BUSY = "The free demo AI is busy or at its limit. Try again later, or add your own key in AI model settings.";
 export const OFF = "The free demo AI is turned off. Add your own key in AI model settings.";

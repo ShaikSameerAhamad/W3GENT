@@ -133,3 +133,7 @@ Agent panel surfaces readable, W3GENT logo, New chat moved, site favicons read b
 ## 2026-12-05: web functions moved to Singapore (branch perf/function-region)
 
 web/vercel.json sets regions to sin1, next to the D1 database (APAC). Deployed; smoke-live passed. Median of 4 calls from the owner's machine (edge bom1), before → after: inbox 1599 → 317 ms, receipts 922 → 205, sites 1091 → 319, site detail 2312 → 306, watches 1075 → 320, workspace state 1059 → 224. Not measured from the US.
+
+## 2026-12-05: one trip, first step (branch feat/one-trip, not deployed)
+
+Measured: a free-model reply ended with `length` at the 1,024-token cap, and one question took 12 model calls. Raised the cap to 3,072 and the free limits to 120 per 10 minutes, 900 per IP a day and 9,000 per site a day (W3GENT and both shops). Agents are told to use forms only to collect missing details, and the shops no longer turn "would you like me to…" into a Yes / Not now card. Unit tests pass. Reliability after the change is not yet measured. The trip page is not built.
