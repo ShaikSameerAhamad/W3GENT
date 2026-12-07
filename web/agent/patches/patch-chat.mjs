@@ -65,6 +65,9 @@ const EDITS = {
       "return `The user declined to contact ${host}. Proceed without it and note that to the user.`;",
       "return `The user pressed Decline, so ${host} was not contacted. Say plainly that you did not contact it because they did not allow it. It is not a timeout or an error. Do not ask or try again.`;",
     ],
+    // W3GENT's front agent only hands over. With the workspace tools it searched for the shops itself,
+    // never reached the specialist that talks to them, and called them missing.
+    ["    if (websiteToolRefusal(ctx, action)) continue;\n", '    if (websiteToolRefusal(ctx, action) || (ctx.isTop && spec.name === "front_coordinator")) continue;\n'],
   ],
 };
 
