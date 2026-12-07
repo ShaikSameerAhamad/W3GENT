@@ -169,3 +169,4 @@ Deployed 2026-12-07 (w3gent-api 6b94e4a3, web, both shops); both smoke checks pa
 Redeployed 2026-12-07 (web). Same eight sentences: still no UI, and Mendwell or VoltParts was called missing in 3 of 8. Traced: W3GENT's front agent had all workspace tools and answered with them itself, never reaching the specialist that talks to the shops. Fix (the front agent gets no workspace tools) committed; 135 browser and all unit tests pass; not deployed.
 
 2026-12-07: front-agent fix deployed. Pickers built from what a site returned (free times, services, quantities within stock, a restock watch when sold out), shown only when the person is choosing; 135 browser and all unit tests pass; not deployed.
+Live after the front-agent fix: stock, booking, comparison and watch sentences all reached the shops (4 of 4); the watch got as far as W3GENT's confirmation with the right SKU (SCR-PXL7A-01), where the test cancelled it.
