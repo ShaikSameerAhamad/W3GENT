@@ -170,3 +170,5 @@ Redeployed 2026-12-07 (web). Same eight sentences: still no UI, and Mendwell or 
 
 2026-12-07: front-agent fix deployed. Pickers built from what a site returned (free times, services, quantities within stock, a restock watch when sold out), shown only when the person is choosing; 135 browser and all unit tests pass; not deployed.
 Live after the front-agent fix: stock, booking, comparison and watch sentences all reached the shops (4 of 4); the watch got as far as W3GENT's confirmation with the right SKU (SCR-PXL7A-01), where the test cancelled it.
+
+Pickers deployed 2026-12-07; smoke-live passed on retry. Eight live sentences, one run each: UI appeared for free times, booking a repair (form), buying when sold out (restock choice) and when in stock (quantities); facts, thanks, comparison and a yes/no service question stayed plain text. The comparison took 216 s (the test tab was in the background) and returned no repair cost.
