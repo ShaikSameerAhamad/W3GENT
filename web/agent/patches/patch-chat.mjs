@@ -36,8 +36,17 @@ const EDITS = {
   "engine.js": [
     ["  resetHistory() {\n", "  resetHistory() {\n    globalThis.w3gentWrites?.clear();\n    this.declined?.clear();\n"],
     ["  async requestConsent(info) {\n    const decide = async () => {\n", '  async requestConsent(info) {\n    const decide = async () => {\n      if (this.declined?.has(info.peerOrigin)) return "decline";\n'],
-    ['      return decision || "allow";\n', '      if (decision === "decline") (this.declined ||= new Set()).add(info.peerOrigin);\n      return decision || "allow";\n'],
-    ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n    this.declined = new Set();\n"],
+    ['      return decision || "allow";\n', '      if (decision === "decline") (this.declined ||= new Set()).add(info.peerOrigin);\n      else (this.allowed ||= new Set()).add(info.peerOrigin);\n      return decision || "allow";\n'],
+    ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n    this.declined = new Set();\n    this.allowed = new Set();\n"],
+  ],
+  // A model may give any reason for a missing answer, so what the person refused is stated by code.
+  "ui.js": [
+    [
+      "      const clean = visibleText(result.text);\n",
+      "      const refused = [...(engine.declined || [])];\n" +
+        '      const note = refused.length ? `You did not allow ${refused.join(" or ")}, so it was not contacted.` : "";\n' +
+        "      const clean = !note ? visibleText(result.text) : engine.allowed?.size ? `${visibleText(result.text)}\\n\\n${note}` : `${note} Ask again and choose Allow if you want its answer.`;\n",
+    ],
   ],
   "runner.js": [
     [

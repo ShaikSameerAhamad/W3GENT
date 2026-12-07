@@ -57,4 +57,6 @@ test("after Decline the same shop is not asked again until the next turn", { ski
   assert.match(engine, /this\.declined\?\.has\(info\.peerOrigin\)/);
   assert.match(engine, /this\.declined = new Set\(\);/);
   assert.match(readFileSync(join(runtime, "runner.js"), "utf8"), /not a timeout or an error/);
+  // The refusal is stated by code, whatever the model says.
+  assert.match(readFileSync(join(runtime, "ui.js"), "utf8"), /so it was not contacted/);
 });

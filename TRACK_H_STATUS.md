@@ -151,3 +151,5 @@ Deployed 2026-12-05 (w3gent-api 34781bc6, web, both shop sites); both smoke chec
 ## 2026-12-05: fixes from the owner's chat test (branch feat/trip-page, not deployed)
 
 A chat will not do the same booking or reservation twice; Decline is not asked again in that turn and is reported as not allowed; chat bookings with the shop's check link are kept in Receipts ("Made in the agent chat"); agents are told to state only what shops return and to ask one question at a time; the wait screen no longer calls the real screen "demo". The consent card already offers "Always allow". Not yet tried live.
+
+Deployed 2026-12-07 (w3gent-api a5e0e9cf, web); smoke-live passed. Live decline test: the shop was asked once, but the agent still claimed it was not imported. The refusal is now stated by the app's own code; committed, not deployed. The double-booking guard and chat receipts are not tried live (they need the shop's window).
