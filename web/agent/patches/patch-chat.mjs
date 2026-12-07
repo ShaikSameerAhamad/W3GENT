@@ -39,7 +39,9 @@ const EDITS = {
     ['      return decision || "allow";\n', '      if (decision === "decline") (this.declined ||= new Set()).add(info.peerOrigin);\n      else (this.allowed ||= new Set()).add(info.peerOrigin);\n      return decision || "allow";\n'],
     ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n    this.declined = new Set();\n    this.allowed = new Set();\n" +
       // The model has no clock: without this it guesses what "tomorrow" is, and a booking lands on the wrong day.
-      '    const ist = (days) => new Date(Date.now() + 19800000 + days * 86400000).toISOString().slice(0, 10);\n    if (userText) userText = `${userText}\\n\\n(Today is ${ist(0)} in India; tomorrow is ${ist(1)}.)`;\n'],
+      '    const ist = (days) => new Date(Date.now() + 19800000 + days * 86400000).toISOString().slice(0, 10);\n    if (userText) userText = `${userText}\\n\\n(Today is ${ist(0)} in India; tomorrow is ${ist(1)}.)`;\n' +
+      // The agent that answers has no booking tool itself, and once called real references fake.
+      '    const done = [...(globalThis.w3gentWrites || [])].filter(([, ref]) => ref !== "unknown").map(([key, ref]) => `${key.split("|")[0].split("#")[1]} ${ref}`);\n    if (userText && done.length) userText += `\\n(Real and already confirmed in this chat, through the shops\' own windows: ${done.join(", ")}. Never say these did not happen.)`;\n'],
   ],
   // A model may give any reason for a missing answer, so what the person refused is stated by code.
   "ui.js": [

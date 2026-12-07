@@ -155,3 +155,7 @@ A chat will not do the same booking or reservation twice; Decline is not asked a
 Deployed 2026-12-07 (w3gent-api a5e0e9cf, web); smoke-live passed. Live decline test: the shop was asked once, but the agent still claimed it was not imported. The refusal is now stated by the app's own code; committed, not deployed. The double-booking guard and chat receipts are not tried live (they need the shop's window).
 
 Deployed 2026-12-07 (web); smoke-live passed, 135 browser tests passed. Live: "tomorrow" resolved to 2026-12-08, and after Decline the app said the shop was not contacted (asked once).
+
+## 2026-12-07: owner's second chat test
+
+Verified on the servers: VP-8C0EAF92 and MW-7416FC36 are real and were kept in Receipts as chat bookings. The agent later called them not real. Fix: the app tells the agent which references were confirmed in this chat. A second "Continue?" card in the shops' flow.js is removed. Committed, not deployed.

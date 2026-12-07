@@ -8,6 +8,7 @@ for (const site of ["shared", "voltparts", "mendwell"]) {
     const build = readFileSync(new URL(`../${site}/build.mjs`, import.meta.url), "utf8");
     assert.ok(build.includes("cruseIntakeFallback"), "the missing-details form stays");
     assert.ok(!build.includes("continue-choice"));
+    assert.ok(!readFileSync(new URL(`../${site}/public/flow.js`, import.meta.url), "utf8").includes('title:"Continue?"'));
   });
 }
 for (const [site, file] of [["voltparts", "parts_supply"], ["mendwell", "repair_service"]]) {
