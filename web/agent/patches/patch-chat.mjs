@@ -7,6 +7,11 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const EDITS = {
+  // The free model's own way of writing UI is translated before the runtime judges it.
+  "cruse.js": [
+    ["export function normalizePresentation(", 'import { shape } from "./w3-shape.js";\n\nexport function normalizePresentation('],
+    ['    const c = object(candidate) ? { ...candidate, kind: candidate.kind || (candidate.schema ? "form" : "info") } : null;\n', '    const given = shape(candidate);\n    const c = object(given) ? { ...given, kind: given.kind || (given.schema ? "form" : "info") } : null;\n'],
+  ],
   "actions.js": [
     [
       "      const requestId = `${invocationId}:${i}`;\n",
@@ -64,7 +69,7 @@ const EDITS = {
 };
 
 export function applyChat(runtimeDir) {
-  fs.copyFileSync(fileURLToPath(new URL("../w3-present.js", import.meta.url)), path.join(runtimeDir, "w3-present.js"));
+  for (const name of ["w3-present.js", "w3-shape.js"]) fs.copyFileSync(fileURLToPath(new URL("../" + name, import.meta.url)), path.join(runtimeDir, name));
   for (const [name, edits] of Object.entries(EDITS)) {
     const file = path.join(runtimeDir, name);
     let text = fs.readFileSync(file, "utf8");

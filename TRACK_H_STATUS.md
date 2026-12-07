@@ -163,3 +163,5 @@ Verified on the servers: VP-8C0EAF92 and MW-7416FC36 are real and were kept in R
 ## 2026-12-07: UI when needed, warmer voice, restock watch from chat (not deployed)
 
 Agents first decide whether a reply needs UI; the app adds time choices only when free times are unambiguous and drops yes/no-only cards. The chat can watch a shop's number without importing it, takes item keys from the shop's feed, and says so instead of starting when it is already available. One fresh review; findings fixed. 135 browser and all unit tests pass. How the free model behaves is not yet measured.
+
+Deployed 2026-12-07 (w3gent-api 6b94e4a3, web, both shops); both smoke checks passed on retry. Eight live sentences: no UI appeared at all; VoltParts was twice called not imported; no watch was started. Cause of the missing UI: the model writes forms as {type, fields[]}, which the runtime rejects. A translator for that shape and clearer partner rules are committed (135 browser and all unit tests pass), not deployed.
