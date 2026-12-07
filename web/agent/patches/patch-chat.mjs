@@ -27,6 +27,8 @@ const EDITS = {
     [
       '        receipts.push({ action: entry.ref, requestId, status: "succeeded", result });\n',
       '        receipts.push({ action: entry.ref, requestId, status: "succeeded", result });\n' +
+        // What the site returned this turn, for pickers built from real data.
+        '        if (entry.effect === "read") (globalThis.w3gentReads ||= []).push({ action: entry.name, result });\n' +
         '        if (writeKey && result?.outcome === "unknown") globalThis.w3gentWrites.set(writeKey, "unknown");\n' +
         "        else if (writeKey && result?.reference && result.ok !== false) {\n" +
         "          globalThis.w3gentWrites.set(writeKey, result.reference);\n" +
@@ -43,7 +45,7 @@ const EDITS = {
     ["  resetHistory() {\n", "  resetHistory() {\n    globalThis.w3gentWrites?.clear();\n    this.declined?.clear();\n"],
     ["  async requestConsent(info) {\n    const decide = async () => {\n", '  async requestConsent(info) {\n    const decide = async () => {\n      if (this.declined?.has(info.peerOrigin)) return "decline";\n'],
     ['      return decision || "allow";\n', '      if (decision === "decline") (this.declined ||= new Set()).add(info.peerOrigin);\n      else (this.allowed ||= new Set()).add(info.peerOrigin);\n      return decision || "allow";\n'],
-    ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n    this.declined = new Set();\n    this.allowed = new Set();\n" +
+    ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n    this.declined = new Set();\n    this.allowed = new Set();\n    this.lastRequest = userText;\n    globalThis.w3gentReads = [];\n" +
       // The model has no clock: without this it guesses what "tomorrow" is, and a booking lands on the wrong day.
       '    const ist = (days) => new Date(Date.now() + 19800000 + days * 86400000).toISOString().slice(0, 10);\n    if (userText) userText = `${userText}\\n\\n(Today is ${ist(0)} in India; tomorrow is ${ist(1)}.)`;\n' +
       // The agent that answers has no booking tool itself, and once called real references fake.
@@ -52,7 +54,7 @@ const EDITS = {
   // A model may give any reason for a missing answer, so what the person refused is stated by code.
   "ui.js": [
     ["import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\n", "import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\nimport { present } from \"./w3-present.js\";\n"],
-    ["      renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);\n", "      renderPresentation(msgs, present(result.presentation, clean), runUserTurn, result.turnId);\n"],
+    ["      renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);\n", "      renderPresentation(msgs, present(result.presentation, clean, { request: engine.lastRequest, reads: globalThis.w3gentReads || [] }), runUserTurn, result.turnId);\n"],
     [
       "      const clean = visibleText(result.text);\n",
       "      const refused = [...(engine.declined || [])];\n" +
@@ -72,7 +74,7 @@ const EDITS = {
 };
 
 export function applyChat(runtimeDir) {
-  for (const name of ["w3-present.js", "w3-shape.js"]) fs.copyFileSync(fileURLToPath(new URL("../" + name, import.meta.url)), path.join(runtimeDir, name));
+  for (const name of ["w3-present.js", "w3-shape.js", "w3-offer.js"]) fs.copyFileSync(fileURLToPath(new URL("../" + name, import.meta.url)), path.join(runtimeDir, name));
   for (const [name, edits] of Object.entries(EDITS)) {
     const file = path.join(runtimeDir, name);
     let text = fs.readFileSync(file, "utf8");
