@@ -25,8 +25,8 @@ function stubFetch(status, body) {
 beforeEach(() => { calls = []; });
 afterEach(() => { globalThis.fetch = saved; });
 
-const READS = ["get_workspace_state", "list_activity", "list_sites", "inspect_site", "list_connections", "prepare_connection", "get_partner_links", "search_index", "list_capabilities", "prepare_share", "list_watches", "prepare_watch"];
-const WRITES = ["save_connection", "publish_share", "revoke_share", "activate_watch", "pause_watch"];
+const READS = ["get_workspace_state", "list_activity", "list_sites", "inspect_site", "list_connections", "prepare_connection", "get_partner_links", "search_index", "list_capabilities", "prepare_share", "list_watches", "prepare_watch", "find_watchable"];
+const WRITES = ["save_connection", "publish_share", "revoke_share", "activate_watch", "pause_watch", "watch_provider"];
 
 test("registers the site and connection actions with the right effects", () => {
   const actions = collect();
@@ -252,4 +252,26 @@ test("bad watch ids are refused before any request", async () => {
   assert.equal((await actions.get("prepare_watch").execute({ ...DRAFT_BODY, capabilityId: "nope" })).reason, "invalid_capability_id");
   assert.equal((await actions.get("activate_watch").execute({ ...DRAFT_BODY, capabilityId: "nope" })).reason, "invalid_capability_id");
   assert.equal(calls.length, 0);
+});
+
+test("a wait for two units can be started without importing the shop, at the pace it allows", async () => {
+  const sent = [];
+  let stock = 0;
+  globalThis.fetch = async (url, init = {}) => {
+    const body = JSON.parse(init.body);
+    sent.push(body);
+    const slow = body.cadence < 300;
+    const answer = slow ? { ok: false, reason: "cadence_too_short" } : String(url).endsWith("/draft") ? { ok: true, draft: { current: { value: stock } } } : { ok: true, watch: { id: "wat_000000000001", status: "active", describe: { title: "stock >= 2" } } };
+    return new Response(JSON.stringify(answer), { status: slow ? 400 : 200 });
+  };
+  const out = await collect().get("watch_provider").execute({ provider: A.origin, item: "BAT-PXL7A-01", field: "stock", op: "gte", value: 2 });
+  assert.equal(out.ok, true);
+  assert.deepEqual(sent.map((s) => s.cadence), [60, 300, 300]);
+  assert.deepEqual([sent[2].op, sent[2].value, sent[2].item], ["gte", 2, "BAT-PXL7A-01"]);
+  // Already available: say so, start nothing.
+  stock = 5;
+  sent.length = 0;
+  const now = await collect().get("watch_provider").execute({ provider: A.origin, item: "BAT-PXL7A-01", field: "stock", op: "gte", value: 2 });
+  assert.deepEqual([now.started, now.alreadyTrue, now.currentValue], [false, true, 5]);
+  assert.equal(sent.length, 2);
 });

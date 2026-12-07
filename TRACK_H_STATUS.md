@@ -159,3 +159,7 @@ Deployed 2026-12-07 (web); smoke-live passed, 135 browser tests passed. Live: "t
 ## 2026-12-07: owner's second chat test
 
 Verified on the servers: VP-8C0EAF92 and MW-7416FC36 are real and were kept in Receipts as chat bookings. The agent later called them not real. Fix: the app tells the agent which references were confirmed in this chat. A second "Continue?" card in the shops' flow.js is removed. Committed, not deployed.
+
+## 2026-12-07: UI when needed, warmer voice, restock watch from chat (not deployed)
+
+Agents first decide whether a reply needs UI; the app adds time choices only when free times are unambiguous and drops yes/no-only cards. The chat can watch a shop's number without importing it, takes item keys from the shop's feed, and says so instead of starting when it is already available. One fresh review; findings fixed. 135 browser and all unit tests pass. How the free model behaves is not yet measured.

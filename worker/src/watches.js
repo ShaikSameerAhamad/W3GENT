@@ -7,6 +7,7 @@ import { json, err } from "./http.js";
 import { recordActivity } from "./activity.js";
 import { hit, utcDay } from "./limits.js";
 import { safeFetchText } from "./safe-fetch.js";
+import { feedItems } from "./watch-core.js";
 import { fetchDeclaration, reuseFor, exactOrigin } from "./declaration.js";
 import { hashId } from "./crypto.js";
 import { loopback } from "./capabilities.js";
@@ -338,14 +339,32 @@ export async function publicWatchableRoute(db, request, env, now) {
   if (fetched.status !== "declared" || fetched.declaration.provider.origin !== origin) {
     return cached({ ok: true, provider: null, feeds: [], basis: fetched.status === "none" ? "none" : "declaration_invalid" });
   }
-  const feeds = watchable(fetched.declaration).map((c) => ({
+  const declared = watchable(fetched.declaration);
+  const feeds = declared.map((c) => ({
     actionName: c.actionName,
     itemKey: c.watch.item_key,
     fields: c.watch.safe_fields.filter((f) => f.type === "integer" || f.type === "number").map((f) => f.name),
     cadences: CADENCES.filter((s) => s >= c.watch.min_poll_interval_seconds),
     followupAction: c.watch.followup_action ?? null,
   }));
+  // ?items=1: each feed's items too (their keys and watchable numbers), read here, never by the browser.
+  if (new URL(request.url).searchParams.get("items") === "1") {
+    for (let i = 0; i < feeds.length && i < 3; i++) feeds[i].items = await listItems(declared[i].watch, feeds[i].fields, env);
+  }
   return cached({ ok: true, provider: { name: fetched.declaration.provider.name, origin }, feeds, basis: "declared" });
+}
+
+async function listItems(watch, fields, env) {
+  const got = await safeFetchText(watch.feed_url, { allowLoopback: loopback(env), maxBytes: 262144, accept: "application/json" });
+  if (!got.ok) return [];
+  let list = null;
+  try {
+    list = feedItems(JSON.parse(got.text))?.items;
+  } catch {}
+  return (list || [])
+    .filter((it) => typeof it?.[watch.item_key] === "string" && it[watch.item_key].length <= 100)
+    .slice(0, 60)
+    .map((it) => Object.fromEntries([[watch.item_key, it[watch.item_key]], ...fields.filter((f) => Number.isFinite(it[f])).map((f) => [f, it[f]])]));
 }
 
 // A pair goes with either of its sites: half a pair could never alert.

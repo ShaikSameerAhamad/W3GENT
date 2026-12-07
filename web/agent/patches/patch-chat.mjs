@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const EDITS = {
   "actions.js": [
@@ -45,6 +46,8 @@ const EDITS = {
   ],
   // A model may give any reason for a missing answer, so what the person refused is stated by code.
   "ui.js": [
+    ["import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\n", "import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\nimport { present } from \"./w3-present.js\";\n"],
+    ["      renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);\n", "      renderPresentation(msgs, present(result.presentation, clean), runUserTurn, result.turnId);\n"],
     [
       "      const clean = visibleText(result.text);\n",
       "      const refused = [...(engine.declined || [])];\n" +
@@ -61,6 +64,7 @@ const EDITS = {
 };
 
 export function applyChat(runtimeDir) {
+  fs.copyFileSync(fileURLToPath(new URL("../w3-present.js", import.meta.url)), path.join(runtimeDir, "w3-present.js"));
   for (const [name, edits] of Object.entries(EDITS)) {
     const file = path.join(runtimeDir, name);
     let text = fs.readFileSync(file, "utf8");

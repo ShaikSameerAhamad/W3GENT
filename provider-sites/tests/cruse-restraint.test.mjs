@@ -12,8 +12,8 @@ for (const site of ["shared", "voltparts", "mendwell"]) {
   });
 }
 for (const [site, file] of [["voltparts", "parts_supply"], ["mendwell", "repair_service"]]) {
-  test(`${site}: every agent is told to answer in plain text unless details are needed`, () => {
+  test(`${site}: every agent decides whether the reply needs UI`, () => {
     const net = JSON.parse(readFileSync(new URL(`../${site}/public/${file}.hocon`, import.meta.url), "utf8"));
-    for (const a of net.tools.filter((t) => t.instructions)) assert.match(a.instructions, /render_cruse only to collect/);
+    for (const a of net.tools.filter((t) => t.instructions)) assert.match(a.instructions, /must the person now choose, enter or approve/);
   });
 }

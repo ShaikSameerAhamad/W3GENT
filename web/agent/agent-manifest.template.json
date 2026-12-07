@@ -89,6 +89,8 @@
       "prepare_watch",
       "activate_watch",
       "pause_watch",
+      "find_watchable",
+      "watch_provider",
       "list_public_watchable",
       "start_watch"
     ]

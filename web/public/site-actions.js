@@ -262,6 +262,47 @@ export function registerActions(registry) {
     },
   });
   registry.register({
+    name: "find_watchable",
+    description: "What a provider lets people watch, from its own public declaration, whether or not the site is in this workspace: each watchable action, its items (with their key and current numbers), the numbers that can be watched and the allowed cadences. W3GENT's server reads it. Take the item key from here; never guess one.",
+    effect: "read",
+    inputSchema: object({ provider: { type: "string", maxLength: 200, description: "The provider's origin, such as https://voltparts-agentic.vercel.app" } }, ["provider"]),
+    execute: ({ provider }) => api("/api/public/watchable?items=1&origin=" + encodeURIComponent(String(provider).replace(/\/+$/, ""))),
+  });
+  registry.register({
+    name: "watch_provider",
+    description: "Start a watch on a number a provider declares (from find_watchable), after the user confirms: W3GENT's server checks it even with W3GENT closed and alerts once. To be told when N units are back, use field stock, op gte, value N.",
+    effect: "irreversible",
+    inputSchema: object(
+      {
+        provider: { type: "string", maxLength: 200 },
+        actionName: { type: "string", maxLength: 64 },
+        item: { type: "string", maxLength: 100, description: "The item's key from find_watchable, such as a SKU" },
+        field: { type: "string", maxLength: 64 },
+        op: { type: "string", enum: ["gt", "gte", "equals", "lte", "lt"] },
+        value: { type: "number" },
+      },
+      ["provider", "item", "field", "op", "value"],
+    ),
+    execute: async (args) => {
+      const post = (path, cadence) => api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...args, provider: String(args.provider).replace(/\/+$/, ""), cadence }) });
+      // A draft first: a condition that is already true would be saved and never alert.
+      let draft = null;
+      let cadence = 60;
+      // A provider may ask for slower checks than the quickest.
+      for (cadence of [60, 300, 900, 3600]) {
+        draft = await post("/api/watches/external/draft", cadence);
+        if (draft?.reason !== "cadence_too_short") break;
+      }
+      if (!draft?.ok) return draft;
+      const now = draft.draft?.current?.value;
+      const met = { gt: now > args.value, gte: now >= args.value, equals: now === args.value, lte: now <= args.value, lt: now < args.value }[args.op];
+      if (met) return { ok: true, started: false, alreadyTrue: true, currentValue: now, tell: "It is available now, so no watch was started. Say so and offer to book or reserve it." };
+      const r = await post("/api/watches/external", cadence);
+      if (!r?.ok) return r;
+      return { ok: true, started: true, currentValue: now, watch: { id: r.watch.id, status: r.watch.status, describe: r.watch.describe?.title }, alreadyExisted: Boolean(r.existing), seeIt: "/app/watches" };
+    },
+  });
+  registry.register({
     name: "save_connection",
     description: "Save a connection between two imported sites after the user confirms. Only call it when the user asks to save the connection.",
     effect: "irreversible",
