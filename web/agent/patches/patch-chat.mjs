@@ -37,7 +37,9 @@ const EDITS = {
     ["  resetHistory() {\n", "  resetHistory() {\n    globalThis.w3gentWrites?.clear();\n    this.declined?.clear();\n"],
     ["  async requestConsent(info) {\n    const decide = async () => {\n", '  async requestConsent(info) {\n    const decide = async () => {\n      if (this.declined?.has(info.peerOrigin)) return "decline";\n'],
     ['      return decision || "allow";\n', '      if (decision === "decline") (this.declined ||= new Set()).add(info.peerOrigin);\n      else (this.allowed ||= new Set()).add(info.peerOrigin);\n      return decision || "allow";\n'],
-    ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n    this.declined = new Set();\n    this.allowed = new Set();\n"],
+    ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n    this.declined = new Set();\n    this.allowed = new Set();\n" +
+      // The model has no clock: without this it guesses what "tomorrow" is, and a booking lands on the wrong day.
+      '    const ist = (days) => new Date(Date.now() + 19800000 + days * 86400000).toISOString().slice(0, 10);\n    if (userText) userText = `${userText}\\n\\n(Today is ${ist(0)} in India; tomorrow is ${ist(1)}.)`;\n'],
   ],
   // A model may give any reason for a missing answer, so what the person refused is stated by code.
   "ui.js": [
