@@ -13,7 +13,8 @@ import { hashId } from "./crypto.js";
 import { loopback } from "./capabilities.js";
 import { checkSiteFiles } from "./site-check.js";
 import { newPairId, pairPartner } from "./watch-pairs.js";
-import { parseCondition, evaluate, readFeedItem, validCadence, isStale, describe, CADENCES } from "./watch-core.js";
+import { parseCondition, evaluate, readFeedItem, validCadence, isStale, describe, CADENCES, OPS } from "./watch-core.js";
+import { parseShopUrl, shopFeedUrl, shopFeed, shopDescribe } from "./watch-sources.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const limit = (env, name, fallback) => Number(env?.[name] || fallback);
@@ -60,8 +61,141 @@ export function toWatch(r, nowMs = Date.now()) {
     stale: r.status === "active" && isStale(r.last_ok_at, r.cadence, nowMs),
     dueAt: r.due_at,
     createdAt: r.created_at,
-    describe: describe({ providerName: r.provider_name, itemValue: r.item_value, field: r.field, op: r.op, value: r.value }),
+    // 'declared' (the provider's own file) or 'woocommerce' (a shop that published nothing).
+    source: r.source || "declared",
+    pageUrl: r.page_url ?? null,
+    itemName: r.item_name ?? null,
+    currency: r.currency ?? null,
+    minorUnit: r.minor_unit ?? null,
+    describe: watchDescribe(r),
   };
+}
+
+// The words for a watch row: a shop watch in plain words with its currency, others as declared.
+export const watchDescribe = (r) =>
+  r.source === "woocommerce"
+    ? shopDescribe({ providerName: r.provider_name, itemName: r.item_name || r.item_value, field: r.field, op: r.op, value: r.value, currency: r.currency ?? null, unit: r.minor_unit ?? null })
+    : describe({ providerName: r.provider_name, itemValue: r.item_value, field: r.field, op: r.op, value: r.value });
+
+// Open 3: shops that published no W3GENT file, read from WooCommerce's public Store API.
+export const SHOP_LABEL = "Not declared by this shop";
+export const SHOP_RECEIPT = "No receipt: you finish on the shop's page.";
+const SHOP_KEYS = ["url", "field", "op", "value", "cadence"];
+const SHOP_CADENCES = [900, 3600];
+export const SHOP_ACTION = "woocommerce_product";
+const shopFields = { safe_fields: [{ name: "price", type: "number" }, { name: "in_stock", type: "integer" }] };
+const wwwToggle = (origin) => {
+  const u = new URL(origin);
+  u.hostname = u.hostname.startsWith("www.") ? u.hostname.slice(4) : "www." + u.hostname;
+  return u.origin;
+};
+// Shops that asked not to be watched: exact origins, comma-separated, in env BLOCKED_SHOP_ORIGINS.
+export const blockedShop = (env, origin) =>
+  String(env?.BLOCKED_SHOP_ORIGINS || "")
+    .split(",")
+    .map((s) => s.trim().replace(/\/$/, ""))
+    .filter(Boolean)
+    .some((o) => o === origin || o === wwwToggle(origin));
+
+function shopBody(b) {
+  if (!isObj(b) || Object.keys(b).some((k) => !SHOP_KEYS.includes(k))) return null;
+  if (typeof b.url !== "string" || b.url.length > 2000 || !["price", "in_stock"].includes(b.field) || !Object.hasOwn(OPS, b.op)) return null;
+  if (typeof b.value !== "number" || !Number.isFinite(b.value) || b.value < 0 || !SHOP_CADENCES.includes(b.cadence)) return null;
+  // Stock is in stock (1) or not (0), nothing in between.
+  if (b.field === "in_stock" && !(b.op === "equals" && (b.value === 0 || b.value === 1))) return null;
+  return b;
+}
+
+// Reads the product now. The shop's own declaration wins if it has one. A shop whose address
+// redirects to (or from) www is read there instead, once; no other redirect is followed.
+async function resolveShop(b, env) {
+  const page = parseShopUrl(b.url, { allowLoopback: loopback(env) });
+  if (!page) return err("not_a_product_page", 422);
+  if (blockedShop(env, page.origin)) return err("blocked", 403);
+  let origin = page.origin;
+  let got = await fetchFeed(shopFeedUrl({ origin, slug: page.slug }), env);
+  if (!got.ok && got.reason === "redirects" && !loopback(env)) {
+    const other = wwwToggle(origin);
+    const again = await fetchFeed(shopFeedUrl({ origin: other, slug: page.slug }), env);
+    if (again.ok) [origin, got] = [other, again];
+  }
+  const fetched = await fetchDeclaration(origin, { allowLoopback: loopback(env) });
+  if (fetched.status === "declared" && fetched.declaration.provider.origin === origin) return err("declared", 409);
+  if (!got.ok) return err("not_readable", 502);
+  const read = shopFeed(got.text, page.slug, origin);
+  if (!read.ok) return read.reason === "price_range" ? err("price_range", 422) : read.reason === "not_found" ? err("product_not_found", 422) : err("not_readable", 502);
+  const cond = parseCondition({ field: b.field, op: b.op, value: b.value }, shopFields);
+  if (!cond.ok) return err("invalid_watch", 400);
+  const item = readFeedItem(read.feed, "slug", page.slug, b.field);
+  if (!item.ok) return err("not_readable", 502);
+  const providerName = new URL(origin).host;
+  const trueNow = evaluate(cond.condition, item.value);
+  return {
+    draft: {
+      provider: { name: providerName, origin },
+      item: page.slug,
+      itemName: read.name,
+      pageUrl: read.pageUrl,
+      currency: read.currency,
+      field: cond.condition.field,
+      op: cond.condition.op,
+      value: cond.condition.value,
+      cadence: b.cadence,
+      current: { value: item.value, revision: null, sourceTime: null },
+      trueNow,
+      followupAction: null,
+      source: "woocommerce",
+      label: SHOP_LABEL,
+      receipt: SHOP_RECEIPT,
+      unit: read.unit,
+      describe: shopDescribe({ providerName, itemName: read.name, ...cond.condition, currency: read.currency, unit: read.unit }),
+    },
+    row: { origin, slug: page.slug, cond: cond.condition, item, trueNow, providerName, read, cadence: b.cadence },
+  };
+}
+
+async function shopDraft(db, ws, request, now, env) {
+  const b = shopBody(await request.json().catch(() => null));
+  if (!b) return err("invalid_watch", 400);
+  if (!(await draftAllowed(db, ws, now, env))) return err("rate_limited", 429);
+  const r = await resolveShop(b, env);
+  return r instanceof Response ? r : json({ ok: true, draft: r.draft });
+}
+
+async function shopCreate(db, ws, request, now, env) {
+  const b = shopBody(await request.json().catch(() => null));
+  if (!b) return err("invalid_watch", 400);
+  if (!(await draftAllowed(db, ws, now, env))) return err("rate_limited", 429);
+  const r = await resolveShop(b, env);
+  if (r instanceof Response) return r;
+  const { origin, slug, cond, item, trueNow, providerName, read, cadence } = r.row;
+  const same = await db
+    .prepare("SELECT * FROM watches WHERE workspace_id=? AND source='woocommerce' AND origin=? AND item_value=? AND field=? AND op=? AND value=? AND status IN ('active','paused') ORDER BY created_at LIMIT 1")
+    .bind(ws.id, origin, slug, cond.field, cond.op, cond.value)
+    .first();
+  if (same) {
+    if (same.status === "paused") {
+      await db.prepare("UPDATE watches SET status='active', due_at=? WHERE id=?").bind(now, same.id).run();
+      await recordActivity(db, ws.id, "watch.resumed", { watch: same.id }, now);
+    }
+    return json({ ok: true, existing: true, ...(same.status === "paused" ? { resumed: true } : {}), watch: toWatch(await own(db, ws, same.id), Date.parse(now)) });
+  }
+  const shops = await db.prepare("SELECT COUNT(*) AS n FROM watches WHERE workspace_id=? AND source='woocommerce'").bind(ws.id).first();
+  if (Number(shops.n) >= limit(env, "WS_MAX_SHOP_WATCHES", 5)) return err("too_many", 429);
+  const n = await db.prepare("SELECT COUNT(*) AS n FROM watches WHERE workspace_id=?").bind(ws.id).first();
+  if (Number(n.n) >= limit(env, "WS_MAX_WATCHES", 20)) return err("too_many_watches", 409);
+  if (!(await writeAllowed(db, ws, now, env))) return err("rate_limited", 429);
+  const id = "wat_" + hex(6);
+  const dueAt = new Date(Date.parse(now) + cadence * 1000).toISOString();
+  await db
+    .prepare(
+      "INSERT INTO watches(id, workspace_id, site_id, capability_id, origin, provider_name, action_name, followup_action, feed_url, item_key, item_value, field, op, value, cadence, status, last_match, last_value, last_revision, last_source_time, last_checked_at, last_ok_at, failures, due_at, created_at, source, page_url, item_name, currency, minor_unit) " +
+        "VALUES(?,?,'','',?,?,?,NULL,?,'slug',?,?,?,?,?,'active',?,?,NULL,NULL,?,?,0,?,?,'woocommerce',?,?,?,?)",
+    )
+    .bind(id, ws.id, origin, providerName, SHOP_ACTION, shopFeedUrl({ origin, slug }), slug, cond.field, cond.op, cond.value, cadence, trueNow ? 1 : 0, item.value, now, now, dueAt, now, read.pageUrl, read.name, read.currency, read.unit)
+    .run();
+  await recordActivity(db, ws.id, "watch.activated", { watch: id, origin, source: "woocommerce", condition: shopDescribe({ providerName, itemName: read.name, ...cond, currency: read.currency, unit: read.unit }).condition }, now);
+  return json({ ok: true, watch: toWatch(await own(db, ws, id), Date.parse(now)) });
 }
 // The single watch and its alert carry Drift Guard's fingerprints; the list doesn't (snapshots are big).
 const withDrift = (w, now) => {
@@ -382,6 +516,8 @@ export async function watchesRoute(db, ws, request, path, now, env = {}) {
   if (path === "/watches/external/draft" && m === "POST") return draft(db, ws, request, now, env, true);
   if (path === "/watches" && m === "POST") return create(db, ws, request, now, env, false);
   if (path === "/watches/external" && m === "POST") return create(db, ws, request, now, env, true);
+  if (path === "/watches/shop/draft" && m === "POST") return shopDraft(db, ws, request, now, env);
+  if (path === "/watches/shop" && m === "POST") return shopCreate(db, ws, request, now, env);
   if (path === "/watches" && m === "GET") {
     const rows = (await db.prepare("SELECT * FROM watches WHERE workspace_id=? ORDER BY created_at DESC").bind(ws.id).all()).results;
     const unread = await db.prepare("SELECT COUNT(*) AS n FROM watch_events WHERE workspace_id=? AND seen_at IS NULL").bind(ws.id).first();

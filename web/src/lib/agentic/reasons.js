@@ -120,6 +120,21 @@ export function reasonSentence(reason, detail, networkName) {
       return "The provider asks to be checked less often than that. Choose a longer interval.";
     case "too_many_watches":
       return "This workspace holds the maximum number of watches. Delete one first.";
+    // Open 3: watches on shops that published no W3GENT file.
+    case "not_a_product_page":
+      return "That isn't a shop's product page. Paste the address of one product, like https://shop.example/product/blue-mug/.";
+    case "declared":
+      return "This shop publishes its own watch file. Add it on Discover and watch it from its declared feed instead.";
+    case "not_readable":
+      return "This shop's data can't be read. It may not use WooCommerce, or it keeps its product data private.";
+    case "price_range":
+      return "This product comes in options at different prices, so there's no single price to watch. Open the option you want on the shop, if it has its own page.";
+    case "product_not_found":
+      return "The shop doesn't list that product publicly. Check the address on the shop's own page.";
+    case "too_many":
+      return "This workspace already watches 5 products on shops. Delete one first.";
+    case "blocked":
+      return "This shop has asked not to be watched by W3GENT.";
     case "watch_not_found":
       return "That watch isn't in this workspace any more.";
     case "feed_unavailable":

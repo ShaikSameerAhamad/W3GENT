@@ -32,6 +32,13 @@ export type Watch = {
   dueAt: string;
   createdAt: string;
   describe: { title: string; condition: string };
+  // Open 3: 'woocommerce' for a shop that published no W3GENT file, with its product page and name.
+  source?: "declared" | "woocommerce";
+  pageUrl?: string | null;
+  itemName?: string | null;
+  // The shop's currency code and how many decimals its prices have (shop watches only).
+  currency?: string | null;
+  minorUnit?: number | null;
   // Drift Guard's fingerprints from when it started (O2); only on the single watch and its alert.
   drift?: import("@/lib/agentic/drift.js").Drift | null;
 };
@@ -52,6 +59,10 @@ export const ERROR_WORDS: Record<string, string> = {
   invalid_feed: "the feed isn't valid JSON in the declared shape",
   item_not_found: "the item is no longer in the feed",
   field_missing: "the item no longer has that number",
+  // Open 3: a shop's product data.
+  not_readable: "the shop's product data can't be read",
+  price_range: "the product now has options at different prices",
+  blocked: "the shop asked not to be watched",
 };
 
 export const STATUS_WORDS: Record<string, string> = {
@@ -61,3 +72,16 @@ export const STATUS_WORDS: Record<string, string> = {
 };
 
 export const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "never");
+
+// Open 3: a shop watch, in words.
+export const SHOP_LABEL = "Not declared by this shop";
+export const SHOP_RECEIPT = "No receipt: you finish on the shop's page.";
+export const isShop = (w: { source?: string }) => w.source === "woocommerce";
+// A price as the shop shows it, the same as the Worker's push: "USD 19.50", "JPY 4999".
+export const shopMoney = (value: number, currency?: string | null, unit?: number | null) => {
+  const text = Number.isInteger(unit) && unit! >= 0 && unit! <= 4 ? Number(value).toFixed(unit!) : String(value);
+  return currency ? `${currency} ${text}` : text;
+};
+// A shop watch's number in words: "in stock", "out of stock", or the price with its currency.
+export const shopValue = (w: { field: string; currency?: string | null; minorUnit?: number | null }, value: number | null | undefined) =>
+  value === null || value === undefined ? "—" : w.field === "in_stock" ? (value ? "in stock" : "out of stock") : shopMoney(value, w.currency, w.minorUnit);
