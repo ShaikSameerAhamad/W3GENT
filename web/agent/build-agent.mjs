@@ -35,6 +35,8 @@ export function copyBrowserModules(webRoot) {
   const out = path.join(webRoot, "public", "w3gent");
   fs.mkdirSync(out, { recursive: true });
   for (const f of BROWSER_MODULES) fs.copyFileSync(path.join(SRC_AGENTIC, f), path.join(out, f));
+  // The sites chosen for the chat, read by get_partner_links (the runtime has its own copy).
+  fs.copyFileSync(fileURLToPath(new URL("./w3-sites.js", import.meta.url)), path.join(out, "w3-sites.js"));
 }
 
 export function renderManifest(templateText, origin) {

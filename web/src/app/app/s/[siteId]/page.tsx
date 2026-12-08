@@ -4,6 +4,7 @@ import SiteHeader from "@/components/site/SiteHeader";
 import Skeleton from "@/components/app/Skeleton";
 import { NextMoveBanner, CallableActions, HealthSummaryCard, VerifyCard } from "@/components/site/OverviewParts";
 import SiteAnalytics from "@/components/site/SiteAnalytics";
+import ChatSiteSwitch from "@/components/site/ChatSiteSwitch";
 
 // A site's Overview. For a site you verified: the one next move, its analytics (O2) and its health.
 // For a site you follow: how to verify it, then its public facts.
@@ -21,11 +22,13 @@ export default function SiteOverview() {
         <>
           <NextMoveBanner />
           <SiteAnalytics id={id} />
+          <ChatSiteSwitch />
           <HealthSummaryCard />
         </>
       ) : (
         <>
           <VerifyCard />
+          <ChatSiteSwitch />
           <div className="grid gap-4 desk:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
             <CallableActions />
             <HealthSummaryCard />

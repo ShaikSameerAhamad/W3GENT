@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import AgentPanel from "@/components/app/AgentPanel";
 import { apiJson } from "@/components/app/reuse";
 import { IconClose } from "@/components/shell/icons";
+import ChatCanAsk from "@/components/shell/ChatCanAsk";
 
 type Ask = { open: (question?: string) => void; close: () => void; isOpen: boolean };
 const AskContext = createContext<Ask | null>(null);
@@ -94,6 +95,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             <IconClose size={16} />
           </button>
         </div>
+        <ChatCanAsk onAdd={close} />
         <div className="min-h-0 flex-1">
           <AgentPanel embedded />
         </div>

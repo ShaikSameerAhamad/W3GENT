@@ -5,6 +5,7 @@
 // the user first. Drafts (prepare_*) only read.
 import { buildConnectionExport } from "./w3gent/export.js";
 import { shuffleWithSeed, applyFilters, orderSeed } from "./w3gent/order.js";
+import { chatSites } from "./w3gent/w3-sites.js";
 
 const object = (properties = {}, required = []) => ({ type: "object", properties, required, additionalProperties: false });
 const PARTNERS = [
@@ -124,10 +125,10 @@ export function registerActions(registry) {
   });
   registry.register({
     name: "get_partner_links",
-    description: "Give the public links of the partner sites W3GENT's agents can consult, to show the user with a partner's answer.",
+    description: "Give the public links of the partner sites W3GENT's agents can consult, including the sites the person chose for the chat, to show the user with a partner's answer.",
     effect: "read",
     inputSchema: object(),
-    execute: () => ({ ok: true, partners: PARTNERS }),
+    execute: () => ({ ok: true, partners: [...PARTNERS, ...chatSites().map((s) => ({ name: s.name, network: s.url, link: new URL(s.url).origin + "/" }))] }),
   });
   registry.register({
     name: "search_index",

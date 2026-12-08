@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import WatchCard from "@/components/app/WatchCard";
 import { apiJson } from "@/components/app/reuse";
-import { when, type Watch, type WatchEvent } from "@/components/app/watch";
+import { isShop, shopValue, when, type Watch, type WatchEvent } from "@/components/app/watch";
 
 // One watch and its alerts: each alert links to its page, where W3GENT rechecks before offering anything.
 export default function WatchPage() {
@@ -47,18 +47,25 @@ export default function WatchPage() {
             {data.events.map((e) => (
               <li key={e.id} data-testid="watch-event" className="rounded-md border border-divider p-3">
                 <Link href={`/app/watches/${data.watch.id}/event/${e.id}`} className="underline-offset-4 hover:underline">
-                  {data.watch.field} became {e.observed} at {when(e.createdAt)}
+                  {isShop(data.watch) ? `${data.watch.field === "in_stock" ? "It became" : "The price became"} ${shopValue(data.watch, e.observed)}` : `${data.watch.field} became ${e.observed}`} at {when(e.createdAt)}
                 </Link>
                 {e.seenAt ? <span className="ml-2 text-xs text-muted">seen</span> : <span className="ml-2 text-xs font-medium text-vermilion">new</span>}
                 <span className="block text-xs text-muted">
-                  Provider&apos;s update time {when(e.sourceTime)}
-                  {e.revision ? ` · revision ${e.revision}` : ""} · {e.pushedAt ? "notification sent" : "shown here (no notification yet)"}
+                  {isShop(data.watch) ? null : (
+                    <>
+                      Provider&apos;s update time {when(e.sourceTime)}
+                      {e.revision ? ` · revision ${e.revision}` : ""} ·{" "}
+                    </>
+                  )}
+                  {e.pushedAt ? "notification sent" : "shown here (no notification yet)"}
                 </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-muted">No alerts yet. You&apos;ll get one when {data.watch.describe.condition} becomes true after being false.</p>
+          <p className="text-muted">
+            {isShop(data.watch) ? `No alerts yet. You'll get one when it's ${data.watch.describe.condition}, once per change.` : `No alerts yet. You'll get one when ${data.watch.describe.condition} becomes true after being false.`}
+          </p>
         )}
       </section>
     </div>

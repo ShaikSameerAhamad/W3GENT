@@ -80,6 +80,9 @@ export const ALLOWED_ROUTES = [
   { method: "DELETE", pattern: new RegExp(`^sites/${SITE}/dashboard$`) },
   { method: "POST", path: "watches/external/draft", slow: true },
   { method: "POST", path: "watches/external", slow: true },
+  // Open 3: watches on shops that published no W3GENT file.
+  { method: "POST", path: "watches/shop/draft", slow: true },
+  { method: "POST", path: "watches/shop", slow: true },
   { method: "GET", pattern: /^watches\/wat_[0-9a-f]{12}\/events\/wev_[0-9a-f]{12}$/ },
   { method: "POST", pattern: /^watches\/wat_[0-9a-f]{12}\/events\/wev_[0-9a-f]{12}\/seen$/ },
   // O2: owner analytics and the watcher area.

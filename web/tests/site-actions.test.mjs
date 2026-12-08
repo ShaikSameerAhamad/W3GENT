@@ -286,3 +286,18 @@ test("a partner shop can be named; its address comes from the network's own labe
   await collect().get("find_watchable").execute({ provider: "voltparts" });
   assert.equal(asked[1], "/api/public/watchable?items=1&origin=" + encodeURIComponent(A.origin));
 });
+
+test("get_partner_links gives VoltParts, Mendwell and each site chosen for the chat", async () => {
+  const data = new Map([["w3gent.chatSites", JSON.stringify([{ name: "book_barn", url: "https://books.example/front" }, { name: "bad", url: "javascript:x" }])]]);
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, String(v)) } });
+  try {
+    const out = await collect().get("get_partner_links").execute({});
+    assert.deepEqual(out.partners, [
+      { name: "VoltParts", network: "https://voltparts-agentic.vercel.app/parts_supply", link: "https://voltparts-agentic.vercel.app/" },
+      { name: "Mendwell", network: "https://mendwell-agentic.vercel.app/repair_service", link: "https://mendwell-agentic.vercel.app/" },
+      { name: "book_barn", network: "https://books.example/front", link: "https://books.example/" },
+    ]);
+  } finally {
+    delete globalThis.localStorage;
+  }
+});

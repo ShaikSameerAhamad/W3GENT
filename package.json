@@ -7,6 +7,6 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test \"tests/*.test.mjs\" && npm --prefix worker test && npm --prefix web test"
+    "test": "node --test \"tests/*.test.mjs\" \"community/runtime-fixes/*.test.mjs\" && npm --prefix worker test && npm --prefix web test"
   }
 }

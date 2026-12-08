@@ -176,6 +176,15 @@ export default function Docs() {
           <Link className="underline" href="/watchable">Make your site watchable</Link> writes the file for you and tests it, with no account. The same test runs from a terminal with <span className="font-mono">community/watchable/cli.mjs</span>. The optional <span className="font-mono">{"<w3gent-watch>"}</span> button opens W3GENT, where the visitor confirms the watch; your site gets no visitor details.
         </p>
       </section>
+      <section id="shop-watches" className="space-y-2">
+        <h2 className="font-semibold">Watching a shop that declared nothing</h2>
+        <p className="text-muted">
+          You can paste a product page from a WooCommerce shop and watch its price or whether it&apos;s in stock. W3GENT&apos;s server reads only that one product from the shop&apos;s public Store API, at most every 15 minutes. These watches are labelled &quot;Not declared by this shop&quot;: the shop didn&apos;t publish this data for W3GENT. An alert links to the shop&apos;s own page, where you check it and finish. There is no action and no receipt. W3GENT refuses products with options or price ranges, and anything it can&apos;t read clearly. A shop that declares itself is always watched through its own file instead.
+        </p>
+        <p className="text-muted">
+          Run a shop and don&apos;t want this? <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/issues/new?title=Block%20my%20shop">Open an issue</a> with your shop&apos;s address; once it&apos;s blocked, every watch of it is withdrawn and no new one can start. Or publish <span className="font-mono">/.well-known/w3gent.json</span> (see <a className="underline" href="#watchable">Making a feed watchable</a>): then W3GENT uses only what you declare.
+        </p>
+      </section>
       <section id="called-by-others" className="space-y-2">
         <h2 className="font-semibold">Calling W3GENT from your site</h2>
         <p className="text-muted">
