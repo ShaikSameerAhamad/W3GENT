@@ -105,6 +105,13 @@ const EDITS = {
         "  }\n" +
         "  // Publisher opt-in: expose selected website actions as model tools. websiteToolRefusal\n",
     ],
+    // The front agent hands over to the network specialist only if it knows the chosen sites are there,
+    // so their names are added to that agent's description by code, not written into a prompt.
+    [
+      "      toolSchemas.push(schemaFor(name, c.spec.function));\n",
+      '      const chosenNames = ctx.isTop && c.ref === "network_specialist" ? chatSites().map((s) => s.name) : [];\n' +
+        "      toolSchemas.push(schemaFor(name, chosenNames.length ? { ...c.spec.function, description: `${c.spec.function?.description || \"\"} It can also ask the sites the person chose: ${chosenNames.join(\", \")}.` } : c.spec.function));\n",
+    ],
     // The consent card shows a chosen site the whole request: an earlier reply could have steered it.
     ['kind: "network", peerLabel: entry.label || host, peerOrigin: host, requestText, est,', 'kind: "network", peerLabel: entry.label || host, peerOrigin: host, requestText, est, full: entry.chosen === true,'],
     // A chosen site's change is confirmed on W3GENT's page first, then in that site's own window.

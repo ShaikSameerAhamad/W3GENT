@@ -200,3 +200,14 @@ test("Always allow is not offered or remembered for a chosen site, whose whole r
   assert.equal(asked, 5);
   assert.ok(readFileSync(join(runtime, "ui.js"), "utf8").includes('(info.full ? "" : `<button data-d="always">Always allow</button>`) +'));
 });
+
+test("the front agent is told, by code, which chosen sites the network specialist can ask", { skip }, async () => {
+  const { buildToolTable } = await runnerModule();
+  const spec = { function: { description: "Consults VoltParts and Mendwell.", parameters: { type: "object", properties: {} } } };
+  const ctx = { ...toolCtx(true), network: { ...toolCtx(true).network, classifyTool: (ref) => ({ kind: "agent", ref, spec }) } };
+  const described = async () => JSON.stringify((await buildToolTable(ctx, { name: "front_coordinator", tools: ["network_specialist"] }, [], null)).toolSchemas);
+  useChosen(CHOSEN.slice(0, 2));
+  assert.match(await described(), /It can also ask the sites the person chose: Book Barn, Second Front\./);
+  useChosen([]);
+  assert.doesNotMatch(await described(), /person chose/);
+});
