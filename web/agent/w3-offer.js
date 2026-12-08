@@ -2,8 +2,9 @@
 // something. It does not depend on the model drawing anything. It reads shapes (slots, services, parts),
 // not any particular shop.
 const NO_BOOKING = /\b(do not|don't|dont)\s+(book|reserve|buy|order)/i;
-const INFO = /^\s*(how (many|much)|does\b|do you\b|is there\b|what is\b|what's\b|compare\b|thanks|thank you)/i;
-const TIMES = /\b(what|which|any|free|open|available)\b[^.?!]*\b(times?|slots?)\b|\b(times?|slots?)\b[^.?!]*\b(free|open|available)\b/i;
+const INFO = /^\s*(how (many|much|mny)|does\b|do you\b|is there\b|what is\b|what's\b|compare\b|thanks|thank you)/i;
+// Any mention of times or slots, in English or Hinglish ("kal slot hai kya").
+const TIMES = /\b(times?|slots?)\b/i;
 const BOOK = /\b(book|appointment|schedule|repair me|get .* repaired|fix my)\b/i;
 const BUY = /\b(buy|reserve|order|purchase)\b|\bi (want|need)\b(?!.*\b(book|repair|know)\b)/i;
 

@@ -37,3 +37,7 @@ test("the agent's own card wins; otherwise the shop's data is offered", () => {
   assert.deepEqual(present(form, "Which date?", { request: "Book a repair", reads: [services] }), form);
   assert.equal(present(null, "Here are the times.", { request: "what times are free?", reads: [slots] }).components[0].title, "Pick a time");
 });
+
+test("a Hinglish question about a slot gets the free times too", () => {
+  assert.deepEqual(titles(offer("Mendwell me kal battery change ka slot hai kya?", [slots])), ["09:30 on 2026-12-09", "16:30 on 2026-12-09"]);
+});

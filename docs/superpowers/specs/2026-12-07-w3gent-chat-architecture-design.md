@@ -1,4 +1,6 @@
-# Chat built on tools, not prompts (design, 7 Dec 2026; awaiting the owner)
+# Chat built on tools, not prompts (design, 7 Dec 2026; the own-screen part was rejected)
+
+**Decision, 8 Dec (owner):** keep the runtime's own chat screen, as the official guide mounts it; its consent and write review stay. Kept from this design: short prompts, rules in code, cards from tool results through the runtime's own widgets, and the live evaluation.
 
 **Why:** today facts, rules and UI live in long system prompts, plus 10 build-time patches to the runtime's chat UI. The free model often ignores the prompts, and the UI looks like a developer console.
 

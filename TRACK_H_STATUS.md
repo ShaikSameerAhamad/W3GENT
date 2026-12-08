@@ -172,3 +172,7 @@ Redeployed 2026-12-07 (web). Same eight sentences: still no UI, and Mendwell or 
 Live after the front-agent fix: stock, booking, comparison and watch sentences all reached the shops (4 of 4); the watch got as far as W3GENT's confirmation with the right SKU (SCR-PXL7A-01), where the test cancelled it.
 
 Pickers deployed 2026-12-07; smoke-live passed on retry. Eight live sentences, one run each: UI appeared for free times, booking a repair (form), buying when sold out (restock choice) and when in stock (quantities); facts, thanks, comparison and a yes/no service question stayed plain text. The comparison took 216 s (the test tab was in the background) and returned no repair cost.
+
+## 2026-12-08: keep the runtime's chat (not deployed)
+
+The own chat screen was dropped before commit. Prompts shortened (about 500 to 900 characters each), token estimates and the actions list hidden, consent cards compact (destination and request still shown before the choice), choices drawn side by side, Hinglish slot questions covered. 135 browser and all unit tests pass. Not yet checked live.
