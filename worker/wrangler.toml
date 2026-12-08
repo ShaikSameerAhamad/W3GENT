@@ -17,7 +17,7 @@ migrations_dir = "migrations"
 [vars]
 FREE_LLM_ENABLED = "true"
 FREE_MODELS = "nvidia/nemotron-3.5-super-vl-120b-a12b"
-LLM_IP_10MIN = "120"
+LLM_IP_10MIN = "300"
 LLM_IP_DAY = "900"
 LLM_SITE_DAY = "9000"
 LLM_UPSTREAM = "https://integrate.api.nvidia.com/v1/chat/completions"

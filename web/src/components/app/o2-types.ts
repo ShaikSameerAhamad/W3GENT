@@ -22,7 +22,7 @@ export type Receipt = {
   provider: string;
   origin: string;
   actionName: string;
-  via: "share" | "watch";
+  via: "share" | "watch" | "chat";
   startedFrom: string | null;
   // The watched field, for a receipt from an alert.
   field: string | null;

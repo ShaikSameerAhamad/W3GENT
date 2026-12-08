@@ -141,3 +141,46 @@ Measured: a free-model reply ended with `length` at the 1,024-token cap, and one
 Deployed 2026-12-05 (w3gent-api dcd57e11, w3gent-voltparts-api a5d6efd2, w3gent-mendwell-api f158e113, web, both shop sites); both smoke checks passed. Ten live runs of the two-shop question: 5 full answers (24-39 s), 5 not: the agent claimed a shop had to be imported first, or the query timed out. No unwanted forms in any run. A fix to the specialist's instructions is committed, not deployed.
 
 Partner fix deployed 2026-12-05 (web). Ten live runs on a fresh page: 10 of 10 full answers from both shops, 21-78 s (median about 40), no booking card. An earlier first run after the deploy opened a Mendwell booking card although the question said not to book (nothing was booked: the card needs a click), and left unanswered it blocked the next messages, even after "New chat". Both are open.
+
+## 2026-12-05: trip page (branch feat/trip-page, not deployed)
+
+/app/trip: connect, check, ask both shops, wait for the real sold-out screen, book, reuse. Agents are told never to book unless asked. One fresh review; its findings fixed. The trip has not been run end to end against the live shops.
+
+Deployed 2026-12-05 (w3gent-api 34781bc6, web, both shop sites); both smoke checks passed. Run once on production: both shops connected, 9 of 9 file checks each, public data read (screen 0 in stock, ₹2,490; next slot in 1 day), the agents answered from both shops in 43 s, a wait on SCR-PXL7A-01 started, and the booking request listed Mendwell's free times and asked which (63 s). Not run: the booking window and receipt, the alert (needs a real restock), and step 6.
+
+## 2026-12-05: fixes from the owner's chat test (branch feat/trip-page, not deployed)
+
+A chat will not do the same booking or reservation twice; Decline is not asked again in that turn and is reported as not allowed; chat bookings with the shop's check link are kept in Receipts ("Made in the agent chat"); agents are told to state only what shops return and to ask one question at a time; the wait screen no longer calls the real screen "demo". The consent card already offers "Always allow". Not yet tried live.
+
+Deployed 2026-12-07 (w3gent-api a5e0e9cf, web); smoke-live passed. Live decline test: the shop was asked once, but the agent still claimed it was not imported. The refusal is now stated by the app's own code; committed, not deployed. The double-booking guard and chat receipts are not tried live (they need the shop's window).
+
+Deployed 2026-12-07 (web); smoke-live passed, 135 browser tests passed. Live: "tomorrow" resolved to 2026-12-08, and after Decline the app said the shop was not contacted (asked once).
+
+## 2026-12-07: owner's second chat test
+
+Verified on the servers: VP-8C0EAF92 and MW-7416FC36 are real and were kept in Receipts as chat bookings. The agent later called them not real. Fix: the app tells the agent which references were confirmed in this chat. A second "Continue?" card in the shops' flow.js is removed. Committed, not deployed.
+
+## 2026-12-07: UI when needed, warmer voice, restock watch from chat (not deployed)
+
+Agents first decide whether a reply needs UI; the app adds time choices only when free times are unambiguous and drops yes/no-only cards. The chat can watch a shop's number without importing it, takes item keys from the shop's feed, and says so instead of starting when it is already available. One fresh review; findings fixed. 135 browser and all unit tests pass. How the free model behaves is not yet measured.
+
+Deployed 2026-12-07 (w3gent-api 6b94e4a3, web, both shops); both smoke checks passed on retry. Eight live sentences: no UI appeared at all; VoltParts was twice called not imported; no watch was started. Cause of the missing UI: the model writes forms as {type, fields[]}, which the runtime rejects. A translator for that shape and clearer partner rules are committed (135 browser and all unit tests pass), not deployed.
+
+Redeployed 2026-12-07 (web). Same eight sentences: still no UI, and Mendwell or VoltParts was called missing in 3 of 8. Traced: W3GENT's front agent had all workspace tools and answered with them itself, never reaching the specialist that talks to the shops. Fix (the front agent gets no workspace tools) committed; 135 browser and all unit tests pass; not deployed.
+
+2026-12-07: front-agent fix deployed. Pickers built from what a site returned (free times, services, quantities within stock, a restock watch when sold out), shown only when the person is choosing; 135 browser and all unit tests pass; not deployed.
+Live after the front-agent fix: stock, booking, comparison and watch sentences all reached the shops (4 of 4); the watch got as far as W3GENT's confirmation with the right SKU (SCR-PXL7A-01), where the test cancelled it.
+
+Pickers deployed 2026-12-07; smoke-live passed on retry. Eight live sentences, one run each: UI appeared for free times, booking a repair (form), buying when sold out (restock choice) and when in stock (quantities); facts, thanks, comparison and a yes/no service question stayed plain text. The comparison took 216 s (the test tab was in the background) and returned no repair cost.
+
+## 2026-12-08: keep the runtime's chat (not deployed)
+
+The own chat screen was dropped before commit. Prompts shortened (about 500 to 900 characters each), token estimates and the actions list hidden, consent cards compact (destination and request still shown before the choice), choices drawn side by side, Hinglish slot questions covered. 135 browser and all unit tests pass. Not yet checked live.
+
+Deployed 2026-12-08 (web). 16 live chat cases: 12 passed in the first run, 3 failed on our own limit of 120 AI calls per 10 minutes and passed on rerun (15 of 16); the comparison answers as text, not a card. Shorter buttons and the permission card colour are committed, not deployed.
+
+2026-12-08: replies no longer repeat the buttons or print item codes; free AI limit 300 calls per IP per 10 minutes (900 a day). Unit and chat browser tests pass; deployed. Not re-run live at the owner's request.
+
+2026-12-08: the UI-drawing tool and its instructions go only to the front agent; the date is attached to tools that take one and words like "tomorrow" are resolved in code (no longer typed into messages); partner shops are named and their addresses looked up in code. 135 browser and all unit tests pass. Not deployed; speed not re-measured.
+
+Deployed 2026-12-08; smoke-live passed. Live timings, one run each: stock question 19 s / 6 calls → 17 s / 7 calls; free times 43 s / 10 calls → 23 s / 8 calls. "Tomorrow" resolved to 9 Dec with the picker. The reply wrote times as 9:30 AM, so those lines were not removed from the text.

@@ -160,11 +160,42 @@ async function siteShares(db, ws, siteId) {
   return json({ ok: true, shares: rows.results.map((r) => toShare(r, { withToken: false })) });
 }
 
+const PARTNERS = new Set(["https://voltparts-agentic.vercel.app", "https://mendwell-agentic.vercel.app"]);
+
+async function chatAttempt(db, ws, b, now, env) {
+  let origin = null;
+  try {
+    const u = new URL(b.origin);
+    if (u.origin === b.origin && /^https?:$/.test(u.protocol)) origin = u.origin;
+  } catch {}
+  const verifyUrl = origin ? keepVerifyUrl(b.verifyUrl, origin, env) : null;
+  const valid =
+    verifyUrl && b.status === "confirmed" && typeof b.action === "string" && /^[A-Za-z][\w-]{0,79}$/.test(b.action) &&
+    typeof b.providerReference === "string" && REFERENCE.test(b.providerReference) &&
+    (b.summary === undefined || (typeof b.summary === "string" && b.summary.length <= 200));
+  if (!valid) return err("invalid_attempt", 400);
+  // Only a shop this workspace added, or one of W3GENT's two built-in partners.
+  if (!PARTNERS.has(origin) && !(await db.prepare("SELECT 1 AS x FROM sites WHERE workspace_id=? AND origin=? LIMIT 1").bind(ws.id, origin).first())) return err("unknown_site", 403);
+  const prior = await db.prepare("SELECT 1 AS x FROM action_attempts WHERE workspace_id=? AND origin=? AND provider_reference=? LIMIT 1").bind(ws.id, origin, b.providerReference).first();
+  if (prior) return err("already_attempted", 409);
+  const day = utcDay(Date.parse(now));
+  if (!(await hit(db, `wattempt:${day}`, ws.id, limit(env, "WS_ATTEMPTS_DAY", 200), day)).ok) return err("rate_limited", 429);
+  const id = "att_" + hex(6);
+  await db
+    .prepare("INSERT INTO action_attempts(id, workspace_id, share_id, watch_event_id, origin, action_name, status, provider_reference, summary, created_at, verify_url) VALUES(?,?,NULL,NULL,?,?,'confirmed',?,?,?,?)")
+    .bind(id, ws.id, origin, b.action, b.providerReference, b.summary ?? null, now, verifyUrl)
+    .run();
+  await recordActivity(db, ws.id, "action.attempt", { action: b.action, origin, status: "confirmed", via: "chat", reference: b.providerReference }, now);
+  return json({ ok: true, attempt: { id, origin, status: "confirmed", providerReference: b.providerReference } });
+}
+
 async function attempt(db, ws, request, now, env) {
   const b = await request.json().catch(() => null);
   // An outcome comes from a share (embed or full-page) or from a watch alert of this workspace: exactly one.
   const fromShare = isObj(b) && b.shareToken !== undefined;
   const fromWatch = isObj(b) && b.watchEventId !== undefined;
+  // A booking made in W3GENT's own chat: kept only with the shop's own check link, which proves it later.
+  if (isObj(b) && b.chat === true) return chatAttempt(db, ws, b, now, env);
   const valid =
     isObj(b) &&
     fromShare !== fromWatch &&
@@ -197,8 +228,8 @@ async function attempt(db, ws, request, now, env) {
     .bind(id, ws.id, share?.id ?? null, event?.id ?? null, source.origin, source.action_name, b.status, b.providerReference ?? null, b.summary ?? null, now, keepVerifyUrl(b.verifyUrl, source.origin, env), b.evidence ? JSON.stringify(b.evidence) : null)
     .run();
   // A demo wait has done its job once its reservation is confirmed: a later restock of that
-  // shared demo part must not alert this person again.
-  if (event && b.status === "confirmed") await db.prepare("UPDATE watches SET status='paused' WHERE id=(SELECT watch_id FROM watch_events WHERE id=?) AND workspace_id=? AND item_value LIKE 'DEMO-%'").bind(event.id, ws.id).run();
+  // shared demo part must not alert this person again. The same for the trip's screen.
+  if (event && b.status === "confirmed") await db.prepare("UPDATE watches SET status='paused' WHERE id=(SELECT watch_id FROM watch_events WHERE id=?) AND workspace_id=? AND (item_value LIKE 'DEMO-%' OR item_value='SCR-PXL7A-01')").bind(event.id, ws.id).run();
   // An alert's write outcome is a call through W3GENT; a share's is counted by its embed event already.
   if (event && b.status !== "failed") await countCall(db, { base: source.origin, caller: W3GENT_CALLER, actionName: source.action_name, channel: "alert", outcome: b.status }, now);
   await recordActivity(db, ws.id, "action.attempt", { action: source.action_name, origin: source.origin, status: b.status, via: share ? "share" : "watch", ...(b.providerReference ? { reference: b.providerReference } : {}) }, now);

@@ -9,7 +9,7 @@ const SHOP = "https://voltparts-agentic.vercel.app";
 
 test("the examples point at the two demo providers unless the build says otherwise", () => {
   const d = waitExamples({});
-  assert.deepEqual(d.map((x) => [x.id, x.provider]), [["part", SHOP], ["slot", "https://mendwell-agentic.vercel.app"]]);
+  assert.deepEqual(d.map((x) => [x.id, x.provider]), [["part", SHOP], ["slot", "https://mendwell-agentic.vercel.app"], ["screen", SHOP]]);
   assert.equal(waitExamples({ shop: "http://127.0.0.1:8802" })[0].provider, "http://127.0.0.1:8802");
   for (const x of d) assert.ok(x.title && x.field && x.op && Number.isFinite(x.value));
 });

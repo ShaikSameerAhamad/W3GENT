@@ -147,7 +147,7 @@ test("a reservation from an alert lands in Receipts, checks valid with the provi
 
 test("export downloads w3gent-receipts.json with the receipt", async ({ page }) => {
   await page.goto("/app/receipts");
-  const empty = page.getByText("No receipts yet. When you act on an alert or a share link, the provider's receipt lands here.");
+  const empty = page.getByText("No receipts yet. When you act in the agent chat, on an alert or on a share link, the provider's receipt lands here.");
   const exportButton = page.getByRole("button", { name: "Export" });
   await expect(empty.or(exportButton).first()).toBeVisible();
   if (await empty.isVisible()) {

@@ -379,7 +379,7 @@ html:has([data-app-header]) {
   background: var(--ns-panelbg);
   color: var(--ns-fg);
 }
-#w3gent-agent :is(.ns-consent, .ns-node.origin) {
+#w3gent-agent .ns-node.origin {
   background: #2a2110;
   color: var(--ns-fg);
 }
@@ -412,4 +412,38 @@ html:has([data-app-header]) {
   body[data-tour-open] main {
     padding-bottom: 200px;
   }
+}
+
+/* W3GENT's dressing of the runtime's chat, through its own classes. The destination and request stay
+   visible until the person decides, as the spec asks; after that the card folds to one line. */
+#w3gent-agent .ns-action-status {
+  display: none;
+}
+#w3gent-agent .ns-consent {
+  background: var(--ns-panelbg);
+  border: 1px solid var(--ns-border);
+  padding: 10px 12px;
+  font-size: 13px;
+}
+#w3gent-agent .ns-consent-sub {
+  margin-bottom: 4px;
+}
+#w3gent-agent .ns-consent:has(.ns-consent-done) :is(.ns-consent-req, .ns-consent-sub) {
+  display: none;
+}
+#w3gent-agent .ns-consent-done {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ns-muted);
+}
+#w3gent-agent .ns-widget {
+  width: 100%;
+  border-top-width: 1px;
+}
+#w3gent-agent .ns-w-choices {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+#w3gent-agent .ns-w-choice {
+  flex: 1 1 130px;
 }

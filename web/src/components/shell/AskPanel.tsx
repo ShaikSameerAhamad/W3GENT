@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import AgentPanel from "@/components/app/AgentPanel";
+import { apiJson } from "@/components/app/reuse";
 import { IconClose } from "@/components/shell/icons";
 
 type Ask = { open: (question?: string) => void; close: () => void; isOpen: boolean };
@@ -44,6 +45,21 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   const close = useCallback(() => {
     setOpen(false);
     requestAnimationFrame(() => opener.current?.focus?.());
+  }, []);
+  // A booking or reservation made in the chat is kept in Receipts, with the shop's own check link.
+  useEffect(() => {
+    const keep = (e: Event) => {
+      const { origin, action, result } = (e as CustomEvent).detail ?? {};
+      if (!result?.reference || !result?.verifyUrl) return;
+      // apiJson makes the workspace if needed and retries.
+      void apiJson("/api/action-attempts", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chat: true, origin, action, status: "confirmed", providerReference: String(result.reference), summary: String(result.summary ?? "").slice(0, 200), verifyUrl: String(result.verifyUrl) }),
+      });
+    };
+    window.addEventListener("w3gent:receipt", keep);
+    return () => window.removeEventListener("w3gent:receipt", keep);
   }, []);
   useEffect(() => {
     if (!isOpen) return;
