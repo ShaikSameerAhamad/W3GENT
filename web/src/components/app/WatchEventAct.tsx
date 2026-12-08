@@ -8,7 +8,7 @@ import { reasonSentence } from "@/lib/agentic/reasons.js";
 import { driftCheck, type DriftResult } from "@/lib/agentic/drift.js";
 import { loadRuntimeModules } from "@/lib/agentic/inspect.js";
 import { apiJson, loadWindowedBridgeClient, type Capability } from "@/components/app/reuse";
-import { when, type Watch, type WatchEvent } from "@/components/app/watch";
+import { SHOP_LABEL, SHOP_RECEIPT, isShop, shopCondition, shopValue, when, type Watch, type WatchEvent } from "@/components/app/watch";
 
 type Ask = (origin: string, purpose: string) => Promise<boolean>;
 const hostOf = (origin: string) => {
@@ -30,7 +30,39 @@ const RECHECK_PROBLEMS: Record<string, string> = {
 // follow-up action in the provider's own window. The outcome is kept in this workspace; a lost
 // answer is "unknown" and this page offers no second attempt.
 // `simple` is the waiting journey's view: one button and plain words; the checks are the same.
-export default function WatchEventAct({ watch: w, event: ev, followup, ask, simple, onDone, onGone }: { watch: Watch; event: WatchEvent; followup: Capability | null; ask: Ask; simple?: boolean; onDone?: (r: WriteResult) => void; onGone?: () => void }) {
+type Props = { watch: Watch; event: WatchEvent; followup: Capability | null; ask: Ask; simple?: boolean; onDone?: (r: WriteResult) => void; onGone?: () => void };
+
+export default function WatchEventAct(props: Props) {
+  return isShop(props.watch) ? <ShopEventAct watch={props.watch} event={props.event} /> : <DeclaredEventAct {...props} />;
+}
+
+// A shop that published no W3GENT file: W3GENT read the shop's public product data, so the shop's own
+// page is the source of truth. No recheck here, no action and no receipt: the visitor finishes there.
+function ShopEventAct({ watch: w, event: ev }: { watch: Watch; event: WatchEvent }) {
+  const host = hostOf(w.pageUrl ?? w.provider.origin);
+  return (
+    <div className="space-y-4 text-sm">
+      <section className="space-y-2 rounded-lg border border-divider bg-surface p-4">
+        <p data-testid="shop-label" className="text-xs font-semibold tracking-wide text-warn uppercase">
+          {SHOP_LABEL}
+        </p>
+        <h1 className="text-lg font-semibold">{w.describe.title}</h1>
+        <p data-testid="alert-evidence">
+          {shopCondition(w)}: it became {shopValue(w.field, ev.observed)} when W3GENT&apos;s server checked at {when(ev.createdAt)}.
+        </p>
+        <p className="text-xs text-muted">This shop didn&apos;t declare this data, and a match is not a reservation. Check it on the shop&apos;s own page.</p>
+        <p data-testid="shop-receipt" className="text-xs text-muted">
+          {SHOP_RECEIPT}
+        </p>
+        <a data-testid="shop-open" href={w.pageUrl ?? w.provider.origin} target="_blank" rel="noopener noreferrer" className="ws-btn inline-block px-4 py-2">
+          Open on {host}
+        </a>
+      </section>
+    </div>
+  );
+}
+
+function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, onGone }: Props) {
   const [state, setState] = useState<{ ok: true; value: number; trueNow: boolean; sourceTime: string | null; revision: string | null } | { ok: false; reason: string } | null>(null);
   // Drift Guard: the provider's files against the watch's fingerprints (null while it checks).
   const [drift, setDrift] = useState<DriftResult | null>(null);

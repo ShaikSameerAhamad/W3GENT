@@ -9,7 +9,8 @@ import WatchComposer from "@/components/app/WatchComposer";
 import WatchCard from "@/components/app/WatchCard";
 import { useConsent } from "@/components/app/useConsent";
 import { apiJson, type Capability } from "@/components/app/reuse";
-import type { Watch } from "@/components/app/watch";
+import ShopWatchComposer from "@/components/app/ShopWatchComposer";
+import { isShop, type Watch } from "@/components/app/watch";
 
 // A capability can be watched when its provider's own declaration says so (a `watch` block on a read).
 const watchable = (c: Capability) => Boolean(c.watch) && c.basis === "declared" && c.effect === "read";
@@ -63,7 +64,7 @@ function Watches() {
           </div>
         ) : (
           <p className="text-sm text-muted">
-            No site in this workspace declares a feed that can be watched yet. Open one of <Link href="/app" className="underline">your sites</Link>, or add one on <Link href="/app/discover" className="underline">Discover</Link>, and read what it lets other sites call on its Actions &amp; kit page first.
+            No site in this workspace declares a feed that can be watched yet. Open one of <Link href="/app" className="underline">your sites</Link>, or add one on <Link href="/app/discover" className="underline">Discover</Link>, and read what it lets other sites call on its Actions &amp; kit page first. Or watch a product on any WooCommerce shop below.
           </p>
         )}
         {cap ? (
@@ -77,6 +78,7 @@ function Watches() {
             }}
           />
         ) : null}
+        <ShopWatchComposer full={(watches ?? []).filter(isShop).length >= 5} onActivated={() => void load()} />
       </section>
 
       {new Set(caps.map((c) => c.providerName)).size > 1 ? (
@@ -90,7 +92,7 @@ function Watches() {
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Your watches</h2>
-        {watches?.length ? watches.map((w) => <WatchCard key={w.id} watch={w} partner={w.pairId ? watches.find((x) => x.pairId === w.pairId && x.id !== w.id) : undefined} onChanged={() => void load()} />) : watches ? <p className="text-sm text-muted">No watches yet. Open a site that publishes a watchable feed and start one here.</p> : <div className="ws-panel p-5"><Skeleton lines={3} /></div>}
+        {watches?.length ? watches.map((w) => <WatchCard key={w.id} watch={w} partner={w.pairId ? watches.find((x) => x.pairId === w.pairId && x.id !== w.id) : undefined} onChanged={() => void load()} />) : watches ? <p className="text-sm text-muted">No watches yet. Open a site that publishes a watchable feed, or paste a shop&apos;s product page above.</p> : <div className="ws-panel p-5"><Skeleton lines={3} /></div>}
       </section>
     </div>
   );

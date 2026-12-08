@@ -32,6 +32,10 @@ export type Watch = {
   dueAt: string;
   createdAt: string;
   describe: { title: string; condition: string };
+  // Open 3: 'woocommerce' for a shop that published no W3GENT file, with its product page and name.
+  source?: "declared" | "woocommerce";
+  pageUrl?: string | null;
+  itemName?: string | null;
   // Drift Guard's fingerprints from when it started (O2); only on the single watch and its alert.
   drift?: import("@/lib/agentic/drift.js").Drift | null;
 };
@@ -52,6 +56,10 @@ export const ERROR_WORDS: Record<string, string> = {
   invalid_feed: "the feed isn't valid JSON in the declared shape",
   item_not_found: "the item is no longer in the feed",
   field_missing: "the item no longer has that number",
+  // Open 3: a shop's product data.
+  not_readable: "the shop's product data can't be read",
+  price_range: "the product now has options at different prices",
+  blocked: "the shop asked not to be watched",
 };
 
 export const STATUS_WORDS: Record<string, string> = {
@@ -61,3 +69,12 @@ export const STATUS_WORDS: Record<string, string> = {
 };
 
 export const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "never");
+
+// Open 3: a shop watch, in words.
+export const SHOP_LABEL = "Not declared by this shop";
+export const SHOP_RECEIPT = "No receipt: you finish on the shop's page.";
+export const isShop = (w: { source?: string }) => w.source === "woocommerce";
+const OP_WORDS: Record<string, string> = { lt: "below", lte: "at or below", equals: "exactly", gte: "at or above", gt: "above" };
+// A shop watch's number in words: "in stock", "out of stock", or the price.
+export const shopValue = (field: string, value: number | null | undefined) => (value === null || value === undefined ? "—" : field === "in_stock" ? (value ? "in stock" : "out of stock") : String(value));
+export const shopCondition = (w: { field: string; op: string; value: number }) => (w.field === "in_stock" ? (w.value ? "back in stock" : "out of stock") : `price ${OP_WORDS[w.op] ?? w.op} ${w.value}`);

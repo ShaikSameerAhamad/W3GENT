@@ -3,12 +3,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
 import { apiJson } from "@/components/app/reuse";
-import { CADENCE_WORDS, ERROR_WORDS, STATUS_WORDS, when, type Watch } from "@/components/app/watch";
+import { CADENCE_WORDS, ERROR_WORDS, SHOP_LABEL, SHOP_RECEIPT, STATUS_WORDS, isShop, shopValue, when, type Watch } from "@/components/app/watch";
 
 // One watch: what it checks, how the last checks went, and its controls.
 export default function WatchCard({ watch: w, onChanged, link = true, partner }: { watch: Watch; onChanged: () => void; link?: boolean; partner?: Watch }) {
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const shop = isShop(w);
   const act = async (path: string, method = "POST") => {
     setError(null);
     const r = await apiJson(`/api/watches/${w.id}${path}`, { method, headers: { "content-type": "application/json" }, body: method === "POST" ? "{}" : undefined });
@@ -20,14 +21,19 @@ export default function WatchCard({ watch: w, onChanged, link = true, partner }:
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">{link ? <Link href={`/app/watches/${w.id}`} className="underline-offset-4 hover:underline">{w.describe.title}</Link> : w.describe.title}</h3>
         <span data-testid="watch-status" className={w.status === "active" ? "font-medium text-vermilion" : "text-muted"}>
-          {STATUS_WORDS[w.status] ?? w.status}
+          {shop && w.status === "withdrawn" ? "Withdrawn: this shop asked not to be watched" : (STATUS_WORDS[w.status] ?? w.status)}
         </span>
       </div>
+      {shop ? (
+        <p data-testid="shop-label" className="text-xs font-semibold tracking-wide text-warn uppercase">
+          {SHOP_LABEL}
+        </p>
+      ) : null}
       <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
         <div>
           <dt className="inline text-muted">Last value: </dt>
           <dd data-testid="watch-last-value" className="inline">
-            {w.lastValue ?? "—"} ({w.lastMatch ? "true" : "not true"})
+            {shop ? shopValue(w.field, w.lastValue) : (w.lastValue ?? "—")} ({w.lastMatch ? "true" : "not true"})
           </dd>
         </div>
         <div>
@@ -36,10 +42,12 @@ export default function WatchCard({ watch: w, onChanged, link = true, partner }:
             {when(w.lastCheckedAt)}
           </dd>
         </div>
-        <div>
-          <dt className="inline text-muted">Provider&apos;s update time: </dt>
-          <dd className="inline">{when(w.lastSourceTime)}</dd>
-        </div>
+        {shop ? null : (
+          <div>
+            <dt className="inline text-muted">Provider&apos;s update time: </dt>
+            <dd className="inline">{when(w.lastSourceTime)}</dd>
+          </div>
+        )}
         <div>
           <dt className="inline text-muted">Checks: </dt>
           <dd className="inline">{CADENCE_WORDS[w.cadence] ?? `${w.cadence} s`}</dd>
@@ -69,10 +77,24 @@ export default function WatchCard({ watch: w, onChanged, link = true, partner }:
           </button>
         </div>
       ) : null}
-      <p className="break-all text-xs text-muted">
-        Feed: {w.feedUrl} · {w.provider.origin}
-        {w.followupAction ? ` · offers ${w.followupAction} on a match` : ""}
-      </p>
+      {shop ? (
+        <p className="break-all text-xs text-muted">
+          Read from the shop&apos;s public product data ·{" "}
+          {w.pageUrl ? (
+            <a href={w.pageUrl} target="_blank" rel="noopener noreferrer" className="underline">
+              Product page
+            </a>
+          ) : (
+            w.provider.origin
+          )}{" "}
+          · {SHOP_RECEIPT}
+        </p>
+      ) : (
+        <p className="break-all text-xs text-muted">
+          Feed: {w.feedUrl} · {w.provider.origin}
+          {w.followupAction ? ` · offers ${w.followupAction} on a match` : ""}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {w.status === "active" ? (
           <button type="button" onClick={() => void act("/pause")} className="rounded-md border border-divider px-3 py-1 hover:border-vermilion">
