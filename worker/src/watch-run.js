@@ -7,9 +7,9 @@
 import { recordActivity } from "./activity.js";
 import { fetchDeclaration, reuseFor } from "./declaration.js";
 import { loopback } from "./capabilities.js";
-import { fetchFeed, blockedShop, SHOP_RECEIPT } from "./watches.js";
-import { shopFeed } from "./watch-sources.js";
-import { evaluate, indexFeed, itemFrom, nextDue, dedupeKey, describe } from "./watch-core.js";
+import { fetchFeed, blockedShop, SHOP_RECEIPT, watchDescribe } from "./watches.js";
+import { shopFeed, shopMoney } from "./watch-sources.js";
+import { evaluate, indexFeed, itemFrom, nextDue, dedupeKey } from "./watch-core.js";
 import { sendToWorkspace, subscriptionsFor, pushReady } from "./push.js";
 import { sendCallbacks } from "./callbacks.js";
 import { checkPairs, pairPayload } from "./watch-pairs.js";
@@ -24,10 +24,10 @@ const CLAIM_MS = 120000;
 const MAX_RETRY_S = 1800;
 
 export function pushPayload(w, ev) {
-  const d = describe({ providerName: w.provider_name, itemValue: w.item_name || w.item_value, field: w.field, op: w.op, value: w.value });
+  const d = watchDescribe(w);
   const seen = new Date(ev.created_at).toISOString().slice(11, 16);
   const shop = w.source === "woocommerce";
-  const now = shop && w.field === "in_stock" ? (ev.observed ? "in stock" : "out of stock") : `${w.field} is now ${ev.observed}`;
+  const now = !shop ? `${w.field} is now ${ev.observed}` : w.field === "in_stock" ? (ev.observed ? "in stock" : "out of stock") : `price is now ${shopMoney(ev.observed, w.currency ?? null, w.minor_unit ?? null)}`;
   return {
     title: d.title,
     body: shop ? `${now[0].toUpperCase()}${now.slice(1)} (seen ${seen} UTC). Not declared by this shop. ${SHOP_RECEIPT}` : `${w.field} is now ${ev.observed} (seen ${seen} UTC). Nothing is reserved; open to recheck and decide.`,

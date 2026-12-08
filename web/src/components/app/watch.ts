@@ -36,6 +36,9 @@ export type Watch = {
   source?: "declared" | "woocommerce";
   pageUrl?: string | null;
   itemName?: string | null;
+  // The shop's currency code and how many decimals its prices have (shop watches only).
+  currency?: string | null;
+  minorUnit?: number | null;
   // Drift Guard's fingerprints from when it started (O2); only on the single watch and its alert.
   drift?: import("@/lib/agentic/drift.js").Drift | null;
 };
@@ -74,7 +77,11 @@ export const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(
 export const SHOP_LABEL = "Not declared by this shop";
 export const SHOP_RECEIPT = "No receipt: you finish on the shop's page.";
 export const isShop = (w: { source?: string }) => w.source === "woocommerce";
-const OP_WORDS: Record<string, string> = { lt: "below", lte: "at or below", equals: "exactly", gte: "at or above", gt: "above" };
-// A shop watch's number in words: "in stock", "out of stock", or the price.
-export const shopValue = (field: string, value: number | null | undefined) => (value === null || value === undefined ? "—" : field === "in_stock" ? (value ? "in stock" : "out of stock") : String(value));
-export const shopCondition = (w: { field: string; op: string; value: number }) => (w.field === "in_stock" ? (w.value ? "back in stock" : "out of stock") : `price ${OP_WORDS[w.op] ?? w.op} ${w.value}`);
+// A price as the shop shows it, the same as the Worker's push: "USD 19.50", "JPY 4999".
+export const shopMoney = (value: number, currency?: string | null, unit?: number | null) => {
+  const text = Number.isInteger(unit) && unit! >= 0 && unit! <= 4 ? Number(value).toFixed(unit!) : String(value);
+  return currency ? `${currency} ${text}` : text;
+};
+// A shop watch's number in words: "in stock", "out of stock", or the price with its currency.
+export const shopValue = (w: { field: string; currency?: string | null; minorUnit?: number | null }, value: number | null | undefined) =>
+  value === null || value === undefined ? "—" : w.field === "in_stock" ? (value ? "in stock" : "out of stock") : shopMoney(value, w.currency, w.minorUnit);

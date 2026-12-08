@@ -76,11 +76,28 @@ export function shopFeed(text, slug, origin = null) {
     if (u.origin === own && (u.protocol === "https:" || u.protocol === "http:")) pageUrl = u.href;
   } catch {}
   if (!pageUrl && own) pageUrl = `${own}/product/${slug}/`;
+  // "Available on backorder" is reported as in stock; for a person waiting for stock it isn't.
+  const inStock = p.is_in_stock && p.is_on_backorder !== true ? 1 : 0;
   return {
     ok: true,
-    feed: JSON.stringify({ items: [{ slug, price, in_stock: p.is_in_stock ? 1 : 0 }] }),
-    name: decode(p.name || slug) || slug,
+    feed: JSON.stringify({ items: [{ slug, price, in_stock: inStock }] }),
+    name: decode(typeof p.name === "string" && p.name ? p.name : slug) || slug,
     pageUrl,
-    currency: typeof prices.currency_code === "string" ? prices.currency_code.slice(0, 8) : null,
+    currency: typeof prices.currency_code === "string" && /^[A-Za-z]{3}$/.test(prices.currency_code) ? prices.currency_code.toUpperCase() : null,
+    unit,
   };
+}
+
+// A price as the shop shows it: its currency code and every decimal ("USD 19.50", "JPY 4999").
+export function shopMoney(value, currency, unit) {
+  const n = Number(value);
+  const text = Number.isInteger(unit) && unit >= 0 && unit <= 4 ? n.toFixed(unit) : String(n);
+  return currency ? `${currency} ${text}` : text;
+}
+
+const OP_WORDS = { lt: "below", lte: "at or below", equals: "exactly", gte: "at or above", gt: "above" };
+// A shop watch in plain words, for its card, its alert and the push: never "in_stock == 1".
+export function shopDescribe({ providerName, itemName, field, op, value, currency, unit }) {
+  const condition = field === "in_stock" ? (value ? "back in stock" : "out of stock") : `price ${OP_WORDS[op] ?? op} ${shopMoney(value, currency, unit)}`;
+  return { title: `${providerName}: ${itemName}, ${condition}`, condition };
 }

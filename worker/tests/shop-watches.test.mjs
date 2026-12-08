@@ -3,7 +3,7 @@ import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import worker from "../src/index.js";
-import { runWatches, recheckWatchDeclarations } from "../src/watch-run.js";
+import { runWatches, recheckWatchDeclarations, pushPayload } from "../src/watch-run.js";
 import { env, callWorker, S1 } from "./helpers.mjs";
 import { VOLT_DECL } from "./reuse-helpers.mjs";
 
@@ -125,7 +125,7 @@ test("create keeps the baseline: already true alerts nothing; false then true al
   assert.equal(w.source, "woocommerce");
   assert.equal(w.pageUrl, PAGE);
   assert.equal(w.itemName, "Trail & Road Sticker");
-  assert.match(w.describe.title, /^shop\.example: Trail & Road Sticker price <= 4$/);
+  assert.equal(w.describe.title, "shop.example: Trail & Road Sticker, price at or below USD 4.00");
   await due(e, w.id);
   await runWatches(e.DB, e, new Date().toISOString());
   assert.equal((await events(e)).length, 0, "true when it started: no alert");
@@ -204,4 +204,34 @@ test("the list shows shop watches with their page and label fields", async () =>
   assert.equal(list.length, 1);
   assert.equal(list[0].source, "woocommerce");
   assert.equal(list[0].pageUrl, PAGE);
+});
+
+// Review fixes: the shop's currency and decimals are kept, and every alert reads in plain words.
+test("a shop watch keeps the shop's currency and decimals, and its alert says the price with them", async () => {
+  const { e, s } = await fresh({ api: product("500") });
+  const w = (await call(e, "POST", "/watches/shop", start())).json.watch;
+  assert.equal(w.currency, "USD");
+  assert.equal(w.minorUnit, 2);
+  const r = await row(e, w.id);
+  assert.equal(r.currency, "USD");
+  assert.equal(r.minor_unit, 2);
+  s.api = product("350");
+  await due(e, w.id);
+  await runWatches(e.DB, e, new Date().toISOString());
+  const [ev] = await events(e);
+  const p = pushPayload(await row(e, w.id), ev);
+  assert.equal(p.title, "shop.example: Trail & Road Sticker, price at or below USD 4.00");
+  assert.match(p.body, /^Price is now USD 3\.50 \(seen \d\d:\d\d UTC\)\. Not declared by this shop\. No receipt: you finish on the shop's page\.$/);
+});
+
+test("a back-in-stock alert names no field code", async () => {
+  const { e, s } = await fresh({ api: product("500", false) });
+  const w = (await call(e, "POST", "/watches/shop", start({ field: "in_stock", op: "equals", value: 1 }))).json.watch;
+  assert.equal(w.describe.title, "shop.example: Trail & Road Sticker, back in stock");
+  s.api = product("500", true);
+  await due(e, w.id);
+  await runWatches(e.DB, e, new Date().toISOString());
+  const p = pushPayload(await row(e, w.id), (await events(e))[0]);
+  assert.doesNotMatch(p.title + p.body, /in_stock|==/);
+  assert.match(p.body, /^In stock \(seen/);
 });

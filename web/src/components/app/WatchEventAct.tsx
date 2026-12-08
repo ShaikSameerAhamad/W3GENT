@@ -8,7 +8,7 @@ import { reasonSentence } from "@/lib/agentic/reasons.js";
 import { driftCheck, type DriftResult } from "@/lib/agentic/drift.js";
 import { loadRuntimeModules } from "@/lib/agentic/inspect.js";
 import { apiJson, loadWindowedBridgeClient, type Capability } from "@/components/app/reuse";
-import { SHOP_LABEL, SHOP_RECEIPT, isShop, shopCondition, shopValue, when, type Watch, type WatchEvent } from "@/components/app/watch";
+import { SHOP_LABEL, SHOP_RECEIPT, isShop, shopValue, when, type Watch, type WatchEvent } from "@/components/app/watch";
 
 type Ask = (origin: string, purpose: string) => Promise<boolean>;
 const hostOf = (origin: string) => {
@@ -48,7 +48,7 @@ function ShopEventAct({ watch: w, event: ev }: { watch: Watch; event: WatchEvent
         </p>
         <h1 className="text-lg font-semibold">{w.describe.title}</h1>
         <p data-testid="alert-evidence">
-          {shopCondition(w)}: it became {shopValue(w.field, ev.observed)} when W3GENT&apos;s server checked at {when(ev.createdAt)}.
+          {w.describe.condition[0].toUpperCase() + w.describe.condition.slice(1)}: it became {shopValue(w, ev.observed)} when W3GENT&apos;s server checked at {when(ev.createdAt)}.
         </p>
         <p className="text-xs text-muted">This shop didn&apos;t declare this data, and a match is not a reservation. Check it on the shop&apos;s own page.</p>
         <p data-testid="shop-receipt" className="text-xs text-muted">

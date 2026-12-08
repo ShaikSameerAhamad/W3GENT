@@ -34,7 +34,8 @@ test("a shopper watches a price on a shop that declared nothing, and the alert s
   const draft = composer.getByTestId("shop-watch-draft");
   await expect(draft).toContainText("Enamel Camp Mug & Lid", { timeout: 20_000 });
   await expect(draft.getByTestId("shop-label")).toHaveText("Not declared by this shop");
-  await expect(draft.getByTestId("shop-watch-now")).toContainText("15");
+  await expect(draft.getByTestId("shop-watch-now")).toHaveText("Now: USD 15.00");
+  await expect(draft.getByTestId("watch-true-now")).toContainText("price at or below USD 12.00");
   await expect(draft).toContainText("No receipt: you finish on the shop's page.");
   await expect(draft.getByRole("link", { name: "Enamel Camp Mug & Lid" })).toHaveAttribute("href", PAGE);
   await composer.getByRole("button", { name: "Start watching" }).click();
@@ -43,7 +44,7 @@ test("a shopper watches a price on a shop that declared nothing, and the alert s
   await expect(card).toHaveCount(1);
   await expect(card.getByTestId("watch-status")).toHaveText("Active");
   await expect(card.getByTestId("shop-label")).toHaveText("Not declared by this shop");
-  await expect(card.getByTestId("watch-last-value")).toHaveText("15 (not true)");
+  await expect(card.getByTestId("watch-last-value")).toHaveText("USD 15.00 (not true)");
   await expect(card.getByRole("link", { name: "Product page" })).toHaveAttribute("href", PAGE);
   const watch = ((await (await page.request.get("/api/watches")).json()).watches as { id: string; source: string }[]).find((w) => w.source === "woocommerce")!;
 
@@ -55,18 +56,24 @@ test("a shopper watches a price on a shop that declared nothing, and the alert s
   await runCron(page.request, watch.id);
   await expect.poll(async () => (await pushesOf(page.request)).length, { timeout: 20_000 }).toBe(1);
   const payload = decrypt((await pushesOf(page.request))[0].body, r);
-  expect(payload.body).toMatch(/^Price is now 11\.99 \(seen \d\d:\d\d UTC\)\. Not declared by this shop\. No receipt: you finish on the shop's page\.$/);
+  expect(payload.body).toMatch(/^Price is now USD 11\.99 \(seen \d\d:\d\d UTC\)\. Not declared by this shop\. No receipt: you finish on the shop's page\.$/);
   expect(payload.url).toMatch(new RegExp(`^/app/watches/${watch.id}/event/wev_[0-9a-f]{12}$`));
 
   // The alert: the new value, the label, no recheck or action, and the shop's own page.
   await page.goto(payload.url);
-  await expect(page.getByTestId("alert-evidence")).toContainText("it became 11.99", { timeout: 20_000 });
+  await expect(page.getByTestId("alert-evidence")).toContainText("Price at or below USD 12.00: it became USD 11.99", { timeout: 20_000 });
   await expect(page.getByTestId("shop-label")).toHaveText("Not declared by this shop");
   await expect(page.getByTestId("shop-receipt")).toHaveText("No receipt: you finish on the shop's page.");
   await expect(page.getByTestId("shop-open")).toHaveText("Open on 127.0.0.1:8809");
   await expect(page.getByTestId("shop-open")).toHaveAttribute("href", PAGE);
   await expect(page.getByTestId("alert-recheck")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Continue at/ })).toHaveCount(0);
+
+  // The watch's own page lists the alert in the same words, with no feed codes or update times.
+  await page.goto(`/app/watches/${watch.id}`);
+  await expect(page.getByTestId("watch-event")).toContainText("The price became USD 11.99", { timeout: 20_000 });
+  await expect(page.getByTestId("watch-event")).not.toContainText("Provider's update time");
+  await expect(page.locator("body")).not.toContainText(/in_stock|<=/);
 });
 
 test("a product address W3GENT can't use says why and starts nothing", async ({ page }) => {

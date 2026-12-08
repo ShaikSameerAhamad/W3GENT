@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
 import { apiJson } from "@/components/app/reuse";
-import { CADENCE_WORDS, SHOP_LABEL, SHOP_RECEIPT, shopCondition, type Watch } from "@/components/app/watch";
+import { CADENCE_WORDS, SHOP_LABEL, SHOP_RECEIPT, shopValue, type Watch } from "@/components/app/watch";
 
 type Draft = {
   provider: { name: string; origin: string };
@@ -16,16 +16,11 @@ type Draft = {
   cadence: number;
   current: { value: number };
   trueNow: boolean;
+  unit: number | null;
+  describe: { title: string; condition: string };
 };
 const post = (path: string, body: unknown) => apiJson(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-const money = (value: number, currency: string | null) => {
-  try {
-    return currency ? new Intl.NumberFormat(undefined, { style: "currency", currency }).format(value) : String(value);
-  } catch {
-    return `${value} ${currency ?? ""}`.trim();
-  }
-};
-const now = (d: Draft) => (d.field === "in_stock" ? (d.current.value ? "in stock" : "out of stock") : money(d.current.value, d.currency));
+const now = (d: Draft) => shopValue({ field: d.field, currency: d.currency, minorUnit: d.unit }, d.current.value);
 
 // Open 3: watch a product on a WooCommerce shop that published no W3GENT file. Paste its page;
 // W3GENT's server reads the shop's public product data and shows what it found before anything starts.
@@ -124,7 +119,7 @@ export default function ShopWatchComposer({ onActivated, full }: { onActivated: 
           </p>
           <p data-testid="shop-watch-now">Now: {now(draft)}</p>
           <p data-testid="watch-true-now">
-            {draft.trueNow ? `That's already true now. You'll be alerted the next time it becomes true after changing.` : `W3GENT will alert you once when it's ${shopCondition(draft)}, checking ${CADENCE_WORDS[draft.cadence]}, even when W3GENT is closed.`}
+            {draft.trueNow ? `That's already true now. You'll be alerted the next time it becomes true after changing.` : `W3GENT will alert you once when it's ${draft.describe.condition}, checking ${CADENCE_WORDS[draft.cadence]}, even when W3GENT is closed.`}
           </p>
           <p className="text-xs text-muted">
             The shop hasn&apos;t published this for watching, so W3GENT reads what its product page shows the public. {SHOP_RECEIPT}

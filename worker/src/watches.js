@@ -14,7 +14,7 @@ import { loopback } from "./capabilities.js";
 import { checkSiteFiles } from "./site-check.js";
 import { newPairId, pairPartner } from "./watch-pairs.js";
 import { parseCondition, evaluate, readFeedItem, validCadence, isStale, describe, CADENCES, OPS } from "./watch-core.js";
-import { parseShopUrl, shopFeedUrl, shopFeed } from "./watch-sources.js";
+import { parseShopUrl, shopFeedUrl, shopFeed, shopDescribe } from "./watch-sources.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const limit = (env, name, fallback) => Number(env?.[name] || fallback);
@@ -65,9 +65,17 @@ export function toWatch(r, nowMs = Date.now()) {
     source: r.source || "declared",
     pageUrl: r.page_url ?? null,
     itemName: r.item_name ?? null,
-    describe: describe({ providerName: r.provider_name, itemValue: r.item_name || r.item_value, field: r.field, op: r.op, value: r.value }),
+    currency: r.currency ?? null,
+    minorUnit: r.minor_unit ?? null,
+    describe: watchDescribe(r),
   };
 }
+
+// The words for a watch row: a shop watch in plain words with its currency, others as declared.
+export const watchDescribe = (r) =>
+  r.source === "woocommerce"
+    ? shopDescribe({ providerName: r.provider_name, itemName: r.item_name || r.item_value, field: r.field, op: r.op, value: r.value, currency: r.currency ?? null, unit: r.minor_unit ?? null })
+    : describe({ providerName: r.provider_name, itemValue: r.item_value, field: r.field, op: r.op, value: r.value });
 
 // Open 3: shops that published no W3GENT file, read from WooCommerce's public Store API.
 export const SHOP_LABEL = "Not declared by this shop";
@@ -139,7 +147,8 @@ async function resolveShop(b, env) {
       source: "woocommerce",
       label: SHOP_LABEL,
       receipt: SHOP_RECEIPT,
-      describe: describe({ providerName, itemValue: read.name, ...cond.condition }),
+      unit: read.unit,
+      describe: shopDescribe({ providerName, itemName: read.name, ...cond.condition, currency: read.currency, unit: read.unit }),
     },
     row: { origin, slug: page.slug, cond: cond.condition, item, trueNow, providerName, read, cadence: b.cadence },
   };
@@ -180,12 +189,12 @@ async function shopCreate(db, ws, request, now, env) {
   const dueAt = new Date(Date.parse(now) + cadence * 1000).toISOString();
   await db
     .prepare(
-      "INSERT INTO watches(id, workspace_id, site_id, capability_id, origin, provider_name, action_name, followup_action, feed_url, item_key, item_value, field, op, value, cadence, status, last_match, last_value, last_revision, last_source_time, last_checked_at, last_ok_at, failures, due_at, created_at, source, page_url, item_name) " +
-        "VALUES(?,?,'','',?,?,?,NULL,?,'slug',?,?,?,?,?,'active',?,?,NULL,NULL,?,?,0,?,?,'woocommerce',?,?)",
+      "INSERT INTO watches(id, workspace_id, site_id, capability_id, origin, provider_name, action_name, followup_action, feed_url, item_key, item_value, field, op, value, cadence, status, last_match, last_value, last_revision, last_source_time, last_checked_at, last_ok_at, failures, due_at, created_at, source, page_url, item_name, currency, minor_unit) " +
+        "VALUES(?,?,'','',?,?,?,NULL,?,'slug',?,?,?,?,?,'active',?,?,NULL,NULL,?,?,0,?,?,'woocommerce',?,?,?,?)",
     )
-    .bind(id, ws.id, origin, providerName, SHOP_ACTION, shopFeedUrl({ origin, slug }), slug, cond.field, cond.op, cond.value, cadence, trueNow ? 1 : 0, item.value, now, now, dueAt, now, read.pageUrl, read.name)
+    .bind(id, ws.id, origin, providerName, SHOP_ACTION, shopFeedUrl({ origin, slug }), slug, cond.field, cond.op, cond.value, cadence, trueNow ? 1 : 0, item.value, now, now, dueAt, now, read.pageUrl, read.name, read.currency, read.unit)
     .run();
-  await recordActivity(db, ws.id, "watch.activated", { watch: id, origin, source: "woocommerce", condition: describe({ providerName, itemValue: read.name, ...cond }).condition }, now);
+  await recordActivity(db, ws.id, "watch.activated", { watch: id, origin, source: "woocommerce", condition: shopDescribe({ providerName, itemName: read.name, ...cond, currency: read.currency, unit: read.unit }).condition }, now);
   return json({ ok: true, watch: toWatch(await own(db, ws, id), Date.parse(now)) });
 }
 // The single watch and its alert carry Drift Guard's fingerprints; the list doesn't (snapshots are big).

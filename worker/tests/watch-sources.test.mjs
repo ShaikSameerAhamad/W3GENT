@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseShopUrl, shopFeedUrl, shopFeed } from "../src/watch-sources.js";
+import { parseShopUrl, shopFeedUrl, shopFeed, shopMoney, shopDescribe } from "../src/watch-sources.js";
 import { readFeedItem } from "../src/watch-core.js";
 
 const REAL = JSON.parse(readFileSync(new URL("./fixtures/woo-product.json", import.meta.url), "utf8"));
@@ -66,4 +66,30 @@ test("a page address on another site is replaced by the shop's own product addre
   const r = shopFeed(answer({ permalink: "https://evil.example/product/trail-sticker/" }), "trail-sticker", "https://shop.example");
   assert.equal(r.pageUrl, "https://shop.example/product/trail-sticker/");
   assert.equal(shopFeed(answer({ name: "<b>Mug</b> &#8211; blue" }), "trail-sticker").name, "Mug – blue");
+});
+
+// Review fixes: backorder, and prices shown with their currency and decimals.
+test("a product only on backorder isn't in stock", () => {
+  assert.equal(items(shopFeed(answer({ is_in_stock: true, is_on_backorder: true }), "trail-sticker"))[0].in_stock, 0);
+  assert.equal(items(shopFeed(answer({ is_in_stock: true, is_on_backorder: false }), "trail-sticker"))[0].in_stock, 1);
+});
+
+test("the answer says how many decimals the shop's prices have", () => {
+  assert.equal(shopFeed(answer(), "trail-sticker").unit, 2);
+  assert.equal(shopFeed(answer({}, { currency_minor_unit: 0 }), "trail-sticker").unit, 0);
+});
+
+test("a price reads with its currency and every decimal", () => {
+  assert.equal(shopMoney(19.5, "GBP", 2), "GBP 19.50");
+  assert.equal(shopMoney(4999, "JPY", 0), "JPY 4999");
+  assert.equal(shopMoney(12.3, "KWD", 3), "KWD 12.300");
+  assert.equal(shopMoney(19.5, null, 2), "19.50");
+  assert.equal(shopMoney(19.5, null, null), "19.5");
+});
+
+test("a shop watch is described in plain words, never field codes", () => {
+  const base = { providerName: "shop.example", itemName: "Trail & Road Sticker", currency: "USD", unit: 2 };
+  assert.deepEqual(shopDescribe({ ...base, field: "price", op: "lte", value: 4 }), { title: "shop.example: Trail & Road Sticker, price at or below USD 4.00", condition: "price at or below USD 4.00" });
+  assert.equal(shopDescribe({ ...base, field: "in_stock", op: "equals", value: 1 }).title, "shop.example: Trail & Road Sticker, back in stock");
+  assert.equal(shopDescribe({ ...base, field: "in_stock", op: "equals", value: 0 }).condition, "out of stock");
 });

@@ -33,7 +33,7 @@ export default function WatchCard({ watch: w, onChanged, link = true, partner }:
         <div>
           <dt className="inline text-muted">Last value: </dt>
           <dd data-testid="watch-last-value" className="inline">
-            {shop ? shopValue(w.field, w.lastValue) : (w.lastValue ?? "—")} ({w.lastMatch ? "true" : "not true"})
+            {shop ? shopValue(w, w.lastValue) : (w.lastValue ?? "—")} ({w.lastMatch ? "true" : "not true"})
           </dd>
         </div>
         <div>
