@@ -53,7 +53,13 @@ const EDITS = {
     ["  resetHistory() {\n", "  resetHistory() {\n    globalThis.w3gentWrites?.clear();\n    this.declined?.clear();\n"],
     ["  async requestConsent(info) {\n    const decide = async () => {\n", '  async requestConsent(info) {\n    const decide = async () => {\n      if (this.declined?.has(info.peerOrigin)) return "decline";\n'],
     ['      return decision || "allow";\n', '      if (decision === "decline") (this.declined ||= new Set()).add(info.peerOrigin);\n      else (this.allowed ||= new Set()).add(info.peerOrigin);\n      return decision || "allow";\n'],
-    ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n    this.declined = new Set();\n    this.allowed = new Set();\n    this.lastRequest = userText;\n    globalThis.w3gentReads = [];\n" +
+    ['import { runAgent } from "./runner.js";\n', 'import { runAgent } from "./runner.js";\nimport { chatSites } from "./w3-sites.js";\n'],
+    // The sites chosen for the chat may be contacted (each still after consent); one switched off may not.
+    ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n" +
+      "    for (const o of this.chatPeers || []) this.runtimeAllowedPeers.delete(o);\n" +
+      "    this.chatPeers = chatSites().map((s) => new URL(s.url).origin).filter((o) => !this.runtimeAllowedPeers.has(o));\n" +
+      "    for (const o of this.chatPeers) this.runtimeAllowedPeers.add(o);\n" +
+      "    this.declined = new Set();\n    this.allowed = new Set();\n    this.lastRequest = userText;\n    globalThis.w3gentReads = [];\n" +
       // The agent that answers has no booking tool itself, and once called real references fake.
       '    const done = [...(globalThis.w3gentWrites || [])].filter(([, ref]) => ref !== "unknown").map(([key, ref]) => `${key.split("|")[0].split("#")[1]} ${ref}`);\n    if (userText && done.length) userText += `\\n(Real and already confirmed in this chat, through the shops\' own windows: ${done.join(", ")}. Never say these did not happen.)`;\n'],
   ],
@@ -61,6 +67,7 @@ const EDITS = {
   "ui.js": [
     ["      renderMarkdown(currentBot, clean);\n", "      renderMarkdown(currentBot, tidy(clean, present(result.presentation, clean, { request: engine.lastRequest, reads: globalThis.w3gentReads || [] })));\n"],
     ['<div class="ns-consent-sub">${escapeHtml(info.peerOrigin)}${tokens ? " · est. " + escapeHtml(tokens) + escapeHtml(cost) : ""}</div>', '<div class="ns-consent-sub">${escapeHtml(info.peerOrigin)}</div>'],
+    ["escapeHtml(info.requestText.slice(0, 140))", "escapeHtml(info.full ? info.requestText : info.requestText.slice(0, 140))"],
     ["import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\n", "import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\nimport { present, tidy } from \"./w3-present.js\";\n"],
     ["      renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);\n", "      renderPresentation(msgs, present(result.presentation, clean, { request: engine.lastRequest, reads: globalThis.w3gentReads || [] }), runUserTurn, result.turnId);\n"],
     [
@@ -72,7 +79,30 @@ const EDITS = {
   ],
   "runner.js": [
     // A tool that takes a date is told today's, and no one else is.
-    ['import { actionContext, proposalRefs } from "./actions.js";\n', 'import { actionContext, proposalRefs } from "./actions.js";\nimport { datedSchema } from "./w3-when.js";\n'],
+    ['import { actionContext, proposalRefs } from "./actions.js";\n', 'import { actionContext, proposalRefs } from "./actions.js";\nimport { datedSchema } from "./w3-when.js";\nimport { chatSites, isChatSite } from "./w3-sites.js";\n'],
+    // Sites the person chose for the chat are partner tools of W3GENT's network specialist, and of no
+    // other agent. A name already taken (ours, or another chosen site's) gets the site's host added.
+    [
+      "  // Publisher opt-in: expose selected website actions as model tools. websiteToolRefusal\n",
+      '  if (ctx.isTop && spec.name === "network_specialist") {\n' +
+        "    for (const site of chatSites()) {\n" +
+        "      if (remoteIsInChain(site.url, ctx.baseOrigin, chain)) continue;\n" +
+        "      const base = safeName(parseExternalAgent(site.url, ctx.baseOrigin).agentName);\n" +
+        "      let name = base;\n" +
+        "      for (let i = 2; toolByName.has(name); i++) name = safeName(i === 2 ? `${base}_${new URL(site.url).hostname}` : `${base}_${i}`);\n" +
+        '      toolByName.set(name, { kind: "remote", url: site.url, label: site.name, chosen: true });\n' +
+        "      toolSchemas.push(schemaFor(name, { description: `Hand off to ${site.name}, a site the person chose. Provide a natural-language request.` }));\n" +
+        "    }\n" +
+        "  }\n" +
+        "  // Publisher opt-in: expose selected website actions as model tools. websiteToolRefusal\n",
+    ],
+    // The consent card shows a chosen site the whole request: an earlier reply could have steered it.
+    ['kind: "network", peerLabel: entry.label || host, peerOrigin: host, requestText, est,', 'kind: "network", peerLabel: entry.label || host, peerOrigin: host, requestText, est, full: entry.chosen === true,'],
+    // A chosen site's change is confirmed on W3GENT's page first, then in that site's own window.
+    [
+      '    const confirm = registered.effect === "irreversible" && ctx.isTop\n      ? ctx.confirmWebsiteActions : async () => true;\n',
+      '    const confirm = (registered.effect === "irreversible" && ctx.isTop) || (!ctx.isTop && registered.effect !== "read" && isChatSite(ctx.baseOrigin))\n      ? ctx.confirmWebsiteActions : async () => true;\n',
+    ],
     ["toolSchemas.push(schemaFor(name, { description: action.description, parameters: action.inputSchema }));\n", "toolSchemas.push(schemaFor(name, { description: action.description, parameters: datedSchema(action.inputSchema) }));\n"],
     // Only the agent that talks to the person may draw UI.
     ["  if (network.config?.cruse) {\n", "  if (network.config?.cruse && ctx.isTop && spec.name === ctx.frontMan) {\n"],
@@ -87,7 +117,7 @@ const EDITS = {
 };
 
 export function applyChat(runtimeDir) {
-  for (const name of ["w3-present.js", "w3-shape.js", "w3-offer.js", "w3-when.js"]) fs.copyFileSync(fileURLToPath(new URL("../" + name, import.meta.url)), path.join(runtimeDir, name));
+  for (const name of ["w3-present.js", "w3-shape.js", "w3-offer.js", "w3-when.js", "w3-sites.js"]) fs.copyFileSync(fileURLToPath(new URL("../" + name, import.meta.url)), path.join(runtimeDir, name));
   for (const [name, edits] of Object.entries(EDITS)) {
     const file = path.join(runtimeDir, name);
     let text = fs.readFileSync(file, "utf8");
