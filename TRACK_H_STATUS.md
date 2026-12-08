@@ -180,3 +180,5 @@ The own chat screen was dropped before commit. Prompts shortened (about 500 to 9
 Deployed 2026-12-08 (web). 16 live chat cases: 12 passed in the first run, 3 failed on our own limit of 120 AI calls per 10 minutes and passed on rerun (15 of 16); the comparison answers as text, not a card. Shorter buttons and the permission card colour are committed, not deployed.
 
 2026-12-08: replies no longer repeat the buttons or print item codes; free AI limit 300 calls per IP per 10 minutes (900 a day). Unit and chat browser tests pass; deployed. Not re-run live at the owner's request.
+
+2026-12-08: the UI-drawing tool and its instructions go only to the front agent; the date is attached to tools that take one and words like "tomorrow" are resolved in code (no longer typed into messages); partner shops are named and their addresses looked up in code. 135 browser and all unit tests pass. Not deployed; speed not re-measured.

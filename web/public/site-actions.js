@@ -33,6 +33,15 @@ function shareRefusal(cap, hosts) {
 }
 const siteSummary = (s) => ({ id: s.id, networkName: s.networkName, networkUrl: s.networkUrl, origin: s.origin, status: s.status });
 
+// A partner's address from its name, as W3GENT's own network publishes it; an address passes through.
+async function partnerOrigin(provider) {
+  const text = String(provider || "").trim().replace(/\/+$/, "");
+  if (/^https?:\/\//i.test(text)) return text;
+  const labels = (await api("/w3gent.network.json"))?.link_labels || {};
+  const found = Object.entries(labels).find(([, name]) => String(name).toLowerCase() === text.toLowerCase());
+  return found ? new URL(found[0]).origin : text;
+}
+
 async function api(path, init) {
   try {
     const r = await fetch(path, { cache: "no-store", credentials: "same-origin", ...init });
@@ -265,8 +274,8 @@ export function registerActions(registry) {
     name: "find_watchable",
     description: "What a provider lets people watch, from its own public declaration, whether or not the site is in this workspace: each watchable action, its items (with their key and current numbers), the numbers that can be watched and the allowed cadences. W3GENT's server reads it. Take the item key from here; never guess one.",
     effect: "read",
-    inputSchema: object({ provider: { type: "string", maxLength: 200, description: "The provider's origin, such as https://voltparts-agentic.vercel.app" } }, ["provider"]),
-    execute: ({ provider }) => api("/api/public/watchable?items=1&origin=" + encodeURIComponent(String(provider).replace(/\/+$/, ""))),
+    inputSchema: object({ provider: { type: "string", maxLength: 200, description: "The shop's name (a partner of this site) or its address" } }, ["provider"]),
+    execute: async ({ provider }) => api("/api/public/watchable?items=1&origin=" + encodeURIComponent(await partnerOrigin(provider))),
   });
   registry.register({
     name: "watch_provider",
@@ -284,7 +293,8 @@ export function registerActions(registry) {
       ["provider", "item", "field", "op", "value"],
     ),
     execute: async (args) => {
-      const post = (path, cadence) => api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...args, provider: String(args.provider).replace(/\/+$/, ""), cadence }) });
+      const provider = await partnerOrigin(args.provider);
+      const post = (path, cadence) => api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...args, provider, cadence }) });
       // A draft first: a condition that is already true would be saved and never alert.
       let draft = null;
       let cadence = 60;

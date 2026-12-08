@@ -9,10 +9,18 @@ import { fileURLToPath } from "node:url";
 const EDITS = {
   // The free model's own way of writing UI is translated before the runtime judges it.
   "cruse.js": [
+    // The drawing instructions go only to the front agent: the others spent whole model calls on them.
+    [
+      '  if (!ctx.network.config?.cruse && !spec?.instructions?.includes("GENERATIVE UI (CRUSE)")) return "";\n',
+      '  if (!ctx.network.config?.cruse && !spec?.instructions?.includes("GENERATIVE UI (CRUSE)")) return "";\n  if (!(ctx.isTop && agentName === ctx.frontMan)) return "";\n',
+    ],
     ["export function normalizePresentation(", 'import { shape } from "./w3-shape.js";\n\nexport function normalizePresentation('],
     ['    const c = object(candidate) ? { ...candidate, kind: candidate.kind || (candidate.schema ? "form" : "info") } : null;\n', '    const given = shape(candidate);\n    const c = object(given) ? { ...given, kind: given.kind || (given.schema ? "form" : "info") } : null;\n'],
   ],
   "actions.js": [
+    // "tomorrow" becomes the real day before any site is called.
+    ["const badKeys = new Set([", 'import { resolveDates } from "./w3-when.js";\n\nconst badKeys = new Set(['],
+    ["      const { entry, args } = plan[i];\n", "      const { entry } = plan[i];\n      const args = resolveDates(plan[i].args);\n"],
     [
       "      const requestId = `${invocationId}:${i}`;\n",
       "      const requestId = `${invocationId}:${i}`;\n" +
@@ -46,8 +54,6 @@ const EDITS = {
     ["  async requestConsent(info) {\n    const decide = async () => {\n", '  async requestConsent(info) {\n    const decide = async () => {\n      if (this.declined?.has(info.peerOrigin)) return "decline";\n'],
     ['      return decision || "allow";\n', '      if (decision === "decline") (this.declined ||= new Set()).add(info.peerOrigin);\n      else (this.allowed ||= new Set()).add(info.peerOrigin);\n      return decision || "allow";\n'],
     ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n    this.declined = new Set();\n    this.allowed = new Set();\n    this.lastRequest = userText;\n    globalThis.w3gentReads = [];\n" +
-      // The model has no clock: without this it guesses what "tomorrow" is, and a booking lands on the wrong day.
-      '    const ist = (days) => new Date(Date.now() + 19800000 + days * 86400000).toISOString().slice(0, 10);\n    if (userText) userText = `${userText}\\n\\n(Today is ${ist(0)} in India; tomorrow is ${ist(1)}.)`;\n' +
       // The agent that answers has no booking tool itself, and once called real references fake.
       '    const done = [...(globalThis.w3gentWrites || [])].filter(([, ref]) => ref !== "unknown").map(([key, ref]) => `${key.split("|")[0].split("#")[1]} ${ref}`);\n    if (userText && done.length) userText += `\\n(Real and already confirmed in this chat, through the shops\' own windows: ${done.join(", ")}. Never say these did not happen.)`;\n'],
   ],
@@ -65,6 +71,11 @@ const EDITS = {
     ],
   ],
   "runner.js": [
+    // A tool that takes a date is told today's, and no one else is.
+    ['import { actionContext, proposalRefs } from "./actions.js";\n', 'import { actionContext, proposalRefs } from "./actions.js";\nimport { datedSchema } from "./w3-when.js";\n'],
+    ["toolSchemas.push(schemaFor(name, { description: action.description, parameters: action.inputSchema }));\n", "toolSchemas.push(schemaFor(name, { description: action.description, parameters: datedSchema(action.inputSchema) }));\n"],
+    // Only the agent that talks to the person may draw UI.
+    ["  if (network.config?.cruse) {\n", "  if (network.config?.cruse && ctx.isTop && spec.name === ctx.frontMan) {\n"],
     [
       "return `The user declined to contact ${host}. Proceed without it and note that to the user.`;",
       "return `The user pressed Decline, so ${host} was not contacted. Say plainly that you did not contact it because they did not allow it. It is not a timeout or an error. Do not ask or try again.`;",
@@ -76,7 +87,7 @@ const EDITS = {
 };
 
 export function applyChat(runtimeDir) {
-  for (const name of ["w3-present.js", "w3-shape.js", "w3-offer.js"]) fs.copyFileSync(fileURLToPath(new URL("../" + name, import.meta.url)), path.join(runtimeDir, name));
+  for (const name of ["w3-present.js", "w3-shape.js", "w3-offer.js", "w3-when.js"]) fs.copyFileSync(fileURLToPath(new URL("../" + name, import.meta.url)), path.join(runtimeDir, name));
   for (const [name, edits] of Object.entries(EDITS)) {
     const file = path.join(runtimeDir, name);
     let text = fs.readFileSync(file, "utf8");

@@ -275,3 +275,14 @@ test("a wait for two units can be started without importing the shop, at the pac
   assert.deepEqual([now.started, now.alreadyTrue, now.currentValue], [false, true, 5]);
   assert.equal(sent.length, 2);
 });
+
+test("a partner shop can be named; its address comes from the network's own labels", async () => {
+  const asked = [];
+  globalThis.fetch = async (url) => {
+    asked.push(String(url));
+    const body = String(url) === "/w3gent.network.json" ? { link_labels: { [A.origin + "/parts_supply"]: "VoltParts" } } : { ok: true, feeds: [] };
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  await collect().get("find_watchable").execute({ provider: "voltparts" });
+  assert.equal(asked[1], "/api/public/watchable?items=1&origin=" + encodeURIComponent(A.origin));
+});
