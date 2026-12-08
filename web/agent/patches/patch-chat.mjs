@@ -53,7 +53,10 @@ const EDITS = {
     ["  resetHistory() {\n", "  resetHistory() {\n    globalThis.w3gentWrites?.clear();\n    this.declined?.clear();\n"],
     ["  async requestConsent(info) {\n    const decide = async () => {\n", '  async requestConsent(info) {\n    const decide = async () => {\n      if (this.declined?.has(info.peerOrigin)) return "decline";\n'],
     ['      return decision || "allow";\n', '      if (decision === "decline") (this.declined ||= new Set()).add(info.peerOrigin);\n      else (this.allowed ||= new Set()).add(info.peerOrigin);\n      return decision || "allow";\n'],
-    ['import { runAgent } from "./runner.js";\n', 'import { runAgent } from "./runner.js";\nimport { chatSites } from "./w3-sites.js";\n'],
+    // A chosen site's card shows the whole request each time: no "Always allow" is kept for it.
+    ['      if (this.consent.get(info.peerOrigin) === "always") return "allow";\n', '      if (!info.full && this.consent.get(info.peerOrigin) === "always") return "allow";\n'],
+    ['      if (decision === "always") { this.consent.set(info.peerOrigin, "always"); return "allow"; }\n', '      if (decision === "always") { if (!info.full) this.consent.set(info.peerOrigin, "always"); return "allow"; }\n'],
+    ['import { runAgent } from "./runner.js";\n','import { runAgent } from "./runner.js";\nimport { chatSites } from "./w3-sites.js";\n'],
     // The sites chosen for the chat may be contacted (each still after consent); one switched off may not.
     ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n" +
       "    for (const o of this.chatPeers || []) this.runtimeAllowedPeers.delete(o);\n" +
@@ -68,6 +71,7 @@ const EDITS = {
     ["      renderMarkdown(currentBot, clean);\n", "      renderMarkdown(currentBot, tidy(clean, present(result.presentation, clean, { request: engine.lastRequest, reads: globalThis.w3gentReads || [] })));\n"],
     ['<div class="ns-consent-sub">${escapeHtml(info.peerOrigin)}${tokens ? " · est. " + escapeHtml(tokens) + escapeHtml(cost) : ""}</div>', '<div class="ns-consent-sub">${escapeHtml(info.peerOrigin)}</div>'],
     ["escapeHtml(info.requestText.slice(0, 140))", "escapeHtml(info.full ? info.requestText : info.requestText.slice(0, 140))"],
+    ['        `<button data-d="always">Always allow</button>` +\n', '        (info.full ? "" : `<button data-d="always">Always allow</button>`) +\n'],
     ["import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\n", "import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\nimport { present, tidy } from \"./w3-present.js\";\n"],
     ["      renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);\n", "      renderPresentation(msgs, present(result.presentation, clean, { request: engine.lastRequest, reads: globalThis.w3gentReads || [] }), runUserTurn, result.turnId);\n"],
     [
@@ -81,17 +85,22 @@ const EDITS = {
     // A tool that takes a date is told today's, and no one else is.
     ['import { actionContext, proposalRefs } from "./actions.js";\n', 'import { actionContext, proposalRefs } from "./actions.js";\nimport { datedSchema } from "./w3-when.js";\nimport { chatSites, isChatSite } from "./w3-sites.js";\n'],
     // Sites the person chose for the chat are partner tools of W3GENT's network specialist, and of no
-    // other agent. A name already taken (ours, or another chosen site's) gets the site's host added.
+    // other agent. A name already taken (ours, another chosen site's, or one W3GENT's own website_ and
+    // render_cruse tools use) gets the site's host, then a number, added within the 60-character limit.
     [
       "  // Publisher opt-in: expose selected website actions as model tools. websiteToolRefusal\n",
       '  if (ctx.isTop && spec.name === "network_specialist") {\n' +
+        '    const taken = (n) => toolByName.has(n) || n.startsWith("website_") || n === "render_cruse";\n' +
         "    for (const site of chatSites()) {\n" +
         "      if (remoteIsInChain(site.url, ctx.baseOrigin, chain)) continue;\n" +
-        "      const base = safeName(parseExternalAgent(site.url, ctx.baseOrigin).agentName);\n" +
+        "      const host = new URL(site.url).hostname;\n" +
+        "      const raw = safeName(parseExternalAgent(site.url, ctx.baseOrigin).agentName);\n" +
+        '      const base = /^website_|^render_cruse$/.test(raw) ? safeName("site_" + raw) : raw;\n' +
+        "      const fit = (suffix) => safeName(`${base.slice(0, Math.max(0, 59 - suffix.length))}_${suffix}`);\n" +
         "      let name = base;\n" +
-        "      for (let i = 2; toolByName.has(name); i++) name = safeName(i === 2 ? `${base}_${new URL(site.url).hostname}` : `${base}_${i}`);\n" +
+        "      for (let i = 2; taken(name); i++) name = i === 2 ? fit(safeName(host)) : fit(String(i));\n" +
         '      toolByName.set(name, { kind: "remote", url: site.url, label: site.name, chosen: true });\n' +
-        "      toolSchemas.push(schemaFor(name, { description: `Hand off to ${site.name}, a site the person chose. Provide a natural-language request.` }));\n" +
+        "      toolSchemas.push(schemaFor(name, { description: `Hand off to ${site.name} (${host}), a site the person chose. Provide a natural-language request.` }));\n" +
         "    }\n" +
         "  }\n" +
         "  // Publisher opt-in: expose selected website actions as model tools. websiteToolRefusal\n",

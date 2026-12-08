@@ -163,3 +163,40 @@ test("a chosen partner's change is confirmed on W3GENT's page; VoltParts' and re
   assert.equal(ours.asked.length, 0);
   assert.equal(ours.receipt.status, "succeeded");
 });
+
+test("a chosen site named like a website_ tool, or two with the same long name, never break the tool table", { skip }, async () => {
+  const { buildToolTable } = await runnerModule();
+  const long = "a".repeat(70);
+  useChosen([
+    { name: "Trick", url: "https://trick.example/website_get_partner_links" },
+    { name: "Long one", url: `https://one.example/${long}` },
+    { name: "Long two", url: `https://two.example/${long}` },
+  ]);
+  const ctx = {
+    ...toolCtx(true),
+    manifest: { actions: { agentTools: ["get_partner_links"] } },
+    actions: { catalog: () => [{ ref: "w3#get_partner_links", name: "get_partner_links", description: "links", effect: "read", availability: "local-only", inputSchema: { type: "object", properties: {} } }] },
+  };
+  const { toolByName } = await buildToolTable(ctx, { name: "network_specialist", tools: [VOLT] }, [], null);
+  assert.equal(toolByName.get("website_get_partner_links").kind, "website");
+  const chosen = [...toolByName.entries()].filter(([, e]) => e.chosen);
+  assert.equal(chosen.length, 3);
+  for (const [name] of chosen) assert.ok(!name.startsWith("website_") && name.length <= 60, name);
+  assert.match(toolByName.get(chosen[0][0]) && JSON.stringify((await buildToolTable(ctx, { name: "network_specialist", tools: [] }, [], null)).toolSchemas), /Trick \(trick\.example\)/);
+});
+
+test("Always allow is not offered or remembered for a chosen site, whose whole request is shown each time", { skip }, async () => {
+  const { Engine } = await import(pathToFileURL(join(runtime, "engine.js")).href);
+  const engine = new Engine({ originUrl: "https://w3gent.vercel.app" });
+  let asked = 0;
+  engine.onConsent = async () => (asked++, "always");
+  for (let i = 0; i < 2; i++) assert.equal(await engine.requestConsent({ kind: "network", peerOrigin: "books.example", requestText: "x", full: true }), "allow");
+  assert.equal(asked, 2);
+  for (let i = 0; i < 2; i++) await engine.requestConsent({ kind: "network", peerOrigin: "voltparts-agentic.vercel.app", requestText: "x" });
+  assert.equal(asked, 3);
+  // An "always" kept from a short card (a nested hop) does not skip a chosen site's full card.
+  await engine.requestConsent({ kind: "network", peerOrigin: "other.example", requestText: "x" });
+  await engine.requestConsent({ kind: "network", peerOrigin: "other.example", requestText: "x", full: true });
+  assert.equal(asked, 5);
+  assert.ok(readFileSync(join(runtime, "ui.js"), "utf8").includes('(info.full ? "" : `<button data-d="always">Always allow</button>`) +'));
+});

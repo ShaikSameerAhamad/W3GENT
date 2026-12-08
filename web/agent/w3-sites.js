@@ -22,13 +22,19 @@ function originOf(address) {
   }
 }
 
-const valid = (s) => !!s && typeof s.name === "string" && s.name.trim() !== "" && typeof s.url === "string" && !!originOf(s.url) && !BUILT_IN.has(originOf(s.url));
+// The name comes from the site's own files and reaches a tool description and the consent card:
+// one line, at most 60 characters, and never one of the shops the chat already has.
+const BUILT_IN_NAMES = new Set(["voltparts", "mendwell"]);
+// Control characters and line breaks (U+0000-001F, U+007F-009F, U+2028-2029), built without escapes.
+const CONTROL = new RegExp("[" + [[0, 31], [127, 159], [8232, 8233]].map(([a, b]) => String.fromCharCode(a) + "-" + String.fromCharCode(b)).join("") + "]+", "g");
+const clean = (name) => String(name).replace(CONTROL, " ").replace(/ +/g, " ").trim().slice(0, 60).trim();
+const valid = (s) => !!s && typeof s.name === "string" && clean(s.name) !== "" && !BUILT_IN_NAMES.has(clean(s.name).toLowerCase()) && typeof s.url === "string" && !!originOf(s.url) && !BUILT_IN.has(originOf(s.url));
 
 export function chatSites(storage) {
   try {
     const list = JSON.parse(store(storage)?.getItem(CHAT_SITES_KEY) || "[]");
     if (!Array.isArray(list)) return [];
-    return list.filter(valid).slice(0, MAX_CHAT_SITES).map((s) => ({ name: s.name, url: s.url }));
+    return list.filter(valid).slice(0, MAX_CHAT_SITES).map((s) => ({ name: clean(s.name), url: s.url }));
   } catch {
     return [];
   }
@@ -41,7 +47,7 @@ export function setChatSite(site, on, storage) {
   if (!valid(site)) return { ok: false, reason: "invalid" };
   if (rest.length !== list.length) return { ok: true };
   if (list.length >= MAX_CHAT_SITES) return { ok: false, reason: "full" };
-  return save([...list, { name: site.name, url: site.url }], storage);
+  return save([...list, { name: clean(site.name), url: site.url }], storage);
 }
 
 function save(list, storage) {
