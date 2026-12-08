@@ -86,9 +86,22 @@ http
       res.writeHead(429, { "content-type": "application/json" });
       return res.end(JSON.stringify({ error: { message: "rate limited" } }));
     }
+    const names = toolNames(body);
+    // "chat-site-test" (Open 1): the front agent hands over; the network specialist asks the site the
+    // person chose (a request over 140 characters) and passes on its answer. Inside the chosen site,
+    // the fixture rules below answer.
+    if (userText.includes("chat-site-test")) {
+      const sp = offered(body, "network_specialist");
+      if (sp) return calledWithResult(body, sp) ? text(res, model, lastToolResult(body) || "No answer.") : toolCall(res, model, sp, { request: "chat-site-test: ask the chosen site" });
+      if (JSON.stringify(body.messages?.[0] ?? "").includes("sites the person chose")) {
+        const chosen = names.find((n) => /(^|_)fixture_/.test(n));
+        if (!chosen) return text(res, model, "No chosen site was offered.");
+        if (!calledWithResult(body, chosen)) return toolCall(res, model, chosen, { request: "chat-site-test " + "please tell me what you can do. ".repeat(6) + "END-OF-REQUEST" });
+        return text(res, model, lastToolResult(body) || "The site did not answer.");
+      }
+    }
     // Fixture partner sites: loop_forever is always called (reaches the step limit); any other
     // fixture_* tool is called once, then the fixture agent replies with a fixed sentence.
-    const names = toolNames(body);
     const loop = names.find((n) => n === "loop_forever" || n.endsWith("_loop_forever"));
     if (loop) return toolCall(res, model, loop, { request: "again" });
     const fixtureTool = names.find((n) => /(^|_)fixture_/.test(n) && !calledWithResult(body, n));
