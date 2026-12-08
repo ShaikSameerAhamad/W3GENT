@@ -53,8 +53,9 @@ const EDITS = {
   ],
   // A model may give any reason for a missing answer, so what the person refused is stated by code.
   "ui.js": [
+    ["      renderMarkdown(currentBot, clean);\n", "      renderMarkdown(currentBot, tidy(clean, present(result.presentation, clean, { request: engine.lastRequest, reads: globalThis.w3gentReads || [] })));\n"],
     ['<div class="ns-consent-sub">${escapeHtml(info.peerOrigin)}${tokens ? " · est. " + escapeHtml(tokens) + escapeHtml(cost) : ""}</div>', '<div class="ns-consent-sub">${escapeHtml(info.peerOrigin)}</div>'],
-    ["import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\n", "import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\nimport { present } from \"./w3-present.js\";\n"],
+    ["import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\n", "import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\nimport { present, tidy } from \"./w3-present.js\";\n"],
     ["      renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);\n", "      renderPresentation(msgs, present(result.presentation, clean, { request: engine.lastRequest, reads: globalThis.w3gentReads || [] }), runUserTurn, result.turnId);\n"],
     [
       "      const clean = visibleText(result.text);\n",

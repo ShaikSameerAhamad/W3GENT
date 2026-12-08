@@ -37,3 +37,20 @@ export function present(presentation, text, { request = "", reads = [] } = {}) {
   if (!times) return null;
   return { version: 1, components: [{ kind: "choice", id: "w3-pick", title: "Pick a time", options: times.map((t) => ({ title: t, value: t })) }] };
 }
+
+// What a person reads: without lines that only repeat the buttons below, and without internal item codes.
+export function tidy(text, presentation) {
+  const buttons = new Set((presentation?.components || []).flatMap((c) => (c.options || []).map((o) => String(o.title))));
+  const repeats = (line) => {
+    const m = line.match(/^[\s*•>|-]*(?:\*\*)?([0-2]\d:[0-5]\d)(?:\*\*)?(?:\s*IST)?(?:\s*[—–:(|✅-]*\s*(?:free|available|open)?\)?)?[\s✅|]*$/i);
+    return m && buttons.has(m[1]);
+  };
+  return String(text || "")
+    .split("\n")
+    .filter((line) => !repeats(line) && !/^[\s*•|-]*\**SKU\**\s*[:|]/i.test(line))
+    .join("\n")
+    .replace(/\s*\((?:SKU:?\s*)?[A-Z]{3,4}-[A-Z0-9]+-\d{2}\)/g, "")
+    .replace(/\s*\(SKU[^)]*\)/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}

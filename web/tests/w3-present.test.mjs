@@ -1,7 +1,7 @@
 // Whether a reply needs something to tap. The safety net is narrow: a wrong button is worse than none.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { present } from "../agent/w3-present.js";
+import { present, tidy } from "../agent/w3-present.js";
 
 const choices = (p) => p?.components.find((c) => c.kind === "choice")?.options.map((o) => o.title) ?? null;
 
@@ -32,4 +32,12 @@ test("only a pure yes-or-no card is dropped", () => {
   for (const titles of [["Cancel MW-1", "Cancel VP-2"], ["Continue with VoltParts", "Continue with Mendwell"], ["OK battery", "No-name battery"]]) assert.deepEqual(present(card(titles), "Which?"), card(titles));
   const form = { version: 1, components: [{ kind: "form", id: "f", schema: { type: "object", properties: { date: { type: "string" } } } }] };
   assert.deepEqual(present(form, "Which date?"), form);
+});
+
+test("the reply does not repeat what the buttons show, or print item codes", () => {
+  const card = { version: 1, components: [{ kind: "choice", id: "w3-offer", options: [{ title: "09:30" }, { title: "14:00" }] }] };
+  const text = "Mendwell has these times:\n\n**09:30** — available\n- 14:00 (free)\n\nLabor is ₹549. The 16:30 slot is taken.";
+  assert.equal(tidy(text, card), "Mendwell has these times:\n\nLabor is ₹549. The 16:30 slot is taken.");
+  assert.equal(tidy("Pixel 7a battery (SKU: BAT-PXL7A-01) is ₹1,250.\n\n**SKU:** BAT-OP11-01\n| SKU | BAT-OP11-01 |\nStock: 9", null), "Pixel 7a battery is ₹1,250.\n\nStock: 9");
+  assert.equal(tidy("Your booking is at 09:30.", null), "Your booking is at 09:30.");
 });
