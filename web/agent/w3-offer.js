@@ -9,13 +9,17 @@ const BOOK = /\b(book|appointment|schedule|repair me|get .* repaired|fix my)\b/i
 const BUY = /\b(buy|reserve|order|purchase)\b|\bi (want|need)\b(?!.*\b(book|repair|know)\b)/i;
 
 const last = (reads, test) => [...reads].reverse().map((r) => r?.result).find((v) => v && typeof v === "object" && test(v));
-const choice = (title, options) => (options.length ? { kind: "choice", id: "w3-offer", title, options: options.slice(0, 8).map((o) => ({ ...o, value: o.title })) } : null);
-const money = (n) => (Number.isFinite(n) ? `₹${n.toLocaleString("en-IN")}` : "");
+// Short buttons: what they are about is the card's title, and `choosePrefix` says it again in the message
+// the tap sends, so the agent loses nothing.
+const choice = (title, options, choosePrefix) => (options.length ? { kind: "choice", id: "w3-offer", title, ...(choosePrefix ? { choosePrefix } : {}), options: options.slice(0, 8).map((o) => ({ ...o, value: o.title })) } : null);
+const money = (n, currency = "INR") => (Number.isFinite(n) ? new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 0 }).format(n) : "");
+const day_ = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 function times(reads) {
   const day = last(reads, (v) => Array.isArray(v.slots));
   if (!day) return null;
-  return choice("Pick a time", day.slots.filter((s) => s?.available && s.time).map((s) => ({ title: day.date ? `${s.time} on ${day.date}` : s.time })));
+  const free = day.slots.filter((s) => s?.available && s.time).map((s) => ({ title: s.time }));
+  return day.date ? choice(`Free times · ${day_(day.date)}`, free, `On ${day.date} I'll take`) : choice("Free times", free);
 }
 
 function services(reads) {
@@ -42,7 +46,7 @@ function buy(request, reads) {
   const [p] = items;
   const asked = Math.min(Math.max(Number(request.match(/\b([1-9])\b/)?.[1] || 1), 1), 3);
   if (p.stock < 1) return choice("Sold out", [{ title: `Tell me when ${asked} or more are back: ${p.name} (${p.sku})` }]);
-  return choice("How many?", Array.from({ length: Math.min(3, p.stock) }, (_, i) => ({ title: `Reserve ${i + 1} × ${p.name}`, subtitle: money(p.price * (i + 1)) })));
+  return choice(p.name, Array.from({ length: Math.min(3, p.stock) }, (_, i) => ({ title: `Reserve ${i + 1}`, subtitle: money(p.price * (i + 1), p.currency) })), p.name);
 }
 
 export function offer(request, reads = []) {

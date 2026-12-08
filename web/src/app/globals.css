@@ -379,7 +379,7 @@ html:has([data-app-header]) {
   background: var(--ns-panelbg);
   color: var(--ns-fg);
 }
-#w3gent-agent :is(.ns-consent, .ns-node.origin) {
+#w3gent-agent .ns-node.origin {
   background: #2a2110;
   color: var(--ns-fg);
 }

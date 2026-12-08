@@ -176,3 +176,5 @@ Pickers deployed 2026-12-07; smoke-live passed on retry. Eight live sentences, o
 ## 2026-12-08: keep the runtime's chat (not deployed)
 
 The own chat screen was dropped before commit. Prompts shortened (about 500 to 900 characters each), token estimates and the actions list hidden, consent cards compact (destination and request still shown before the choice), choices drawn side by side, Hinglish slot questions covered. 135 browser and all unit tests pass. Not yet checked live.
+
+Deployed 2026-12-08 (web). 16 live chat cases: 12 passed in the first run, 3 failed on our own limit of 120 AI calls per 10 minutes and passed on rerun (15 of 16); the comparison answers as text, not a card. Shorter buttons and the permission card colour are committed, not deployed.

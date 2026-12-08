@@ -10,7 +10,11 @@ const parts = (stock) => ({ action: "find_compatible_parts", result: { ok: true,
 const titles = (c) => c?.options.map((o) => o.title) ?? null;
 
 test("asking for times offers only the free ones, with their date", () => {
-  assert.deepEqual(titles(offer("What times are free tomorrow for a battery replacement?", [services, slots])), ["09:30 on 2026-12-09", "16:30 on 2026-12-09"]);
+  assert.deepEqual(titles(offer("What times are free tomorrow for a battery replacement?", [services, slots])), ["09:30", "16:30"]);
+  const card = offer("any free slots?", [slots]);
+  // The date travels in the title and in what a tap sends.
+  assert.match(card.title, /9 Dec/);
+  assert.equal(card.choosePrefix, "On 2026-12-09 I'll take");
 });
 
 test("wanting a repair with no date yet offers the services", () => {
@@ -18,7 +22,8 @@ test("wanting a repair with no date yet offers the services", () => {
 });
 
 test("wanting to buy offers quantities within stock, or a restock watch when sold out", () => {
-  assert.deepEqual(titles(offer("I want 2 Pixel 7a batteries from VoltParts.", [parts(2)])), ["Reserve 1 × Pixel 7a replacement battery", "Reserve 2 × Pixel 7a replacement battery"]);
+  assert.deepEqual(titles(offer("I want 2 Pixel 7a batteries from VoltParts.", [parts(2)])), ["Reserve 1", "Reserve 2"]);
+  assert.equal(offer("I want 2 Pixel 7a batteries from VoltParts.", [parts(2)]).choosePrefix, "Pixel 7a replacement battery");
   assert.deepEqual(titles(offer("I want 2 Pixel 7a batteries from VoltParts.", [parts(0)])), ["Tell me when 2 or more are back: Pixel 7a replacement battery (BAT-PXL7A-01)"]);
 });
 
@@ -35,9 +40,9 @@ test("nothing is offered without data, or once a reference exists", () => {
 test("the agent's own card wins; otherwise the shop's data is offered", () => {
   const form = { version: 1, components: [{ kind: "form", id: "f", schema: { type: "object", properties: { date: { type: "string" } } } }] };
   assert.deepEqual(present(form, "Which date?", { request: "Book a repair", reads: [services] }), form);
-  assert.equal(present(null, "Here are the times.", { request: "what times are free?", reads: [slots] }).components[0].title, "Pick a time");
+  assert.equal(present(null, "Here are the times.", { request: "what times are free?", reads: [slots] }).components[0].title, "Free times · Wed, 9 Dec");
 });
 
 test("a Hinglish question about a slot gets the free times too", () => {
-  assert.deepEqual(titles(offer("Mendwell me kal battery change ka slot hai kya?", [slots])), ["09:30 on 2026-12-09", "16:30 on 2026-12-09"]);
+  assert.deepEqual(titles(offer("Mendwell me kal battery change ka slot hai kya?", [slots])), ["09:30", "16:30"]);
 });
