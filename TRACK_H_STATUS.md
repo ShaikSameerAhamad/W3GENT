@@ -188,3 +188,7 @@ Deployed 2026-12-08; smoke-live passed. Live timings, one run each: stock questi
 ## Research session, 8 Dec 2026 (no code changed)
 
 Researched which tools to share; local report in reports/ (not committed, repo is public). Proposed order, not yet approved: chat reaches any site the visitor adds; share the runtime fixes; watch public numbers on shops with no W3GENT file. Public listing waits for the owner's full testing. No gate changed.
+
+## Open 1: the chat reaches sites the visitor chose, 8 Dec 2026 (branch feat/open-1-chat-sites, not deployed)
+
+A site in the workspace can be switched to "Use in chat" (up to 3, kept in this browser). The network specialist may then ask it, each time after the visitor allows it on a card that shows the whole request; "Always allow" is not offered for these sites. A change by a chosen site is confirmed on W3GENT's page first. VoltParts and Mendwell work as before. Tests: root 8, Worker 469, web 384; browser chat-sites, called-by and discover 34/34; full browser run 137/138 before the review fixes (dashboard.spec timed out once at "Add site", passed 2/2 alone). Fresh review: 0 critical, 2 important and 2 re-graded minors fixed; 5 minors deferred. Not done: Task 5 (deploy, then ask 10 listed outside sites one read-only question each), which waits for the owner's OK. No gate changed.
