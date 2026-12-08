@@ -7,7 +7,8 @@
 import { recordActivity } from "./activity.js";
 import { fetchDeclaration, reuseFor } from "./declaration.js";
 import { loopback } from "./capabilities.js";
-import { fetchFeed } from "./watches.js";
+import { fetchFeed, blockedShop, SHOP_RECEIPT } from "./watches.js";
+import { shopFeed } from "./watch-sources.js";
 import { evaluate, indexFeed, itemFrom, nextDue, dedupeKey, describe } from "./watch-core.js";
 import { sendToWorkspace, subscriptionsFor, pushReady } from "./push.js";
 import { sendCallbacks } from "./callbacks.js";
@@ -23,11 +24,13 @@ const CLAIM_MS = 120000;
 const MAX_RETRY_S = 1800;
 
 export function pushPayload(w, ev) {
-  const d = describe({ providerName: w.provider_name, itemValue: w.item_value, field: w.field, op: w.op, value: w.value });
+  const d = describe({ providerName: w.provider_name, itemValue: w.item_name || w.item_value, field: w.field, op: w.op, value: w.value });
   const seen = new Date(ev.created_at).toISOString().slice(11, 16);
+  const shop = w.source === "woocommerce";
+  const now = shop && w.field === "in_stock" ? (ev.observed ? "in stock" : "out of stock") : `${w.field} is now ${ev.observed}`;
   return {
     title: d.title,
-    body: `${w.field} is now ${ev.observed} (seen ${seen} UTC). Nothing is reserved; open to recheck and decide.`,
+    body: shop ? `${now[0].toUpperCase()}${now.slice(1)} (seen ${seen} UTC). Not declared by this shop. ${SHOP_RECEIPT}` : `${w.field} is now ${ev.observed} (seen ${seen} UTC). Nothing is reserved; open to recheck and decide.`,
     url: `/app/watches/${w.id}/event/${ev.id}`,
     tag: "watch-" + w.id,
   };
@@ -114,6 +117,12 @@ export async function runWatches(db, env, now, { fetchImpl } = {}) {
   ).results;
   const byFeed = new Map();
   for (const w of due) {
+    // A shop that asked not to be watched is not read again; its watches end.
+    if (w.source === "woocommerce" && blockedShop(env, w.origin)) {
+      await db.prepare("UPDATE watches SET status='withdrawn', last_error='blocked' WHERE id=?").bind(w.id).run();
+      await recordActivity(db, w.workspace_id, "watch.withdrawn", { watch: w.id, origin: w.origin, reason: "blocked" }, now);
+      continue;
+    }
     if (!byFeed.has(w.feed_url)) byFeed.set(w.feed_url, []);
     byFeed.get(w.feed_url).push(w);
   }
@@ -141,10 +150,14 @@ export async function runWatches(db, env, now, { fetchImpl } = {}) {
     if (got.ok) parsed += got.text.length;
     // One parse per feed, whatever the number of watches on it (and per item key they use).
     const indexes = new Map();
+    // A shop's Store API answer is turned into a feed first; one it can't read is a failed check
+    // (the watch goes stale), never a value.
+    const shop = watches[0].source === "woocommerce" && got.ok ? shopFeed(got.text, watches[0].item_value, watches[0].origin) : null;
     for (const w of watches) {
       let item = { ok: false, reason: got.reason };
-      if (got.ok) {
-        if (!indexes.has(w.item_key)) indexes.set(w.item_key, indexFeed(got.text, w.item_key));
+      if (shop && !shop.ok) item = { ok: false, reason: shop.reason };
+      else if (got.ok) {
+        if (!indexes.has(w.item_key)) indexes.set(w.item_key, indexFeed(shop ? shop.feed : got.text, w.item_key));
         item = itemFrom(indexes.get(w.item_key), w.item_value, w.field);
       }
       events += await checkWatch(db, w, item, now);
@@ -169,20 +182,21 @@ export async function runWatches(db, env, now, { fetchImpl } = {}) {
 export async function recheckWatchDeclarations(db, env, now, { limit: max = 6 } = {}) {
   const origins = (
     await db
-      .prepare("SELECT origin FROM watches WHERE status IN ('active','paused') GROUP BY origin ORDER BY MIN(COALESCE(declaration_checked_at, '')), MIN(created_at) LIMIT ?")
+      // Shop watches (Open 3) have no declaration to recheck.
+      .prepare("SELECT origin FROM watches WHERE status IN ('active','paused') AND source='declared' GROUP BY origin ORDER BY MIN(COALESCE(declaration_checked_at, '')), MIN(created_at) LIMIT ?")
       .bind(max)
       .all()
   ).results.map((r) => r.origin);
   let withdrawn = 0;
   for (const origin of origins) {
     const fetched = await fetchDeclaration(origin, { allowLoopback: loopback(env) });
-    await db.prepare("UPDATE watches SET declaration_checked_at=? WHERE origin=? AND status IN ('active','paused')").bind(now, origin).run();
+    await db.prepare("UPDATE watches SET declaration_checked_at=? WHERE origin=? AND status IN ('active','paused') AND source='declared'").bind(now, origin).run();
     if (fetched.status === "unavailable") continue;
     const rows = (
       await db
         // LEFT JOIN: a watch started from another site's window may have no site record (Plan 7);
         // it is judged against the declaration's own network, as it was when it started.
-        .prepare("SELECT w.*, s.network_url FROM watches w LEFT JOIN sites s ON s.id=w.site_id AND s.workspace_id=w.workspace_id WHERE w.origin=? AND w.status IN ('active','paused')")
+        .prepare("SELECT w.*, s.network_url FROM watches w LEFT JOIN sites s ON s.id=w.site_id AND s.workspace_id=w.workspace_id WHERE w.origin=? AND w.status IN ('active','paused') AND w.source='declared'")
         .bind(origin)
         .all()
     ).results;
