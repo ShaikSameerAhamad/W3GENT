@@ -93,9 +93,9 @@ const EDITS = {
     ],
     // The consent card shows a chosen site the whole request: an earlier reply could have steered it.
     ['kind: "network", peerLabel: entry.label || host, peerOrigin: host, requestText, est,', 'kind: "network", peerLabel: entry.label || host, peerOrigin: host, requestText, est, full: entry.chosen === true,'],
-    // Of partner writes, only a chosen site's is confirmed on W3GENT's page: VoltParts and Mendwell
-    // confirm in their own window, which W3GENT opens.
-    ['(!ctx.isTop && registered.effect !== "read")\n', '(!ctx.isTop && registered.effect !== "read" && isChatSite(ctx.baseOrigin))\n'],
+    // W3GENT's own writes keep their own windows; of partner writes, a chosen site's is confirmed on
+    // W3GENT's page first. VoltParts and Mendwell confirm in their own window, which W3GENT opens.
+    ['    const confirm = registered.effect !== "read" && ctx.isTop\n', '    const confirm = (registered.effect === "irreversible" && ctx.isTop) || (!ctx.isTop && registered.effect !== "read" && isChatSite(ctx.baseOrigin))\n'],
     // Only the agent that talks to the person may draw UI.
     ["  if (network.config?.cruse) {\n", "  if (network.config?.cruse && ctx.isTop && spec.name === ctx.frontMan) {\n"],
     // W3GENT's front agent only hands over. With the workspace tools it searched for the shops itself,

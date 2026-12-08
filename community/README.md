@@ -85,4 +85,4 @@ It is a link to W3GENT. The visitor sees what will be checked, read fresh from y
 
 ## Runtime fixes (`runtime-fixes/`)
 
-For any site on the official agentic-web runtime: one command applies checked fixes. A write isn't repeated, a Decline stays declined, a small model's loose UI is repaired, "tomorrow" becomes a date, and a partner's write is confirmed on your page. `node runtime-fixes/apply.mjs <runtime-dir> [--utc-offset 330]`. It changes nothing if your runtime isn't the supported commit. See `runtime-fixes/README.md`.
+For any site on the official agentic-web runtime: one command applies checked fixes. A write isn't repeated, a Decline stays declined, a small model's loose UI is repaired, "tomorrow" becomes a date, and your own writes are shown to the visitor before they run. `node runtime-fixes/apply.mjs <runtime-dir> [--utc-offset 330]`. It changes nothing if your runtime isn't the supported commit. See `runtime-fixes/README.md`.

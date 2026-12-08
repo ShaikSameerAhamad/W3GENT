@@ -51,10 +51,11 @@ export const EDITS = {
     // A tool that takes a date is told today's, and no one else is.
     ['import { actionContext, proposalRefs } from "./actions.js";\n', 'import { actionContext, proposalRefs } from "./actions.js";\nimport { datedSchema } from "./fix-when.js";\n'],
     ["toolSchemas.push(schemaFor(name, { description: action.description, parameters: action.inputSchema }));\n", "toolSchemas.push(schemaFor(name, { description: action.description, parameters: datedSchema(action.inputSchema) }));\n"],
-    // A partner's write is confirmed on the caller's page too: the person may never see the partner's screen.
+    // The site's own write is shown to the visitor before it runs, like an irreversible one. A partner's
+    // write is still confirmed in the partner's own window.
     [
       '    const confirm = registered.effect === "irreversible" && ctx.isTop\n      ? ctx.confirmWebsiteActions : async () => true;\n',
-      '    const confirm = (registered.effect === "irreversible" && ctx.isTop) || (!ctx.isTop && registered.effect !== "read")\n      ? ctx.confirmWebsiteActions : async () => true;\n',
+      '    const confirm = registered.effect !== "read" && ctx.isTop\n      ? ctx.confirmWebsiteActions : async () => true;\n',
     ],
     // The model is told the truth about a Decline, so it does not call it a timeout or ask again.
     [

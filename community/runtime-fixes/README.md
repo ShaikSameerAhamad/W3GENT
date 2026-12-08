@@ -4,11 +4,11 @@ Small, checked edits to the browser runtime from `cognizant-ai-labs/agentic-web`
 
 ## What each fix solves
 
-- **No repeated write.** If the model asks for the same write twice in one chat (same action, same arguments), it isn't done again, and the model is told the first reference. A write whose outcome is unknown isn't retried either. "New chat" forgets them.
+- **No repeated write.** If the model asks for the same write twice in one chat (same action, same arguments), it isn't done again, and the model is told the first reference. A write whose outcome is unknown isn't retried either. "New chat" forgets them. Only writes whose result carries a `reference` are remembered, and a deliberate second identical write needs a new chat.
 - **A Decline stays declined.** After the visitor presses Decline, the same site isn't asked again in that turn. The model is told the truth: it is not a timeout or an error.
 - **Loose UI from small models is repaired.** When a model writes a form or a choice in a common but different shape (`type` for `kind`, a `fields` list, `label` for `title`), it is translated so the visitor gets the form, not plain text.
 - **"Tomorrow" becomes a date.** Date arguments such as "today", "tomorrow", "friday" or "kal" become `YYYY-MM-DD` before a site is called, and tools that take a date are told today's date. The time zone is a setting.
-- **A partner's write is confirmed on the caller's page.** When another site's agent asks for a write on your site, your visitor confirms it on your page first. Today such writes run without being shown, which the spec does not allow.
+- **Your own writes are shown first.** An action of your site with `effect: "write"` is shown to the visitor on your page before it runs, as `irreversible` ones already are. Today it runs without being shown, which the skill lists as a limit. A partner's write is unchanged: the partner's own window confirms it.
 
 ## Use
 

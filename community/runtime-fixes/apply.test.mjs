@@ -49,8 +49,29 @@ test("applies to the pinned runtime, and every edited file still parses", { skip
   const runner = fs.readFileSync(path.join(dir, "runner.js"), "utf8");
   assert.ok(runner.includes("datedSchema(action.inputSchema)"));
   assert.match(runner, /not a timeout or an error/);
-  assert.ok(runner.includes('(!ctx.isTop && registered.effect !== "read")'), "every partner write is confirmed on the caller's page");
   assert.match(fs.readFileSync(path.join(dir, "engine.js"), "utf8"), /this\.declined\?\.has\(info\.peerOrigin\)/);
+});
+
+test("a site's own write is shown on its page first; a partner's write is left to the partner's window", { skip }, async () => {
+  const dir = copy();
+  applyFixes(dir);
+  const { ActionRegistry } = await import(pathToFileURL(path.join(dir, "actions.js")).href);
+  const { dispatchToolCall } = await import(pathToFileURL(path.join(dir, "runner.js")).href);
+  const reg = new ActionRegistry();
+  const base = "https://site.example";
+  let ran = 0;
+  const make = (name, effect, availability) => reg.register({ base, network: "n" }, { name, description: name, effect, availability, inputSchema: { type: "object", properties: { note: { type: "string" } } } }, async () => (ran++, { ok: true, reference: "R" + ran }));
+  const call = async (isTop, ref, answer) => {
+    const asked = [];
+    const ctx = { isTop, baseOrigin: base, network: { name: "n" }, manifest: { actions: { agentTools: ["save", "look", "pay", "hold"] } }, actions: reg, confirmWebsiteActions: async (items) => (asked.push(items), answer) };
+    const receipt = await dispatchToolCall(ctx, { kind: "website", ref }, { note: String(Math.random()) }, null, []);
+    return { asked: asked.length, status: receipt.status };
+  };
+  assert.deepEqual(await call(true, make("save", "write", "local-only"), false), { asked: 1, status: "cancelled" });
+  assert.equal(ran, 0);
+  assert.deepEqual(await call(true, make("pay", "irreversible", "local-only"), true), { asked: 1, status: "succeeded" });
+  assert.deepEqual(await call(true, make("look", "read", "local-only"), false), { asked: 0, status: "succeeded" });
+  assert.deepEqual(await call(false, make("hold", "write", "bridge"), false), { asked: 0, status: "succeeded" });
 });
 
 test("a second run says already applied and changes nothing", { skip }, () => {

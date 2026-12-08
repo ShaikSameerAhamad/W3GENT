@@ -16,20 +16,20 @@ For `cognizant-ai-labs/agentic-web`. The owner decides what to send. Checked aga
 
 Add the provider's own message after it, cut at a word boundary, at most 160 characters. Test: a stub router answering 429 with Google's JSON body; the chat shows the 429 line, and no `{`.
 
-## 2. A partner's `write` action runs without showing the visitor
+## 2. A site's own `write` action runs without showing the visitor
 
-**Problem.** In `runtime/runner.js:392`, the caller's page confirms only `irreversible` actions and only at the top level. When another site's agent asks for a `write` on this site, it runs without being shown. The skill's own `SKILL.md` lists it as a limit: the spec doesn't allow it, and a model that follows text in a partner's answer could change the page's state without asking.
+**Problem.** In `runtime/runner.js` (line 392 on main, 375 at d6d1591), the page confirms its own actions only when they are `irreversible`. An action with `effect: "write"` runs without being shown. The skill's `SKILL.md` lists this as a limit: the spec doesn't allow it, and a model that follows text in a partner's answer could change the page's state without asking. A partner's write is not affected: it already runs in the partner's own window, where the visitor confirms it (`references/linking.md`).
 
 **Spec line.** A write needs the visitor's consent on the page where it happens.
 
 **Change (one line).**
 
 ```js
-const confirm = (registered.effect === "irreversible" && ctx.isTop) || (!ctx.isTop && registered.effect !== "read")
+const confirm = registered.effect !== "read" && ctx.isTop
   ? ctx.confirmWebsiteActions : async () => true;
 ```
 
-Test: a nested call to a `write` action asks `confirmWebsiteActions` once; Decline runs nothing; a `read` asks nothing. The edit is in `community/runtime-fixes/edits.mjs`. W3GENT runs it limited to sites the visitor chose, because its own shops confirm in their own window.
+Test: a top-level `write` asks `confirmWebsiteActions` once, and Decline runs nothing; a `read` asks nothing; a partner's write still asks nothing on the calling page. The edit and its test are in `community/runtime-fixes/`.
 
 ## Not drafted
 
