@@ -182,3 +182,5 @@ Deployed 2026-12-08 (web). 16 live chat cases: 12 passed in the first run, 3 fai
 2026-12-08: replies no longer repeat the buttons or print item codes; free AI limit 300 calls per IP per 10 minutes (900 a day). Unit and chat browser tests pass; deployed. Not re-run live at the owner's request.
 
 2026-12-08: the UI-drawing tool and its instructions go only to the front agent; the date is attached to tools that take one and words like "tomorrow" are resolved in code (no longer typed into messages); partner shops are named and their addresses looked up in code. 135 browser and all unit tests pass. Not deployed; speed not re-measured.
+
+Deployed 2026-12-08; smoke-live passed. Live timings, one run each: stock question 19 s / 6 calls → 17 s / 7 calls; free times 43 s / 10 calls → 23 s / 8 calls. "Tomorrow" resolved to 9 Dec with the picker. The reply wrote times as 9:30 AM, so those lines were not removed from the text.
