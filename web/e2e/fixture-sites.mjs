@@ -185,6 +185,33 @@ for (const [name, port] of Object.entries(SITES)) {
 }
 console.log("fixture sites on " + Object.values(SITES).join(", "));
 
+// Open 3: a WooCommerce shop with no W3GENT file (port 8809). Its Store API answers one simple
+// product, "mug"; GET /__woo?price=1299&stock=0 changes it (price in minor units, 2 decimals).
+const woo = { price: 1500, stock: 1 };
+const WOO = "http://127.0.0.1:8809";
+http
+  .createServer((req, res) => {
+    const u = new URL(req.url, "http://x");
+    if (u.pathname === "/__woo") {
+      if (u.searchParams.has("price")) woo.price = Number(u.searchParams.get("price"));
+      if (u.searchParams.has("stock")) woo.stock = Number(u.searchParams.get("stock"));
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify(woo));
+    }
+    if (req.method === "GET" && u.pathname === "/wp-json/wc/store/v1/products") {
+      const product = { id: 41, name: "Enamel Camp Mug &amp; Lid", slug: "mug", type: "simple", permalink: WOO + "/product/mug/", is_in_stock: Boolean(woo.stock), prices: { price: String(woo.price), regular_price: String(woo.price), sale_price: String(woo.price), price_range: null, currency_code: "USD", currency_minor_unit: 2 } };
+      res.writeHead(200, { "content-type": "application/json" });
+      return res.end(JSON.stringify(u.searchParams.get("slug") === "mug" ? [product] : []));
+    }
+    if (req.method === "GET" && u.pathname === "/product/mug/") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      return res.end("<!doctype html><title>Enamel Camp Mug</title><h1>Enamel Camp Mug &amp; Lid</h1>");
+    }
+    res.writeHead(404);
+    res.end("not found");
+  })
+  .listen(8809, "127.0.0.1");
+
 // A stub push service for browser tests (port 8805): POST /push/<id> stores the encrypted body
 // and headers the Worker sent; GET /__pushes lists them (base64url bodies), ?reset=1 clears them.
 const pushes = [];
