@@ -3,6 +3,7 @@
 import { TOOLS, runTool } from "./agent-tools.js";
 import { respond, failure, success, originOk, readRpc } from "./rpc.js";
 import { handleEvents } from "./events-mcp.js";
+import { wwwAuthenticate } from "./oauth.js";
 
 const MODERN = "2026-07-28";
 const LEGACY = ["2025-11-25", "2025-06-18"];
@@ -49,6 +50,8 @@ async function modern(request, { msg, id, params }, ctx) {
   if (msg.method === "tools/call") return callTool(id, params, ctx, done);
   if (msg.method.startsWith("events/")) {
     const out = await handleEvents(msg.method, params, ctx, ctx.principal ?? null, ctx.events ?? {});
+    // Webhooks need sign-in: no valid token is a 401 that tells the client where OAuth starts.
+    if (out?.error?.code === -32024 && !ctx.principal) return respond(failure(id, out.error.code, out.error.message, out.error.data), 401, { "www-authenticate": wwwAuthenticate(ctx.env) });
     if (out?.error) return respond(failure(id, out.error.code, out.error.message, out.error.data));
     if (out) return respond(success(id, { ...out.result, _meta: done._meta, ...(msg.method === "events/list" ? CACHE : {}) }));
   }

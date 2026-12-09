@@ -31,6 +31,7 @@ import { bump } from "./stats.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
 import { runEventFeeds, syncEventFeeds, pruneEvents } from "./events-run.js";
 import { eventsAuthRoute, forgetEvents } from "./events-auth.js";
+import { oauthWorkspaceRoute } from "./oauth.js";
 import { runOwnerPass } from "./owner-pass.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
@@ -95,6 +96,7 @@ async function workspaceRoute(request, env, path, now) {
   }
   return (
     (await eventsAuthRoute(db, ws, request, path, now)) ??
+    (await oauthWorkspaceRoute(db, ws, request, path, now)) ??
     (await waitDoorRoute(db, ws, request, path, now, env)) ??
     (await kitRoute(db, ws, request, path, now, env)) ??
     (await dashboardRoute(db, ws, request, path, now)) ??

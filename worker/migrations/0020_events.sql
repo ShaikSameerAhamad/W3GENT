@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS event_credentials (
   name TEXT NOT NULL,
   token_hash TEXT UNIQUE,
   refresh_hash TEXT UNIQUE,
+  prev_refresh_hash TEXT,
   client_id TEXT,
   expires_at TEXT,
   refresh_expires_at TEXT,

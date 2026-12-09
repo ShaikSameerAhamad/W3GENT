@@ -5,6 +5,7 @@ import { handleMcp } from "./mcp.js";
 import { handleA2a, agentCard } from "./a2a.js";
 import { json, err } from "./http.js";
 import { resolvePrincipal } from "./events-auth.js";
+import { oauthPublicRoute } from "./oauth.js";
 
 const STATUS = { invalid_site: 400, invalid_network: 400, rate_limited: 429, try_again: 503 };
 
@@ -56,6 +57,7 @@ export async function agentRoute(request, env, path, now) {
     return handleMcp(request, ctx);
   }
   if (path === "/public/agent/a2a") return handleA2a(request, ctx);
+  if (path.startsWith("/public/agent/oauth")) return (await oauthPublicRoute(request, env, path, now)) ?? err("not_found", 404);
   if (request.method !== "GET" && request.method !== "HEAD") return err("not_found", 404);
   if (path === "/public/agent/card") return card(env);
   if (path === "/public/agent/check") return checkApi(request, ctx);
