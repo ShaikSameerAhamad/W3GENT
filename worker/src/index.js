@@ -177,7 +177,8 @@ export default {
       ctx.waitUntil(
         runEventFeeds(env.DB, env, now)
           .catch(log("event feeds"))
-          .then(() => sendWebhooks(env.DB, env, now))
+          // Its own clock: the feed run before it may have taken most of a minute, and claims count from now.
+          .then(() => sendWebhooks(env.DB, env, new Date().toISOString()))
           .catch(log("webhooks")),
       );
       return;

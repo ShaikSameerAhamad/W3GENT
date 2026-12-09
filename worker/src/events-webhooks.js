@@ -142,10 +142,12 @@ export async function sendWebhooks(db, env, now, { fetchImpl = (...a) => fetch(.
     await db
       .prepare(
         "SELECT d.subscription_id, d.seq, d.attempts, s.url_enc, s.secret_enc, s.expires_at, s.ended_reason, e.event_id, e.data_json, e.created_at AS e_created, f.id AS feed_id, f.origin, f.action_name " +
-          "FROM webhook_deliveries d LEFT JOIN event_subscriptions s ON s.id=d.subscription_id LEFT JOIN feed_events e ON e.feed_id=d.feed_id AND e.seq=d.seq LEFT JOIN event_feeds f ON f.id=d.feed_id " +
-          "WHERE d.done_at IS NULL AND (d.next_at IS NULL OR d.next_at<=?) AND (d.claimed_at IS NULL OR d.claimed_at<?) ORDER BY d.attempts, d.event_created_at LIMIT ?",
+          "FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY subscription_id ORDER BY seq) AS n FROM webhook_deliveries WHERE done_at IS NULL AND (next_at IS NULL OR next_at<=?) AND (claimed_at IS NULL OR claimed_at<?)) d " +
+          "LEFT JOIN event_subscriptions s ON s.id=d.subscription_id LEFT JOIN feed_events e ON e.feed_id=d.feed_id AND e.seq=d.seq LEFT JOIN event_feeds f ON f.id=d.feed_id " +
+          // A few per subscription each run, so one backlog never holds back the others.
+          "WHERE d.n<=? ORDER BY d.attempts, d.event_created_at LIMIT ?",
       )
-      .bind(now, now, limit(env, "WEBHOOKS_PER_RUN", 20))
+      .bind(now, now, limit(env, "WEBHOOKS_PER_SUB_PER_RUN", 3), limit(env, "WEBHOOKS_PER_RUN", 20))
       .all()
   ).results;
   const claimUntil = new Date(Date.parse(now) + CLAIM_MS).toISOString();
@@ -159,9 +161,20 @@ export async function sendWebhooks(db, env, now, { fetchImpl = (...a) => fetch(.
       await finish();
       continue;
     }
-    const name = eventTypeName(d.origin, d.action_name);
-    const body = JSON.stringify({ eventId: d.event_id, name, timestamp: d.e_created, data: JSON.parse(d.data_json), cursor: await signCursor(env, d.feed_id, d.seq) });
-    const r = await post(env, await unsealText(env.EVENTS_STORE_KEY, d.url_enc), await unsealText(env.EVENTS_STORE_KEY, d.secret_enc), d.subscription_id, d.event_id, body, fetchImpl);
+    let body, url, secret;
+    try {
+      body = JSON.stringify({ eventId: d.event_id, name: eventTypeName(d.origin, d.action_name), timestamp: d.e_created, data: JSON.parse(d.data_json), cursor: await signCursor(env, d.feed_id, d.seq) });
+      url = await unsealText(env.EVENTS_STORE_KEY, d.url_enc);
+      secret = await unsealText(env.EVENTS_STORE_KEY, d.secret_enc);
+    } catch {
+      // One row that can't be read (a rotated key, a broken event) never stops the others.
+      await db.batch([
+        db.prepare("UPDATE event_subscriptions SET ended_reason='secret_unreadable', last_result='secret_unreadable', last_at=? WHERE id=?").bind(now, d.subscription_id),
+        db.prepare("DELETE FROM webhook_deliveries WHERE subscription_id=? AND done_at IS NULL").bind(d.subscription_id),
+      ]);
+      continue;
+    }
+    const r = await post(env, url, secret, d.subscription_id, d.event_id, body, fetchImpl);
     await db.prepare("UPDATE event_subscriptions SET last_result=?, last_at=? WHERE id=?").bind(r.status ? String(r.status) : r.reason, now, d.subscription_id).run();
     if (r.status >= 200 && r.status < 300) {
       sent++;

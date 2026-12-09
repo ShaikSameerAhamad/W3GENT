@@ -8,7 +8,7 @@ type Cred = { id: string; name: string; created_at: string; last_used_day: strin
 type Sub = { id: string; credential: string; name: string; url_host: string; expires_at: string; last_result: string | null; last_at: string | null; ended_reason: string | null };
 type Data = { keys: Cred[]; apps: Cred[]; subscriptions: Sub[] };
 
-const ENDED: Record<string, string> = { declaration_changed: "the site no longer declares this feed", declaration_invalid: "the site's file failed its check", site_hidden: "the site was hidden", site_unlisted: "the site is no longer listed" };
+const ENDED: Record<string, string> = { declaration_changed: "the site no longer declares this feed", declaration_invalid: "the site's file failed its check", site_hidden: "the site was hidden", site_unlisted: "the site is no longer listed", secret_unreadable: "W3GENT couldn't read its secret; subscribe again" };
 const day = (iso: string) => new Date(iso).toLocaleDateString();
 const result = (s: Sub) => (s.ended_reason ? `Ended: ${ENDED[s.ended_reason] ?? s.ended_reason}` : s.last_result === "verified" ? "Verified, nothing sent yet" : s.last_result ? `Last: ${s.last_result}` : "Nothing sent yet");
 

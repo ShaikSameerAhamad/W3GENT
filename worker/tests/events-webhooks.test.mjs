@@ -217,3 +217,37 @@ test("adoption counts: a new subscription and each delivered webhook", async () 
   assert.equal(stats.events_subscribed, 1);
   assert.equal(stats.webhook_delivered, 1);
 });
+
+async function twoSubs() {
+  const ctx = await setup();
+  const a = (await subscribe(ctx.e, ctx.key)).json.result.id;
+  const b = (await subscribe(ctx.e, ctx.key, { delivery: { mode: "webhook", url: "https://other.example/hook", secret: SECRET } })).json.result.id;
+  const raw = ctx.e.DB.raw;
+  const event = (seq, m) => {
+    raw.prepare("INSERT INTO feed_events(feed_id, seq, event_id, kind, item_key, data_json, created_at) VALUES(?,?,?,?,?,?,?)").run(ctx.f.id, seq, "fev_" + seq, "item.changed", "X", "{}", at(m));
+    return seq;
+  };
+  const deliver = (sub, seq, m) => raw.prepare("INSERT INTO webhook_deliveries(subscription_id, feed_id, seq, event_created_at) VALUES(?,?,?,?)").run(sub, ctx.f.id, seq, at(m));
+  return { ...ctx, a, b, event, deliver };
+}
+
+test("review I-3: one subscription's backlog doesn't hold back another's events", async () => {
+  const { e, s, a, b, event, deliver } = await twoSubs();
+  for (let i = 0; i < 30; i++) deliver(a, event(100 + i, -30 + i * 0.1), -30 + i * 0.1);
+  deliver(b, event(200, -1), -1);
+  s.hooks = [];
+  await sendWebhooks(e.DB, e, at(0));
+  assert.equal(s.hooks.filter((h) => h.url.startsWith("https://other.example/")).length, 1);
+});
+
+test("review I-4: a delivery W3GENT can't decrypt ends its subscription and the rest still go", async () => {
+  const { e, s, a, b, event, deliver } = await twoSubs();
+  e.DB.raw.prepare("UPDATE event_subscriptions SET secret_enc='bad.bad' WHERE id=?").run(a);
+  deliver(a, event(100, -10), -10);
+  deliver(b, event(101, -5), -5);
+  s.hooks = [];
+  await sendWebhooks(e.DB, e, at(0));
+  assert.equal(s.hooks.length, 1);
+  const row = e.DB.raw.prepare("SELECT ended_reason FROM event_subscriptions WHERE id=?").get(a);
+  assert.equal(row.ended_reason, "secret_unreadable");
+});
