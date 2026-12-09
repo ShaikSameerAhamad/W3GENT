@@ -225,4 +225,5 @@ A builder check raised 4 questions, settled as marked calls. Plan: docs/superpow
 ## Events built, 9 Dec 2026 (branch feat/events, not deployed)
 Built all 8 plan tasks: feeds from listed sites' declarations, a shared log per feed, `events/list` and `events/poll` with no sign-in, webhooks signed with Standard Webhooks behind API keys or OAuth approved by the workspace, Settings, Developer access, the OAuth approve page, Docs, ops counts and adoption counts.
 Evidence: docs/evidence/plan-events/README.md. Local only: a poll, a 401 with the sign-in pointer, a subscription with a key, and a signed challenge and event at a local receiver. `npm test` is green, and e2e/events.spec.ts passes 4/4.
-Not done: the final review, deploying (migration 0020, the secrets EVENTS_CURSOR_KEY and EVENTS_STORE_KEY), and the ChatGPT test. No gate changed.
+A fresh whole-branch review found 0 Critical and 6 Important issues, all fixed test-first: silent misses on a pruned or rebuilt log, a fair and resilient webhook queue, bounded writes per fetch, and limits on subscribe challenges. 11 minors are deferred. Suite: 17/562/395.
+Not done: deploying (migration 0020, the secrets EVENTS_CURSOR_KEY and EVENTS_STORE_KEY) and the ChatGPT test. No gate changed.
