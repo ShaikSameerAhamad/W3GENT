@@ -29,6 +29,10 @@ import { analyticsRoute } from "./calls.js";
 import { inboxRoute } from "./inbox.js";
 import { bump } from "./stats.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
+import { runEventFeeds, syncEventFeeds, pruneEvents } from "./events-run.js";
+import { eventsAuthRoute, forgetEvents } from "./events-auth.js";
+import { oauthWorkspaceRoute } from "./oauth.js";
+import { sendWebhooks } from "./events-webhooks.js";
 import { runOwnerPass } from "./owner-pass.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
@@ -68,6 +72,7 @@ async function workspaceRoute(request, env, path, now) {
     await db.batch([
       ...(await forgetSites(db, ws)),
       forgetPackages(db, ws),
+      ...forgetEvents(db, ws),
       db.prepare("DELETE FROM activity WHERE workspace_id=?").bind(ws.id),
       db.prepare("DELETE FROM workspaces WHERE id=?").bind(ws.id),
     ]);
@@ -91,6 +96,8 @@ async function workspaceRoute(request, env, path, now) {
     return json({ ok: true, items: await listActivity(db, ws.id, limit) });
   }
   return (
+    (await eventsAuthRoute(db, ws, request, path, now)) ??
+    (await oauthWorkspaceRoute(db, ws, request, path, now)) ??
     (await waitDoorRoute(db, ws, request, path, now, env)) ??
     (await kitRoute(db, ws, request, path, now, env)) ??
     (await dashboardRoute(db, ws, request, path, now)) ??
@@ -149,7 +156,7 @@ export default {
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path === "/watch-pairs" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/") || path === "/receipts" || path.startsWith("/receipts/") || path === "/inbox" || path.startsWith("/inbox/") || path === "/stats/step") {
+      if (path.startsWith("/workspace/") || path.startsWith("/events/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path === "/watch-pairs" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/") || path === "/receipts" || path.startsWith("/receipts/") || path === "/inbox" || path.startsWith("/inbox/") || path === "/stats/step") {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }
@@ -167,11 +174,19 @@ export default {
     const log = (what) => (e) => console.error(what + " stopped:", String(e?.message || e).slice(0, 200));
     if (event?.cron === "* * * * *") {
       ctx.waitUntil(runWatches(env.DB, env, now).catch(log("watch run")));
+      ctx.waitUntil(
+        runEventFeeds(env.DB, env, now)
+          .catch(log("event feeds"))
+          // Its own clock: the feed run before it may have taken most of a minute, and claims count from now.
+          .then(() => sendWebhooks(env.DB, env, new Date().toISOString()))
+          .catch(log("webhooks")),
+      );
       return;
     }
     // Hourly, on its own trigger (an hourly cron gets the longer wall-clock limit): the owner pass.
     if (event?.cron === "47 * * * *") {
       ctx.waitUntil(runOwnerPass(env.DB, env, now).catch(log("owner pass")));
+      ctx.waitUntil(syncEventFeeds(env.DB, env, now, { max: 3 }).catch(log("event feed sync")));
       return;
     }
     ctx.waitUntil(
@@ -181,6 +196,8 @@ export default {
         await expireHiddenListings(env.DB, now).catch(log("listing expiry"));
         await pruneChecks(env.DB, now).catch(log("site check expiry"));
         await purgeOld(env.DB, Date.parse(now)).catch(log("counter expiry"));
+        await syncEventFeeds(env.DB, env, now).catch(log("event feed sync"));
+        await pruneEvents(env.DB, now).catch(log("event expiry"));
       })(),
     );
   },

@@ -4,6 +4,9 @@ import { admit, siteCheck } from "./agent-tools.js";
 import { handleMcp } from "./mcp.js";
 import { handleA2a, agentCard } from "./a2a.js";
 import { json, err } from "./http.js";
+import { resolvePrincipal } from "./events-auth.js";
+import { oauthPublicRoute } from "./oauth.js";
+import { webhookHandlers } from "./events-webhooks.js";
 
 const STATUS = { invalid_site: 400, invalid_network: 400, rate_limited: 429, try_again: 503 };
 
@@ -47,8 +50,16 @@ async function badge(request, ctx) {
 
 export async function agentRoute(request, env, path, now) {
   const ctx = { db: env.DB, env, ip: request.headers.get("x-client-ip") || "unknown", now };
-  if (path === "/public/agent/mcp") return handleMcp(request, ctx);
+  if (path === "/public/agent/mcp") {
+    // Events methods that need sign-in read the caller's API key or OAuth token; tools never do.
+    const authorization = request.headers.get("authorization");
+    ctx.principal = authorization ? await resolvePrincipal(env.DB, authorization, now) : null;
+    ctx.sentToken = Boolean(authorization);
+    ctx.events = webhookHandlers;
+    return handleMcp(request, ctx);
+  }
   if (path === "/public/agent/a2a") return handleA2a(request, ctx);
+  if (path.startsWith("/public/agent/oauth")) return (await oauthPublicRoute(request, env, path, now)) ?? err("not_found", 404);
   if (request.method !== "GET" && request.method !== "HEAD") return err("not_found", 404);
   if (path === "/public/agent/card") return card(env);
   if (path === "/public/agent/check") return checkApi(request, ctx);

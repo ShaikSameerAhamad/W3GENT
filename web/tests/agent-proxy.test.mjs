@@ -12,11 +12,11 @@ const forward = async (what, init = {}, url = "https://w3gent.vercel.app/x", ups
   return { r, sent, text: await r.text() };
 };
 
-test("only the protocol headers travel; never a cookie, workspace or authorization", async () => {
+test("only the protocol headers (and, for /mcp, Authorization) travel; never a cookie or workspace", async () => {
   const headers = { cookie: "w3g_ws=secret", authorization: "Bearer x", "x-forwarded-for": "203.0.113.9, 10.0.0.1", "content-type": "application/json", accept: "application/json", origin: "https://agent.example", "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/list", "mcp-name": "x", "a2a-version": "1.0", "x-workspace-secret": "s", "x-demo-auth": "forged" };
   const { r, sent } = await forward("mcp", { method: "POST", headers, body: "{}" });
   assert.equal(sent.url, "https://api.example/public/agent/mcp");
-  assert.deepEqual(sent.init.headers, { "x-demo-auth": "k", "x-client-ip": "203.0.113.9", "content-type": "application/json", accept: "application/json", origin: "https://agent.example", "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/list", "mcp-name": "x", "a2a-version": "1.0" });
+  assert.deepEqual(sent.init.headers, { "x-demo-auth": "k", "x-client-ip": "203.0.113.9", "content-type": "application/json", accept: "application/json", origin: "https://agent.example", "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/list", "mcp-name": "x", "a2a-version": "1.0", authorization: "Bearer x" });
   assert.equal(sent.init.body, "{}");
   assert.equal(r.headers.get("access-control-allow-origin"), "*");
   assert.equal(r.headers.get("set-cookie"), null);

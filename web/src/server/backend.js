@@ -14,6 +14,13 @@ const SLOW_TIMEOUT_MS = 25000;
 const SITE = "site_[0-9a-f]{12}";
 export const ALLOWED_ROUTES = [
   { method: "POST", path: "workspace/ensure" },
+  // W3GENT Events: this workspace's API keys, connected apps and webhooks, and the OAuth approve page.
+  { method: "GET", path: "events/credentials" },
+  { method: "POST", path: "events/keys" },
+  { method: "DELETE", pattern: /^events\/credentials\/(key|oac)_[0-9a-f]{12}$/ },
+  { method: "DELETE", pattern: /^events\/subscriptions\/sub_[0-9a-f]{12}$/ },
+  { method: "GET", path: "events/oauth/client" },
+  { method: "POST", path: "events/oauth/approve" },
   { method: "GET", path: "workspace/state" },
   { method: "GET", path: "activity" },
   { method: "GET", path: "activity/verify" },

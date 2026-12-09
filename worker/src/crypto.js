@@ -32,3 +32,18 @@ export async function hmac(key, data) {
 export async function hashId(secret, value) {
   return hex(await sha256(`${secret}:${value}`));
 }
+
+// AES-GCM under a key derived from a secret string; "iv.ciphertext", both base64url.
+const unb64u = (s) => Uint8Array.from(atob(s.replaceAll("-", "+").replaceAll("_", "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+async function aesKey(secret) {
+  return crypto.subtle.importKey("raw", await sha256(secret), "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+export async function sealText(secret, text) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await aesKey(secret), enc.encode(text)));
+  return base64url(iv) + "." + base64url(ct);
+}
+export async function unsealText(secret, sealed) {
+  const [iv, ct] = String(sealed).split(".");
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64u(iv) }, await aesKey(secret), unb64u(ct)));
+}

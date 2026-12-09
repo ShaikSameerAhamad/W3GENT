@@ -30,6 +30,9 @@ writeFileSync(
     `PUSH_STORE_KEY=${pushStoreKey}`,
     "PUSH_PER_RUN=10",
     "DEMO_ORIGINS=http://127.0.0.1:8802",
+    // W3GENT Events: test-only keys for cursors and sealed webhook secrets.
+    `EVENTS_CURSOR_KEY=${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url")}`,
+    `EVENTS_STORE_KEY=${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url")}`,
   ].join("\n") + "\n",
 );
 const shell = process.platform === "win32";

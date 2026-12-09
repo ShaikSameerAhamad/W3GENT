@@ -109,11 +109,23 @@ export async function renderConsole(db, env, { nowMs = Date.now(), email = "", d
     .first();
   const verifiedToday = await db.prepare("SELECT COUNT(DISTINCT s.network_url) AS n FROM sites s JOIN site_verifications v ON v.site_id=s.id AND v.workspace_id=s.workspace_id AND v.status='verified' WHERE s.files_checked_at>=?").bind(today).first();
   const writes = await d1Writes(env, today);
+  // W3GENT Events: counts only (never an address, secret or token).
+  const nowIso = new Date(nowMs).toISOString();
+  const ev = await db
+    .prepare(
+      "SELECT (SELECT COUNT(*) FROM event_feeds WHERE ended_at IS NULL AND listen_until>?) AS feeds, (SELECT COUNT(*) FROM feed_events WHERE created_at>=?) AS events, " +
+        "(SELECT COUNT(*) FROM event_subscriptions WHERE ended_reason IS NULL AND expires_at>?) AS subs, (SELECT COUNT(*) FROM webhook_deliveries WHERE done_at IS NULL) AS waiting, " +
+        "(SELECT COUNT(*) FROM webhook_deliveries WHERE done_at IS NULL AND attempts>0) AS retrying, (SELECT COUNT(*) FROM event_credentials WHERE kind='key' AND revoked_at IS NULL) AS keys, " +
+        "(SELECT COUNT(*) FROM event_credentials WHERE kind='oauth' AND revoked_at IS NULL) AS apps",
+    )
+    .bind(nowIso, today, nowIso)
+    .first();
   const health = [
     tr(["Every-minute pass", h(watch ? `${ago(watch.at, nowMs)} · ${watch.checked} checked, ${watch.events} alerts, ${watch.pushed} pushed${watch.stoppedAt ? " · stopped: " + watch.stoppedAt : ""}` : "no run recorded yet")]),
     tr(["Owner pass (hourly, :47)", h(owner ? `${ago(owner.at, nowMs)} · ${owner.rechecked} sites rechecked, ${owner.events} events, ${owner.pushed} owner pushes` : "no run recorded yet")]),
     tr(["Push queue", h(`${num(queue.n)} waiting${queue.n ? ", oldest " + ago(queue.oldest, nowMs) : ""}`)]),
     tr(["Rechecks today", h(`${num(listings.n)} listings · ${num(verifiedToday.n)} of ${num(verified.n)} verified sites · oldest verified check ${ago(verified.oldest, nowMs)}`)]),
+    tr(["Events", h(`${num(ev.feeds)} feeds listened to · ${num(ev.events)} events today · ${num(ev.subs)} webhooks · ${num(ev.waiting)} deliveries waiting (${num(ev.retrying)} retrying) · ${num(ev.keys)} keys · ${num(ev.apps)} apps`)]),
     tr(["D1 writes", `${writes.warn ? "<strong>" : ""}${h(writes.text)}${writes.warn ? "</strong>" : ""}`]),
   ];
   // Abuse: today's rate-limit rows over their limit.
