@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS event_feeds (
   last_error TEXT,
   baseline_done INTEGER NOT NULL DEFAULT 0,
   next_seq INTEGER NOT NULL DEFAULT 1,
+  -- The first seq after the feed was last rebuilt; cursors from before it are truncated.
+  reset_seq INTEGER NOT NULL DEFAULT 0,
   ended_at TEXT,
   ended_reason TEXT,
   synced_at TEXT NOT NULL,

@@ -99,9 +99,10 @@ async function allowedPoll(ctx) {
   return (await hit(ctx.db, "evpoll:" + day, key, Number(env.EVENTS_POLL_IP_DAY || 2000), day)).ok;
 }
 
+// "Now": the last seq handed out (next_seq moves in the same batch as each log row).
 export async function feedCursor(env, db, f) {
-  const last = await db.prepare("SELECT MAX(seq) AS s FROM feed_events WHERE feed_id=?").bind(f.id).first();
-  return signCursor(env, f.id, Number(last?.s ?? Number(f.next_seq) - 1));
+  const now = await db.prepare("SELECT next_seq FROM event_feeds WHERE id=?").bind(f.id).first();
+  return signCursor(env, f.id, Number(now?.next_seq ?? f.next_seq) - 1);
 }
 
 async function poll(params, ctx) {
@@ -129,10 +130,12 @@ async function poll(params, ctx) {
     const c = await readCursor(env, params.cursor);
     if (!c || c.feedId !== f.id) return { result: { ...done, events: [], cursor: await feedCursor(env, db, f), truncated: true, hasMore: false } };
     from = c.seq + 1;
-    // Events after the cursor were pruned: say so, and go on from the oldest kept.
-    if (oldest?.s != null && Number(oldest.s) > from) {
+    // Events after the cursor were pruned (all of them, maybe), or the feed was rebuilt since:
+    // say so, and go on from the oldest event kept.
+    const oldestKept = oldest?.s != null ? Number(oldest.s) : Number(f.next_seq);
+    if (from < oldestKept || c.seq < Number(f.reset_seq) - 1) {
       truncated = true;
-      from = Number(oldest.s);
+      from = Math.max(oldestKept, Number(f.reset_seq), from);
     }
   }
   // Read up to a page of rows past the cursor; filtered-out rows still move the cursor.

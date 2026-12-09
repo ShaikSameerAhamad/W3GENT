@@ -179,3 +179,28 @@ test("an Mcp-Name header that doesn't match the event name is a header mismatch"
   assert.equal(r.status, 400);
   assert.equal(r.json.error.code, -32020);
 });
+
+test("review I-1: a cursor older than a fully pruned log is truncated", async () => {
+  const { e, s, f } = await setup();
+  const { signCursor } = await import("../src/events-core.js");
+  await changes(e, s, f, 1);
+  e.DB.raw.prepare("DELETE FROM feed_events").run();
+  const r = (await call(e, "events/poll", { name: NAME, arguments: {}, cursor: await signCursor(e, f.id, 0) })).json.result;
+  assert.equal(r.truncated, true);
+  // The fresh cursor it hands back is not truncated again.
+  const again = (await call(e, "events/poll", { name: NAME, arguments: {}, cursor: r.cursor })).json.result;
+  assert.equal(again.truncated, false);
+});
+
+test("review I-2: a feed rebuilt by a changed declaration truncates older cursors, not fresh ones", async () => {
+  const { e, s, f } = await setup();
+  await changes(e, s, f, 1);
+  const before = (await call(e, "events/poll", { name: NAME, arguments: {}, cursor: null })).json.result.cursor;
+  const cap = s.decl.capabilities.find((c) => c.watch);
+  cap.watch.safe_fields = cap.watch.safe_fields.filter((x) => x.name !== "price");
+  await syncFeedsForOrigin(e.DB, e, BASE, new Date().toISOString());
+  const old = (await call(e, "events/poll", { name: NAME, arguments: {}, cursor: before })).json.result;
+  assert.equal(old.truncated, true);
+  const fresh = (await call(e, "events/poll", { name: NAME, arguments: {}, cursor: null })).json.result.cursor;
+  assert.equal((await call(e, "events/poll", { name: NAME, arguments: {}, cursor: fresh })).json.result.truncated, false);
+});

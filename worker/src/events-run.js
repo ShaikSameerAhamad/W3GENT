@@ -34,6 +34,8 @@ export async function endFeedsForOrigin(db, origin, now, reason) {
   await db.batch(endStatements(db, origin, now, reason));
 }
 
+const SAME = "(event_feeds.feed_url=excluded.feed_url AND event_feeds.item_key=excluded.item_key AND event_feeds.safe_fields_json=excluded.safe_fields_json AND event_feeds.ended_at IS NULL)";
+
 // Reads one origin's declaration and makes its feeds match it. Returns how many feeds are open.
 export async function syncFeedsForOrigin(db, env, origin, now) {
   const listing = await db.prepare("SELECT id, status, ops_hidden_at FROM listings WHERE origin=? ORDER BY verified_at DESC").bind(origin).first();
@@ -50,7 +52,10 @@ export async function syncFeedsForOrigin(db, env, origin, now) {
       .prepare(
         "INSERT INTO event_feeds(id, listing_id, origin, provider_name, description, action_name, feed_url, item_key, safe_fields_json, min_poll, declaration_sha256, due_at, synced_at, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) " +
           "ON CONFLICT(origin, action_name) DO UPDATE SET listing_id=excluded.listing_id, provider_name=excluded.provider_name, description=excluded.description, " +
-          "baseline_done=CASE WHEN event_feeds.feed_url=excluded.feed_url AND event_feeds.item_key=excluded.item_key AND event_feeds.safe_fields_json=excluded.safe_fields_json AND event_feeds.ended_at IS NULL THEN event_feeds.baseline_done ELSE 0 END, " +
+          "baseline_done=CASE WHEN " + SAME + " THEN event_feeds.baseline_done ELSE 0 END, " +
+          // A rebuilt feed skips one seq, so every cursor from before it reads as truncated.
+          "next_seq=CASE WHEN " + SAME + " THEN event_feeds.next_seq ELSE event_feeds.next_seq+1 END, " +
+          "reset_seq=CASE WHEN " + SAME + " THEN event_feeds.reset_seq ELSE event_feeds.next_seq+1 END, " +
           "feed_url=excluded.feed_url, item_key=excluded.item_key, safe_fields_json=excluded.safe_fields_json, min_poll=excluded.min_poll, declaration_sha256=excluded.declaration_sha256, synced_at=excluded.synced_at, ended_at=NULL, ended_reason=NULL",
       )
       .bind("ef_" + hex(6), listing.id, origin, String(got.declaration.provider.name || origin).slice(0, 100), String(c.description || c.name || c.actionName).slice(0, 300), c.actionName, c.watch.feed_url, c.watch.item_key, JSON.stringify(c.watch.safe_fields), c.watch.min_poll_interval_seconds, got.sha256 ?? null, now, now, now),
