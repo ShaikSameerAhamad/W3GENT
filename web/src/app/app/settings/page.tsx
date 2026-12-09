@@ -5,6 +5,7 @@ import { reasonSentence } from "@/lib/agentic/reasons.js";
 import { useWorkspace, STATUS_MESSAGES } from "@/components/app/useWorkspace";
 import { useAsk } from "@/components/shell/AskPanel";
 import ActivityLog from "@/components/app/ActivityLog";
+import DeveloperAccess from "@/components/app/DeveloperAccess";
 import Skeleton from "@/components/app/Skeleton";
 import { siteDisplayName } from "@/lib/app/site-name.js";
 
@@ -234,6 +235,8 @@ export default function Settings() {
       </Section>
 
       <Notifications />
+
+      <DeveloperAccess />
 
       <Section id="activity" title="Activity">
         <ActivityLog />
