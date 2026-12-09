@@ -207,3 +207,17 @@ A site in the workspace can be switched to "Use in chat" (up to 3, kept in this 
 On Watches, a person pastes a WooCommerce product page and watches its price or whether it's back in stock. W3GENT's server reads only that one product from the shop's public Store API, every 15 minutes or every hour. The preview shows the product name and the price now, with the shop's currency and decimals ("USD 15.00"). Cards, alerts and pushes say "Not declared by this shop" and "No receipt: you finish on the shop's page." An alert links to the shop's own page and offers no action. W3GENT refuses products with options or price ranges, anything it can't read clearly, and any shop that publishes its own file (that shop is watched through its file instead). A product only on backorder doesn't count as in stock. A product removed or closed later makes the watch stale, never a false alert. A shop can ask to be blocked (BLOCKED_SHOP_ORIGINS), and its watches are then withdrawn. Each workspace can watch at most 5 shop products. Real-shop check: 4 of 5 public shops usable (docs/evidence/open-3/README.md). Migration 0019 adds source, page_url, item_name, currency and minor_unit. Tests: root 17, Worker 494, web 387; browser suite 140/140 after the review fixes. Fresh review: 0 critical; 2 important and 1 re-graded minor (backorder) fixed with tests that failed first; 7 minors deferred. No gate changed.
 Deployed with the owner's OK: D1 migration 0019 applied remotely; Worker w3gent-api version a7a3decb (rollback 46190a1a); web dpl_EHreTMv7GEzrH2jwmQxg4eJfF1Q7 (rollback dpl_8qKgBUbKyo8PG6aYvnubkr2GTn6Q). Live check: a preview of a real WooCommerce product (nalgene.com, four-wheeling-sticker) showed "Four Wheeling Sticker", "Now: USD 5.00" and the label; no watch was started.
 Merged with the owner's OK, top of the stack first: #30 into Open 2, #29 into Open 1, #28 into main (890c8c0); CI green before each merge (one chat-sites browser flake on a docs-only commit passed on rerun). main is identical to what's deployed; the merge started no new deploy.
+
+## Research session 3: MCP Events, 9 Dec 2026 (no code changed)
+- SEP-3415 is Final (11 Nov) and the extension is Beta. It needs protocol 2026-07-28, which `/mcp` already speaks. Clients listed in the official matrix: ChatGPT and three others take webhooks, fast-agent poll and push, OpenCode and Docker Agent push. The Claude clients and Cursor aren't listed. The TypeScript and Python SDK support is unreleased.
+- No entrant publishes events or asks for them. The spec lists event-based agents as §7 work.
+- Suggested, not approved: `events/list` and `events/poll` from declared feeds with no login, plus "new item" and "item changed". Push and webhooks wait (webhooks need authenticated MCP). Local report: reports/MCP Events research.md (not committed). No gate changed.
+
+## Events design and plan, 9 Dec 2026 (no code changed)
+The owner approved the W3GENT Events design (docs/superpowers/specs/2026-12-09-w3gent-events-design.md). The choices:
+- the audience is real agent builders;
+- `events/list` and `events/poll` with no sign-in, plus webhooks;
+- sign-in by API keys plus OAuth approved by the browser workspace (ChatGPT accepts only OAuth or no auth), with no accounts;
+- feeds fetched only while someone is listening, one shared log per feed;
+- push left out.
+A builder check raised 4 questions, settled as marked calls. Plan: docs/superpowers/plans/2026-12-09-w3gent-events.md (8 tasks). Nothing built. No gate changed.
