@@ -181,3 +181,18 @@ test("the abuse view lists sites whose hook reports were dropped", async () => {
   const r = await get(e, "/", await jwt());
   assert.match(r.text, /Dropped hook reports[\s\S]*https:\/\/busy\.example/);
 });
+
+test("system health counts W3GENT Events, and never shows a webhook address, secret or token", async () => {
+  web();
+  const e = opsEnv();
+  const now = new Date().toISOString();
+  const r0 = e.DB.raw;
+  r0.prepare("INSERT INTO event_feeds(id, listing_id, origin, provider_name, description, action_name, feed_url, item_key, safe_fields_json, min_poll, listen_until, due_at, synced_at, created_at) VALUES('ef_1','l','https://a.example','A','d','x','https://a.example/f','id','[]',60,?,?,?,?)").run(new Date(Date.now() + 600000).toISOString(), now, now, now);
+  r0.prepare("INSERT INTO feed_events(feed_id, seq, event_id, kind, item_key, data_json, created_at) VALUES('ef_1',1,'fev_1','item.added','A','{}',?)").run(now);
+  r0.prepare("INSERT INTO event_credentials(id, workspace_id, kind, name, token_hash, created_at) VALUES('key_1','ws','key','k','tokenhashsecret',?)").run(now);
+  r0.prepare("INSERT INTO event_subscriptions(id, workspace_id, credential_id, feed_id, name, params_json, url_enc, url_hash, url_host, secret_enc, created_at, expires_at, last_result) VALUES('sub_1','ws','key_1','ef_1','n','{}','sealedurl','h','hook.example','sealedsecret',?, '2099-01-01T00:00:00.000Z','500')").run(now);
+  r0.prepare("INSERT INTO webhook_deliveries(subscription_id, feed_id, seq, event_created_at, attempts) VALUES('sub_1','ef_1',1,?,2)").run(now);
+  const r = await get(e, "/", await jwt());
+  assert.match(r.text, /Events<\/td><td>1 feeds listened to · 1 events today · 1 webhooks · 1 deliveries waiting \(1 retrying\) · 1 keys · 0 apps/);
+  for (const secret of ["sealedurl", "sealedsecret", "tokenhashsecret", "hook.example"]) assert.ok(!r.text.includes(secret), secret);
+});

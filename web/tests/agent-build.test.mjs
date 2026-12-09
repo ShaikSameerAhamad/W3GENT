@@ -33,6 +33,7 @@ test("build produces a patched runtime and network", { skip: skipReason(haveOffl
   assert.match(manifest.agent_mcp.url, /\/mcp$/);
   assert.deepEqual(manifest.agent_mcp.tools, ["search_sites", "check_site", "list_watchable", "start_watch"]);
   assert.match(manifest.agent_mcp.note, /not a remote chat/);
+  assert.match(manifest.agent_mcp.note, /MCP Events/);
   assert.deepEqual(JSON.parse(readFileSync(join(dir, "public", "agent-mcp.json"), "utf8")), manifest.agent_mcp);
   assert.ok(existsSync(join(dir, "public", "runtime", "LICENSE.txt")));
 });

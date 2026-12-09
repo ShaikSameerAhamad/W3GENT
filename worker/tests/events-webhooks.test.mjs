@@ -206,3 +206,14 @@ test("unsubscribe by name, arguments and url; another workspace's key can't", as
   assert.equal(ok.resultType, "complete");
   assert.equal((await e.DB.prepare("SELECT COUNT(*) AS n FROM event_subscriptions").first()).n, 0);
 });
+
+test("adoption counts: a new subscription and each delivered webhook", async () => {
+  const { e, s, f, key } = await setup();
+  await subscribe(e, key);
+  await subscribe(e, key); // a renewal isn't a new one
+  await change(e, s, f, 1);
+  await sendWebhooks(e.DB, e, at(0));
+  const stats = Object.fromEntries(e.DB.raw.prepare("SELECT metric, value FROM product_stats").all().map((r) => [r.metric, r.value]));
+  assert.equal(stats.events_subscribed, 1);
+  assert.equal(stats.webhook_delivered, 1);
+});

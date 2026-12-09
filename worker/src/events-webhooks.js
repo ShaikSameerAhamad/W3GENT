@@ -7,6 +7,7 @@ import { unsafeHost } from "./safe-fetch.js";
 import { sealText, unsealText, hashId } from "./crypto.js";
 import { signCursor, eventTypeName } from "./events-core.js";
 import { E, feedByName, readArguments, feedCursor } from "./events-mcp.js";
+import { bump } from "./stats.js";
 
 const MAX_SUBS = 10;
 const MAX_TTL_MS = 30 * 86400000;
@@ -114,6 +115,7 @@ export async function subscribe(params, ctx, principal, { fetchImpl = (...a) => 
       .prepare("INSERT INTO event_subscriptions(id, workspace_id, credential_id, feed_id, name, params_json, url_enc, url_hash, url_host, secret_enc, created_at, expires_at, last_result, last_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
       .bind(id, principal.workspaceId, principal.credentialId, r.f.id, params.name, paramsJson, await sealText(env.EVENTS_STORE_KEY, r.url), r.urlHash, new URL(r.url).host, await sealText(env.EVENTS_STORE_KEY, params.delivery.secret), now, expires, "verified", now)
       .run();
+    await bump(db, now, "events_subscribed");
   } else {
     await db
       .prepare("UPDATE event_subscriptions SET expires_at=?, credential_id=?, feed_id=?, secret_enc=?, ended_reason=NULL WHERE id=?")
@@ -164,6 +166,7 @@ export async function sendWebhooks(db, env, now, { fetchImpl = (...a) => fetch(.
     if (r.status >= 200 && r.status < 300) {
       sent++;
       await finish();
+      await bump(db, now, "webhook_delivered");
     } else if (r.status === 410) {
       await db.batch([db.prepare("DELETE FROM webhook_deliveries WHERE subscription_id=?").bind(d.subscription_id), db.prepare("DELETE FROM event_subscriptions WHERE id=?").bind(d.subscription_id)]);
     } else if (r.status === 413 || Number(d.attempts) + 1 >= MAX_TRIES) {

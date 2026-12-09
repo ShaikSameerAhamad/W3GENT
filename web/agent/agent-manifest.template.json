@@ -38,7 +38,7 @@
     "url": "{{ORIGIN}}/mcp",
     "transport": "streamable-http",
     "tools": ["search_sites", "check_site", "list_watchable", "start_watch"],
-    "note": "W3GENT's public tools over MCP: search, check, watchable feeds, and a watch a person confirms. It is not a remote chat with W3GENT's agents."
+    "note": "W3GENT's public tools over MCP: search, check, watchable feeds, and a watch a person confirms. It also serves MCP Events (io.modelcontextprotocol/events, experimental): changes to listed sites' declared feeds by poll without sign-in, or by webhook with an API key or OAuth. It is not a remote chat with W3GENT's agents."
   },
   "theme": {
     "primary": "#E94A23"
