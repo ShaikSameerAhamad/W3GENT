@@ -27,7 +27,7 @@ function web(state) {
       const parsed = JSON.parse(body);
       const answer = typeof state.answer === "function" ? state.answer(parsed) : state.answer ?? 200;
       if (answer === "hang") return new Promise((_, reject) => init.signal?.addEventListener("abort", () => reject(new DOMException("timeout", "TimeoutError"))));
-      if (parsed.type === "verification" && answer === 200) return new Response(JSON.stringify({ challenge: state.badChallenge ? "nope" : parsed.challenge }), { status: 200 });
+      if (parsed.type === "verification" && answer === 200) return new Response(JSON.stringify({ challenge: state.badChallenge ? "nope" : parsed.challenge, ...(state.pad ? { pad: state.pad } : {}) }), { status: 200 });
       return new Response("", { status: answer, headers: answer === 302 ? { location: "https://elsewhere.example/" } : {} });
     }
     return new Response("no", { status: 404 });
@@ -250,4 +250,21 @@ test("review I-4: a delivery W3GENT can't decrypt ends its subscription and the 
   assert.equal(s.hooks.length, 1);
   const row = e.DB.raw.prepare("SELECT ended_reason FROM event_subscriptions WHERE id=?").get(a);
   assert.equal(row.ended_reason, "secret_unreadable");
+});
+
+test("review I-6: challenge sends are limited per workspace per day, and a huge challenge answer is refused", async () => {
+  const { e, s, key } = await setup({ EVENTS_SUBSCRIBE_DAY: "2" });
+  s.answer = 500;
+  s.hooks = [];
+  for (const n of [1, 2]) assert.equal((await subscribe(e, key, { delivery: { mode: "webhook", url: HOOK + "/" + n, secret: SECRET } })).json.error.code, -32027);
+  const third = (await subscribe(e, key, { delivery: { mode: "webhook", url: HOOK + "/3", secret: SECRET } })).json.error;
+  assert.equal(third.code, -32025);
+  assert.equal(third.data.limit, "subscribe_attempts");
+  assert.equal(s.hooks.length, 2, "no challenge was sent past the limit");
+
+  const big = await setup();
+  big.s.pad = "x".repeat(20000);
+  const r = (await subscribe(big.e, big.key)).json.error;
+  assert.equal(r.code, -32027);
+  assert.equal(r.data.reason, "challenge_failed");
 });

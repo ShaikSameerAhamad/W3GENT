@@ -8,6 +8,7 @@ import { sealText, unsealText, hashId } from "./crypto.js";
 import { signCursor, eventTypeName } from "./events-core.js";
 import { E, feedByName, readArguments, feedCursor } from "./events-mcp.js";
 import { bump } from "./stats.js";
+import { hit, utcDay } from "./limits.js";
 
 const MAX_SUBS = 10;
 const MAX_TTL_MS = 30 * 86400000;
@@ -76,8 +77,44 @@ async function challenge(env, url, secret, subscriptionId, fetchImpl) {
   const nonce = hex(16);
   const r = await post(env, url, secret, subscriptionId, "verify_" + hex(8), JSON.stringify({ type: "verification", challenge: nonce }), fetchImpl);
   if (!(r.status >= 200 && r.status < 300)) return reasonOf(r);
-  const answer = await r.response.json().catch(() => null);
+  const text = await readCapped(r.response, 4096);
+  let answer = null;
+  try {
+    answer = text === null ? null : JSON.parse(text);
+  } catch {}
   return answer?.challenge === nonce ? null : "challenge_failed";
+}
+
+// At most `max` bytes of a response body, or null when it is longer (the rest is never read).
+async function readCapped(response, max) {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    parts.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) all.set(p, (at += p.byteLength) - p.byteLength);
+  return new TextDecoder().decode(all);
+}
+
+// Each new subscription sends a challenge to an address the caller names: limited per workspace
+// and per caller IP each day, so W3GENT can't be used to send signed POSTs at someone.
+async function allowedChallenge(ctx, principal) {
+  const day = utcDay(Date.parse(ctx.now));
+  const ws = await hit(ctx.db, "evsub:" + day, principal.workspaceId, limit(ctx.env, "EVENTS_SUBSCRIBE_DAY", 20), day);
+  if (!ws.ok) return false;
+  const ip = await hashId(ctx.env.BACKEND_KEY ?? "", ctx.ip || "unknown");
+  return (await hit(ctx.db, "evsubip:" + day, ip, limit(ctx.env, "EVENTS_SUBSCRIBE_IP_DAY", 50), day)).ok;
 }
 
 async function readDelivery(params, ctx, { needSecret }) {
@@ -109,6 +146,7 @@ export async function subscribe(params, ctx, principal, { fetchImpl = (...a) => 
   if (!existing) {
     const n = await db.prepare("SELECT COUNT(*) AS n FROM event_subscriptions WHERE workspace_id=? AND ended_reason IS NULL").bind(principal.workspaceId).first();
     if (Number(n.n) >= MAX_SUBS) return fail(E.exhausted, "Too many webhooks for this workspace", { limit: "subscriptions", max: MAX_SUBS });
+    if (!(await allowedChallenge(ctx, principal))) return fail(E.exhausted, "Too many new webhooks today; try again tomorrow", { limit: "subscribe_attempts" });
     const bad = await challenge(env, r.url, params.delivery.secret, id, fetchImpl);
     if (bad) return fail(E.callback, "The webhook address didn't answer the challenge", { reason: bad });
     await db
