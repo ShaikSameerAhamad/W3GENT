@@ -178,3 +178,32 @@ test("pruneEvents drops week-old log rows, finished deliveries, expired subscrip
   assert.deepEqual(ids("SELECT id FROM event_subscriptions"), []);
   assert.deepEqual(ids("SELECT id FROM oauth_clients"), ["oc_used"]);
 });
+
+test("review I-5: one fetch writes at most EVENT_CHANGES_PER_FETCH changes; the rest follow next runs", async () => {
+  const { e, s, f } = await setup({ envOver: { EVENT_CHANGES_PER_FETCH: "200" } });
+  const many = (stock) => ({ ok: true, revision: 6, updatedAt: "2026-11-25T05:19:23.285Z", items: Array.from({ length: 450 }, (_, i) => ({ sku: "SKU-" + i, stock, price: 100, revision: 1 })) });
+  s.feed = many(1);
+  const run = async (m) => {
+    await listen(e.DB, f.id, at(m));
+    e.DB.raw.prepare("UPDATE event_feeds SET due_at=? WHERE id=?").run(at(m), f.id);
+    await runEventFeeds(e.DB, e, at(m));
+  };
+  const items = () => e.DB.raw.prepare("SELECT COUNT(*) AS n FROM event_items WHERE feed_id=?").get(f.id).n;
+  await run(0);
+  assert.equal(items(), 200);
+  assert.equal((await feedRow(e, f.id)).baseline_done, 0, "a baseline split over runs isn't done yet");
+  await run(2);
+  await run(4);
+  assert.equal(items(), 450);
+  assert.equal((await feedRow(e, f.id)).baseline_done, 1);
+  assert.equal((await logged(e)).length, 0, "a baseline logs nothing");
+  s.feed = many(2);
+  await run(6);
+  assert.equal((await logged(e)).length, 200);
+  await run(8);
+  await run(10);
+  const all = await logged(e);
+  assert.equal(all.length, 450);
+  assert.equal(new Set(all.map((r) => r.item_key)).size, 450, "each change logged once");
+  assert.deepEqual(all.map((r) => r.seq), all.map((_, i) => all[0].seq + i), "no seq gaps");
+});

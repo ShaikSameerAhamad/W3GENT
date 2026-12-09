@@ -122,7 +122,14 @@ async function runOne(db, env, f, now, fetchImpl) {
     ? (await db.prepare("SELECT id, params_json FROM event_subscriptions WHERE feed_id=? AND ended_reason IS NULL AND expires_at>?").bind(f.id, now).all()).results
     : [];
   let seq = Number(f.next_seq);
+  // Bounded writes per fetch: a huge feed or a mass change is applied over several runs (the
+  // next run diffs what's left), so one batch never grows past D1's limits or a day's budget.
+  const maxChanges = limit(env, "EVENT_CHANGES_PER_FETCH", 200);
+  const maxStatements = limit(env, "EVENT_STATEMENTS_PER_FETCH", 1000);
+  let applied = 0;
   for (const c of changes) {
+    if (applied >= maxChanges || statements.length + 2 + subs.length > maxStatements) break;
+    applied++;
     if (c.kind === "item.removed") statements.push(db.prepare("DELETE FROM event_items WHERE feed_id=? AND item_key=?").bind(f.id, c.key));
     else statements.push(db.prepare("INSERT INTO event_items(feed_id, item_key, hash, values_json) VALUES(?,?,?,?) ON CONFLICT(feed_id, item_key) DO UPDATE SET hash=excluded.hash, values_json=excluded.values_json").bind(f.id, c.key, next.get(c.key).hash, JSON.stringify(c.values)));
     if (!f.baseline_done) continue;
@@ -137,7 +144,8 @@ async function runOne(db, env, f, now, fetchImpl) {
     }
     seq++;
   }
-  statements.push(db.prepare("UPDATE event_feeds SET next_seq=?, baseline_done=1, failures=0, last_error=NULL, last_ok_at=? WHERE id=?").bind(seq, now, f.id));
+  const complete = applied === changes.length;
+  statements.push(db.prepare("UPDATE event_feeds SET next_seq=?, baseline_done=?, failures=0, last_error=NULL, last_ok_at=? WHERE id=?").bind(seq, f.baseline_done || complete ? 1 : 0, now, f.id));
   await db.batch(statements);
   return 1;
 }
