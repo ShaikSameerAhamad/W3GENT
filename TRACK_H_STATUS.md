@@ -221,3 +221,8 @@ The owner approved the W3GENT Events design (docs/superpowers/specs/2026-12-09-w
 - feeds fetched only while someone is listening, one shared log per feed;
 - push left out.
 A builder check raised 4 questions, settled as marked calls. Plan: docs/superpowers/plans/2026-12-09-w3gent-events.md (8 tasks). Nothing built. No gate changed.
+
+## Events built, 9 Dec 2026 (branch feat/events, not deployed)
+Built all 8 plan tasks: feeds from listed sites' declarations, a shared log per feed, `events/list` and `events/poll` with no sign-in, webhooks signed with Standard Webhooks behind API keys or OAuth approved by the workspace, Settings, Developer access, the OAuth approve page, Docs, ops counts and adoption counts.
+Evidence: docs/evidence/plan-events/README.md. Local only: a poll, a 401 with the sign-in pointer, a subscription with a key, and a signed challenge and event at a local receiver. `npm test` is green, and e2e/events.spec.ts passes 4/4.
+Not done: the final review, deploying (migration 0020, the secrets EVENTS_CURSOR_KEY and EVENTS_STORE_KEY), and the ChatGPT test. No gate changed.
