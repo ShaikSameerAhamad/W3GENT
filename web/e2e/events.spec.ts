@@ -46,7 +46,8 @@ test("Allow sends the app back with a code that becomes a token; Deny sends acce
 
 test("an unknown app is refused without a redirect", async ({ page }) => {
   await page.goto(authorizeUrl("occ_000000000000"));
-  await expect(page.getByRole("alert")).toContainText("doesn't know this app");
+  await expect(page.getByRole("alert").filter({ hasText: "doesn't know this app" })).toBeVisible();
+  expect(page.url()).toContain("/oauth/authorize");
 });
 
 test("Settings: a key is shown once; a connected app can be disconnected", async ({ page, request }) => {
