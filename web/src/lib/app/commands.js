@@ -19,6 +19,7 @@ export function buildCommands({ sites, currentSiteId }) {
     );
   }
   items.push(
+    { id: "dashboard", label: "Dashboard", hint: "Your workspace at a glance", href: "/app/overview" },
     { id: "inbox", label: "Inbox", hint: "Alerts and receipts", href: "/app/inbox" },
     { id: "watches", label: "Watches", hint: "Your watches", href: "/app/watches" },
     { id: "receipts", label: "Receipts", hint: "Provider receipts", href: "/app/receipts" },

@@ -115,6 +115,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         { href: base + "/health", label: "Health", icon: <IconHeart />, active: path === base + "/health" },
       ]
     : [];
+  const dashboard: Item = { href: "/app/overview", label: "Dashboard", icon: <IconOverview />, active: path.startsWith("/app/overview") };
   const inbox: Item = { href: "/app/inbox", label: "Inbox", icon: <IconInbox />, active: path.startsWith("/app/inbox"), badge: unread || undefined };
   const wait: Item = { href: "/app/wait", label: "Wait", icon: <IconClock />, active: path.startsWith("/app/wait") || path === "/app" };
   const watches: Item = { href: "/app/watches", label: "Watches", icon: <IconEye />, active: path.startsWith("/app/watches") };
@@ -194,6 +195,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                 <NavLink key={i.href} item={i} />
               ))}
               {group("You")}
+              <NavLink item={dashboard} />
               <NavLink item={{ ...wait, active: path.startsWith("/app/wait") || (!base && path === "/app") }} />
               <NavLink item={inbox} />
               <NavLink item={receipts} />
@@ -244,6 +246,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           <div className="fixed inset-0 z-40 flex items-end bg-black/55 tab:hidden" onClick={() => setMore(false)}>
             <div ref={moreSheet} role="dialog" aria-modal="true" aria-label="More" className="ws-panel ws-pop m-3 max-h-[80dvh] w-full overflow-y-auto p-2" onClick={(e) => e.stopPropagation()}>
               {[
+                dashboard,
                 ...(base ? [siteItems[1], siteItems[3], siteItems[4], wait, watches, receipts] : [watches]),
                 trip,
                 discover,

@@ -56,3 +56,7 @@ test("filtering matches every word, ignores case, and keeps the order", () => {
   assert.deepEqual(filterCommands(items, "open cccc").map((i) => i.href), [`/app/s/${F.id}`]);
   assert.deepEqual(filterCommands(items, "zzzz"), []);
 });
+
+test("the command palette opens the workspace dashboard, with or without a site", () => {
+  for (const sites of [[], [V, F]]) assert.ok(buildCommands({ sites, currentSiteId: null }).some((i) => i.href === "/app/overview" && i.label === "Dashboard"));
+});
