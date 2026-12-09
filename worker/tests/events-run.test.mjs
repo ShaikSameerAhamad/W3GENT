@@ -105,12 +105,14 @@ for (const [name, bad] of [["a 500", 500], ["a non-JSON body", "<html>oops</html
   });
 }
 
-test("an empty list that parses cleanly removes each item", async () => {
+test("an empty list that parses cleanly on two fetches in a row removes each item", async () => {
   const { e, s, f } = await setup();
   await listen(e.DB, f.id, at(0));
   await runEventFeeds(e.DB, e, at(0));
   s.feed = { ok: true, items: [] };
   await runEventFeeds(e.DB, e, at(1));
+  e.DB.raw.prepare("UPDATE event_feeds SET due_at=? WHERE id=?").run(at(2), f.id);
+  await runEventFeeds(e.DB, e, at(2));
   assert.deepEqual((await logged(e)).map((r) => r.kind), ["item.removed", "item.removed"]);
 });
 
@@ -206,4 +208,53 @@ test("review I-5: one fetch writes at most EVENT_CHANGES_PER_FETCH changes; the 
   assert.equal(all.length, 450);
   assert.equal(new Set(all.map((r) => r.item_key)).size, 450, "each change logged once");
   assert.deepEqual(all.map((r) => r.seq), all.map((_, i) => all[0].seq + i), "no seq gaps");
+});
+
+const runAt = async (e, f, m, opts) => {
+  await listen(e.DB, f.id, at(m));
+  e.DB.raw.prepare("UPDATE event_feeds SET due_at=? WHERE id=?").run(at(m), f.id);
+  await runEventFeeds(e.DB, e, at(m), opts);
+};
+
+test("review M-3: a run never moves next_seq backwards over another run's events", async () => {
+  const { e, f } = await setup();
+  await runAt(e, f, 0);
+  const before = (await feedRow(e, f.id)).next_seq;
+  // While this run fetches, another run logs 3 events.
+  const fetchImpl = async (url, init) => {
+    e.DB.raw.prepare("UPDATE event_feeds SET next_seq=next_seq+3 WHERE id=?").run(f.id);
+    return globalThis.fetch(url, init);
+  };
+  await runAt(e, f, 2, { fetchImpl });
+  assert.equal((await feedRow(e, f.id)).next_seq, before + 3);
+});
+
+test("review M-9: a feed that suddenly empties is believed only when the next fetch agrees", async () => {
+  const { e, s, f } = await setup();
+  await runAt(e, f, 0);
+  s.feed = { ...feed(0, 4), items: [] };
+  await runAt(e, f, 2);
+  assert.equal((await logged(e)).length, 0, "one empty answer logs nothing");
+  s.feed = feed(0, 4);
+  await runAt(e, f, 4);
+  assert.equal((await logged(e)).length, 0, "the items came back: nothing happened");
+  s.feed = { ...feed(0, 4), items: [] };
+  await runAt(e, f, 6);
+  await runAt(e, f, 8);
+  assert.deepEqual((await logged(e)).map((r) => r.kind), ["item.removed", "item.removed"]);
+});
+
+test("review M-10: one bad declaration read doesn't end a site's feeds; two in a row do", async () => {
+  const { e, s, f } = await setup();
+  const good = clone(s.decl);
+  s.decl = { not: "a declaration" };
+  await syncFeedsForOrigin(e.DB, e, BASE, at(1));
+  assert.equal((await feedRow(e, f.id)).ended_at, null);
+  s.decl = good;
+  await syncFeedsForOrigin(e.DB, e, BASE, at(2));
+  s.decl = { not: "a declaration" };
+  await syncFeedsForOrigin(e.DB, e, BASE, at(3));
+  assert.equal((await feedRow(e, f.id)).ended_at, null, "a good read in between starts the count again");
+  await syncFeedsForOrigin(e.DB, e, BASE, at(4));
+  assert.equal((await feedRow(e, f.id)).ended_reason, "declaration_invalid");
 });

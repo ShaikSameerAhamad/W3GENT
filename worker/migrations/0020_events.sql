@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS event_feeds (
   next_seq INTEGER NOT NULL DEFAULT 1,
   -- The first seq after the feed was last rebuilt; cursors from before it are truncated.
   reset_seq INTEGER NOT NULL DEFAULT 0,
+  -- The first of two bad declaration reads in a row (one bad read never ends a feed).
+  decl_bad_at TEXT,
   ended_at TEXT,
   ended_reason TEXT,
   synced_at TEXT NOT NULL,

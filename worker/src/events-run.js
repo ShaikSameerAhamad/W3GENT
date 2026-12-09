@@ -46,6 +46,11 @@ export async function syncFeedsForOrigin(db, env, origin, now) {
   const got = await fetchDeclaration(origin, { allowLoopback: loopback(env) });
   if (got.status === "unavailable") return null; // try again another day; nothing changes
   const mine = got.status === "declared" && got.declaration.provider.origin === origin;
+  if (!mine) {
+    // A broken file during a deploy shouldn't end everyone's webhooks: only a second bad read in a row does.
+    const first = await db.prepare("UPDATE event_feeds SET decl_bad_at=? WHERE origin=? AND ended_at IS NULL AND decl_bad_at IS NULL").bind(now, origin).run();
+    if (first.meta.changes > 0) return null;
+  }
   const caps = mine ? Object.values(got.declaration.capabilities).filter((c) => c.effect === "read" && c.watch) : [];
   const statements = caps.map((c) =>
     db
@@ -56,7 +61,7 @@ export async function syncFeedsForOrigin(db, env, origin, now) {
           // A rebuilt feed skips one seq, so every cursor from before it reads as truncated.
           "next_seq=CASE WHEN " + SAME + " THEN event_feeds.next_seq ELSE event_feeds.next_seq+1 END, " +
           "reset_seq=CASE WHEN " + SAME + " THEN event_feeds.reset_seq ELSE event_feeds.next_seq+1 END, " +
-          "feed_url=excluded.feed_url, item_key=excluded.item_key, safe_fields_json=excluded.safe_fields_json, min_poll=excluded.min_poll, declaration_sha256=excluded.declaration_sha256, synced_at=excluded.synced_at, ended_at=NULL, ended_reason=NULL",
+          "feed_url=excluded.feed_url, item_key=excluded.item_key, safe_fields_json=excluded.safe_fields_json, min_poll=excluded.min_poll, declaration_sha256=excluded.declaration_sha256, synced_at=excluded.synced_at, ended_at=NULL, ended_reason=NULL, decl_bad_at=NULL",
       )
       .bind("ef_" + hex(6), listing.id, origin, String(got.declaration.provider.name || origin).slice(0, 100), String(c.description || c.name || c.actionName).slice(0, 300), c.actionName, c.watch.feed_url, c.watch.item_key, JSON.stringify(c.watch.safe_fields), c.watch.min_poll_interval_seconds, got.sha256 ?? null, now, now, now),
   );
@@ -117,6 +122,12 @@ async function runOne(db, env, f, now, fetchImpl) {
   const prevRows = (await db.prepare("SELECT item_key, hash, values_json FROM event_items WHERE feed_id=?").bind(f.id).all()).results;
   const prev = new Map(prevRows.map((r) => [r.item_key, { hash: r.hash, values: JSON.parse(r.values_json) }]));
   const changes = diffFeed(prev, next);
+  // A feed that suddenly drops most of its items is believed only when the next fetch agrees.
+  const removed = changes.filter((c) => c.kind === "item.removed").length;
+  if (f.baseline_done && prev.size >= 2 && removed * 2 > prev.size && f.last_error !== "removal_unconfirmed") {
+    await db.prepare("UPDATE event_feeds SET last_error='removal_unconfirmed' WHERE id=?").bind(f.id).run();
+    return 1;
+  }
   const statements = [];
   const subs = f.baseline_done && changes.length
     ? (await db.prepare("SELECT id, params_json FROM event_subscriptions WHERE feed_id=? AND ended_reason IS NULL AND expires_at>?").bind(f.id, now).all()).results
@@ -145,7 +156,9 @@ async function runOne(db, env, f, now, fetchImpl) {
     seq++;
   }
   const complete = applied === changes.length;
-  statements.push(db.prepare("UPDATE event_feeds SET next_seq=?, baseline_done=?, failures=0, last_error=NULL, last_ok_at=? WHERE id=?").bind(seq, f.baseline_done || complete ? 1 : 0, now, f.id));
+  // next_seq only moves forward from what this run read, never back over another run's events.
+  statements.push(db.prepare("UPDATE event_feeds SET next_seq=? WHERE id=? AND next_seq=?").bind(seq, f.id, Number(f.next_seq)));
+  statements.push(db.prepare("UPDATE event_feeds SET baseline_done=?, failures=0, last_error=NULL, last_ok_at=? WHERE id=?").bind(f.baseline_done || complete ? 1 : 0, now, f.id));
   await db.batch(statements);
   return 1;
 }
