@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import worker from "../src/index.js";
 import { env, callWorker, KEY, S1 } from "./helpers.mjs";
 import { resolvePrincipal } from "../src/events-auth.js";
+import { token } from "../src/oauth.js";
 
 const ORIGIN = "https://w3gent.vercel.app";
 const REDIRECT = "https://chatgpt.com/connector_platform_oauth_redirect";
@@ -115,6 +116,8 @@ test("a refresh rotates both tokens; reusing an old refresh token revokes the co
   assert.ok(p);
   assert.equal(await resolvePrincipal(e.DB, "Bearer " + t1.access_token, new Date().toISOString()), null);
   e.DB.raw.prepare("INSERT INTO event_subscriptions(id, workspace_id, credential_id, feed_id, name, params_json, url_enc, url_hash, url_host, secret_enc, created_at, expires_at) VALUES('sub_x',?,?,'ef','n','{}','x','h','h','y','2026-12-09T00:00:00.000Z','2099-01-01T00:00:00.000Z')").run(p.workspaceId, p.credentialId);
+  // Past the short grace for a retried refresh.
+  e.DB.raw.prepare("UPDATE event_credentials SET rotated_at='2000-01-01T00:00:00.000Z'").run();
   const reuse = await form(e, "/public/agent/oauth/token", { grant_type: "refresh_token", refresh_token: t1.refresh_token, client_id: client.client_id });
   assert.equal(reuse.json.error, "invalid_grant");
   assert.equal(await resolvePrincipal(e.DB, "Bearer " + t2.access_token, new Date().toISOString()), null);
@@ -139,4 +142,31 @@ test("events/subscribe with no token is HTTP 401 pointing to the resource metada
   assert.equal(r.json.error.code, -32024);
   assert.equal((await rpc("tools/list", {})).status, 200);
   void KEY;
+});
+
+test("review M-1: a refresh retried within a minute (its answer was lost) gets a new pair, not a revoked connection", async () => {
+  const e = env();
+  const { client, code } = await flow(e);
+  const t1 = (await exchange(e, client, code)).json;
+  const refresh = (token) => form(e, "/public/agent/oauth/token", { grant_type: "refresh_token", refresh_token: token, client_id: client.client_id });
+  await refresh(t1.refresh_token); // its answer never arrived
+  const retry = (await refresh(t1.refresh_token)).json;
+  assert.ok(retry.access_token, JSON.stringify(retry));
+  assert.ok(await resolvePrincipal(e.DB, "Bearer " + retry.access_token, new Date().toISOString()));
+  assert.ok((await refresh(retry.refresh_token)).json.access_token);
+});
+
+test("review M-2: one code redeemed by two requests at once gives exactly one connection", async () => {
+  const e = env();
+  const { client, code } = await flow(e);
+  // Every read waits a moment, so the two requests interleave the way two Workers can.
+  const slow = { ...e.DB, batch: (...a) => e.DB.batch(...a), prepare: (sql) => {
+    const st = e.DB.prepare(sql);
+    const wrap = (b) => ({ bind: (...v) => wrap(b.bind(...v)), first: async () => { const row = await b.first(); await new Promise((r) => setTimeout(r, 15)); return row; }, run: () => b.run(), all: () => b.all() });
+    return wrap(st);
+  } };
+  const req = () => new Request("https://w.test/t", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: REDIRECT, client_id: client.client_id, code_verifier: VERIFIER }).toString() });
+  const both = await Promise.all([token(slow, req(), new Date().toISOString()), token(slow, req(), new Date().toISOString())]);
+  assert.deepEqual(both.map((r) => r.status).sort(), [200, 400]);
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM event_credentials WHERE kind='oauth'").get().n, 1);
 });

@@ -103,6 +103,8 @@ export async function approve(db, workspaceId, p, now) {
 
 const pkce = async (verifier) => base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
 
+const RETRY_GRACE_MS = 60000;
+
 async function issue(now) {
   const access = randomToken();
   const refresh = randomToken();
@@ -116,9 +118,8 @@ export async function token(db, request, now) {
   if (b.grant_type === "authorization_code") {
     if (typeof b.code !== "string" || typeof b.code_verifier !== "string" || !/^[A-Za-z0-9._~-]{43,128}$/.test(b.code_verifier)) return oauthError("invalid_grant");
     const hash = await sha256hex(b.code);
-    const row = await db.prepare("SELECT * FROM oauth_codes WHERE code_hash=?").bind(hash).first();
-    // Single use: the code is deleted whatever happens next.
-    if (row) await db.prepare("DELETE FROM oauth_codes WHERE code_hash=?").bind(hash).run();
+    // Single use: taken and deleted in one statement, so two requests can't both redeem it.
+    const row = await db.prepare("DELETE FROM oauth_codes WHERE code_hash=? RETURNING *").bind(hash).first();
     if (!row || row.expires_at <= now || row.client_id !== b.client_id || row.redirect_uri !== b.redirect_uri || (await pkce(b.code_verifier)) !== row.challenge) return oauthError("invalid_grant");
     const client = await db.prepare("SELECT name FROM oauth_clients WHERE id=?").bind(row.client_id).first();
     if (!client) return oauthError("invalid_grant");
@@ -135,16 +136,25 @@ export async function token(db, request, now) {
     const hash = await sha256hex(b.refresh_token);
     const row = await db.prepare("SELECT * FROM event_credentials WHERE kind='oauth' AND revoked_at IS NULL AND (refresh_hash=? OR prev_refresh_hash=?)").bind(hash, hash).first();
     if (!row || (b.client_id && b.client_id !== row.client_id)) return oauthError("invalid_grant");
+    if (row.refresh_hash !== hash && row.rotated_at && Date.parse(row.rotated_at) > Date.parse(now) - RETRY_GRACE_MS) {
+      // The same client retrying a refresh whose answer it never got: rotate again from that token.
+      const t = await issue(now);
+      const r = await db
+        .prepare("UPDATE event_credentials SET token_hash=?, refresh_hash=?, expires_at=?, refresh_expires_at=? WHERE id=? AND prev_refresh_hash=? AND revoked_at IS NULL")
+        .bind(t.accessHash, t.refreshHash, t.expires, t.refreshExpires, row.id, hash)
+        .run();
+      return r.meta.changes === 1 ? oauthJson(tokenBody(t)) : oauthError("invalid_grant");
+    }
     if (row.refresh_hash !== hash) {
-      // An old refresh token came back: someone else may hold this connection. End it.
+      // An old refresh token came back later: someone else may hold this connection. End it.
       await db.batch([...endCredentialStatements(db, row.id), db.prepare("UPDATE event_credentials SET revoked_at=?, token_hash=NULL, refresh_hash=NULL, prev_refresh_hash=NULL WHERE id=?").bind(now, row.id)]);
       return oauthError("invalid_grant");
     }
     if (row.refresh_expires_at <= now) return oauthError("invalid_grant");
     const t = await issue(now);
     const r = await db
-      .prepare("UPDATE event_credentials SET token_hash=?, refresh_hash=?, prev_refresh_hash=?, expires_at=?, refresh_expires_at=? WHERE id=? AND refresh_hash=?")
-      .bind(t.accessHash, t.refreshHash, hash, t.expires, t.refreshExpires, row.id, hash)
+      .prepare("UPDATE event_credentials SET token_hash=?, refresh_hash=?, prev_refresh_hash=?, rotated_at=?, expires_at=?, refresh_expires_at=? WHERE id=? AND refresh_hash=?")
+      .bind(t.accessHash, t.refreshHash, hash, now, t.expires, t.refreshExpires, row.id, hash)
       .run();
     if (r.meta.changes !== 1) return oauthError("invalid_grant");
     return oauthJson(tokenBody(t));

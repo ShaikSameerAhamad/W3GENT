@@ -58,6 +58,8 @@ CREATE TABLE IF NOT EXISTS event_credentials (
   token_hash TEXT UNIQUE,
   refresh_hash TEXT UNIQUE,
   prev_refresh_hash TEXT,
+  -- When the refresh token last rotated: a retry of that refresh within a minute isn't theft.
+  rotated_at TEXT,
   client_id TEXT,
   expires_at TEXT,
   refresh_expires_at TEXT,
