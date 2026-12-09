@@ -174,6 +174,7 @@ export default {
     // Hourly, on its own trigger (an hourly cron gets the longer wall-clock limit): the owner pass.
     if (event?.cron === "47 * * * *") {
       ctx.waitUntil(runOwnerPass(env.DB, env, now).catch(log("owner pass")));
+      ctx.waitUntil(syncEventFeeds(env.DB, env, now, { max: 3 }).catch(log("event feed sync")));
       return;
     }
     ctx.waitUntil(

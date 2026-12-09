@@ -51,3 +51,9 @@ VAPID_PUBLIC_KEY = "BNh9oVKZG5S-BbwklEw40r_VrNAP8tml2f_cXJGOTh6-hQrL4Q9wa1EbznR6
 # the hourly owner pass on its own trigger (O2).
 [triggers]
 crons = ["17 3 * * *", "* * * * *", "47 * * * *"]
+
+# W3GENT Events: polls per caller IP (Workers Rate Limiting; no D1 write per poll).
+[[ratelimits]]
+name = "EVENTS_POLL_LIMIT"
+namespace_id = "3415"
+simple = { limit = 30, period = 60 }
