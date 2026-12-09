@@ -29,6 +29,7 @@ import { analyticsRoute } from "./calls.js";
 import { inboxRoute } from "./inbox.js";
 import { bump } from "./stats.js";
 import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
+import { runEventFeeds, syncEventFeeds, pruneEvents } from "./events-run.js";
 import { runOwnerPass } from "./owner-pass.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
@@ -167,6 +168,7 @@ export default {
     const log = (what) => (e) => console.error(what + " stopped:", String(e?.message || e).slice(0, 200));
     if (event?.cron === "* * * * *") {
       ctx.waitUntil(runWatches(env.DB, env, now).catch(log("watch run")));
+      ctx.waitUntil(runEventFeeds(env.DB, env, now).catch(log("event feeds")));
       return;
     }
     // Hourly, on its own trigger (an hourly cron gets the longer wall-clock limit): the owner pass.
@@ -181,6 +183,8 @@ export default {
         await expireHiddenListings(env.DB, now).catch(log("listing expiry"));
         await pruneChecks(env.DB, now).catch(log("site check expiry"));
         await purgeOld(env.DB, Date.parse(now)).catch(log("counter expiry"));
+        await syncEventFeeds(env.DB, env, now).catch(log("event feed sync"));
+        await pruneEvents(env.DB, now).catch(log("event expiry"));
       })(),
     );
   },

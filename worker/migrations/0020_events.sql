@@ -3,9 +3,10 @@
 
 CREATE TABLE IF NOT EXISTS event_feeds (
   id TEXT PRIMARY KEY,
-  site_id TEXT NOT NULL,
-  capability_id TEXT NOT NULL,
+  listing_id TEXT NOT NULL,
   origin TEXT NOT NULL,
+  provider_name TEXT NOT NULL,
+  description TEXT NOT NULL,
   action_name TEXT NOT NULL,
   feed_url TEXT NOT NULL,
   item_key TEXT NOT NULL,
@@ -20,8 +21,10 @@ CREATE TABLE IF NOT EXISTS event_feeds (
   baseline_done INTEGER NOT NULL DEFAULT 0,
   next_seq INTEGER NOT NULL DEFAULT 1,
   ended_at TEXT,
+  ended_reason TEXT,
+  synced_at TEXT NOT NULL,
   created_at TEXT NOT NULL,
-  UNIQUE (site_id, capability_id)
+  UNIQUE (origin, action_name)
 );
 CREATE INDEX IF NOT EXISTS event_feeds_due ON event_feeds(listen_until, due_at);
 
