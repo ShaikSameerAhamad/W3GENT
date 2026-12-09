@@ -32,6 +32,7 @@ import { runWatches, recheckWatchDeclarations } from "./watch-run.js";
 import { runEventFeeds, syncEventFeeds, pruneEvents } from "./events-run.js";
 import { eventsAuthRoute, forgetEvents } from "./events-auth.js";
 import { oauthWorkspaceRoute } from "./oauth.js";
+import { sendWebhooks } from "./events-webhooks.js";
 import { runOwnerPass } from "./owner-pass.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
@@ -173,7 +174,12 @@ export default {
     const log = (what) => (e) => console.error(what + " stopped:", String(e?.message || e).slice(0, 200));
     if (event?.cron === "* * * * *") {
       ctx.waitUntil(runWatches(env.DB, env, now).catch(log("watch run")));
-      ctx.waitUntil(runEventFeeds(env.DB, env, now).catch(log("event feeds")));
+      ctx.waitUntil(
+        runEventFeeds(env.DB, env, now)
+          .catch(log("event feeds"))
+          .then(() => sendWebhooks(env.DB, env, now))
+          .catch(log("webhooks")),
+      );
       return;
     }
     // Hourly, on its own trigger (an hourly cron gets the longer wall-clock limit): the owner pass.

@@ -6,6 +6,7 @@ import { handleA2a, agentCard } from "./a2a.js";
 import { json, err } from "./http.js";
 import { resolvePrincipal } from "./events-auth.js";
 import { oauthPublicRoute } from "./oauth.js";
+import { webhookHandlers } from "./events-webhooks.js";
 
 const STATUS = { invalid_site: 400, invalid_network: 400, rate_limited: 429, try_again: 503 };
 
@@ -54,6 +55,7 @@ export async function agentRoute(request, env, path, now) {
     const authorization = request.headers.get("authorization");
     ctx.principal = authorization ? await resolvePrincipal(env.DB, authorization, now) : null;
     ctx.sentToken = Boolean(authorization);
+    ctx.events = webhookHandlers;
     return handleMcp(request, ctx);
   }
   if (path === "/public/agent/a2a") return handleA2a(request, ctx);
