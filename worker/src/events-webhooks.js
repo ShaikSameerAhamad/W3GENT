@@ -71,7 +71,7 @@ async function post(env, url, secret, subscriptionId, id, body, fetchImpl) {
   }
 }
 
-const reasonOf = (r) => r.reason ?? (r.status >= 500 ? "http_5xx" : "http_4xx");
+const reasonOf = (r) => r.reason ?? (r.status >= 500 ? "http_5xx" : r.status >= 300 && r.status < 400 ? "redirect_refused" : "http_4xx");
 
 async function challenge(env, url, secret, subscriptionId, fetchImpl) {
   const nonce = hex(16);
@@ -141,24 +141,40 @@ export async function subscribe(params, ctx, principal, { fetchImpl = (...a) => 
   const ttl = Math.min(Math.max(params.ttlMs ?? MAX_TTL_MS, 60000), MAX_TTL_MS);
   const expires = new Date(Date.parse(now) + ttl).toISOString();
   const paramsJson = JSON.stringify(r.args);
-  const existing = await db.prepare("SELECT id FROM event_subscriptions WHERE workspace_id=? AND url_hash=? AND name=? AND params_json=?").bind(principal.workspaceId, r.urlHash, params.name, paramsJson).first();
-  const id = existing?.id ?? "sub_" + hex(6);
-  if (!existing) {
+  const find = () => db.prepare("SELECT id, ended_reason FROM event_subscriptions WHERE workspace_id=? AND url_hash=? AND name=? AND params_json=?").bind(principal.workspaceId, r.urlHash, params.name, paramsJson).first();
+  const existing = await find();
+  let id = existing?.id ?? "sub_" + hex(6);
+  const secretEnc = await sealText(env.EVENTS_STORE_KEY, params.delivery.secret);
+  if (existing && !existing.ended_reason) {
+    // A renewal: the subscription keeps the key or app that made it (revoking that still ends it).
+    await db.prepare("UPDATE event_subscriptions SET expires_at=?, feed_id=?, secret_enc=? WHERE id=?").bind(expires, r.f.id, secretEnc, id).run();
+  } else {
+    // New, or reviving an ended one: it counts toward the cap and is challenged again.
     const n = await db.prepare("SELECT COUNT(*) AS n FROM event_subscriptions WHERE workspace_id=? AND ended_reason IS NULL").bind(principal.workspaceId).first();
     if (Number(n.n) >= MAX_SUBS) return fail(E.exhausted, "Too many webhooks for this workspace", { limit: "subscriptions", max: MAX_SUBS });
     if (!(await allowedChallenge(ctx, principal))) return fail(E.exhausted, "Too many new webhooks today; try again tomorrow", { limit: "subscribe_attempts" });
     const bad = await challenge(env, r.url, params.delivery.secret, id, fetchImpl);
     if (bad) return fail(E.callback, "The webhook address didn't answer the challenge", { reason: bad });
-    await db
-      .prepare("INSERT INTO event_subscriptions(id, workspace_id, credential_id, feed_id, name, params_json, url_enc, url_hash, url_host, secret_enc, created_at, expires_at, last_result, last_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-      .bind(id, principal.workspaceId, principal.credentialId, r.f.id, params.name, paramsJson, await sealText(env.EVENTS_STORE_KEY, r.url), r.urlHash, new URL(r.url).host, await sealText(env.EVENTS_STORE_KEY, params.delivery.secret), now, expires, "verified", now)
-      .run();
-    await bump(db, now, "events_subscribed");
-  } else {
-    await db
-      .prepare("UPDATE event_subscriptions SET expires_at=?, credential_id=?, feed_id=?, secret_enc=?, ended_reason=NULL WHERE id=?")
-      .bind(expires, principal.credentialId, r.f.id, await sealText(env.EVENTS_STORE_KEY, params.delivery.secret), id)
-      .run();
+    if (existing) {
+      await db
+        .prepare("UPDATE event_subscriptions SET expires_at=?, credential_id=?, feed_id=?, secret_enc=?, ended_reason=NULL, last_result='verified', last_at=? WHERE id=?")
+        .bind(expires, principal.credentialId, r.f.id, secretEnc, now, id)
+        .run();
+    } else {
+      try {
+        await db
+          .prepare("INSERT INTO event_subscriptions(id, workspace_id, credential_id, feed_id, name, params_json, url_enc, url_hash, url_host, secret_enc, created_at, expires_at, last_result, last_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+          .bind(id, principal.workspaceId, principal.credentialId, r.f.id, params.name, paramsJson, await sealText(env.EVENTS_STORE_KEY, r.url), r.urlHash, new URL(r.url).host, secretEnc, now, expires, "verified", now)
+          .run();
+        await bump(db, now, "events_subscribed");
+      } catch (e) {
+        // The same subscription made a moment ago by a parallel call: answer with that one.
+        const made = await find();
+        if (!made) throw e;
+        id = made.id;
+        await db.prepare("UPDATE event_subscriptions SET expires_at=?, secret_enc=? WHERE id=?").bind(expires, secretEnc, id).run();
+      }
+    }
   }
   return { result: { resultType: "complete", id, refreshBefore: expires, cursor: await feedCursor(env, db, r.f), truncated: false } };
 }
@@ -213,6 +229,8 @@ export async function sendWebhooks(db, env, now, { fetchImpl = (...a) => fetch(.
       continue;
     }
     const r = await post(env, url, secret, d.subscription_id, d.event_id, body, fetchImpl);
+    // Only the status matters; the receiver's body is never read.
+    await r.response?.body?.cancel().catch(() => {});
     await db.prepare("UPDATE event_subscriptions SET last_result=?, last_at=? WHERE id=?").bind(r.status ? String(r.status) : r.reason, now, d.subscription_id).run();
     if (r.status >= 200 && r.status < 300) {
       sent++;

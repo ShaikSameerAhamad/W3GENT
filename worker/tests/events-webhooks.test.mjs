@@ -268,3 +268,49 @@ test("review I-6: challenge sends are limited per workspace per day, and a huge 
   assert.equal(r.code, -32027);
   assert.equal(r.data.reason, "challenge_failed");
 });
+
+const urlN = (n) => ({ delivery: { mode: "webhook", url: HOOK + "/" + n, secret: SECRET } });
+
+test("review M-5: renewing an ended subscription is a new one (cap and challenge); another key's renewal keeps the owner", async () => {
+  const { e, s, key } = await setup();
+  const first = (await subscribe(e, key, urlN(0))).json.result.id;
+  for (let n = 1; n < 10; n++) assert.ok((await subscribe(e, key, urlN(n))).json.result, "sub " + n);
+  e.DB.raw.prepare("UPDATE event_subscriptions SET ended_reason='site_hidden' WHERE id=?").run(first);
+  assert.ok((await subscribe(e, key, urlN(10))).json.result, "the ended one frees a place");
+  const full = (await subscribe(e, key, urlN(0))).json.error;
+  assert.equal(full?.code, -32025, "reviving it would make 11");
+  e.DB.raw.prepare("DELETE FROM event_subscriptions WHERE id<>? AND url_host='hook.example' AND rowid IN (SELECT rowid FROM event_subscriptions WHERE id<>? LIMIT 1)").run(first, first);
+  s.hooks = [];
+  assert.equal((await subscribe(e, key, urlN(0))).json.result.id, first);
+  assert.equal(s.hooks.filter((h) => JSON.parse(h.body).type === "verification").length, 1, "challenged again");
+  assert.equal(e.DB.raw.prepare("SELECT ended_reason FROM event_subscriptions WHERE id=?").get(first).ended_reason, null);
+
+  const owner = e.DB.raw.prepare("SELECT credential_id FROM event_subscriptions WHERE id=?").get(first).credential_id;
+  const { key: key2 } = (await callWorker(worker, e, "POST", "/events/keys", { secret: S1, body: { name: "bot2" } })).json;
+  await subscribe(e, key2, urlN(0));
+  assert.equal(e.DB.raw.prepare("SELECT credential_id FROM event_subscriptions WHERE id=?").get(first).credential_id, owner);
+});
+
+test("review M-6: a challenge answered with a redirect says so", async () => {
+  const { e, s, key } = await setup();
+  s.answer = 302;
+  assert.equal((await subscribe(e, key)).json.error.data.reason, "redirect_refused");
+});
+
+test("review M-7: a delivery's response body is cancelled, never left open", async () => {
+  const { e, s, f, key } = await setup();
+  await subscribe(e, key);
+  await change(e, s, f, 1);
+  let cancelled = false;
+  const fetchImpl = async () => new Response(new ReadableStream({ pull() {}, cancel() { cancelled = true; } }), { status: 200 });
+  assert.equal(await sendWebhooks(e.DB, e, at(0), { fetchImpl }), 1);
+  assert.equal(cancelled, true);
+});
+
+test("review M-11: two identical subscribes at once both get the one subscription", async () => {
+  const { e, key } = await setup();
+  const both = await Promise.all([subscribe(e, key), subscribe(e, key)]);
+  for (const r of both) assert.ok(r.json.result, JSON.stringify(r.json));
+  assert.equal(both[0].json.result.id, both[1].json.result.id);
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM event_subscriptions").get().n, 1);
+});
