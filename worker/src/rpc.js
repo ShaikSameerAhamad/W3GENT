@@ -5,7 +5,9 @@ export const MAX_RPC_BYTES = 16384;
 export const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "POST, GET, OPTIONS",
-  "access-control-allow-headers": "content-type, accept, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id, a2a-version, a2a-extensions",
+  "access-control-allow-headers": "content-type, accept, authorization, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id, a2a-version, a2a-extensions",
+  // W3GENT Events: a browser client reads the 401 challenge that starts OAuth.
+  "access-control-expose-headers": "www-authenticate",
   "access-control-max-age": "86400",
 };
 

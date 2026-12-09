@@ -74,3 +74,8 @@ test("developer access routes are allowlisted, need the workspace, and writes ar
   assert.equal((await api("GET", "events/credentials", { origin: ORIGIN })).status, 401);
   assert.equal((await api("DELETE", "events/credentials/../../x")).status, 404);
 });
+
+test("review M-4: the site passes the Worker's expose-headers through, so browsers can read WWW-Authenticate", async () => {
+  const { r } = await forward("mcp", { method: "POST", body: "{}" }, () => new Response("{}", { status: 401, headers: { "access-control-expose-headers": "www-authenticate", "www-authenticate": "Bearer x" } }));
+  assert.equal(r.headers.get("access-control-expose-headers"), "www-authenticate");
+});

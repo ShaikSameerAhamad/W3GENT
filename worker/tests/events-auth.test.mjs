@@ -94,3 +94,16 @@ test("a key used on /mcp is the caller's principal (subscribe gets past Forbidde
   const res = await callWorker(worker, e, "POST", "/public/agent/mcp", { auth: undefined, body, headers: { "x-demo-auth": "test-backend-key-0123456789", authorization: "Bearer " + key, "mcp-protocol-version": "2026-07-28", "mcp-method": "events/subscribe" } });
   assert.notEqual(res.json.error?.code, -32024);
 });
+
+test("review M-8: the Bearer scheme is case-insensitive (RFC 7235)", async () => {
+  const e = env();
+  await callWorker(worker, e, "POST", "/workspace/ensure", { secret: S1 });
+  const { key } = (await callWorker(worker, e, "POST", "/events/keys", { secret: S1, body: { name: "bot" } })).json;
+  for (const scheme of ["bearer", "BEARER", "Bearer"]) assert.ok(await resolvePrincipal(e.DB, `${scheme} ${key}`, new Date().toISOString()), scheme);
+});
+
+test("review M-4: browsers may send Authorization to /mcp and read WWW-Authenticate", async () => {
+  const { CORS } = await import("../src/rpc.js");
+  assert.match(CORS["access-control-allow-headers"], /\bauthorization\b/);
+  assert.match(CORS["access-control-expose-headers"] ?? "", /\bwww-authenticate\b/);
+});

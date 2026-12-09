@@ -11,7 +11,7 @@ export const randomToken = (n = 32) => base64url(crypto.getRandomValues(new Uint
 const newId = (prefix) => prefix + hex(crypto.getRandomValues(new Uint8Array(6)));
 
 export async function resolvePrincipal(db, authorization, now) {
-  const m = typeof authorization === "string" ? authorization.match(/^Bearer ([A-Za-z0-9_-]{20,100})$/) : null;
+  const m = typeof authorization === "string" ? authorization.match(/^Bearer ([A-Za-z0-9_-]{20,100})$/i) : null;
   if (!m) return null;
   const row = await db.prepare("SELECT id, workspace_id, kind, expires_at, last_used_day, client_id FROM event_credentials WHERE token_hash=? AND revoked_at IS NULL").bind(await sha256hex(m[1])).first();
   if (!row || (row.expires_at && row.expires_at <= now)) return null;

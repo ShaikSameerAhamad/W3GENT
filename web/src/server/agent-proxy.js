@@ -7,7 +7,7 @@ import { backendConfig, clientIp, reply } from "./backend.js";
 const MAX_BYTES = 16384;
 const TIMEOUT_MS = 25000;
 const IN = ["content-type", "accept", "origin", "mcp-protocol-version", "mcp-method", "mcp-name", "a2a-version"];
-const OUT = ["content-type", "cache-control", "etag", "allow", "www-authenticate", "x-content-type-options", "access-control-allow-origin", "access-control-allow-methods", "access-control-allow-headers", "access-control-max-age"];
+const OUT = ["content-type", "cache-control", "etag", "allow", "www-authenticate", "x-content-type-options", "access-control-allow-origin", "access-control-allow-methods", "access-control-allow-headers", "access-control-expose-headers", "access-control-max-age"];
 const CORS = { "access-control-allow-origin": "*" };
 
 export async function proxyAgent(request, what, { env = process.env, fetchImpl = fetch, timeoutMs = TIMEOUT_MS } = {}) {
