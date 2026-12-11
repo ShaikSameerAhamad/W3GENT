@@ -222,8 +222,19 @@ The owner approved the W3GENT Events design (docs/superpowers/specs/2026-12-09-w
 - push left out.
 A builder check raised 4 questions, settled as marked calls. Plan: docs/superpowers/plans/2026-12-09-w3gent-events.md (8 tasks). Nothing built. No gate changed.
 
-## Events built, 9 Dec 2026 (branch feat/events, not deployed)
+## Events built, 9 Dec 2026 (branch feat/events, merged in #32, deployed)
 Built all 8 plan tasks: feeds from listed sites' declarations, a shared log per feed, `events/list` and `events/poll` with no sign-in, webhooks signed with Standard Webhooks behind API keys or OAuth approved by the workspace, Settings, Developer access, the OAuth approve page, Docs, ops counts and adoption counts.
 Evidence: docs/evidence/plan-events/README.md. Local only: a poll, a 401 with the sign-in pointer, a subscription with a key, and a signed challenge and event at a local receiver. `npm test` is green, and e2e/events.spec.ts passes 4/4.
 A fresh whole-branch review found 0 Critical and 6 Important issues, all fixed test-first: silent misses on a pruned or rebuilt log, a fair and resilient webhook queue, bounded writes per fetch, and limits on subscribe challenges. The 11 minors were then fixed too, each test-first: a refresh retry grace, single-use codes, browser CORS for keys, any-case Bearer, a guarded next_seq, a mass removal needing a second fetch, two bad declaration reads before ending, renewal rules, the redirect reason, closed response bodies and parallel subscribes. Suite: 17/573/396; e2e/events.spec.ts passes 4/4; the local evidence still passes.
-Not done: deploying (migration 0020, the secrets EVENTS_CURSOR_KEY and EVENTS_STORE_KEY) and the ChatGPT test. No gate changed.
+Merged #32 (0d1132c) and deployed with the owner's OK:
+- D1 migration 0020 applied remotely.
+- Worker secrets EVENTS_CURSOR_KEY and EVENTS_STORE_KEY set (random, never written to a file).
+- Worker w3gent-api version 3d44fe7c (rollback c2267e99).
+- Web dpl_7BTA7r2QFH7A8bCyRyiry3onepMk. It was built from feat/events 348ab93, which has the same tree as main. Vercel blocked main's GitHub merge commit because its author is GitHub's noreply address.
+Live check on w3gent.vercel.app:
+- server/discover advertises io.modelcontextprotocol/events;
+- both OAuth metadata files answer, with scope "events";
+- /oauth/register refuses an http redirect;
+- /oauth/authorize loads.
+events/list is empty: production has no public listings yet (0 rows), so there are no feeds. A site appears within an hour of being listed.
+Not done: listing a site, and the ChatGPT test. No gate changed.
