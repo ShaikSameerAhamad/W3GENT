@@ -73,6 +73,13 @@ export default function SiteHealth() {
   const report = conformanceReport({ origin: site.origin, snapshot: site.snapshot, test: latest });
   const verified = verification?.status === "verified";
   const listed = detail.listing?.status === "listed";
+  // Verified: the listing is the next step, opened in place.
+  const openListing = () => {
+    const d = document.getElementById("listing") as HTMLDetailsElement | null;
+    if (!d) return;
+    d.open = true;
+    d.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
   const checks = site.filesCheck?.checks ?? [];
 
   async function shareReport(testId: string, stop = false) {
@@ -118,7 +125,17 @@ export default function SiteHealth() {
       </Section>
 
       <Section id="verify" title="Ownership" state={verified ? "good" : "idle"} summary={verified ? "Verified" : "Not verified"} open={!verified} testid="owner-badge">
-        {verified ? <p className="text-dim">You proved you run this site{verification?.verifiedAt ? ` on ${new Date(verification.verifiedAt).toLocaleDateString()}` : ""}. W3GENT reads the file again when you check, every day while the site is listed, and before its public dashboard calls it verified.</p> : <VerifyCard />}
+        {verified ? (
+          <>
+            <p className="text-dim">You proved you run this site{verification?.verifiedAt ? ` on ${new Date(verification.verifiedAt).toLocaleDateString()}` : ""}. Keep the file published: W3GENT reads it again when you check, every day while the site is listed, and before its public dashboard calls it verified.</p>
+            <button type="button" className={listed ? "ws-ghost" : "ws-btn"} onClick={openListing}>
+              {listed ? "See the public listing" : "Next: list it publicly"}
+            </button>
+          </>
+        ) : (
+          // Inside the Ownership section, which already carries the #verify anchor.
+          <VerifyCard anchor={false} />
+        )}
       </Section>
 
       <Section id="listing" title="Open index listing" state={listed ? "good" : "idle"} summary={listed ? "Listed" : "Not listed"} open={false}>

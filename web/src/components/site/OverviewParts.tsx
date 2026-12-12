@@ -1,4 +1,5 @@
 "use client";
+import { HOSTS, placeFor, fileText } from "@/lib/app/verify-steps.js";
 import { siteDisplayName } from "@/lib/app/site-name.js";
 import Link from "next/link";
 import { useState } from "react";
@@ -130,39 +131,89 @@ export function HealthSummaryCard() {
   );
 }
 
-// For a site this workspace follows: prove you run it, inline.
-export function VerifyCard() {
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <li className="flex gap-3">
+      <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-ember/50 text-xs font-semibold text-ember">{n}</span>
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="font-medium text-ink">{title}</p>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+// The ready file, so nobody has to name or type it.
+function downloadFile(code: string) {
+  const url = URL.createObjectURL(new Blob([fileText(code)], { type: "text/plain" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "w3gent-verify.txt";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// For a site this workspace follows: prove you run it, inline, as four plain steps.
+export function VerifyCard({ anchor = true }: { anchor?: boolean } = {}) {
   const { detail, verify, verifyBusy, verifyError } = useSite();
   const [copied, setCopied] = useState(false);
+  const [host, setHost] = useState("vercel");
   if (!detail || typeof detail !== "object") return null;
   const v = detail.verification;
   return (
-    <section id="verify" className="ws-panel space-y-4 bg-[radial-gradient(420px_200px_at_0%_0%,rgba(232,89,44,.12),transparent_70%)] p-6">
+    <section id={anchor ? "verify" : undefined} className="ws-panel space-y-4 bg-[radial-gradient(420px_200px_at_0%_0%,rgba(232,89,44,.12),transparent_70%)] p-6">
       <h2 className="text-xl font-semibold tracking-[-0.01em]">Verify {siteDisplayName(detail.site)} to see who&apos;s waiting and who calls it</h2>
       <p className="max-w-xl text-sm leading-relaxed text-dim">Publish one line on your site. W3GENT&apos;s server reads it, and this site&apos;s owner tools unlock here. Nothing else on your site changes.</p>
       {v ? (
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <code data-testid="verify-code" className="min-w-0 flex-1 basis-64 truncate rounded-[10px] border border-line bg-well px-3 py-2.5 font-mono text-xs select-all">
-              {v.code}
-            </code>
-            <button
-              type="button"
-              className="ws-ghost"
-              onClick={() => {
-                void navigator.clipboard?.writeText(v.code).then(() => setCopied(true));
-              }}
-            >
-              {copied ? "Copied" : "Copy"}
-            </button>
+        <ol className="space-y-4 text-sm">
+          <Step n={1} title="Copy your line, or download it as a ready file">
+            <div className="flex flex-wrap gap-2">
+              <code data-testid="verify-code" className="min-w-0 flex-1 basis-64 truncate rounded-[10px] border border-line bg-well px-3 py-2.5 font-mono text-xs select-all">
+                {v.code}
+              </code>
+              <button type="button" className="ws-ghost" onClick={() => void navigator.clipboard?.writeText(v.code).then(() => setCopied(true))}>
+                {copied ? "Copied" : "Copy"}
+              </button>
+              <button type="button" className="ws-ghost" onClick={() => downloadFile(v.code)}>
+                Download the file
+              </button>
+            </div>
+          </Step>
+          <Step n={2} title="Put the file on your site">
+            <label className="block text-xs text-faint" htmlFor="verify-host">
+              Where is your site hosted?
+            </label>
+            <select id="verify-host" value={host} onChange={(e) => setHost(e.target.value)} className="w-full max-w-md rounded-md border border-divider bg-charcoal px-2 py-1.5">
+              {HOSTS.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.label}
+                </option>
+              ))}
+            </select>
+            <p>
+              Save it as <span data-testid="verify-where" className="font-mono">{placeFor(host).where}</span>
+            </p>
+            <p className="text-dim">{placeFor(host).note}</p>
+            <p className="text-xs text-faint">Already have this file? Add your line on a new line and keep the others.</p>
+          </Step>
+          <Step n={3} title="Publish your site, then check the file is live">
+            <p className="text-dim">
+              It must open at{" "}
+              <span data-testid="verify-url" className="break-all font-mono">
+                {v.url}
+              </span>{" "}
+              and show your line.{" "}
+              <a href={v.url} target="_blank" rel="noopener noreferrer" className="text-ember underline underline-offset-4">
+                Open the link
+              </a>
+            </p>
+          </Step>
+          <Step n={4} title="Let W3GENT check">
             <button type="button" className="ws-btn" disabled={verifyBusy} onClick={() => void verify("verify/check")}>
               {verifyBusy ? "Checking…" : "I've published it"}
             </button>
-          </div>
-          <p className="text-xs text-faint">
-            At <span data-testid="verify-url" className="font-mono">{v.url}</span>
-          </p>
-        </div>
+          </Step>
+        </ol>
       ) : (
         <button type="button" className="ws-btn" disabled={verifyBusy} onClick={() => void verify("verify")}>
           {verifyBusy ? "Getting a code…" : "Get my code"}
