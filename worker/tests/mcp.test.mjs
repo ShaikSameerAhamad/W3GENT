@@ -29,7 +29,7 @@ test("a 2025 client initializes, gets no session, and lists the four tools", asy
   const note = await send({ jsonrpc: "2.0", method: "notifications/initialized" }, { "mcp-protocol-version": "2025-06-18" });
   assert.deepEqual([note.status, note.json], [202, null]);
   const list = await send(rpc("tools/list"), { "mcp-protocol-version": "2025-11-25" });
-  assert.deepEqual(list.json.result.tools.map((t) => t.name), ["search_sites", "check_site", "list_watchable", "start_watch"]);
+  assert.deepEqual(list.json.result.tools.map((t) => t.name), ["search_sites", "check_site", "list_watchable", "start_watch", "list_events", "poll_events", "subscribe_webhook", "unsubscribe_webhook"]);
   assert.equal(list.json.result.resultType, undefined);
   assert.deepEqual((await send(rpc("ping"))).json.result, {});
 });

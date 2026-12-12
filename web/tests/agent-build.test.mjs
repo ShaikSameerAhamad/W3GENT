@@ -31,7 +31,7 @@ test("build produces a patched runtime and network", { skip: skipReason(haveOffl
   // Differentiator 7: the manifest says where W3GENT's public tools are, in the discovery files too.
   assert.equal(manifest.agent_mcp.available, true);
   assert.match(manifest.agent_mcp.url, /\/mcp$/);
-  assert.deepEqual(manifest.agent_mcp.tools, ["search_sites", "check_site", "list_watchable", "start_watch"]);
+  assert.deepEqual(manifest.agent_mcp.tools, ["search_sites", "check_site", "list_watchable", "start_watch", "list_events", "poll_events", "subscribe_webhook", "unsubscribe_webhook"]);
   assert.match(manifest.agent_mcp.note, /not a remote chat/);
   assert.match(manifest.agent_mcp.note, /MCP Events/);
   assert.deepEqual(JSON.parse(readFileSync(join(dir, "public", "agent-mcp.json"), "utf8")), manifest.agent_mcp);

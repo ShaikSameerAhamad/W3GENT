@@ -15,7 +15,7 @@ test("the agent routes need the backend key and no workspace", async () => {
   const e = env();
   assert.equal((await get(e, "/public/agent/check" + q, { auth: null })).status, 403);
   const mcp = await callWorker(worker, e, "POST", "/public/agent/mcp", { body: { jsonrpc: "2.0", id: 1, method: "tools/list" } });
-  assert.equal(mcp.json.result.tools.length, 4);
+  assert.equal(mcp.json.result.tools.length, 8); // four W3GENT tools and four Events tools
   const a2a = await callWorker(worker, e, "POST", "/public/agent/a2a", { body: { jsonrpc: "2.0", id: 1, method: "ListTasks" } });
   assert.equal(a2a.json.result.totalSize, 0);
   const card = await get(e, "/public/agent/card");

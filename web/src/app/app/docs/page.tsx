@@ -113,6 +113,9 @@ export default function Docs() {
         <p className="text-muted">
           <strong>Webhooks</strong> need sign-in: an API key from Settings, Developer access (<span className="font-mono">Authorization: Bearer w3k_…</span>), or OAuth, which apps like ChatGPT start on their own and you approve in this browser. <span className="font-mono">events/subscribe</span> takes <span className="font-mono">{'delivery: { mode: "webhook", url, secret }'}</span> with an https address and a <span className="font-mono">whsec_</span> secret. W3GENT first posts a signed challenge your endpoint must echo, then each matching event, signed with Standard Webhooks (<span className="font-mono">webhook-id</span>, <span className="font-mono">webhook-timestamp</span>, <span className="font-mono">webhook-signature</span>). Answer 2xx; 410 ends the subscription. A failed send is retried 5 times over about 8 minutes; after that, poll from the event&apos;s cursor. Subscribe again before <span className="font-mono">refreshBefore</span> (at most 30 days) to keep it. Up to 10 webhooks per workspace, and 20 new ones a day. Push delivery (<span className="font-mono">events/stream</span>) isn&apos;t offered.
         </p>
+        <p className="text-muted">
+          <strong>Chat apps</strong> that call only tools, like ChatGPT, get the same as four tools: <span className="font-mono">list_events</span>, <span className="font-mono">poll_events</span> (the last 24 hours without a cursor, or <span className="font-mono">sinceHours</span> up to 168), <span className="font-mono">subscribe_webhook</span> and <span className="font-mono">unsubscribe_webhook</span>. Same events, filters, limits and sign-in.
+        </p>
       </section>
       <section id="pairs" className="space-y-2">
         <h2 className="font-semibold">Watching two things together</h2>

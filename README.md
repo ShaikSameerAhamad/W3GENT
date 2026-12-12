@@ -42,6 +42,7 @@ Design: `docs/superpowers/specs/2026-11-23-w3gent-design.md`. Build roadmap: `do
 No account needed. `start_watch` creates nothing: it returns a link a person confirms.
 
 - MCP: `claude mcp add --transport http w3gent https://w3gent.vercel.app/mcp`
+- Events: changes to listed sites' feeds. Poll with no sign-in (`events/poll`, or the `poll_events` tool in chat apps); webhooks need an API key or OAuth.
 - A2A 1.0: https://w3gent.vercel.app/.well-known/agent-card.json
 - Check API: `https://w3gent.vercel.app/api/v1/check?site=https://your.site`
 - Badge (file check only, not a certification): `![W3GENT files check](https://w3gent.vercel.app/badge.svg?site=https://your.site)`

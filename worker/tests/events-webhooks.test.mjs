@@ -314,3 +314,19 @@ test("review M-11: two identical subscribes at once both get the one subscriptio
   assert.equal(both[0].json.result.id, both[1].json.result.id);
   assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM event_subscriptions").get().n, 1);
 });
+
+test("tools: subscribe_webhook and unsubscribe_webhook, signed in, do what events/subscribe does", async () => {
+  const { e, s, key } = await setup();
+  const t = (name, args) =>
+    callWorker(worker, e, "POST", "/public/agent/mcp", {
+      body: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args, _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} } } },
+      headers: { authorization: "Bearer " + key, "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": name },
+    });
+  const sub = (await t("subscribe_webhook", { name: NAME, url: HOOK, secret: SECRET, filter: { kinds: ["item.changed"] } })).json.result;
+  assert.equal(sub.isError, false, JSON.stringify(sub.structuredContent));
+  assert.match(sub.structuredContent.id, /^sub_[0-9a-f]{12}$/);
+  assert.equal(s.hooks.filter((h) => JSON.parse(h.body).type === "verification").length, 1);
+  const off = (await t("unsubscribe_webhook", { name: NAME, url: HOOK, filter: { kinds: ["item.changed"] } })).json.result;
+  assert.equal(off.structuredContent.ok, true);
+  assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM event_subscriptions").get().n, 0);
+});

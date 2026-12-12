@@ -204,3 +204,40 @@ test("review I-2: a feed rebuilt by a changed declaration truncates older cursor
   const fresh = (await call(e, "events/poll", { name: NAME, arguments: {}, cursor: null })).json.result.cursor;
   assert.equal((await call(e, "events/poll", { name: NAME, arguments: {}, cursor: fresh })).json.result.truncated, false);
 });
+
+// Chat clients (ChatGPT's chat among them) call MCP tools only: Events is offered as tools too.
+const tool = async (e, name, args = {}) => (await call(e, "tools/call", { name, arguments: args })).json.result;
+
+test("tools: list_events names each event with its fields, from the same list as events/list", async () => {
+  const { e } = await setup();
+  const r = await tool(e, "list_events");
+  assert.equal(r.isError, false);
+  assert.deepEqual(r.structuredContent.events.map((x) => x.name), [NAME]);
+  assert.ok(r.structuredContent.events[0].fields.includes("stock"));
+  assert.match(r.structuredContent.nextStep, /poll_events/);
+});
+
+test("tools: poll_events shows the last day's changes without a cursor, then only newer ones", async () => {
+  const { e, s, f } = await setup();
+  await changes(e, s, f, 2);
+  const first = (await tool(e, "poll_events", { name: NAME })).structuredContent;
+  assert.equal(first.ok, true);
+  assert.equal(first.events.length, 2);
+  assert.equal(first.events[0].kind, "item.changed");
+  assert.equal(typeof first.cursor, "string");
+  const next = (await tool(e, "poll_events", { name: NAME, cursor: first.cursor })).structuredContent;
+  assert.equal(next.events.length, 0);
+  const filtered = (await tool(e, "poll_events", { name: NAME, sinceHours: 24, filter: { condition: { field: "stock", op: "gte", value: 2 } } })).structuredContent;
+  assert.equal(filtered.events.length, 1);
+});
+
+test("tools: a wrong event name or argument is a plain refusal; webhooks need sign-in", async () => {
+  const { e } = await setup();
+  const bad = await tool(e, "poll_events", { name: "w3gent.nope.example.x" });
+  assert.equal(bad.isError, true);
+  assert.equal(bad.structuredContent.reason, "unknown_event");
+  assert.equal((await tool(e, "poll_events", { name: NAME, sinceHours: 500 })).structuredContent.reason, "invalid_arguments");
+  const anon = await tool(e, "subscribe_webhook", { name: NAME, url: "https://hook.example/x", secret: "whsec_" + Buffer.from("0123456789abcdef01234567").toString("base64") });
+  assert.equal(anon.isError, true);
+  assert.equal(anon.structuredContent.reason, "sign_in_required");
+});

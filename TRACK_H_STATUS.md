@@ -244,4 +244,5 @@ Not done: listing a site, and the ChatGPT test. No gate changed.
 - Production `events/list` shows VoltParts' feed. A poll works with no sign-in, and an unsigned subscribe gets 401 with the OAuth pointer.
 - ChatGPT connected through OAuth (one live credential).
 - In chat, ChatGPT used W3GENT's tools correctly, but never the Events methods. Chat clients need the events offered as tools too.
+- Fix (not deployed yet): Events is also offered as four MCP tools (list_events, poll_events, subscribe_webhook, unsubscribe_webhook), with the same limits and sign-in. Tests: 17/577/398.
 - Evidence: docs/evidence/plan-events/live-2026-12-12.md. No gate changed.
