@@ -206,12 +206,24 @@ test("a site owner proves control and the trust card says so", async ({ page }) 
     const code = (await page.getByTestId("verify-code").textContent())!.trim();
     expect(code).toMatch(/^w3gent-verify=[0-9a-f]{32}$/);
     await expect(page.getByTestId("verify-url")).toHaveText("http://127.0.0.1:8801/.well-known/w3gent-verify.txt");
+    // A plain guide: download the file, where it goes on your kind of host, and a link to see it live.
+    const download = page.waitForEvent("download");
+    await ownership.getByRole("button", { name: "Download the file" }).click();
+    expect((await download).suggestedFilename()).toBe("w3gent-verify.txt");
+    await ownership.getByLabel("Where is your site hosted?").selectOption("github-pages");
+    await expect(ownership).toContainText(".nojekyll");
+    await ownership.getByLabel("Where is your site hosted?").selectOption("vercel");
+    await expect(page.getByTestId("verify-where")).toHaveText("public/.well-known/w3gent-verify.txt");
+    await expect(ownership.getByRole("link", { name: "Open the link" })).toHaveAttribute("href", "http://127.0.0.1:8801/.well-known/w3gent-verify.txt");
     await ownership.getByRole("button", { name: "I've published it" }).click();
     // Another test may have left a file with a different code: either way an unpublished code isn't accepted.
     await expect(ownership).toContainText(/No verification file at that address yet\.|The file is there, but this code isn't in it\./);
     await page.request.put("http://127.0.0.1:8801/.well-known/w3gent-verify.txt", { data: code + "\n" });
     await ownership.getByRole("button", { name: "I've published it" }).click();
     await expect(page.getByTestId("owner-badge")).toHaveText("Verified");
+    // The next step is offered right there: list it so agents can find it.
+    await ownership.getByRole("button", { name: /^(Next: list it publicly|See the public listing)$/ }).click();
+    await expect(page.getByRole("button", { name: /^(List publicly|Check and list again)$/ })).toBeVisible();
     await expect(page.getByTestId("owner-status")).toContainText("verified owner (this workspace");
     await expect(page.getByTestId("check-run")).toHaveText("not run yet");
     await page.getByRole("button", { name: "Run the full test" }).click();
