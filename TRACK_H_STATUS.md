@@ -238,3 +238,10 @@ Live check on w3gent.vercel.app:
 - /oauth/authorize loads.
 events/list is empty: production has no public listings yet (0 rows), so there are no feeds. A site appears within an hour of being listed.
 Not done: listing a site, and the ChatGPT test. No gate changed.
+
+## Events live test, 12 Dec 2026
+- The owner verified and listed VoltParts and Mendwell, using the new four-step ownership card (#34). The verify lines were published on both sites (#35 for Mendwell).
+- Production `events/list` shows VoltParts' feed. A poll works with no sign-in, and an unsigned subscribe gets 401 with the OAuth pointer.
+- ChatGPT connected through OAuth (one live credential).
+- In chat, ChatGPT used W3GENT's tools correctly, but never the Events methods. Chat clients need the events offered as tools too.
+- Evidence: docs/evidence/plan-events/live-2026-12-12.md. No gate changed.
