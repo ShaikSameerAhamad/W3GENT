@@ -7,7 +7,7 @@ const SITE = "http://127.0.0.1:8790";
 test("MCP, A2A, the card, the check API and the badge answer on the site", async ({ request }) => {
   const mcp = await request.post("/mcp", { data: { jsonrpc: "2.0", id: 1, method: "tools/list" } });
   expect(mcp.status()).toBe(200);
-  expect((await mcp.json()).result.tools.map((t: { name: string }) => t.name)).toEqual(["search_sites", "check_site", "list_watchable", "start_watch"]);
+  expect((await mcp.json()).result.tools.map((t: { name: string }) => t.name)).toEqual(["search_sites", "check_site", "list_watchable", "start_watch", "list_events", "poll_events", "subscribe_webhook", "unsubscribe_webhook"]);
   expect(mcp.headers()["access-control-allow-origin"]).toBe("*");
   expect(mcp.headers()["set-cookie"]).toBeUndefined();
   expect((await request.get("/mcp")).status()).toBe(405);
