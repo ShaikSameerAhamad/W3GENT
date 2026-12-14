@@ -40,9 +40,9 @@
 
 - **Ops console:** turn on Cloudflare Access for `w3gent-ops`, then set `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` and redeploy. Until then it refuses every request (`ops_not_configured`).
 - `CF_ANALYTICS_TOKEN` (optional).
-- The demand counts in VoltParts' admin page (admin password).
-- Install on Android and receive a real push.
-- In your own browser: reserve from an alert, then check the receipt and its evidence.
+- ~~The demand counts in VoltParts' admin page~~: checked 14 Dec, see [live-checks-2026-12-14.md](live-checks-2026-12-14.md).
+- Install on Android and receive a real push. (Installability and the offline page were checked 14 Dec in Chromium as Android; the real phone and push are still the owner's.)
+- ~~Reserve from an alert, then check the receipt and its evidence~~: checked 14 Dec, receipt VP-FAB3CBCB confirmed by VoltParts.
 
 ## Note
 
