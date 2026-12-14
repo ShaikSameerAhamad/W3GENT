@@ -241,3 +241,25 @@ test("tools: a wrong event name or argument is a plain refusal; webhooks need si
   assert.equal(anon.isError, true);
   assert.equal(anon.structuredContent.reason, "sign_in_required");
 });
+
+// A demo can't wait for the once-a-minute reader: a poll reads the site itself when the feed is due
+// (never sooner than the site's own min_poll), so a change made a moment ago shows on the first ask.
+test("a poll reads a due feed first, so a fresh change shows at once; a feed read just now isn't read again", async () => {
+  const { e, s, f } = await setup();
+  await changes(e, s, f, 0);
+  // Nobody listening for a while; the site changed in the meantime.
+  e.DB.raw.prepare("UPDATE event_feeds SET listen_until=?, due_at=? WHERE id=?").run(new Date(Date.now() - 30 * 60000).toISOString(), new Date(Date.now() - 20 * 60000).toISOString(), f.id);
+  s.feed = feed(7, 11);
+  const first = (await tool(e, "poll_events", { name: NAME, sinceHours: 1 })).structuredContent;
+  assert.equal(first.events.length, 1, JSON.stringify(first));
+  assert.equal(first.events[0].fields.stock, 7);
+  // Read just now: the next poll within min_poll doesn't fetch again.
+  let fetched = 0;
+  const real = globalThis.fetch;
+  globalThis.fetch = async (...a) => (fetched++, real(...a));
+  s.feed = feed(9, 12);
+  const again = (await tool(e, "poll_events", { name: NAME, cursor: first.cursor })).structuredContent;
+  globalThis.fetch = real;
+  assert.equal(fetched, 0);
+  assert.equal(again.events.length, 0);
+});
