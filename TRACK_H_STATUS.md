@@ -246,3 +246,4 @@ Not done: listing a site, and the ChatGPT test. No gate changed.
 - In chat, ChatGPT used W3GENT's tools correctly, but never the Events methods. Chat clients need the events offered as tools too.
 - Fix (not deployed yet): Events is also offered as four MCP tools (list_events, poll_events, subscribe_webhook, unsubscribe_webhook), with the same limits and sign-in. Tests: 17/577/398.
 - Evidence: docs/evidence/plan-events/live-2026-12-12.md. No gate changed.
+- 14 Dec: Events tools deployed (#36; worker 28d7a11b). In a new chat, ChatGPT called list_events (both sites' events) and poll_events (VoltParts: 0 changes, which is correct). Production D1 confirms both calls arrived. Still to show: a real change arriving.
