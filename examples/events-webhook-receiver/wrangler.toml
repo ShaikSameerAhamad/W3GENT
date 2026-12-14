@@ -1,0 +1,14 @@
+# Sample receiver for W3GENT Events webhooks. Deploy: npx wrangler deploy
+# Secrets (never in this file): WEBHOOK_SECRET (whsec_ + 24-64 random bytes in base64), W3GENT_API_KEY.
+name = "w3gent-hook-demo"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+
+[vars]
+EVENT_NAME = "w3gent.voltparts-agentic.vercel.app.get_part_availability"
+W3GENT_MCP = "https://w3gent.vercel.app/mcp"
+HOOK_URL = "https://w3gent-hook-demo.vercel.app/api/hook"
+
+[[kv_namespaces]]
+binding = "HOOKS"
+id = "de4b7641b37c4ea7896ca9bf281bddbb"
