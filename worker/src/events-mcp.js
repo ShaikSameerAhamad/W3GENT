@@ -2,7 +2,7 @@
 // read only D1 (plus at most one listen write a minute per feed). events/subscribe and
 // events/unsubscribe need a principal (an API key or an OAuth connection of a workspace).
 import { KINDS, matchesParams, signCursor, readCursor, eventTypeName } from "./events-core.js";
-import { listen } from "./events-run.js";
+import { listen, readIfDue } from "./events-run.js";
 import { parseCondition, OPS } from "./watch-core.js";
 import { hit, utcDay } from "./limits.js";
 import { hashId } from "./crypto.js";
@@ -108,7 +108,7 @@ export async function feedCursor(env, db, f) {
 async function poll(params, ctx) {
   const { db, env, now } = ctx;
   if (!isObj(params) || typeof params.name !== "string") return fail(E.invalid, "name is required");
-  const f = await feedByName(db, params.name);
+  let f = await feedByName(db, params.name);
   if (!f) return fail(E.notFound, "Unknown event", { kind: "event" });
   const args = readArguments(params.arguments, f);
   if (!args) return fail(E.invalid, "Invalid arguments");
@@ -117,6 +117,7 @@ async function poll(params, ctx) {
   if (params.maxAgeMs !== undefined && params.maxAgeMs !== null && !(Number.isInteger(params.maxAgeMs) && params.maxAgeMs >= 0)) return fail(E.invalid, "maxAgeMs must be a non-negative integer");
   if (!(await allowedPoll(ctx))) return fail(E.exhausted, "Too many polls; try again later", { limit: "polls" });
   await listen(db, f.id, now);
+  if (await readIfDue(db, env, f, now)) f = (await db.prepare("SELECT * FROM event_feeds WHERE id=?").bind(f.id).first()) ?? f;
   const done = { resultType: "complete", nextPollMs: Math.max(60000, Number(f.min_poll) * 1000) };
   const oldest = await db.prepare("SELECT MIN(seq) AS s FROM feed_events WHERE feed_id=?").bind(f.id).first();
   let from;

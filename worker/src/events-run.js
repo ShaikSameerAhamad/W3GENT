@@ -99,6 +99,18 @@ export async function listen(db, feedId, now) {
   return r.meta.changes === 1;
 }
 
+// A poll reads the site itself when the feed is due (never sooner than the site's own min_poll),
+// so a change made while nobody listened shows on the first ask, not a minute later.
+export async function readIfDue(db, env, f, now, fetchImpl) {
+  if (f.ended_at || !(f.due_at <= now)) return false;
+  try {
+    return (await runOne(db, env, f, now, fetchImpl)) === 1;
+  } catch (e) {
+    console.error("event feed read on poll stopped:", f.id, String(e?.message || e).slice(0, 200));
+    return false;
+  }
+}
+
 async function snapshots(index, feed) {
   const safe = JSON.parse(feed.safe_fields_json);
   const out = new Map();

@@ -1,4 +1,4 @@
-// The waiting front door: restocking the demo item behind a visitor's own watch, and counting how
+// The waiting front door: no demo restock (the shop's own admin changes stock), and counting how
 // far people get (daily totals only).
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +12,7 @@ const SHOP = "https://voltparts-agentic.vercel.app";
 const WAT = "wat_aaaaaaaaaaaa";
 const call = (e, path, { secret = S1, body = {}, method = "POST" } = {}) => callWorker(worker, e, method, path, { secret, body: method === "GET" ? undefined : body });
 
-async function withWatch(e, { origin = SHOP, item = "DEMO-PXL7A-01", status = "active" } = {}) {
+async function withWatch(e, { origin = SHOP, item = "BAT-PXL7A-01", status = "active" } = {}) {
   await call(e, "/workspace/ensure");
   await call(e, "/workspace/ensure", { secret: S2 });
   const ws = await e.DB.prepare("SELECT id FROM workspaces ORDER BY rowid LIMIT 1").first();
@@ -28,48 +28,12 @@ const shop = (reply = { ok: true }, status = 200) => {
 const lastMatch = async (e) => Number((await e.DB.prepare("SELECT last_match FROM watches WHERE id=?").bind(WAT).first()).last_match);
 const due = async (e) => (await e.DB.prepare("SELECT due_at FROM watches WHERE id=?").bind(WAT).first()).due_at;
 
-test("restocks the demo item of the visitor's own watch and checks it again at once", async () => {
+test("there is no demo restock: the shop's own admin is the only way stock changes", async () => {
   const e = env({ DEMO_RESTOCK_KEY: "k-demo" });
   await withWatch(e);
-  await e.DB.prepare("UPDATE watches SET last_match=1 WHERE id=?").bind(WAT).run();
   const log = shop();
-  const r = await call(e, `/watches/${WAT}/demo-restock`);
-  assert.deepEqual([r.status, r.json.ok], [200, true], r.text);
-  assert.equal(log[0].url, SHOP + "/api/public/demo-restock");
-  assert.equal(log[0].init.method, "POST");
-  assert.deepEqual(JSON.parse(log[0].init.body), { sku: "DEMO-PXL7A-01" });
-  assert.equal(log[0].init.headers.origin, undefined);
-  assert.ok((await due(e)) < "2090");
-  assert.equal(log[0].init.headers["x-w3gent-demo"], "k-demo");
-  // Started while it was already in stock: the next check still sees a change and alerts.
-  assert.equal(await lastMatch(e), 0);
-});
-
-test("nothing is sent for someone else's watch, a real item, another site or a paused watch", async () => {
-  for (const [over, secret, reason] of [
-    [{}, S2, "watch_not_found"],
-    [{ item: "BAT-PXL7A-01" }, S1, "not_a_demo"],
-    [{ origin: "https://other.example" }, S1, "not_a_demo"],
-    [{ status: "paused" }, S1, "not_a_demo"],
-  ]) {
-    const e = env();
-    await withWatch(e, over);
-    const log = shop();
-    const r = await call(e, `/watches/${WAT}/demo-restock`, { secret });
-    assert.equal(r.json.reason, reason);
-    assert.equal(log.length, 0);
-  }
-});
-
-test("the shop's refusal is passed on plainly, and restocks are limited per workspace", async () => {
-  const e = env({ WS_DEMO_RESTOCKS_DAY: "1" });
-  await withWatch(e);
-  // Someone else restocked it first: for this wait that is a restock too.
-  await e.DB.prepare("UPDATE watches SET last_match=1 WHERE id=?").bind(WAT).run();
-  shop({ ok: false }, 409);
-  assert.deepEqual((await call(e, `/watches/${WAT}/demo-restock`)).json, { ok: true, already: true });
-  assert.equal(await lastMatch(e), 0);
-  assert.equal((await call(e, `/watches/${WAT}/demo-restock`)).json.reason, "rate_limited");
+  assert.equal((await call(e, `/watches/${WAT}/demo-restock`)).status, 404);
+  assert.equal(log.length, 0);
 });
 
 test("steps are counted as daily totals, only the known ones", async () => {
@@ -89,8 +53,8 @@ test("a step counts against the workspace's day", async () => {
   assert.equal((await call(e, "/stats/step", { body: { step: "door" } })).status, 429);
 });
 
-test("a confirmed demo reservation ends that demo wait; a cancel or a real item does not", async () => {
-  for (const [item, status, expected] of [["DEMO-PXL7A-01", "confirmed", "paused"], ["DEMO-PXL7A-01", "cancelled", "active"], ["BAT-PXL7A-01", "confirmed", "active"]]) {
+test("a confirmed reservation ends the front door's own wait; a cancel or another item does not", async () => {
+  for (const [item, status, expected] of [["BAT-PXL7A-01", "confirmed", "paused"], ["BAT-PXL7A-01", "cancelled", "active"], ["BAT-OP11-01", "confirmed", "active"]]) {
     const e = env();
     await withWatch(e, { item });
     await e.DB.prepare("UPDATE watches SET followup_action='reserve_part' WHERE id=?").bind(WAT).run();

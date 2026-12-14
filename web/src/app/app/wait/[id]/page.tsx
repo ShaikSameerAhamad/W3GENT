@@ -8,15 +8,11 @@ import { EXAMPLES } from "@/components/wait/WaitDoor";
 import WatchEventAct from "@/components/app/WatchEventAct";
 import { useConsent } from "@/components/app/useConsent";
 import { apiJson, type Capability } from "@/components/app/reuse";
-import { countStep, isDemoItem, itemName, matchExample, stage } from "@/lib/app/wait.js";
+import { countStep, itemName, matchExample, stage } from "@/lib/app/wait.js";
 import { ERROR_WORDS, type Watch, type WatchEvent } from "@/components/app/watch";
 
 type Data = { watch: Watch; events: WatchEvent[] };
 const POLL_MS = 8000;
-const RESTOCK: Record<string, string> = {
-  demo_used_up: "The demo has been used up for today.",
-  rate_limited: "You've restocked a lot today. Try again tomorrow.",
-};
 const ago = (iso: string | null, now: number) => {
   if (!iso) return "not yet";
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
@@ -33,7 +29,6 @@ export default function Journey() {
   const [data, setData] = useState<Data | "missing" | null>(null);
   const [followup, setFollowup] = useState<Capability | null | undefined>(undefined);
   const [reference, setReference] = useState<string | null>(null);
-  const [restock, setRestock] = useState<{ busy?: boolean; text?: string; done?: boolean }>({});
   const [now, setNow] = useState(() => Date.now());
   const told = useRef<string | null>(null);
   const [unreadable, setUnreadable] = useState(false);
@@ -97,20 +92,13 @@ export default function Journey() {
   }
 
   const example = matchExample(watch, EXAMPLES);
-  const demo = Boolean(example?.demoItem) && isDemoItem(watch.itemValue);
+  const named = Boolean(example?.item) && itemName(watch.itemValue) !== watch.itemValue;
   const title = example ? example.title : watch.describe.title;
   const done = at === "done" || reference !== null;
   const finished = data.events.find((e) => e.latestAttempt?.status === "confirmed");
   const confirmed = reference || finished?.latestAttempt?.providerReference || null;
   const unit = watch.field === "stock" ? "in stock" : watch.field === "days_to_next_slot" ? "days to the next slot" : watch.field;
   const troubled = watch.stale || watch.failures > 0;
-
-  const doRestock = async () => {
-    setRestock({ busy: true });
-    const r = await apiJson(`/api/watches/${watch.id}/demo-restock`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
-    if (r.ok) return setRestock({ done: true, text: "Restocked. The alert arrives within about a minute." });
-    setRestock({ text: RESTOCK[String(r.data?.reason || "")] ?? "Couldn't restock just now. Try again." });
-  };
 
   return (
     <div className="mx-auto max-w-[640px] space-y-5 py-2 desk:py-8">
@@ -169,7 +157,7 @@ export default function Journey() {
             </p>
             <h1 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h1>
             <p className="text-sm text-dim">
-              {demo ? itemName(watch.itemValue) + " from " : ""}
+              {named ? itemName(watch.itemValue) + " from " : ""}
               {watch.provider.name}. You can close this tab.
             </p>
           </div>
@@ -195,22 +183,6 @@ export default function Journey() {
               <dd>{watch.cadence === 60 ? "every minute" : `every ${Math.round(watch.cadence / 60)} minutes`}</dd>
             </div>
           </dl>
-          {demo && watch.status === "active" ? (
-            <div className="ws-panel flex flex-wrap items-center gap-3 p-4">
-              <p className="min-w-0 flex-1 text-sm">
-                This is a demo part
-                <span className="block text-[12.5px] text-faint">Real stock rarely changes while you watch. Restock it and see what happens.</span>
-              </p>
-              <button type="button" className="ws-btn px-5 py-3" disabled={restock.busy || restock.done} onClick={() => void doRestock()}>
-                {restock.busy ? "Restocking…" : "Restock it (demo)"}
-              </button>
-              {restock.text ? (
-                <p role="status" className="basis-full text-sm text-dim">
-                  {restock.text}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
           <p className="text-[12.5px] text-faint">
             <Link href={`/app/watches/${watch.id}`} className="underline underline-offset-4">
               Pause or remove this wait
@@ -242,7 +214,6 @@ export default function Journey() {
               simple={/^reserve/.test(watch.followupAction ?? "")}
               onGone={() => {
                 setDismissed(event.id);
-                setRestock({});
               }}
               onDone={(r) => {
                 if (r.outcome === "confirmed") {

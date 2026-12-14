@@ -1,4 +1,4 @@
-// The waiting front door's rules: which examples exist, which demo item a new wait takes, and
+// The waiting front door's rules: which examples exist (real items only: no practice parts), and
 // where a journey stands. The provider addresses can be set at build time (used by browser tests).
 export function waitExamples({ shop, repair } = {}) {
   return [
@@ -7,11 +7,11 @@ export function waitExamples({ shop, repair } = {}) {
       provider: shop || "https://voltparts-agentic.vercel.app",
       title: "Pixel 7a battery back in stock",
       who: "VoltParts",
-      about: "About a minute to see it work",
+      about: "Alerts when the shop restocks it",
       field: "stock",
       op: "gt",
       value: 0,
-      demoItem: true,
+      item: "BAT-PXL7A-01",
     },
     {
       id: "slot",
@@ -40,19 +40,12 @@ export function waitExamples({ shop, repair } = {}) {
   ];
 }
 
-export const isDemoItem = (key) => /^DEMO-/.test(String(key));
-
-// A demo item that is out of stock now, so this wait has something to wait for.
-export function pickDemoItem(items, field, random = Math.random) {
-  const free = (items || []).filter((i) => isDemoItem(i.key) && i.values?.[field] === 0);
-  return free.length ? free[Math.floor(random() * free.length)] : null;
-}
-
-export const itemName = (key) => (/^DEMO-PXL7A-/.test(String(key)) ? "Pixel 7a battery" : String(key));
+const NAMES = { "BAT-PXL7A-01": "Pixel 7a battery", "SCR-PXL7A-01": "Pixel 7a screen" };
+export const itemName = (key) => NAMES[String(key)] ?? String(key);
 
 // The example a watch is, when it is exactly that wait; otherwise the watch speaks for itself.
 export function matchExample(watch, examples) {
-  return examples.find((x) => x.provider === watch.provider.origin && x.field === watch.field && x.op === watch.op && x.value === watch.value && (x.demoItem ? isDemoItem(watch.itemValue) : x.item === watch.itemValue)) ?? null;
+  return examples.find((x) => x.provider === watch.provider.origin && x.field === watch.field && x.op === watch.op && x.value === watch.value && x.item === watch.itemValue) ?? null;
 }
 
 // From a watch's alerts (newest first). A confirmed one finishes the journey for good.
