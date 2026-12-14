@@ -1,4 +1,5 @@
-# One code base, two Workers. Deploy with: npx wrangler deploy --env voltparts|mendwell
+# One code base, two Workers. Deploy with: node scripts/deploy.mjs voltparts|mendwell (refuses when an admin Secret is missing).
+# Set the admin password only with ..\set-admin-password.ps1: a dashboard Text variable is removed on deploy.
 # Secrets (never in this file): BACKEND_KEY, NVIDIA_API_KEY, ADMIN_PASSWORD, ADMIN_SESSION_KEY, W3GENT_DEMAND_KEY (optional),
 main = "src/index.js"
 compatibility_date = "2026-10-01"
