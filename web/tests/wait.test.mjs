@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { waitExamples, pickDemoItem, itemName, stage, matchExample, watchBlock } from "../src/lib/app/wait.js";
+import * as wait from "../src/lib/app/wait.js";
+const { waitExamples, itemName, stage, matchExample, watchBlock } = wait;
 import { proxyApi, routeTimeout } from "../src/server/backend.js";
 
 const SHOP = "https://voltparts-agentic.vercel.app";
@@ -14,21 +15,17 @@ test("the examples point at the two demo providers unless the build says otherwi
   for (const x of d) assert.ok(x.title && x.field && x.op && Number.isFinite(x.value));
 });
 
-test("a demo wait takes a demo item that is out of stock, never a real one", () => {
-  const items = [
-    { key: "BAT-1", values: { stock: 0 } },
-    { key: "DEMO-A-01", values: { stock: 3 } },
-    { key: "DEMO-A-02", values: { stock: 0 } },
-    { key: "DEMO-A-03", values: { stock: 0 } },
-  ];
-  assert.equal(pickDemoItem(items, "stock", () => 0).key, "DEMO-A-02");
-  assert.equal(pickDemoItem(items, "stock", () => 0.99).key, "DEMO-A-03");
-  assert.equal(pickDemoItem(items.slice(0, 2), "stock"), null);
-  assert.equal(pickDemoItem([], "stock"), null);
+test("the part wait is the real sold-out Pixel 7a battery, never a practice part", () => {
+  const part = waitExamples({}).find((x) => x.id === "part");
+  assert.equal(part.item, "BAT-PXL7A-01");
+  assert.equal(part.demoItem, undefined);
+  assert.equal(wait.pickDemoItem, undefined);
+  assert.equal(wait.isDemoItem, undefined);
 });
 
-test("people see names, not item codes, for the demo part", () => {
-  assert.equal(itemName("DEMO-PXL7A-03"), "Pixel 7a battery");
+test("people see names, not item codes, for the parts the front door waits on", () => {
+  assert.equal(itemName("BAT-PXL7A-01"), "Pixel 7a battery");
+  assert.equal(itemName("SCR-PXL7A-01"), "Pixel 7a screen");
   assert.equal(itemName("BAT-OP11-01"), "BAT-OP11-01");
 });
 
@@ -44,9 +41,9 @@ test("the journey is waiting, then alert, then done or unknown", () => {
 
 test("an example's words are used only for the very wait it describes", () => {
   const list = waitExamples({});
-  const watch = (over) => ({ provider: { origin: SHOP }, field: "stock", op: "gt", value: 0, itemValue: "DEMO-PXL7A-01", ...over });
+  const watch = (over) => ({ provider: { origin: SHOP }, field: "stock", op: "gt", value: 0, itemValue: "BAT-PXL7A-01", ...over });
   assert.equal(matchExample(watch(), list)?.id, "part");
-  for (const over of [{ field: "price" }, { value: 5 }, { op: "lt" }, { itemValue: "BAT-PXL7A-01" }]) assert.equal(matchExample(watch(over), list), null, JSON.stringify(over));
+  for (const over of [{ field: "price" }, { value: 5 }, { op: "lt" }, { itemValue: "DEMO-PXL7A-01" }]) assert.equal(matchExample(watch(over), list), null, JSON.stringify(over));
   const slot = { provider: { origin: list[1].provider }, field: "days_to_next_slot", op: "lte", value: 2, itemValue: "battery" };
   assert.equal(matchExample(slot, list)?.id, "slot");
   assert.equal(matchExample({ ...slot, itemValue: "screen" }, list), null);
@@ -61,10 +58,10 @@ test("the watch block comes from the provider's own declaration, for a read that
   for (const bad of [null, {}, { provider: { origin: SHOP }, capabilities: "x" }]) assert.equal(watchBlock(bad, SHOP, "stock"), null);
 });
 
-test("the proxy passes the two new routes with the visitor's workspace, and only as POST", async () => {
+test("the proxy passes the step route with the visitor's workspace, only as POST, and has no restock route", async () => {
   const env = { BACKEND_URL: "https://api.example", BACKEND_AUTH: "k" };
   const cookie = "w3g_ws=" + "A".repeat(43);
-  for (const path of ["watches/wat_aaaaaaaaaaaa/demo-restock", "stats/step"]) {
+  for (const path of ["stats/step"]) {
     let sent;
     const req = new Request("https://w3gent.example/api/" + path, { method: "POST", headers: { cookie, origin: "https://w3gent.example" }, body: "{}" });
     const r = await proxyApi(req, path, { env, fetchImpl: async (url, init) => ((sent = { url: String(url), init }), new Response("{}")) });
@@ -73,7 +70,9 @@ test("the proxy passes the two new routes with the visitor's workspace, and only
     assert.equal(sent.init.headers["x-workspace-secret"], "A".repeat(43));
     assert.equal((await proxyApi(new Request("https://w3gent.example/api/" + path, { headers: { cookie } }), path, { env })).status, 404);
   }
-  assert.equal(routeTimeout("POST", "watches/wat_aaaaaaaaaaaa/demo-restock"), 25000);
+  // No demo restock route: the shop's own admin is the only way its stock changes.
+  const restock = "watches/wat_aaaaaaaaaaaa/demo-restock";
+  assert.equal((await proxyApi(new Request("https://w3gent.example/api/" + restock, { method: "POST", headers: { cookie, origin: "https://w3gent.example" }, body: "{}" }), restock, { env, fetchImpl: async () => new Response("{}") })).status, 404);
 });
 
 test("the three pages exist, and the front door shows waiting to a new visitor", () => {

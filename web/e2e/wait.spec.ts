@@ -29,8 +29,13 @@ test("a new visitor goes from the first screen to a receipt", async ({ page, con
   await expect(waiting).toContainText("Waiting for you", { timeout: 30_000 });
   await expect(waiting.getByTestId("wait-last-value")).toContainText("0 in stock");
 
-  await waiting.getByRole("button", { name: "Restock it (demo)" }).click();
-  await expect(waiting).toContainText("Restocked.");
+  // No restock button: only the shop's own admin changes its stock.
+  await expect(page.getByRole("button", { name: /restock/i })).toHaveCount(0);
+  expect((await page.request.get(SHOP + "/__admin-restock")).status()).toBe(200);
+  // Stands in for the next one-minute check: make the wait due now (resume sets due_at), then run the Cron.
+  const watchId = new URL(page.url()).pathname.split("/").pop();
+  await page.request.post(`/api/watches/${watchId}/pause`, { headers: { origin: new URL(page.url()).origin } });
+  await page.request.post(`/api/watches/${watchId}/resume`, { headers: { origin: new URL(page.url()).origin } });
   expect((await page.request.get(CRON)).status()).toBe(200);
   // The page changes by itself: no reload, no notification.
   const alert = page.getByTestId("wait-alert");

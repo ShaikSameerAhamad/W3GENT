@@ -4,7 +4,6 @@ import { safeEqual, receiptCheckToken } from "./crypto.js";
 import { handleChat, handleModels } from "./llm.js";
 import { handleAdmin } from "./admin.js";
 import { handleEvents } from "./events.js";
-import { expireDemo, demoRestock } from "./demo.js";
 
 // True when the request carries the backend key (a Worker secret) from the Vercel proxy.
 export async function backendAuthorized(request, env) {
@@ -20,14 +19,12 @@ try{
  const publicSlots=mode==="b"&&p==="/api/public/slots.json"&&method==="GET";
  if(!publicAvailability&&!publicSlots&&!(await backendAuthorized(request,env)))return err("Unauthorized backend request.",403);
  if(p.startsWith("/admin/"))return handleAdmin(request,env);
- if(p==="/api/public/demo-restock"&&mode==="a"&&method==="POST")return demoRestock(request,env);
- if(mode==="a"&&(publicAvailability||p==="/api/quote"||p==="/api/reservations"))await expireDemo(db);
  if(p==="/api/w3gent/events"&&mode==="b"&&(method==="POST"||method==="GET"))return handleEvents(request,env);
  if(p==="/llm/v1/models"&&method==="GET")return handleModels(env);
  if(p==="/llm/v1/chat/completions"&&method==="POST")return handleChat(request,env);
  // Days until each repair service's next free slot, for W3GENT watches. 99 when none is free.
  if(publicSlots){const all=dates(),busy=new Set((await db.prepare("SELECT slot_at FROM appointments WHERE slot_at >= ? UNION SELECT slot_at FROM blocked_slots WHERE slot_at >= ?").bind(all[0],all[0]).all()).results.map(x=>x.slot_at)),at=all.findIndex(d=>allowedTimes.some(t=>!busy.has(d+"T"+t+":00"))),days=at<0?99:at+1;return json({ok:true,demo:true,updatedAt:new Date().toISOString(),items:SERVICES.map(s=>({serviceId:s.id,days_to_next_slot:days}))},200,true)}
- if(publicAvailability){const [parts,meta]=await Promise.all([db.prepare("SELECT sku,stock,price,device_id,category,revision FROM parts ORDER BY sku").all(),db.prepare("SELECT value FROM meta WHERE key='inventory_revision'").first()]);return json({ok:true,currency:"INR",demo:true,revision:Number(meta.value),updatedAt:new Date().toISOString(),items:parts.results.map(x=>({sku:x.sku,stock:x.stock,price:x.price,deviceId:x.device_id,category:x.category,revision:x.revision}))},200,true)}
+ if(publicAvailability){const [parts,meta]=await Promise.all([db.prepare("SELECT sku,stock,price,device_id,category,revision FROM parts WHERE category<>'Demo' ORDER BY sku").all(),db.prepare("SELECT value FROM meta WHERE key='inventory_revision'").first()]);return json({ok:true,currency:"INR",demo:true,revision:Number(meta.value),updatedAt:new Date().toISOString(),items:parts.results.map(x=>({sku:x.sku,stock:x.stock,price:x.price,deviceId:x.device_id,category:x.category,revision:x.revision}))},200,true)}
  // W3GENT's receipt check link: status only, never names, emails, SKUs, totals or slots.
  if(method==="GET"&&p==="/api/receipts/check"){const ref=u.searchParams.get("reference")||"",given=u.searchParams.get("check")||"";const row=mode==="a"?await db.prepare("SELECT id,proof,created_at FROM reservations WHERE id=?").bind(ref).first():await db.prepare("SELECT id,proof,created_at FROM appointments WHERE id=?").bind(ref).first();if(!row||!(await safeEqual(given,await receiptCheckToken(row.proof))))return json({ok:false,reason:"Receipt not found."});return json({ok:true,reference:row.id,kind:mode==="a"?"reservation":"appointment",status:mode==="a"?"reserved":"confirmed",createdAt:row.created_at,demo:true})}
  if(method==="GET"&&mode==="a"){

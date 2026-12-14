@@ -15,7 +15,7 @@ import { captureCapabilities } from "@/lib/agentic/capture.js";
 import { previewFeed, type WatchDecl } from "@/lib/agentic/watch-preview.js";
 import { evaluate } from "@/lib/agentic/watch-act.js";
 import { pushState, subscribe } from "@/lib/agentic/push-client.js";
-import { countStep, itemName, pickDemoItem, stage, watchBlock, type WaitExample } from "@/lib/app/wait.js";
+import { countStep, itemName, stage, watchBlock, type WaitExample } from "@/lib/app/wait.js";
 import type { Watch } from "@/components/app/watch";
 
 const NOTHING_SENT = "Nothing was sent to the site, so there is nothing to wait on yet.";
@@ -61,7 +61,7 @@ function Confirm() {
   }
   const prepared = (origin: string) => prepare(origin).catch(() => ({ problem: reasonSentence("backend_unavailable") }));
 
-  // A demo wait already running in this browser is reopened rather than doubled.
+  // The same wait already running in this browser is reopened rather than doubled.
   async function runningWait(provider: string, same: (item: string) => boolean): Promise<{ id: string; item: string } | null> {
     await ensureWorkspace();
     const mine = await apiJson("/api/watches");
@@ -90,7 +90,7 @@ function Confirm() {
       }
 
       // The screen needs only the provider's public files: show it while the setup carries on.
-      const running = runningWait(example.provider, (key) => (example.demoItem ? /^DEMO-/.test(key) : key === example.item)).catch(() => null);
+      const running = runningWait(example.provider, (key) => key === example.item).catch(() => null);
       const declaration = await fetch(site + "/.well-known/w3gent.json", { credentials: "omit", cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null);
@@ -98,18 +98,8 @@ function Confirm() {
       if (!watch) return setProblem("This site isn't sharing data W3GENT can wait on right now.");
       const feed = await previewFeed(watch as unknown as WatchDecl, { ask });
       if (!feed.ok) return setProblem(feed.reason === "consent_denied" ? NOTHING_SENT : "Couldn't read the site's data just now.");
-      let item = example.item ? feed.items.find((i) => i.key === example.item) : null;
-      let existing: string | undefined;
-      if (example.demoItem) {
-        const mine = await running;
-        if (mine) {
-          existing = mine.id;
-          item = feed.items.find((i) => i.key === mine.item) ?? null;
-        }
-        item ??= pickDemoItem(feed.items, example.field);
-        if (!item) return setProblem("Every demo part is taken just now. Try again in a few minutes, or wait for a repair slot instead.");
-      }
-      if (!example.demoItem) existing = (await running)?.id;
+      const item = example.item ? feed.items.find((i) => i.key === example.item) : null;
+      const existing = (await running)?.id;
       if (!item) return setProblem("That item isn't in the site's data any more.");
       setReady({ cap: null, item: item.key, value: Number(item.values[example.field]), existing, pollSeconds: Number((watch as { min_poll_interval_seconds?: number }).min_poll_interval_seconds || 60) });
     })().catch(() => setProblem(reasonSentence("backend_unavailable")));
@@ -154,7 +144,7 @@ function Confirm() {
       <Progress at={0} />
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-[-0.02em] text-ink">{example ? example.title : "Wait on this site"}</h1>
-        <p className="text-sm break-all text-dim">{site ? new URL(site).host : "No site chosen"}{example?.demoItem ? " · demo" : ""}</p>
+        <p className="text-sm break-all text-dim">{site ? new URL(site).host : "No site chosen"}</p>
       </header>
 
       {!site ? <p className="text-sm">Go back and pick something to wait for.</p> : null}
@@ -177,7 +167,7 @@ function Confirm() {
       {ready && example ? (
         <>
           <section data-testid="wait-now" className="ws-panel p-5">
-            <p className="text-[12.5px] text-faint">{example.demoItem ? itemName(ready.item) + " · now" : "Now"}</p>
+            <p className="text-[12.5px] text-faint">{example.item ? itemName(ready.item) + " · now" : "Now"}</p>
             <p className="text-[52px] leading-none font-semibold tracking-[-0.04em] text-ink">{now}</p>
             <p className="mt-1 text-[12.5px] text-faint">{example.field === "stock" ? "in stock" : "days to the next free slot"}</p>
           </section>
