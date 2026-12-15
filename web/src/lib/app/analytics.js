@@ -70,7 +70,7 @@ export function chartSeries(a, palette = PALETTE) {
   return { days, legend, max };
 }
 
-function line(e) {
+export function siteEventLine(e) {
   if (e.kind === "files_changed") return "Your site's files changed";
   if (e.kind === "waiting_milestone") return `${e.detail.item} reached ${e.detail.mark} people waiting`;
   if (e.kind === "new_caller") return `A new site called you: ${label(e.detail.caller)}`;
@@ -82,7 +82,7 @@ export function sinceLines(events, seenAt) {
   return (events ?? [])
     .filter((e) => !seenAt || e.at > seenAt)
     .sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0))
-    .map(line)
+    .map(siteEventLine)
     .filter(Boolean)
     .slice(0, 5);
 }
