@@ -65,7 +65,6 @@ export default function WaitDoor() {
           <span className="block text-[15px] font-medium text-ink">{x.title}</span>
           <span className="block text-[12.5px] text-faint">{state === false ? `${x.who} can't be reached just now` : `${x.who} · ${x.about}`}</span>
         </span>
-        <span className="rounded-full border border-white/[0.08] px-2 py-0.5 text-[11px] text-dim">demo</span>
         <IconArrowRight size={16} className="hidden shrink-0 text-faint tab:block" />
       </>
     );
