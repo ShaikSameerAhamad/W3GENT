@@ -39,6 +39,7 @@ function serve(state) {
     }
     if (u === BASE + "/agent-manifest.json") return new Response(state.manifest ?? MANIFEST, { status: 200, headers: state.manifestHeaders ?? CORS });
     if (u === BASE + "/parts_supply.network.json") return new Response(NETWORK, { status: 200, headers: CORS });
+    if (u === BASE + "/.well-known/w3gent.json") return state.decl ? new Response(JSON.stringify(state.decl), { status: 200 }) : new Response("no", { status: 404 });
     if (u === DIRECTORY_URL) return new Response(DIRECTORY, { status: 200 });
     if (u === NANDA) {
       if (state.nandaDown) return new Response("down", { status: 503 });
@@ -241,4 +242,50 @@ test("a hidden listing whose proof is gone is deleted after 30 days", async () =
   assert.equal(await expireHiddenListings(e.DB, later(20)), 0, "hidden for 19 days: kept, so its owner can fix it");
   assert.equal(await expireHiddenListings(e.DB, later(32)), 1);
   assert.equal(e.DB.raw.prepare("SELECT COUNT(*) AS n FROM listings").get().n, 0);
+});
+
+const VOLT_DECL = JSON.parse(readFileSync(new URL("../../community/examples/voltparts.w3gent.json", import.meta.url), "utf8"));
+const listedRow = (e) => e.DB.raw.prepare("SELECT category, capabilities FROM listings").get();
+
+test("a listing stores capability tags from the site's own declaration, refreshed by the recheck", async () => {
+  const e = env();
+  const state = { code: null };
+  serve(state);
+  const site = await verifiedSite(e, state);
+  await call(e, "POST", `/sites/${site.id}/list`);
+  assert.deepEqual(JSON.parse(listedRow(e).capabilities), [], "no declaration, no tags");
+  state.decl = VOLT_DECL;
+  const later = (h) => new Date(Date.now() + h * 3600000).toISOString();
+  await recheckListings(e.DB, e, later(24), { limit: 50 });
+  assert.deepEqual(JSON.parse(listedRow(e).capabilities), ["Live part availability", "Reserve part"]);
+  state.decl = null;
+  await recheckListings(e.DB, e, later(48), { limit: 50 });
+  assert.deepEqual(JSON.parse(listedRow(e).capabilities), ["Live part availability", "Reserve part"], "a missing declaration keeps the last tags");
+  const idx = (await callWorker(worker, e, "GET", "/index")).json.entries;
+  assert.deepEqual(idx.find((x) => x.url === BASE).capabilities, ["Live part availability", "Reserve part"]);
+  assert.equal(idx.find((x) => x.url === BASE).category, null);
+  const other = idx.find((x) => x.url === "https://other.example");
+  assert.equal(other.category, null);
+  assert.deepEqual(other.capabilities, []);
+});
+
+test("the owner sets a category from the fixed list", async () => {
+  const e = env();
+  const state = { code: null, decl: VOLT_DECL };
+  serve(state);
+  const site = await verifiedSite(e, state);
+  assert.equal((await call(e, "PUT", `/sites/${site.id}/list/category`, { body: { category: "Shopping" } })).status, 404, "not listed yet");
+  const listed = await call(e, "POST", `/sites/${site.id}/list`);
+  assert.deepEqual(JSON.parse(listedRow(e).capabilities), ["Live part availability", "Reserve part"]);
+  assert.equal(listed.json.listing.category, null);
+  const bad = await call(e, "PUT", `/sites/${site.id}/list/category`, { body: { category: "Food" } });
+  assert.equal(bad.status, 400);
+  assert.equal(bad.json.reason, "bad_category");
+  const ok = await call(e, "PUT", `/sites/${site.id}/list/category`, { body: { category: "Shopping" } });
+  assert.deepEqual(ok.json, { ok: true, category: "Shopping" });
+  assert.equal((await callWorker(worker, e, "GET", "/index")).json.entries.find((x) => x.url === BASE).category, "Shopping");
+  assert.equal((await call(e, "GET", `/sites/${site.id}`)).json.listing.category, "Shopping");
+  await callWorker(worker, e, "POST", "/workspace/ensure", { secret: S2 });
+  assert.equal((await call(e, "PUT", `/sites/${site.id}/list/category`, { secret: S2, body: { category: "Legal" } })).status, 404, "another workspace can't");
+  assert.equal((await call(e, "PUT", `/sites/${site.id}/list/category`, { body: { category: null } })).json.category, null, "clearing is allowed");
 });

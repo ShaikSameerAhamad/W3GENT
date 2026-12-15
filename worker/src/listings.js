@@ -9,6 +9,8 @@ import { checkSiteFiles } from "./site-check.js";
 import { checkListedPackages } from "./packages.js";
 import { recheckVerificationRow } from "./trust.js";
 import { loadDirectory, nandaIndexDomains, resetDiscoveryMemo } from "./discovery.js";
+import { fetchDeclaration } from "./declaration.js";
+import { CATEGORIES, capabilityTags } from "./listing-tags.js";
 
 export const resetIndexMemo = resetDiscoveryMemo;
 
@@ -17,7 +19,14 @@ const baseOf = (networkUrl) => networkUrl.slice(0, networkUrl.lastIndexOf("/"));
 const clip = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
 const loopback = (env) => env?.VERIFY_ALLOW_LOOPBACK === "1";
 
-const toListing = (r) => (r ? { status: r.status, checkedAt: r.checked_at, verifiedAt: r.verified_at, failures: Number(r.failures), checks: JSON.parse(r.files_check) } : null);
+const toListing = (r) => (r ? { status: r.status, checkedAt: r.checked_at, verifiedAt: r.verified_at, failures: Number(r.failures), checks: JSON.parse(r.files_check), category: r.category ?? null } : null);
+
+// Tags from the site's own declaration; null when it can't be read now, so the stored tags stay.
+async function tagsFor(origin, env) {
+  const d = await fetchDeclaration(origin, { allowLoopback: loopback(env) }).catch(() => null);
+  if (d?.status === "declared") return JSON.stringify(capabilityTags(d.declaration));
+  return null;
+}
 
 export async function listingFor(db, ws, site) {
   return toListing(
@@ -50,6 +59,8 @@ async function list(db, ws, siteId, now, env) {
     )
     .bind("lst_" + hex(6), base, site.network_name, site.network_url, site.origin, name, clip(entry.description, 300), ws.id, "listed", verifiedAt, now, JSON.stringify(files.checks), now)
     .run();
+  const tags = await tagsFor(site.origin, env);
+  if (tags !== null) await db.prepare("UPDATE listings SET capabilities=? WHERE base=? AND network_name=?").bind(tags, base, site.network_name).run();
   await recordActivity(db, ws.id, "site.listed", { networkName: site.network_name, origin: site.origin }, now);
   // Its WebAgentica packages, for W3GENT's signed index (Plan 7b).
   await checkListedPackages(db, site.origin, now, env);
@@ -69,7 +80,20 @@ async function unlist(db, ws, siteId, now) {
 export const unlistSite = (db, ws, site) => db.prepare("DELETE FROM listings WHERE base=? AND network_name=? AND owner_workspace_id=?").bind(baseOf(site.network_url), site.network_name, ws.id);
 export const forgetListings = (db, ws) => db.prepare("DELETE FROM listings WHERE owner_workspace_id=?").bind(ws.id);
 
+async function setCategory(db, ws, siteId, request) {
+  const b = await request.json().catch(() => null);
+  const category = b?.category ?? null;
+  if (category !== null && !CATEGORIES.includes(category)) return err("bad_category", 400);
+  const site = await db.prepare("SELECT * FROM sites WHERE id=? AND workspace_id=?").bind(siteId, ws.id).first();
+  if (!site) return err("not_found", 404);
+  const done = await db.prepare("UPDATE listings SET category=? WHERE base=? AND network_name=? AND owner_workspace_id=?").bind(category, baseOf(site.network_url), site.network_name, ws.id).run();
+  if (!done.meta.changes) return err("listing_not_found", 404);
+  return json({ ok: true, category });
+}
+
 export async function listingsRoute(db, ws, request, path, now, env = {}) {
+  const c = path.match(/^\/sites\/(site_[0-9a-f]{12})\/list\/category$/);
+  if (c && request.method === "PUT") return setCategory(db, ws, c[1], request);
   const m = path.match(/^\/sites\/(site_[0-9a-f]{12})\/list$/);
   if (!m) return null;
   if (request.method === "POST") return list(db, ws, m[1], now, env);
@@ -122,6 +146,8 @@ export async function indexRoute(db, { nandaTimeoutMs = 3000, directoryTimeoutMs
       filesCheckedAt: r.checked_at,
       filesCheck: JSON.parse(r.files_check).every((c) => c.status === "passed") ? "passed" : "failed",
       nanda: nandaOf(r.base),
+      category: r.category ?? null,
+      capabilities: JSON.parse(r.capabilities || "[]"),
     });
   }
   for (const d of directory) {
@@ -141,6 +167,8 @@ export async function indexRoute(db, { nandaTimeoutMs = 3000, directoryTimeoutMs
       filesCheckedAt: null,
       filesCheck: null,
       nanda: nandaOf(url),
+      category: null,
+      capabilities: [],
     });
   }
   const body = { version: 1, license: "CC0-1.0", generatedAt, rules: "https://w3gent.vercel.app/app/docs#index-rules", entries };
@@ -153,7 +181,7 @@ export async function indexRoute(db, { nandaTimeoutMs = 3000, directoryTimeoutMs
 // files failure or a transient proof error counts once, and two in a row hide it. A listing that
 // passes again is listed again.
 //
-// Budget: each row costs 3 fetches and about 4 D1 calls, and a Worker invocation on the free plan
+// Budget: each row costs 4 fetches (proof, two files, declaration for tags) and about 5 D1 calls, and a Worker invocation on the free plan
 // has 50 subrequests, so the default batch is 6 (RECHECK_LIMIT raises it on a paid plan). If the
 // budget still runs out, or a row throws, the run stops there: nothing is counted against a site
 // for W3GENT's own limits, and the rest wait for tomorrow (oldest-checked first).
@@ -205,6 +233,10 @@ export async function recheckListings(db, env, now, { limit } = {}) {
       // hidden_at: when it was first hidden in a row (expireHiddenListings deletes long-gone proofs).
       const hiddenAt = status === "hidden" ? r.hidden_at ?? now : null;
       await db.prepare("UPDATE listings SET status=?, failures=?, checked_at=?, files_check=?, hidden_at=? WHERE id=?").bind(status, failures, now, checks, hiddenAt, r.id).run();
+      if (status === "listed") {
+        const tags = await tagsFor(r.origin, env);
+        if (tags !== null) await db.prepare("UPDATE listings SET capabilities=? WHERE id=?").bind(tags, r.id).run();
+      }
       if (status === "listed" && (await checkListedPackages(db, r.origin, now, env)).stop) break;
       done += 1;
     } catch (e) {
