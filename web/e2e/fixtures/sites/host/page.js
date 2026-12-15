@@ -8,6 +8,6 @@ slot.addEventListener("w3gent:status", (e) => {
   document.getElementById("statuses").append(li);
 });
 const s = document.createElement("script");
-s.src = "http://localhost:3100/embed.js";
+s.src = "http://localhost:4100/embed.js";
 s.onload = () => window.W3GENTEmbed.mount(slot, token);
 document.head.append(s);

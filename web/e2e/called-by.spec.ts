@@ -19,7 +19,7 @@ async function openWindow(page: Page, context: BrowserContext, origin = REPAIRS)
   await page.goto(origin + "/");
   await ask(page, "called-by: tell me when BAT-1 is back");
   const chat = page.locator('[data-ns-slot="chat"]');
-  const card = chat.locator(".ns-consent").filter({ hasText: "localhost:3100" }).last();
+  const card = chat.locator(".ns-consent").filter({ hasText: "localhost:4100" }).last();
   await expect(card).toBeVisible({ timeout: 30_000 });
   await card.getByRole("button", { name: "Allow", exact: true }).click();
   const open = chat.getByRole("button", { name: "Open W3GENT" });
@@ -83,7 +83,7 @@ test("a page that isn't an allowed caller isn't offered start_watch", async ({ p
   await page.goto(OTHER + "/");
   await ask(page, "called-by: tell me when BAT-1 is back");
   const chat = page.locator('[data-ns-slot="chat"]');
-  const card = chat.locator(".ns-consent").filter({ hasText: "localhost:3100" }).last();
+  const card = chat.locator(".ns-consent").filter({ hasText: "localhost:4100" }).last();
   await expect(card).toBeVisible({ timeout: 30_000 });
   await card.getByRole("button", { name: "Allow", exact: true }).click();
   await expect(chat).toContainText("W3GENT can't start a watch from this site.", { timeout: 30_000 });
@@ -101,7 +101,7 @@ test("a provider that declares nothing watchable is refused in W3GENT's own wind
   await page.goto(REPAIRS + "/");
   await ask(page, "called-by: tell me when BAT-1 is back");
   const chat = page.locator('[data-ns-slot="chat"]');
-  const card = chat.locator(".ns-consent").filter({ hasText: "localhost:3100" }).last();
+  const card = chat.locator(".ns-consent").filter({ hasText: "localhost:4100" }).last();
   await expect(card).toBeVisible({ timeout: 30_000 });
   await card.getByRole("button", { name: "Allow", exact: true }).click();
   const open = chat.getByRole("button", { name: "Open W3GENT" });

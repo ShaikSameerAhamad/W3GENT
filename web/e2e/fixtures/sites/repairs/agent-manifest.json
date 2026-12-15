@@ -13,7 +13,7 @@
     "publisher_funded": true,
     "mock": false
   },
-  "allowed_peers": ["http://localhost:3100"],
+  "allowed_peers": ["http://localhost:4100"],
   "peer_policy": {
     "mode": "closed"
   }

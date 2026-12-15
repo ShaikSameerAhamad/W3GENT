@@ -23,9 +23,9 @@ async function importSite(page: Page, address: string) {
   return (await r.json()).sites[0] as { id: string; networkName: string };
 }
 async function verifyByApi(page: Page, site: { id: string }, fileHost: string) {
-  const code = (await (await page.request.post(`/api/sites/${site.id}/verify`, { data: {}, headers: { origin: "http://localhost:3100" } })).json()).verification.code;
+  const code = (await (await page.request.post(`/api/sites/${site.id}/verify`, { data: {}, headers: { origin: "http://localhost:4100" } })).json()).verification.code;
   await page.request.put(fileHost + "/.well-known/w3gent-verify.txt", { data: code + "\n" });
-  const v = await (await page.request.post(`/api/sites/${site.id}/verify/check`, { data: {}, headers: { origin: "http://localhost:3100" } })).json();
+  const v = await (await page.request.post(`/api/sites/${site.id}/verify/check`, { data: {}, headers: { origin: "http://localhost:4100" } })).json();
   expect(v.verification.status).toBe("verified");
 }
 

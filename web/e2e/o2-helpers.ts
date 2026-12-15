@@ -4,7 +4,7 @@ import { SHOP_CATALOG } from "./shop";
 
 export const SHOP = "http://127.0.0.1:8802";
 export const SHOP_NET = SHOP + "/fixture_shop";
-export const W3GENT = "http://localhost:3100";
+export const W3GENT = "http://localhost:4100";
 export const CRON = "http://127.0.0.1:8788/__scheduled?cron=*+*+*+*+*";
 export const post = (req: APIRequestContext, path: string, data: unknown = {}) => req.post(path, { data, headers: { origin: W3GENT } });
 

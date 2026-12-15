@@ -18,7 +18,7 @@ export function registerActions(x) {
     description: "Reserve one item, confirmed in the shop's own window.",
     effect: "irreversible",
     availability: "bridge",
-    callerOrigins: ["http://localhost:3100"],
+    callerOrigins: ["http://localhost:4100"],
     confirmsInWindow: true,
     inputSchema: obj({ sku: { type: "string", maxLength: 40 }, quantity: { type: "integer", minimum: 1, maximum: 3 }, requested_from: { type: "string", maxLength: 200 } }, ["sku", "quantity"]),
     execute: (args, context) =>

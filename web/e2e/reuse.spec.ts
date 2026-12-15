@@ -8,7 +8,7 @@ const SHOP = "http://127.0.0.1:8802";
 const SHOP_NET = SHOP + "/fixture_shop";
 const HOST = "http://127.0.0.1:8803";
 const OTHER = "http://127.0.0.1:8804";
-const W3GENT = "http://localhost:3100";
+const W3GENT = "http://localhost:4100";
 type Share = { id: string; token: string; status: string; counts: Record<string, number> };
 const post = (page: Page, path: string, data: unknown = {}) => page.request.post(path, { data, headers: { origin: W3GENT } });
 
@@ -92,7 +92,7 @@ async function writeOnce(page: Page, context: BrowserContext, token: string, cho
   await button.click();
   const popup = await popupPromise;
   await expect(popup.getByText("Requested from 127.0.0.1:8803")).toBeVisible({ timeout: 20_000 });
-  await expect(popup.getByText("Caller: localhost:3100")).toBeVisible();
+  await expect(popup.getByText("Caller: localhost:4100")).toBeVisible();
   await popup.getByRole("button", { name: choice }).click();
 }
 
@@ -191,7 +191,7 @@ test("the agent drafts a share and publishes it only after the runtime's confirm
   await askAgent(page, "share-test: please share the stock read again");
   await expect(review).toContainText("publish_share", { timeout: 30_000 });
   await review.getByRole("button", { name: "Confirm actions" }).click();
-  await expect(page.locator('[data-ns-slot="chat"]')).toContainText(/Published the share: http:\/\/localhost:3100\/embed\/[A-Za-z0-9_-]{43}/, { timeout: 30_000 });
+  await expect(page.locator('[data-ns-slot="chat"]')).toContainText(/Published the share: http:\/\/localhost:4100\/embed\/[A-Za-z0-9_-]{43}/, { timeout: 30_000 });
   const made = await shares(page);
   expect(made.length).toBe(1);
   expect(made[0].status).toBe("active");

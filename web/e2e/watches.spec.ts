@@ -6,7 +6,7 @@ import { receiver, decrypt } from "./push";
 // Watches in a real browser, on the fixture shop's declared stock feed (127.0.0.1:8802/api/stock.json).
 const SHOP = "http://127.0.0.1:8802";
 const SHOP_NET = SHOP + "/fixture_shop";
-const W3GENT = "http://localhost:3100";
+const W3GENT = "http://localhost:4100";
 const post = (page: Page, path: string, data: unknown = {}) => page.request.post(path, { data, headers: { origin: W3GENT } });
 
 export async function shopWithCapabilities(page: Page) {
@@ -132,7 +132,7 @@ test("closed tab: one push for a change, none on a replay, and the alert leads t
   const popupPromise = context.waitForEvent("page");
   await button.click();
   const popup = await popupPromise;
-  await expect(popup.getByText("Caller: localhost:3100")).toBeVisible({ timeout: 20_000 });
+  await expect(popup.getByText("Caller: localhost:4100")).toBeVisible({ timeout: 20_000 });
   await popup.getByRole("button", { name: "Confirm" }).click();
   await expect(fresh.getByTestId("alert-outcome")).toContainText("SHOP-0001", { timeout: 20_000 });
   await expect(button).toBeDisabled();
@@ -173,7 +173,7 @@ test("cancel stores the cancel and nothing else; a window closed without an answ
   popupPromise = context.waitForEvent("page");
   await button.click();
   popup = await popupPromise;
-  await expect(popup.getByText("Caller: localhost:3100")).toBeVisible({ timeout: 20_000 });
+  await expect(popup.getByText("Caller: localhost:4100")).toBeVisible({ timeout: 20_000 });
   await popup.close();
   await expect(page.getByTestId("alert-outcome")).toContainText("We couldn't confirm the result. Don't retry; check with Fixture shop.", { timeout: 20_000 });
   await expect(button).toBeDisabled();

@@ -5,7 +5,7 @@ import { receiver, decrypt } from "./push";
 // from pasting the product page to the alert that sends the visitor to the shop's own page.
 const WOO = "http://127.0.0.1:8809";
 const PAGE = WOO + "/product/mug/";
-const W3GENT = "http://localhost:3100";
+const W3GENT = "http://localhost:4100";
 const PUSH = "http://127.0.0.1:8805";
 const CRON = "http://127.0.0.1:8788/__scheduled?cron=*+*+*+*+*";
 type Push = { path: string; body: string };

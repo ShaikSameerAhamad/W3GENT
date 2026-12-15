@@ -73,7 +73,7 @@ test("partners never receive the cookie or a key", async ({ page }) => {
   await page.goto("/app");
   await page.evaluate(() => {
     const updatedAt = new Date().toISOString();
-    const profile = { id: "e2e", name: "e2e", key: "sk-e2e-isolation-key-0001", router: "http://localhost:3100/api/llm/v1", model: "nvidia/nemotron-3.5-super-vl-120b-a12b", updatedAt };
+    const profile = { id: "e2e", name: "e2e", key: "sk-e2e-isolation-key-0001", router: "http://localhost:4100/api/llm/v1", model: "nvidia/nemotron-3.5-super-vl-120b-a12b", updatedAt };
     localStorage.setItem("nsweb-byok-profiles-v1", JSON.stringify({ version: 1, selectedId: "e2e", updatedAt, profiles: [profile] }));
   });
   const before = (await logOf(page, 8790)).length;

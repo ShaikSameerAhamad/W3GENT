@@ -98,7 +98,7 @@ test("no cookie shows the cookie message", async ({ page }) => {
 });
 
 test("backend down keeps public files", async ({ request, page }) => {
-  const base = "http://localhost:3101";
+  const base = "http://localhost:4101";
   expect((await request.get(base + "/agent-manifest.json")).status()).toBe(200);
   expect((await request.get(base + "/runtime/index.js")).status()).toBe(200);
   await page.goto(base + "/app");

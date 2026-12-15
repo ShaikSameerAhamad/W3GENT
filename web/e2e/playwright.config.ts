@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
-// Local stack for browser tests: stub model, local Worker + D1, built site on :3100,
-// and a second site on :3101 whose backend is unreachable (for the "backend down" case).
+// Local stack for browser tests: stub model, local Worker + D1, built site on :4100,
+// and a second site on :4101 whose backend is unreachable (for the "backend down" case).
 export default defineConfig({
   testDir: ".",
   timeout: 90_000,
@@ -9,16 +9,16 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
   use: {
-    baseURL: "http://localhost:3100",
+    baseURL: "http://localhost:4100",
     browserName: "chromium",
     // The tutorial shows once per browser; every test but its own starts as having seen it.
-    storageState: { cookies: [], origins: [{ origin: "http://localhost:3100", localStorage: [{ name: "w3gent-tour", value: "done" }] }] },
+    storageState: { cookies: [], origins: [{ origin: "http://localhost:4100", localStorage: [{ name: "w3gent-tour", value: "done" }] }] },
   },
   webServer: [
     { command: "node e2e/fixture-sites.mjs", url: "http://127.0.0.1:8790/agent-manifest.json", cwd: "..", reuseExistingServer: false },
     { command: "node e2e/stub-router.mjs", url: "http://127.0.0.1:8789/health", cwd: "..", reuseExistingServer: false },
     { command: "node e2e/start-worker.mjs", url: "http://127.0.0.1:8788/health", cwd: "..", timeout: 180_000, reuseExistingServer: false },
-    { command: "node e2e/start-web.mjs 3100 http://127.0.0.1:8788", url: "http://localhost:3100/agent-manifest.json", cwd: "..", timeout: 600_000, reuseExistingServer: false },
-    { command: "node e2e/start-web.mjs 3101 http://127.0.0.1:9 --no-build", url: "http://localhost:3101/agent-manifest.json", cwd: "..", timeout: 120_000, reuseExistingServer: false },
+    { command: "node e2e/start-web.mjs 4100 http://127.0.0.1:8788", url: "http://localhost:4100/agent-manifest.json", cwd: "..", timeout: 600_000, reuseExistingServer: false },
+    { command: "node e2e/start-web.mjs 4101 http://127.0.0.1:9 --no-build", url: "http://localhost:4101/agent-manifest.json", cwd: "..", timeout: 120_000, reuseExistingServer: false },
   ],
 });
