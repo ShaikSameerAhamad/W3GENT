@@ -14,8 +14,11 @@ test("every old app route redirects permanently to its new home", () => {
       ["/app/watches/:id/event/:eid", "/app/waits/:id/alert/:eid", true],
       ["/app/trip", "/app/tour", true],
       ["/app/activity", "/app/settings#activity", true],
+      ["/app", "/app/add-site", true],
     ],
   );
+  // Only the old "Add a site" link (?add=1) leaves /app; the Dashboard itself stays.
+  assert.deepEqual(LEGACY_REDIRECTS.at(-1).has, [{ type: "query", key: "add", value: "1" }]);
 });
 
 test("canonical wait and alert addresses", () => {

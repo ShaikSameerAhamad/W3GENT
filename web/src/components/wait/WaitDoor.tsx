@@ -140,7 +140,7 @@ export default function WaitDoor() {
           <p className="text-sm font-medium text-ink">Run a site?</p>
           <p className="text-[12.5px] text-faint">See who is waiting for what you offer.</p>
         </div>
-        <Link href="/app?add=1" className="ws-ghost px-4 py-2.5">
+        <Link href="/app/add-site" className="ws-ghost px-4 py-2.5">
           Add your site
         </Link>
       </div>

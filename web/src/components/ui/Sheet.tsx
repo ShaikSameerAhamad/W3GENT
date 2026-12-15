@@ -22,8 +22,13 @@ export default function Sheet({ open, onClose, title, children, header }: { open
         const all = [...box.current.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")].filter((el) => !el.hasAttribute("disabled"));
         if (!all.length) return;
         const [a, z] = [all[0], all[all.length - 1]];
-        if (e.shiftKey && document.activeElement === a) (e.preventDefault(), z.focus());
-        else if (!e.shiftKey && document.activeElement === z) (e.preventDefault(), a.focus());
+        if (e.shiftKey && document.activeElement === a) {
+          e.preventDefault();
+          z.focus();
+        } else if (!e.shiftKey && document.activeElement === z) {
+          e.preventDefault();
+          a.focus();
+        }
       }
     };
     document.addEventListener("keydown", onKey);

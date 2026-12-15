@@ -91,6 +91,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
             <b className="block text-sm font-semibold">Ask agent</b>
             <span className="text-xs text-faint">Its agents run in your browser</span>
           </span>
+          <button type="button" onClick={() => panel.current?.querySelector<HTMLElement>("#ns-newchat")?.click()} className="u-b" data-v="ghost" data-size="sm" title="Start a new conversation">
+            New chat
+          </button>
           <button type="button" data-ask-close onClick={close} aria-label="Close" className="ws-ghost size-9 p-0">
             <IconClose size={16} />
           </button>

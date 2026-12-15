@@ -17,10 +17,10 @@ const readComponent = (p) => readFileSync(new URL("../src/components/" + p, impo
 test("nothing in the app says sharing or watching is being built", () => {
   for (const p of ["app/page.tsx", "app/s/[siteId]/page.tsx", "app/s/[siteId]/actions/page.tsx"]) assert.ok(!/being built/.test(read(p)), p);
 });
-test("the shell links to Watches and each site's Actions & kit; onboarding links to Watches", () => {
-  const shell = readComponent("shell/AppShell.tsx");
-  assert.ok(shell.includes('href: "/app/watches"'));
-  assert.ok(shell.includes('base + "/actions"'));
+test("the sidebar links to Waits and each site's Actions & kit; onboarding links to Watches", () => {
+  const side = readComponent("shell/Sidebar.tsx");
+  assert.ok(side.includes('href: "/app/waits"'));
+  assert.ok(side.includes('base + "/actions"'));
   assert.ok(readComponent("onboarding/Onboarding.tsx").includes('href="/app/watches"'));
 });
 

@@ -1,6 +1,7 @@
 "use client";
 import { ensureWorkspace } from "@/lib/app/ensure.js";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import type { ExampleSite } from "@/lib/app/example.js";
 
 export type ShellSite = { id: string; networkName: string; networkUrl: string; origin: string; verified: boolean; snapshot?: { description?: string; brand?: string | null } };
 export type SitesView = {
@@ -10,6 +11,8 @@ export type SitesView = {
   lastSiteId: string | null;
   setLastSite: (id: string) => void;
   reload: () => Promise<void>;
+  /** VoltParts' public dashboard as the read-only example; null when not configured or off; undefined while loading. */
+  example: ExampleSite | null | undefined;
 };
 
 const LAST = "w3g_last_site";
@@ -20,6 +23,7 @@ export const SitesContext = createContext<SitesView | null>(null);
 export function useSitesState(): SitesView {
   const [sites, setSites] = useState<ShellSite[] | null>(null);
   const [lastSiteId, setLastSiteId] = useState<string | null>(null);
+  const [example, setExample] = useState<ExampleSite | null | undefined>(undefined);
   const reload = useCallback(async () => {
     await ensureWorkspace();
     const r = await fetch("/api/sites", { cache: "no-store" }).catch(() => null);
@@ -31,6 +35,10 @@ export function useSitesState(): SitesView {
       setLastSiteId(localStorage.getItem(LAST));
     } catch {}
     void reload();
+    fetch("/api/example")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setExample(d?.ok && d.example ? (d.example as ExampleSite) : null))
+      .catch(() => setExample(null));
   }, [reload]);
   const setLastSite = useCallback((id: string) => {
     setLastSiteId(id);
@@ -39,7 +47,7 @@ export function useSitesState(): SitesView {
     } catch {}
   }, []);
   const list = sites ?? [];
-  return { sites, yours: list.filter((s) => s.verified), following: list.filter((s) => !s.verified), lastSiteId, setLastSite, reload };
+  return { sites, yours: list.filter((s) => s.verified), following: list.filter((s) => !s.verified), lastSiteId, setLastSite, reload, example };
 }
 
 export function useSites(): SitesView {

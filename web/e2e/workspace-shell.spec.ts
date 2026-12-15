@@ -32,7 +32,7 @@ async function verifyByApi(page: Page, site: { id: string }, fileHost: string) {
 test("front door: nothing yet shows the waiting door, with the owner's way in", async ({ page }) => {
   await page.goto("/app");
   await expect(page.getByRole("heading", { name: "What are you waiting for?" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Add your site" })).toBeVisible();
+  await expect(page.locator("main").getByRole("link", { name: "Add your site" })).toBeVisible();
   await expect(page).toHaveURL(/\/app$/);
 });
 
@@ -60,13 +60,13 @@ test("front door: a verified site wins over a followed last site, and the switch
   await page.waitForURL(new RegExp(`/app/s/${verified.id}$`));
   await page.getByRole("button", { name: /Switch site/ }).first().click();
   const menu = page.getByRole("menu", { name: "Switch site" });
-  await expect(menu).toContainText("Your sites");
+  await expect(menu).toContainText("My sites");
   await expect(menu).toContainText("Following");
   await expect(menu.getByRole("menuitemradio", { name: /Fixture verified/ })).toHaveAttribute("aria-checked", "true");
   await menu.getByRole("menuitemradio", { name: /Fixture good/ }).click();
   await page.waitForURL(new RegExp(`/app/s/${good.id}$`));
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("navigation", { name: "Main" }).first()).toContainText("Site");
+  await expect(page.getByRole("navigation", { name: "Main" }).first()).toContainText("My sites");
 });
 
 test("the Ask panel keeps the conversation across pages and its runtime mounts once", async ({ page }) => {
@@ -79,8 +79,8 @@ test("the Ask panel keeps the conversation across pages and its runtime mounts o
   await expect(page.locator('[data-ns-slot="chat"]')).toContainText("hello from the shell test");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("ask-panel")).toBeHidden();
-  await page.getByRole("link", { name: "Watches", exact: true }).first().click();
-  await page.waitForURL(/\/app\/watches$/);
+  await page.getByRole("link", { name: "Waits", exact: true }).first().click();
+  await page.waitForURL(/\/app\/waits$/);
   await openAsk(page);
   await expect(page.locator('[data-ns-slot="chat"]')).toContainText("hello from the shell test");
   expect(await page.locator("#w3gent-agent").count()).toBe(1);

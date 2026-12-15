@@ -100,7 +100,7 @@ export default function Overview() {
           ) : sites.length === 0 ? (
             <p className="text-sm text-dim">
               No sites yet.{" "}
-              <Link href="/app?add=1" className="text-ember hover:text-[#ffb08f]">
+              <Link href="/app/add-site" className="text-ember hover:text-[#ffb08f]">
                 Add your site
               </Link>{" "}
               or find one on Discover.

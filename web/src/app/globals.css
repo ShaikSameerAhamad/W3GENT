@@ -556,3 +556,5 @@ html:has([data-app-header]) {
   .u-sheet, .u-toast, .u-skel, .u-b, .u-tg, .u-tg::after { animation: none !important; transition: none !important; }
 }
 
+/* Ask agent: "New chat" lives in the drawer header (4 Dec UI note); the runtime's own button stays, hidden. */
+[data-testid="ask-panel"] #ns-newchat { display: none; }

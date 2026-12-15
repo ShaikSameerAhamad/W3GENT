@@ -10,7 +10,7 @@ function Gate({ children }: { children: React.ReactNode }) {
       <div className="ws-panel mx-auto mt-10 max-w-md space-y-3 p-6 text-center">
         <h1 className="text-lg font-semibold">This site isn&apos;t in your workspace</h1>
         <p className="text-sm text-dim">It may have been removed, or it was added in another browser.</p>
-        <Link href="/app?add=1" className="ws-btn">
+        <Link href="/app/add-site" className="ws-btn">
           Add a site
         </Link>
       </div>
