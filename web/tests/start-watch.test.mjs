@@ -109,9 +109,9 @@ test("confirm subscribes to push inside the click, then starts the watch, and an
   const order = b.calls.map((c) => c.url);
   assert.ok(order.indexOf("/api/watches/external") > -1);
   assert.equal(ui.done.title, "Watch started");
-  assert.equal(ui.done.manage, "https://w3gent.vercel.app/app/watches/wat_0123456789ab");
+  assert.equal(ui.done.manage, "https://w3gent.vercel.app/app/waits/wat_0123456789ab");
   const r = await p;
-  assert.deepEqual(r, { ok: true, watchId: "wat_0123456789ab", summary: "W3GENT is watching VoltParts: BAT-PXL7A-01 stock > 0, every 5 minutes. Nothing is reserved; the visitor gets one alert when it becomes true.", alertsInThisBrowser: true, manage: "https://w3gent.vercel.app/app/watches/wat_0123456789ab" });
+  assert.deepEqual(r, { ok: true, watchId: "wat_0123456789ab", summary: "W3GENT is watching VoltParts: BAT-PXL7A-01 stock > 0, every 5 minutes. Nothing is reserved; the visitor gets one alert when it becomes true.", alertsInThisBrowser: true, manage: "https://w3gent.vercel.app/app/waits/wat_0123456789ab" });
 });
 
 test("denied or unsupported push still starts the watch, with alertsInThisBrowser false", async () => {

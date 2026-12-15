@@ -31,7 +31,7 @@ export function pushPayload(w, ev) {
   return {
     title: d.title,
     body: shop ? `${now[0].toUpperCase()}${now.slice(1)} (seen ${seen} UTC). Not declared by this shop. ${SHOP_RECEIPT}` : `${w.field} is now ${ev.observed} (seen ${seen} UTC). Nothing is reserved; open to recheck and decide.`,
-    url: `/app/watches/${w.id}/event/${ev.id}`,
+    url: `/app/waits/${w.id}/alert/${ev.id}`,
     tag: "watch-" + w.id,
   };
 }

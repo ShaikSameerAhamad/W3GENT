@@ -38,7 +38,7 @@ export async function inboxFor(db, ws, nowIso) {
     createdAt: r.created_at,
     seen: Boolean(r.seen_at),
     waiting: Boolean(r.followup_action) && r.created_at >= since && !r.dismissed_at && !Number(r.acted),
-    url: `/app/watches/${r.watch_id}/event/${r.id}`,
+    url: `/app/waits/${r.watch_id}/alert/${r.id}`,
   }));
   const receipts = (await listReceipts(db, ws, 30)).map((x) => ({ kind: "receipt", id: x.id, provider: x.provider, summary: x.summary, reference: x.reference, status: x.status, createdAt: x.createdAt, url: "/app/receipts#" + x.id }));
   const latest = [...alerts, ...receipts].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0)).slice(0, 30);

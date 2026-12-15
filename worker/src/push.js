@@ -125,7 +125,7 @@ export async function pushRoute(db, ws, request, path, now, env = {}) {
     if (!pushReady(env)) return err("push_unavailable", 503);
     const day = utcDay(Date.parse(now));
     if (!(await hit(db, `wpush:${day}`, ws.id, limit(env, "WS_PUSH_WRITES_DAY", 20), day)).ok) return err("rate_limited", 429);
-    const r = await sendToWorkspace(db, env, ws.id, { title: "W3GENT", body: "W3GENT notifications are on.", url: "/app/watches", tag: "w3gent-test" }, now);
+    const r = await sendToWorkspace(db, env, ws.id, { title: "W3GENT", body: "W3GENT notifications are on.", url: "/app/waits", tag: "w3gent-test" }, now);
     return json({ ok: true, ...r });
   }
   return null;

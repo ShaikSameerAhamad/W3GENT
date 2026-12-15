@@ -115,7 +115,7 @@ export const StartWatch = {
           if (!r.ok || !r.data?.watch) return view.showError(reasonSentence(r.data?.reason || "backend_unavailable"));
           settled = true;
           const w = r.data.watch;
-          const manage = `${origin}/app/watches/${w.id}`;
+          const manage = `${origin}/app/waits/${w.id}`;
           const result = {
             ok: true,
             watchId: w.id,
