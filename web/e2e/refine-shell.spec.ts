@@ -70,6 +70,14 @@ test("My sites groups verified and followed sites; a followed site keeps its pag
   await expect(menu.getByText("My sites", { exact: true })).toBeVisible();
   await expect(menu.getByText("Following · public view")).toBeVisible();
   await expect(menu.getByRole("menuitem", { name: /Add your site/ })).toBeVisible();
+  // Each site row is one line: icon, then name over address, then the tick — left-aligned, not stacked.
+  for (const row of await menu.getByRole("menuitemradio").all()) {
+    const [r, icon, name] = await Promise.all([row.boundingBox(), row.locator("> *").first().boundingBox(), row.locator("span.truncate").first().boundingBox()]);
+    expect(r!.height, "row height").toBeLessThan(56);
+    expect(name!.x, "name sits right of the icon").toBeGreaterThan(icon!.x + icon!.width);
+    expect(Math.abs(icon!.y + icon!.height / 2 - (r!.y + r!.height / 2)), "icon centred in the row").toBeLessThan(6);
+    expect(await row.evaluate((e) => getComputedStyle(e).textAlign), "left-aligned").toMatch(/left|start/);
+  }
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await page.goto(`/app/s/${followed.id}`);

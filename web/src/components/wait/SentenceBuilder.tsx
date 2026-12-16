@@ -113,7 +113,8 @@ export default function SentenceBuilder({ example, site, ask, review, onStarted 
     setBusy(true);
     setProblem(null);
     // From the click, so the notification prompt comes from the person's gesture.
-    if (push === "off" && alertMe) await subscribe({ win: window }).catch(() => null);
+    // Asked from this click, but the wait doesn't hang on the answer (Firefox keeps an ignored prompt pending).
+    if (push === "off" && alertMe) void subscribe({ win: window }).catch(() => null);
     const cap = await (setup.current ?? prepareSite(x.provider, ask, review));
     if ("problem" in cap) {
       setBusy(false);
