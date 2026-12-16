@@ -112,12 +112,12 @@ test.describe("on a phone", () => {
     await expect(bar).toBeVisible();
     const words = (await bar.locator("a,button").allTextContents()).map((t) => t.replace(/\d+$/, "").trim());
     expect(words).toEqual(["Overview", "Waits", "Inbox", "More"]);
-    await bar.getByRole("button", { name: "More" }).click();
+    await bar.getByRole("button", { name: "More", exact: true }).click();
     const sheet = page.getByRole("dialog", { name: "More" });
     await expect(sheet.getByRole("link", { name: "Who's waiting" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
-    await expect(bar.getByRole("button", { name: "More" })).toBeFocused();
+    await expect(bar.getByRole("button", { name: "More", exact: true })).toBeFocused();
   });
 });
 

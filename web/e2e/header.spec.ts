@@ -46,7 +46,7 @@ test.describe("on a phone", () => {
     await expect(header.getByRole("button", { name: "Ask agent" })).toBeInViewport();
     await expect(header.getByRole("button", { name: "Search or ask" })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("button", { name: "More", exact: true }).click();
     await page.getByRole("dialog", { name: "More" }).getByRole("button", { name: "Agent files" }).click();
     await expect(page.getByTestId("agent-files").getByRole("link", { name: /Source code/ })).toBeInViewport();
   });

@@ -129,11 +129,11 @@ export default function OpenIndex({ onImport, disabled, query }: { onImport: (en
       {ready ? (
         shown.length ? (
           <>
-            <ul data-testid="open-index" className="grid gap-3 tab:grid-cols-2 desk:grid-cols-3">
+            <ul data-testid="open-index" className="grid grid-cols-1 gap-3 tab:grid-cols-2 desk:grid-cols-3">
               {shown.slice(0, limit).map((e) => {
                 const have = added(e);
                 return (
-                  <li key={e.url + "|" + (e.networkUrls[0] || "")} data-testid="index-entry" data-url={e.url} className="u-pn flex flex-col gap-2.5 p-4">
+                  <li key={e.url + "|" + (e.networkUrls[0] || "")} data-testid="index-entry" data-url={e.url} className="u-pn flex min-w-0 flex-col gap-2.5 p-4">
                     <div className="flex items-start gap-2.5">
                       {have ? (
                         <SiteIcon id={have.id} name={e.name} />

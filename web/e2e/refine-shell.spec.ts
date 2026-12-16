@@ -91,10 +91,10 @@ test("phones get a bottom bar and a More sheet that Esc closes", async ({ page }
   await page.goto("/app/inbox");
   const bar = page.getByRole("navigation", { name: "Main" }).last();
   await expect(bar.getByRole("link", { name: /Inbox/ })).toBeVisible();
-  await bar.getByRole("button", { name: "More" }).click();
+  await bar.getByRole("button", { name: "More", exact: true }).click();
   const more = page.getByRole("dialog", { name: "More" });
   await expect(more.getByRole("link", { name: "Discover" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(more).toBeHidden();
-  await expect(bar.getByRole("button", { name: "More" })).toBeFocused();
+  await expect(bar.getByRole("button", { name: "More", exact: true })).toBeFocused();
 });

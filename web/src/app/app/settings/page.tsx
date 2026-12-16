@@ -8,6 +8,8 @@ import ActivityLog from "@/components/app/ActivityLog";
 import DeveloperAccess from "@/components/app/DeveloperAccess";
 import Skeleton from "@/components/app/Skeleton";
 import { siteDisplayName } from "@/lib/app/site-name.js";
+import { Tabs } from "@/components/ui/Tabs";
+import { PageHead } from "@/components/ui/Panel";
 
 const STATE_WORDS: Record<string, string> = {
   on: "On in this browser: watch alerts arrive even when W3GENT is closed.",
@@ -148,8 +150,33 @@ function Section({ id, title, children }: { id: string; title: string; children:
 
 // Settings: this browser's workspace, the AI model, notifications, the activity log and W3GENT's own
 // public agent files. One page; each part has an anchor other pages link to.
+const TABS = [
+  { key: "workspace", label: "Workspace" },
+  { key: "notifications", label: "Notifications" },
+  { key: "ai-model", label: "AI model" },
+  { key: "developer-access", label: "Developer access" },
+  { key: "activity", label: "Activity record" },
+] as const;
+type TabKey = (typeof TABS)[number]["key"];
+// ?tab= picks the tab; an old link's #hash does too (#public-files lives under Workspace).
+function tabFrom(search: string, hash: string): TabKey {
+  const want = new URLSearchParams(search).get("tab") ?? (() => {
+    try {
+      return decodeURIComponent(hash.replace(/^#/, ""));
+    } catch {
+      return "";
+    }
+  })();
+  return TABS.some((t) => t.key === want) ? (want as TabKey) : "workspace";
+}
+
 export default function Settings() {
   const ws = useWorkspace();
+  const [tab, setTab] = useState<TabKey>("workspace");
+  const pick = (k: string) => {
+    setTab(k as TabKey);
+    history.replaceState(null, "", `?tab=${k}`);
+  };
   const ask = useAsk();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -175,20 +202,27 @@ export default function Settings() {
     }
   }
   useEffect(() => {
+    setTab(tabFrom(location.search, location.hash));
+    // An old #anchor link followed from this page changes only the hash.
+    const onHash = () => setTab(tabFrom("", location.hash));
+    window.addEventListener("hashchange", onHash);
     // By id, not as a selector: a hash that isn't a valid selector must not throw (O1 minor).
-    try {
-      if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: "start" });
-    } catch {
-      // A malformed hash (such as #%E0) just doesn't scroll.
-    }
+    requestAnimationFrame(() => {
+      try {
+        if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ block: "start" });
+      } catch {
+        // A malformed hash (such as #%E0) just doesn't scroll.
+      }
+    });
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <header className="px-1 pt-1">
-        <h1 className="text-[22px] font-semibold tracking-[-0.01em]">Settings</h1>
-        <p className="text-[13px] text-dim">This browser&apos;s workspace. There&apos;s no account: everything here belongs to this browser.</p>
-      </header>
-
+    <div className="max-w-3xl">
+      <PageHead title="Settings" meta="This browser's workspace. There's no account: everything here belongs to this browser." />
+      <Tabs label="Settings" items={TABS.map((t) => ({ key: t.key, label: t.label }))} value={tab} onChange={pick}>
+      <div className="space-y-4">
+      {tab === "workspace" ? (
+      <>
       <Section id="workspace" title="Workspace">
         {ws.status !== "ready" ? (
           ws.status === "loading" ? <Skeleton lines={2} /> : <p role="status" className="text-dim">{STATUS_MESSAGES[ws.status]}</p>
@@ -226,21 +260,36 @@ export default function Settings() {
           </p>
         ) : null}
       </Section>
+      <PublicFiles />
+      </>
+      ) : null}
 
+      {tab === "ai-model" ? (
       <Section id="ai-model" title="AI model">
         <p className="text-dim">A free, limited demo AI works without a key. To use your own provider and key, open the AI model tab in Ask agent. Your key stays in this browser and is sent only to the provider you choose.</p>
         <button type="button" className="ws-ghost" onClick={() => ask.open()}>
           Open Ask agent
         </button>
       </Section>
+      ) : null}
 
-      <Notifications />
+      {tab === "notifications" ? <Notifications /> : null}
 
-      <DeveloperAccess />
+      {tab === "developer-access" ? <DeveloperAccess /> : null}
 
-      <Section id="activity" title="Activity">
-        <ActivityLog />
-      </Section>
+      {tab === "activity" ? (
+        <Section id="activity" title="Activity record">
+          <ActivityLog />
+        </Section>
+      ) : null}
+      </div>
+      </Tabs>
+    </div>
+  );
+}
+
+function PublicFiles() {
+  return (
 
       <Section id="public-files" title="W3GENT's public agent files">
         <p className="text-dim">W3GENT is itself an agentic site. These are the files other sites&apos; agents read.</p>
@@ -255,6 +304,5 @@ export default function Settings() {
           ))}
         </ul>
       </Section>
-    </div>
   );
 }
