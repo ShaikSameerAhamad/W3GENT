@@ -75,7 +75,18 @@ test("the proxy passes the step route with the visitor's workspace, only as POST
   assert.equal((await proxyApi(new Request("https://w3gent.example/api/" + restock, { method: "POST", headers: { cookie, origin: "https://w3gent.example" }, body: "{}" }), restock, { env, fetchImpl: async () => new Response("{}") })).status, 404);
 });
 
-test("the three pages exist, and the front door shows waiting to a new visitor", () => {
-  for (const p of ["wait/page.tsx", "wait/new/page.tsx", "wait/[id]/page.tsx"]) assert.ok(existsSync(new URL("../src/app/app/" + p, import.meta.url)), p);
-  assert.match(readFileSync(new URL("../src/app/app/page.tsx", import.meta.url), "utf8"), /WaitDoor/);
+test("the four Waits pages exist, and the Dashboard offers waiting to a new visitor", () => {
+  for (const p of ["waits/page.tsx", "waits/new/page.tsx", "waits/[id]/page.tsx", "waits/[id]/alert/[eid]/page.tsx"]) assert.ok(existsSync(new URL("../src/app/app/" + p, import.meta.url)), p);
+  assert.match(readFileSync(new URL("../src/app/app/page.tsx", import.meta.url), "utf8"), /<Dashboard \/>/);
+  assert.match(readFileSync(new URL("../src/components/dashboard/EmptyDashboard.tsx", import.meta.url), "utf8"), /`\/app\/waits\/new\?pick=\$\{PART\.id\}`/);
+});
+
+// Final review: the two-site wait builder is the part + slot pair, so Compare may link to it only for those two sites.
+test("pairWaitHref links only when the compared sites are the pair's two providers, in either order", () => {
+  const ex = wait.waitExamples({ shop: "https://shop.example", repair: "https://repair.example" });
+  assert.equal(wait.pairWaitHref(["https://shop.example", "https://repair.example"], ex), "/app/waits/new?pair=1");
+  assert.equal(wait.pairWaitHref(["https://repair.example", "https://shop.example"], ex), "/app/waits/new?pair=1");
+  assert.equal(wait.pairWaitHref(["https://shop.example", "https://other.example"], ex), null);
+  assert.equal(wait.pairWaitHref(["https://a.example", "https://b.example"], ex), null);
+  assert.equal(wait.pairWaitHref(["https://shop.example"], ex), null);
 });

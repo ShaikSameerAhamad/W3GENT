@@ -310,7 +310,7 @@ export function registerActions(registry) {
       if (met) return { ok: true, started: false, alreadyTrue: true, currentValue: now, tell: "It is available now, so no watch was started. Say so and offer to book or reserve it." };
       const r = await post("/api/watches/external", cadence);
       if (!r?.ok) return r;
-      return { ok: true, started: true, currentValue: now, watch: { id: r.watch.id, status: r.watch.status, describe: r.watch.describe?.title }, alreadyExisted: Boolean(r.existing), seeIt: "/app/watches" };
+      return { ok: true, started: true, currentValue: now, watch: { id: r.watch.id, status: r.watch.status, describe: r.watch.describe?.title }, alreadyExisted: Boolean(r.existing), seeIt: "/app/waits" };
     },
   });
   registry.register({

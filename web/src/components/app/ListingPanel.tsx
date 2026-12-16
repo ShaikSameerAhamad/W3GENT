@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
+import { CATEGORIES } from "@/lib/app/discover.js";
 
-export type Listing = { status: "listed" | "hidden"; checkedAt: string; verifiedAt: string; failures: number; checks: { id: string; status: "passed" | "failed"; detail: string }[] } | null;
+export type Listing = { status: "listed" | "hidden"; checkedAt: string; verifiedAt: string; failures: number; category?: string | null; checks: { id: string; status: "passed" | "failed"; detail: string }[] } | null;
 
 const CHECK_TITLES: Record<string, string> = {
   https: "Served over HTTPS",
@@ -38,6 +39,18 @@ export default function ListingPanel({ siteId, listing, verified, canList, onCha
     onChanged();
   }
 
+  const [category, setCategory] = useState<string>(listing?.category ?? "");
+  const [saved, setSaved] = useState<string | null>(null);
+  // The owner's own category for Discover's chips; W3GENT never guesses one.
+  async function choose(next: string) {
+    setCategory(next);
+    setSaved(null);
+    setError(null);
+    const r = await fetch(`/api/sites/${siteId}/list/category`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ category: next || null }) }).catch(() => null);
+    const data = await r?.json().catch(() => null);
+    if (!r?.ok) return setError(reasonSentence(data?.reason || "backend_unavailable"));
+    setSaved(next ? `Saved: ${next}.` : "Saved: no category.");
+  }
   const shown = checks || listing?.checks || null;
   return (
     <section data-testid="listing-panel" className="space-y-3 rounded-lg border border-divider bg-surface p-4 text-sm">
@@ -70,6 +83,26 @@ export default function ListingPanel({ siteId, listing, verified, canList, onCha
         <p role="alert" className="text-vermilion">
           {error}
         </p>
+      ) : null}
+      {listing?.status === "listed" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor={`category-${siteId}`} className="text-dim">
+            Category in Discover
+          </label>
+          <select id={`category-${siteId}`} value={category} onChange={(e) => void choose(e.target.value)} className="u-in !h-8 !w-auto">
+            <option value="">No category</option>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          {saved ? (
+            <span role="status" className="text-xs text-faint">
+              {saved}
+            </span>
+          ) : null}
+        </div>
       ) : null}
       {listing ? <p className="text-xs text-muted">Last checked by W3GENT&apos;s server: {new Date(listing.checkedAt).toLocaleString()}</p> : null}
       {shown ? (

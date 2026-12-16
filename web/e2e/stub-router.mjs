@@ -3,7 +3,7 @@
 // GET /log returns every request it received (headers and bodies) so tests can check what leaked.
 import http from "node:http";
 
-const PORT = Number(process.env.STUB_ROUTER_PORT || 8789);
+const PORT = Number(process.env.STUB_ROUTER_PORT || 7789);
 const log = [];
 
 const toolNames = (body) => (body.tools || []).map((t) => t.function?.name).filter(Boolean);
@@ -159,16 +159,16 @@ http
     // starts a watch through W3GENT's window, then everyone passes on the answer (Plan 7).
     if (userText.includes("called-by")) {
       const partner = offered(body, "w3gent");
-      if (partner && !calledWithResult(body, partner)) return toolCall(res, model, partner, { request: "called-by: Tell me when BAT-1 is back in stock at http://127.0.0.1:8802" });
+      if (partner && !calledWithResult(body, partner)) return toolCall(res, model, partner, { request: "called-by: Tell me when BAT-1 is back in stock at http://127.0.0.1:7802" });
       if (partner) return text(res, model, lastToolResult(body) || "W3GENT didn't answer.");
       const sp = offered(body, "watch_specialist");
-      if (sp && !calledWithResult(body, sp)) return toolCall(res, model, sp, { request: "called-by: watch BAT-1 stock > 0 at http://127.0.0.1:8802" });
+      if (sp && !calledWithResult(body, sp)) return toolCall(res, model, sp, { request: "called-by: watch BAT-1 stock > 0 at http://127.0.0.1:7802" });
       if (sp) return text(res, model, lastToolResult(body) || "No watch was started.");
       const list = offered(body, "website_list_public_watchable");
-      if (list && !calledWithResult(body, list)) return toolCall(res, model, list, { provider: "http://127.0.0.1:8802" });
+      if (list && !calledWithResult(body, list)) return toolCall(res, model, list, { provider: "http://127.0.0.1:7802" });
       const start = offered(body, "website_start_watch");
       if (!start) return text(res, model, "W3GENT can't start a watch from this site.");
-      if (!calledWithResult(body, start)) return toolCall(res, model, start, { provider: "http://127.0.0.1:8802", item: "BAT-1", field: "stock", op: "gt", value: 0, cadence: 60 });
+      if (!calledWithResult(body, start)) return toolCall(res, model, start, { provider: "http://127.0.0.1:7802", item: "BAT-1", field: "stock", op: "gt", value: 0, cadence: 60 });
       const out = lastToolResult(body);
       try {
         const r = JSON.parse(out);

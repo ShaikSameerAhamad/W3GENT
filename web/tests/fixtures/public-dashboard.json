@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "site": { "name": "VoltParts", "origin": "https://voltparts-agentic.vercel.app", "description": "Electronics parts" },
+  "health": { "checks": [{ "id": "manifest_cors", "status": "passed" }, { "id": "owner_verified", "status": "passed" }], "checkedAt": "2026-12-15T06:00:00.000Z", "verified": true, "listed": true },
+  "analytics": {
+    "ok": true, "base": "https://voltparts-agentic.vercel.app", "days": 7, "countingSince": "2026-12-02", "generatedAt": "2026-12-15T10:00:00.000Z",
+    "waiting": { "rootOnly": false, "watching": 3, "joinedToday": null, "items": [], "hiddenItems": 0 },
+    "calls": { "total": 12, "previousTotal": 30, "callers": [], "other": { "calls": 0, "callers": 0 }, "byDay": [] },
+    "alerts": { "alerts": 9, "receipts": 4 }
+  },
+  "generatedAt": "2026-12-15T10:00:00.000Z"
+}

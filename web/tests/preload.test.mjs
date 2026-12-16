@@ -17,17 +17,24 @@ const readComponent = (p) => readFileSync(new URL("../src/components/" + p, impo
 test("nothing in the app says sharing or watching is being built", () => {
   for (const p of ["app/page.tsx", "app/s/[siteId]/page.tsx", "app/s/[siteId]/actions/page.tsx"]) assert.ok(!/being built/.test(read(p)), p);
 });
-test("the shell links to Watches and each site's Actions & kit; onboarding links to Watches", () => {
-  const shell = readComponent("shell/AppShell.tsx");
-  assert.ok(shell.includes('href: "/app/watches"'));
-  assert.ok(shell.includes('base + "/actions"'));
-  assert.ok(readComponent("onboarding/Onboarding.tsx").includes('href="/app/watches"'));
+test("the sidebar links to Waits and each site's Actions & kit; onboarding links to Waits", () => {
+  const side = readComponent("shell/Sidebar.tsx");
+  assert.ok(side.includes('href: "/app/waits"'));
+  assert.ok(side.includes('base + "/actions"'));
+  assert.ok(readComponent("onboarding/Onboarding.tsx").includes('href="/app/waits"'));
 });
 
 // O1 final review: an alert's "Actions & kit" link opens the provider's own site, not the last one opened.
-test("alert and Watches links never send people to whichever site was opened last", () => {
+test("alert and Waits links never send people to whichever site was opened last", () => {
   const act = readComponent("app/WatchEventAct.tsx");
   assert.ok(!act.includes('href="/app/capabilities"'));
   assert.ok(act.includes("/app/s/${w.siteId}/actions"));
-  assert.ok(!read("app/watches/page.tsx").includes('href="/app/capabilities"'));
+  for (const p of ["app/waits/page.tsx", "app/waits/new/page.tsx", "app/waits/[id]/page.tsx"]) assert.ok(!read(p).includes('href="/app/capabilities"'), p);
+});
+
+// Refine Task 16 (feature map): Install the app is offered in Settings → Notifications as well as the Inbox.
+test("Settings' Notifications tab offers Install W3GENT", () => {
+  const s = read("app/settings/page.tsx");
+  assert.ok(s.includes('import { InstallOffer } from "@/components/shell/InstallSupport"'));
+  assert.match(s, /tab === "notifications" \? \(\s*<>\s*<Notifications \/>\s*<InstallOffer/);
 });

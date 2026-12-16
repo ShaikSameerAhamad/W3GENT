@@ -17,9 +17,19 @@ test("the preview asks consent before fetching and lists items with safe fields 
   assert.equal(PREVIEW_PURPOSE, "read its public feed to show what can be watched");
   assert.equal(w.calls[0].url, DECL.feed_url);
   assert.equal(w.calls[0].init.credentials, "omit");
-  assert.deepEqual(r, { ok: true, items: [{ key: "BAT-1", values: { stock: 0, price: 1250 } }, { key: "BAT-2", values: { stock: 5, price: 990 } }] });
+  assert.deepEqual(r, { ok: true, items: [{ key: "BAT-1", values: { stock: 0, price: 1250 } }, { key: "BAT-2", values: { stock: 5, price: 990 } }], top: { updatedAt: "2026-11-25T05:19:23.285Z" } });
   const bare = await previewFeed(DECL, { ask: async () => true, fetchImpl: web([{ sku: "A", stock: 1 }]).fetchImpl });
   assert.deepEqual(bare.items, [{ key: "A", values: { stock: 1 } }]);
+});
+
+// SaaS refine Task 13: Compare's Price row needs the feed's own currency and source time, nothing else.
+test("the preview keeps only the feed's currency and update time from its top level", async () => {
+  const r = await previewFeed(DECL, { ask: async () => true, fetchImpl: web({ ...FEED, currency: "INR", owner: "x", token: "y" }).fetchImpl });
+  assert.deepEqual(r.top, { currency: "INR", updatedAt: "2026-11-25T05:19:23.285Z" });
+  const odd = await previewFeed(DECL, { ask: async () => true, fetchImpl: web({ items: FEED.items, currency: 5, updatedAt: "not a time" }).fetchImpl });
+  assert.deepEqual(odd.top, {});
+  const bare = await previewFeed(DECL, { ask: async () => true, fetchImpl: web([{ sku: "A", stock: 1 }]).fetchImpl });
+  assert.deepEqual(bare.top, {});
 });
 
 test("a declined card fetches nothing", async () => {

@@ -83,7 +83,7 @@ export default function CapabilityList({ site, caps, ask, onChanged }: { site: S
               {c.watch && c.basis === "declared" && c.effect === "read" ? (
                 <p className="text-xs text-muted">
                   Its provider declares a public feed you can watch.{" "}
-                  <a href={`/app/watches?capability=${c.id}`} className="font-medium text-vermilion underline">
+                  <a href={`/app/waits/new?capability=${c.id}`} className="font-medium text-vermilion underline">
                     Watch this
                   </a>
                 </p>

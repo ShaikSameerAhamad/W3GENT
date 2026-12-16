@@ -18,7 +18,7 @@
     "mock": false
   },
   "allowed_peers": [
-    "http://127.0.0.1:8790"
+    "http://127.0.0.1:7790"
   ],
   "peer_policy": {
     "mode": "closed"

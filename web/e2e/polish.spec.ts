@@ -76,7 +76,7 @@ test.describe("tutorial", () => {
     await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
     await expect(tour).toBeHidden();
     await page.goto("/app/docs");
-    await page.getByRole("button", { name: "Show the tutorial again" }).click();
+    await page.getByRole("button", { name: "Replay the tutorial" }).click();
     await expect(tour).toContainText("1 of 5");
   });
 });

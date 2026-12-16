@@ -2,12 +2,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import { openImported, openAsk } from "./site-nav";
 
-const GOOD = "http://127.0.0.1:8790/fixture_good";
-const ROUTER_LOG = "http://127.0.0.1:8789/log";
+const GOOD = "http://127.0.0.1:7790/fixture_good";
+const ROUTER_LOG = "http://127.0.0.1:7789/log";
 // What the site got from the browser. W3GENT's Worker also fetches the site's icon for the site page
 // (marked cf-worker); that is not the chat.
 type Logged = { path: string; headers: Record<string, string> };
-const logOf = async (page: Page): Promise<Logged[]> => ((await (await page.request.get("http://127.0.0.1:8790/__log")).json()) as Logged[]).filter((r) => !r.headers["cf-worker"]);
+const logOf = async (page: Page): Promise<Logged[]> => ((await (await page.request.get("http://127.0.0.1:7790/__log")).json()) as Logged[]).filter((r) => !r.headers["cf-worker"]);
 
 async function importGood(page: Page) {
   await page.goto("/app/discover");
@@ -39,7 +39,7 @@ test("a site turned on for the chat is asked only after Allow, and not once turn
   // Decline: the site is not contacted.
   let before = (await logOf(page)).length;
   await ask(page, "chat-site-test: what does the good site say?");
-  let card = chat.locator(".ns-consent").filter({ hasText: "127.0.0.1:8790" }).last();
+  let card = chat.locator(".ns-consent").filter({ hasText: "127.0.0.1:7790" }).last();
   await expect(card).toBeVisible({ timeout: 30_000 });
   await expect(card).toContainText("END-OF-REQUEST");
   await card.getByRole("button", { name: "Decline" }).click();
@@ -48,7 +48,7 @@ test("a site turned on for the chat is asked only after Allow, and not once turn
 
   // Allow: the site answers.
   await ask(page, "chat-site-test: ask the good site again");
-  card = chat.locator(".ns-consent").filter({ hasText: "127.0.0.1:8790" }).last();
+  card = chat.locator(".ns-consent").filter({ hasText: "127.0.0.1:7790" }).last();
   await expect(card.getByRole("button", { name: "Allow", exact: true })).toBeVisible({ timeout: 30_000 });
   await card.getByRole("button", { name: "Allow", exact: true }).click();
   await expect(chat).toContainText("Fixture site reply.", { timeout: 30_000 });

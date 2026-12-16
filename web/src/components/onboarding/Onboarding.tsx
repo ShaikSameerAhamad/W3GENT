@@ -130,7 +130,7 @@ export default function Onboarding() {
           ))}
         </ul>
         <p className="text-sm">
-          <Link href="/app/watches" className="text-ember hover:text-[#ffb08f]">
+          <Link href="/app/waits" className="text-ember hover:text-[#ffb08f]">
             Here to watch something?
           </Link>
         </p>

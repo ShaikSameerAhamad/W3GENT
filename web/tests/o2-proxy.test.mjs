@@ -84,8 +84,15 @@ test("inbox routes need the workspace", async () => {
   await expectWorkspaceRoutes([
     ["GET", "inbox"],
     ["POST", "inbox/dismiss"],
+    ["POST", "inbox/seen"],
   ]);
-  await expectRefused([["POST", "inbox"], ["GET", "inbox/dismiss"]]);
+  await expectRefused([["POST", "inbox"], ["GET", "inbox/dismiss"], ["GET", "inbox/seen"]]);
+});
+
+// SaaS refine: an owner picks their listing's category.
+test("the listing category route needs the workspace", async () => {
+  await expectWorkspaceRoutes([["PUT", `sites/${SITE}/list/category`]]);
+  await expectRefused([["POST", `sites/${SITE}/list/category`], ["PUT", "sites/site_x/list/category"]]);
 });
 
 // Plan 1 M4: a workspace already deleted elsewhere answers 401; the cookie still goes.
@@ -99,4 +106,12 @@ test("forgetting an already-deleted workspace clears the cookie", async () => {
 test("owner alerts per site are a PATCH with the workspace", async () => {
   await expectWorkspaceRoutes([["PATCH", `sites/${SITE}/owner-alerts`]]);
   await expectRefused([["POST", `sites/${SITE}/owner-alerts`], ["PATCH", "sites/site_x/owner-alerts"]]);
+});
+
+// Refine Task 15 (found in e2e): an allowlisted PUT is useless unless the route handler exports PUT.
+test("the API route handler answers every method the allowlist names", async () => {
+  const { readFileSync } = await import("node:fs");
+  const route = readFileSync(new URL("../src/app/api/[...route]/route.ts", import.meta.url), "utf8");
+  const backend = readFileSync(new URL("../src/server/backend.js", import.meta.url), "utf8");
+  for (const m of new Set([...backend.matchAll(/method: "([A-Z]+)"/g)].map((x) => x[1]))) assert.match(route, new RegExp(`export const ${m} = handle;`), m);
 });

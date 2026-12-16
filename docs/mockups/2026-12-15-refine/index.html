@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W3GENT</title>
+<link rel="icon" href="/web/public/brand/icon-colour-on-dark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#08090b;--side:#0c0e11;--panel:#111318;--hover:#161920;--raised:#1a1d24;--well:#0b0c0f;
+  --line:#1f2229;--line2:#2a2e37;
+  --ink:#f1ece3;--dim:#a2a7b0;--faint:#6f7580;
+  --ember:#e8592c;--ember-ink:#ff7a4d;--ember-bg:rgba(232,89,44,.10);
+  --good:#4cc38a;--warn:#e0a63e;--bad:#e5604a;--blue:#7aa7ff;
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:var(--page);color:var(--ink);font:14px/20px Inter,ui-sans-serif,system-ui,sans-serif;font-feature-settings:"cv11","ss01";-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:"IBM Plex Mono",Consolas,"SF Mono",ui-monospace,monospace;font-size:12.5px}
+
+/* frame */
+.app{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.logo{height:52px;display:flex;align-items:center;justify-content:center;padding:0 16px;border-bottom:1px solid var(--line)}
+.sw{margin:0 0 2px;height:40px;display:flex;align-items:center;gap:10px;padding:0 10px;border-radius:8px;cursor:pointer;position:relative}
+.av{width:24px;height:24px;border-radius:6px;flex:none;display:grid;place-items:center;background:var(--raised);border:1px solid var(--line2);color:var(--dim)}
+.sw:hover{background:var(--hover)}
+.sw b{font-weight:500}.sw small{color:var(--faint);font-size:12px;display:block;line-height:14px}
+.sw .cv{margin-left:auto;color:var(--faint)}
+.menu{position:absolute;left:0;top:44px;width:260px;background:var(--raised);border:1px solid var(--line2);border-radius:10px;padding:4px;z-index:40;box-shadow:0 16px 40px rgba(0,0,0,.55);display:none}
+.menu.open{display:block}
+.menu .h{font-size:11.5px;color:var(--faint);padding:8px 10px 4px}
+.menu a{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:6px;font-size:13.5px}
+.menu a:hover{background:var(--hover)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+nav.nv{padding:10px 10px 4px;flex:1;overflow:visible}
+.lbl{font-size:11.5px;color:var(--faint);padding:14px 10px 6px}
+.ni{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:6px;color:var(--dim);font-size:13.5px;font-weight:500}
+.ni:hover{color:var(--ink);background:rgba(255,255,255,.025)}
+.sp{margin-left:21px;padding-left:8px;border-left:1px solid var(--line)}
+.sp .ni{height:30px}
+.ni.on{color:var(--ink);background:var(--raised)}
+.ni .c{margin-left:auto;font-size:11.5px;color:var(--ember-ink);font-weight:600}
+.sfoot{padding:8px 10px 12px;border-top:1px solid var(--line)}
+.top{height:52px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 20px 0 28px;position:sticky;top:0;background:rgba(8,9,11,.9);backdrop-filter:blur(8px);z-index:30}
+.bc{font-size:13.5px;color:var(--faint);display:flex;gap:6px;align-items:center}.bc b{color:var(--ink);font-weight:500}
+.grow{flex:1}
+.sf{height:32px;width:260px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--line);border-radius:8px;color:var(--faint);background:var(--well);cursor:pointer;font-size:13px}
+.sf kbd{margin-left:auto;font:11px Inter;border:1px solid var(--line2);border-radius:4px;padding:0 5px;color:var(--faint)}
+.ib{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--dim);position:relative}
+.ib:hover{background:var(--hover);color:var(--ink)}
+.ib .dot{position:absolute;top:7px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--ember)}
+.pop{position:absolute;right:0;top:40px;width:300px;background:var(--raised);border:1px solid var(--line2);border-radius:10px;padding:4px;box-shadow:0 16px 40px rgba(0,0,0,.55);display:none;z-index:40}
+.pop.open{display:block}
+.pop a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:6px;font-size:13.5px}
+.pop a:hover{background:var(--hover)}.pop a small{color:var(--faint);font-size:12px}
+
+/* type + layout */
+main{padding:28px 40px 96px;max-width:1180px}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px}
+h1{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.01em}
+.meta{color:var(--dim);font-size:13.5px;margin-top:4px}
+h2{font-size:14px;font-weight:600}
+.sh{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.sh .ct{color:var(--faint);font-weight:500;margin-left:6px}
+.sec{margin-top:32px}
+.cols{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:28px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.dim{color:var(--dim)}.faint{color:var(--faint)}.s{font-size:13px}.xs{font-size:12px}
+.row{display:flex;align-items:center;gap:10px}.wrap{flex-wrap:wrap}.ml{margin-left:auto}
+.mt4{margin-top:4px}.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt20{margin-top:20px}
+
+/* surfaces */
+.pn{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.pad{padding:16px 18px}
+.rows>*+*{border-top:1px solid var(--line)}
+.r{display:flex;align-items:center;gap:12px;min-height:52px;padding:10px 16px}
+a.r:hover,.r.h:hover{background:var(--hover)}
+.r .t{font-weight:500}div.st{color:var(--faint);font-size:12.5px;margin-top:1px}
+.r .end{margin-left:auto;display:flex;align-items:center;gap:12px;color:var(--dim);font-size:13px;white-space:nowrap}
+.chev{color:var(--faint)}
+.fv{width:20px;height:20px;border-radius:5px;flex:none;display:block}
+.fv.lg{width:32px;height:32px;border-radius:8px}
+.mg{width:20px;height:20px;border-radius:5px;flex:none;display:grid;place-items:center;font-size:11px;font-weight:600;background:var(--raised);color:var(--dim);border:1px solid var(--line2)}
+span.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);white-space:nowrap}
+span.st::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
+span.st.ok{color:var(--ink)}span.st.ok::before{background:var(--good)}
+span.st.need{color:var(--ember-ink)}span.st.need::before{background:var(--ember)}
+span.st.warn::before{background:var(--warn)}
+span.st.wait::before{background:var(--blue)}
+.tag{font-size:11.5px;color:var(--dim);border:1px solid var(--line2);border-radius:5px;padding:0 6px;line-height:18px;white-space:nowrap}
+
+/* controls */
+.b{height:32px;display:inline-flex;align-items:center;gap:7px;padding:0 12px;border-radius:8px;font-size:13.5px;font-weight:500;background:var(--raised);border:1px solid var(--line2);white-space:nowrap}
+.b:hover{background:#20242c}
+.b.p{background:var(--ember);border-color:var(--ember);color:#fff}.b.p:hover{background:#f0653a}
+.b.g{background:none;border-color:transparent;color:var(--dim)}.b.g:hover{background:var(--hover);color:var(--ink)}
+.b.d{color:var(--bad)}
+.b.sm{height:28px;padding:0 10px;font-size:13px}
+.in{height:34px;width:100%;background:var(--well);border:1px solid var(--line2);border-radius:8px;padding:0 11px;outline:none;font-size:13.5px}
+.in:focus{border-color:#4a505c}
+.in::placeholder{color:var(--faint)}
+textarea.in{height:auto;padding:8px 11px;resize:vertical}
+select.in{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%236f7580' stroke-width='1.6'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+label.l{display:block;font-size:12.5px;color:var(--dim);margin-bottom:6px}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tb{height:36px;display:flex;align-items:center;gap:6px;color:var(--faint);font-size:13.5px;font-weight:500;border-bottom:1.5px solid transparent;margin-bottom:-1px;cursor:pointer}
+.tb:hover{color:var(--dim)}.tb.on{color:var(--ink);border-color:var(--ink)}
+.tb .n{font-size:12px;color:var(--faint)}
+.seg{display:inline-flex;background:var(--well);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{height:26px;padding:0 10px;border-radius:6px;font-size:12.5px;color:var(--faint);font-weight:500}
+.seg button.on{background:var(--raised);color:var(--ink);box-shadow:0 0 0 1px var(--line2)}
+.sw-t{width:32px;height:18px;border-radius:9px;background:var(--line2);position:relative;flex:none;cursor:pointer}
+.sw-t.on{background:var(--good)}
+.sw-t::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.sw-t.on::after{left:16px}
+
+/* data */
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font-size:12px;font-weight:500;color:var(--faint);text-align:left;height:36px;padding:0 16px;border-bottom:1px solid var(--line)}
+td{height:52px;padding:8px 16px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--hover)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi>*{padding:16px 18px}.kpi>a:hover{background:var(--hover)}.kpi>*+*{border-left:1px solid var(--line)}
+.kpi .k{font-size:12.5px;color:var(--dim)}.kpi .v{font-size:26px;line-height:32px;font-weight:600;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.kpi .d{font-size:12.5px;color:var(--faint);margin-top:2px}
+.dl{display:grid;grid-template-columns:156px minmax(0,1fr);row-gap:10px;column-gap:16px;font-size:13.5px}
+.dl dt{color:var(--faint)}
+.prog{height:4px;border-radius:2px;background:var(--line2);overflow:hidden}.prog i{display:block;height:100%;background:var(--good)}
+.ck{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;flex:none}
+.ck.on{background:var(--good);border-color:var(--good);color:#071510}
+.ck svg{width:11px;height:11px;stroke-width:2.4}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px}
+.bars i{flex:1;border-radius:2px 2px 0 0;background:#3a2a24;min-height:2px}
+.bars i.on{background:var(--ember)}
+.axis{display:flex;justify-content:space-between;font-size:11.5px;color:var(--faint);margin-top:8px}
+.code{background:var(--well);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12px/18px "IBM Plex Mono",Consolas,monospace;color:#d6d0c5;overflow-x:auto;white-space:pre}
+.tl{position:relative;padding-left:22px}
+.tl::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;background:var(--line2)}
+.tl>div{position:relative;padding:0 0 18px}
+.tl>div::before{content:"";position:absolute;left:-21px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--page);border:1.5px solid var(--line2)}
+.tl>div.ok::before{border-color:var(--good);background:var(--good)}
+.tl>div.now::before{border-color:var(--ember);background:var(--ember);box-shadow:0 0 0 4px var(--ember-bg)}
+.tl .w{font-size:12.5px;color:var(--faint)}
+.callout{border:1px solid rgba(232,89,44,.35);background:linear-gradient(0deg,var(--ember-bg),var(--ember-bg)),var(--panel);border-radius:10px}
+details.acc>summary{list-style:none;cursor:pointer}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc[open] .cv2{transform:rotate(90deg)}
+.cv2{transition:transform .15s;color:var(--faint)}
+
+/* overlays */
+.sheet{position:fixed;top:0;right:0;width:480px;max-width:100vw;height:100vh;background:#0e1014;border-left:1px solid var(--line2);z-index:60;transform:translateX(100%);transition:transform .2s ease;display:flex;flex-direction:column;box-shadow:-20px 0 50px rgba(0,0,0,.4)}
+.sheet.open{transform:none}
+.sheet .hd{height:52px;display:flex;align-items:center;gap:10px;padding:0 12px 0 20px;border-bottom:1px solid var(--line)}
+.sheet .bd{padding:18px 20px;overflow:auto;flex:1}
+.sheet .tabs{padding:0 20px;margin:0}
+.bub{padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);max-width:90%;font-size:13.5px}
+.bub.me{margin-left:auto;background:var(--raised)}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:70;display:none;justify-content:center;align-items:flex-start;padding-top:14vh}
+.scrim.open{display:flex}
+.cmd{width:600px;max-width:92vw;background:var(--raised);border:1px solid var(--line2);border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
+.cmd .q{height:48px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line)}
+.cmd .q input{flex:1;background:none;border:0;outline:none;font-size:15px}
+.cmd .g{font-size:11.5px;color:var(--faint);padding:10px 16px 4px}
+.cmd a{display:flex;align-items:center;gap:10px;height:38px;padding:0 16px;font-size:13.5px}
+.cmd a.on,.cmd a:hover{background:var(--hover)}
+.cmd .ft{display:flex;gap:16px;padding:8px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--faint)}
+.setgrid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:40px}
+.setnav a{display:block;height:32px;line-height:32px;padding:0 10px;border-radius:6px;color:var(--dim);font-size:13.5px;cursor:pointer}
+.setnav a.on{background:var(--raised);color:var(--ink)}
+.setnav a:hover{color:var(--ink)}
+.blk+.blk{border-top:1px solid var(--line);margin-top:24px;padding-top:24px}
+.blk .bh{display:flex;justify-content:space-between;gap:24px}
+.blk p{color:var(--dim);font-size:13.5px;margin-top:4px;max-width:560px}
+.ico{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--raised);border:1px solid var(--line2);color:var(--dim);flex:none}
+.ico.em{color:var(--ember-ink);background:var(--ember-bg);border-color:rgba(232,89,44,.3)}
+.empty{padding:48px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.empty p{color:var(--dim);font-size:13.5px;max-width:420px}
+.vsw{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;border-radius:12px;background:#f1ece3;color:#14161a;box-shadow:0 12px 40px rgba(0,0,0,.6);font-size:12.5px;font-weight:500}
+.vsw .seg{background:#e2dccf;border-color:#d4cdbf}.vsw .seg button{color:#5b5f66}.vsw .seg button.on{background:#14161a;color:#f1ece3;box-shadow:none}
+.ro{display:flex;align-items:center;gap:10px;padding:10px 14px;margin-bottom:20px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);font-size:13px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <a class="logo" href="#home"><img src="assets/horizontal-colour-on-dark.svg" alt="W3GENT" style="height:22px;display:block"></a>
+    <nav class="nv" id="nav"></nav>
+    <div class="sfoot" id="sfoot"></div>
+  </aside>
+  <div>
+    <header class="top">
+      <div class="bc" id="bc"></div>
+      <div class="grow"></div>
+      <div class="sf" onclick="cmd(1)"><svg class="i"><use href="#i-search"/></svg>Search or ask<kbd>Ctrl K</kbd></div>
+      <div style="position:relative"><button class="ib" title="Agent files" onclick="pop(event)"><svg class="i"><use href="#i-file"/></svg></button>
+        <div class="pop" id="files" onclick="event.stopPropagation()">
+          <a>Agent manifest<small class="mono">agent-manifest.json</small></a>
+          <a>Agent network<small class="mono">w3gent.network.json</small></a>
+          <a>Browser runtime<small class="mono">runtime/index.js</small></a>
+          <a>Partner links<small class="mono">links.json</small></a>
+          <a>For other agents<small>A2A card · MCP</small></a>
+          <a href="#docs">How it works<small>Docs</small></a>
+          <a>Source code<small>Apache-2.0</small></a>
+        </div></div>
+      <a class="ib" href="#inbox" title="Inbox"><svg class="i"><use href="#i-bell"/></svg><span class="dot"></span></a>
+      <button class="b" onclick="ask(1)" style="margin-left:4px"><svg class="i" style="color:var(--ember-ink)"><use href="#i-spark"/></svg>Ask agent</button>
+    </header>
+    <main id="v"></main>
+  </div>
+</div>
+
+<div class="vsw" id="vsw"></div>
+<aside class="sheet" id="ask">
+  <div class="hd"><svg class="i" style="color:var(--ember-ink)"><use href="#i-spark"/></svg><b style="font-weight:600">Ask agent</b><span class="faint s">runs in your browser</span><button class="ib ml" onclick="ask(0)"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="tabs" id="askt"></div>
+  <div class="bd" id="askb"></div>
+</aside>
+<aside class="sheet" id="trust">
+  <div class="hd"><span id="trust-h" class="row"></span><button class="ib ml" onclick="document.getElementById('trust').classList.remove('open')"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="bd" id="trust-b"></div>
+</aside>
+<div class="scrim" id="cmd" onclick="cmd(0)">
+  <div class="cmd" onclick="event.stopPropagation()">
+    <div class="q"><svg class="i faint"><use href="#i-search"/></svg><input value="pixel" aria-label="Search or ask"></div>
+    <div class="g">Waits</div>
+    <a class="on" href="#wait" onclick="cmd(0)"><img class="fv" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f6feb'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='700' text-anchor='middle' fill='%23fff'%3EV%3C/text%3E%3C/svg%3E" alt="">Pixel 7a battery back in stock<span class="st need ml">Needs you</span></a>
+    <div class="g">Receipts</div>
+    <a href="#receipts" onclick="cmd(0)"><img class="fv" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f6feb'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='700' text-anchor='middle' fill='%23fff'%3EV%3C/text%3E%3C/svg%3E" alt="">Reserved 1 × Pixel 7a battery<span class="mono faint ml">VP-FAB3CBCB</span></a>
+    <div class="g">Pages</div>
+    <a href="#tour" onclick="cmd(0)"><svg class="i faint"><use href="#i-route"/></svg>Guided tour: fix a Pixel 7a screen</a>
+    <div class="g">Ask</div>
+    <a onclick="cmd(0);ask(1)"><svg class="i" style="color:var(--ember-ink)"><use href="#i-spark"/></svg>Ask the agent about “pixel”</a>
+    <div class="ft"><span>↑↓ to move</span><span>Enter to open</span><span>Esc to close</span></div>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5h-3V10H6v3.5H3a.5.5 0 0 1-.5-.5z"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 16 16"><path d="M2.5 9.5 4 3.5h8l1.5 6v3a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5z"/><path d="M2.5 9.5H6l.7 1.5h2.6l.7-1.5h3.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75"/><path d="M8 5v3l2 1.5"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 16 16"><path d="M4 2.5h8v11l-1.6-1-1.2 1-1.2-1-1.2 1-1.2-1L4 13.5z"/><path d="M6.5 6h3M6.5 8.5h3"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75"/><path d="m10.2 5.8-1.3 3.1-3.1 1.3 1.3-3.1z"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 16 16"><rect x="2.5" y="3" width="4.5" height="10" rx="1"/><rect x="9" y="3" width="4.5" height="10" rx="1"/></symbol>
+  <symbol id="i-route" viewBox="0 0 16 16"><circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="4" r="1.5"/><path d="M5.5 12H10a2 2 0 0 0 0-4H6a2 2 0 0 1 0-4h4.5"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/></symbol>
+  <symbol id="i-users" viewBox="0 0 16 16"><circle cx="6.5" cy="5.5" r="2.25"/><path d="M2.5 13c.5-2.2 2.1-3.5 4-3.5s3.5 1.3 4 3.5M10.5 3.5a2.2 2.2 0 0 1 0 4.2M12 9.8c.9.6 1.4 1.7 1.6 3.2"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 16 16"><path d="M3.5 13v-2.5M6.5 13V8.5M9.5 13V6M12.5 13V3.5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 16 16"><path d="m8 2.5 5.5 3L8 8.5l-5.5-3z"/><path d="m2.5 8.5 5.5 3 5.5-3M2.5 11l5.5 3 5.5-3"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 16 16"><path d="M1.5 8.5H4l1.5-3.5 2.5 7 2-5 1 1.5h3.5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75"/><path d="M6.4 6.3a1.7 1.7 0 1 1 2.3 1.6c-.4.2-.7.5-.7 1v.4M8 11h.01"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path stroke-width="2.1" d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle stroke-width="2.1" cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.25"/><path d="m10.2 10.2 3.3 3.3"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 16 16"><path d="M4 11h8l-1-1.5V7a3 3 0 0 0-6 0v2.5z"/><path d="M6.8 13a1.3 1.3 0 0 0 2.4 0"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3M6 8.5h4M6 11h4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 16 16"><path d="M8 2v3.2M8 10.8V14M2 8h3.2M10.8 8H14M4 4l2 2M10 10l2 2M12 4l-2 2M6 10l-2 2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="m6.5 4 4 4-4 4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="m4.5 6.5 3.5 3.5 3.5-3.5"/></symbol>
+  <symbol id="i-updown" viewBox="0 0 16 16"><path d="m5 6 3-3 3 3M5 10l3 3 3-3"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 8 8M12 9.5V13a.5.5 0 0 1-.5.5h-8A.5.5 0 0 1 3 13V5a.5.5 0 0 1 .5-.5H7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><circle cx="3.5" cy="8" r=".6"/><circle cx="8" cy="8" r=".6"/><circle cx="12.5" cy="8" r=".6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13 7.5A5 5 0 0 0 4 4.5L2.5 6M3 8.5a5 5 0 0 0 9 3l1.5-1.5"/><path d="M2.5 2.5V6H6M13.5 13.5V10H10"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M6 3.5v9M10 3.5v9"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 16 16"><path d="M2.5 4.5h2.5c2.5 0 3.5 7 6 7h2.5M2.5 11.5h2.5c1 0 1.7-1 2.3-2.2M9.5 6.6c.6-1.1 1.2-2.1 2-2.1h2M12 2.5l2 2-2 2M12 9.5l2 2-2 2"/></symbol>
+  <symbol id="i-link" viewBox="0 0 16 16"><path d="M7 9a2.5 2.5 0 0 0 3.5 0l2-2A2.5 2.5 0 0 0 9 3.5l-.7.7M9 7a2.5 2.5 0 0 0-3.5 0l-2 2A2.5 2.5 0 0 0 7 12.5l.7-.7"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 2 3 4v4c0 3 2.2 5.2 5 6 2.8-.8 5-3 5-6V4z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 16 16"><rect x="4.5" y="1.5" width="7" height="13" rx="1.5"/><path d="M7.3 12.3h1.4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16"><path d="M2.5 8 13.5 2.5 11 13.5 8 9z"/><path d="M8 9l5.5-6.5"/></symbol>
+</svg>
+
+<script>
+{
+const ic = (n, c='') => `<svg class="i ${c}"><use href="#i-${n}"/></svg>`;
+const SITES = {
+  m:{name:'Mendwell Repair',host:'mendwell-agentic.vercel.app',slug:'mendwell-repair',fav:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312805c'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='700' text-anchor='middle' fill='%23fff'%3EM%3C/text%3E%3C/svg%3E"},
+  v:{name:'VoltParts',host:'voltparts-agentic.vercel.app',slug:'voltparts',fav:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f6feb'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='700' text-anchor='middle' fill='%23fff'%3EV%3C/text%3E%3C/svg%3E"},
+};
+const fv = (k, lg) => `<img class="fv ${lg?'lg':''}" src="${SITES[k].fav}" alt="">`;
+const mg = (l) => `<span class="mg">${l}</span>`;
+const ME = `<img src="/web/public/brand/icon-colour-on-dark.svg" alt="" style="width:20px;height:20px;padding:2px;border-radius:5px;background:var(--raised)">`;
+let ctx='you', site='m';
+let E = localStorage.getItem('w3-view') !== 'mine';
+window.setView = (empty)=>{ E=empty; localStorage.setItem('w3-view', empty?'first':'mine'); if(E&&location.hash.startsWith('#site/m')) location.hash='site/v'; if(E&&location.hash.startsWith('#site/m')) location.hash='site/v';
+go(); renderAsk(); };
+const renderVsw = ()=>{ document.getElementById('vsw').innerHTML = `View as<div class="seg"><button class="${E?'on':''}" onclick="setView(true)">First visit (a judge)</button><button class="${E?'':'on'}" onclick="setView(false)">Your workspace</button></div>`; };
+const S = {inbox:'all', waits:'running', disc:'all', set:'workspace', ask:'chat', period:'30', act:'actions', src:'pick', rcpt:'all'};
+window.set = (k,v)=>{ S[k]=v; go(); };
+window.pop = (e)=>{ e.stopPropagation(); document.getElementById('files').classList.toggle('open'); };
+window.cmd = (o)=>document.getElementById('cmd').classList.toggle('open', !!o);
+window.ask = (o,t)=>{ if(t) S.ask=t; renderAsk(); document.getElementById('ask').classList.toggle('open', !!o); };
+document.addEventListener('click',()=>document.querySelectorAll('.pop,.menu').forEach(p=>p.classList.remove('open')));
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();cmd(1);} if(e.key==='Escape'){cmd(0);ask(0);document.getElementById('trust').classList.remove('open');} });
+
+/* shell */
+function shell(route){
+  const cur = E ? 'v' : site;
+  const mark = (k)=>ctx==='site'&&site===k?ic('check'):'';
+  const ni = (href,label,icon,on,c)=>`<a class="ni ${on?'on':''}" href="${href}">${ic(icon)}${label}${c?`<span class="c">${c}</span>`:''}</a>`;
+  const base = '#site/'+cur, inSite = ctx==='site';
+  const r = route;
+  const sitePages = ni(base,'Overview','grid',inSite&&r===base.slice(1))+ni(base+'/waiting',"Who's waiting",'users',inSite&&r.endsWith('/waiting'))+ni(base+'/callers','Callers','signal',inSite&&r.endsWith('/callers'))+ni(base+'/actions','Actions & kit','layers',inSite&&r.endsWith('/actions'))+ni(base+'/health','Health','pulse',inSite&&r.endsWith('/health'));
+  document.getElementById('nav').innerHTML =
+      ni('#home','Dashboard','home',r==='home')+ni('#inbox','Inbox','inbox',r==='inbox',E?'':'1')+ni('#waits','Waits','clock',['waits','new-wait','wait','alert'].includes(r))+ni('#receipts','Receipts','receipt',r==='receipts')
+    +`<div class="lbl">Explore</div>`+ni('#discover','Discover','compass',r==='discover')+ni('#compare','Compare','cols',r==='compare')+ni('#tour','Guided tour','route',r==='tour')
+    +`<div class="lbl">My sites</div>
+      <div class="sw ${inSite?'cur':''}" id="sw">${fv(cur)}<div><b>${SITES[cur].name}</b><small>${E?'Example · read-only':'Healthy'}</small></div><span class="cv">${ic('updown')}</span>
+        <div class="menu" id="menu" onclick="event.stopPropagation()">
+          <div class="h">${E?'Example':'My sites'}</div>
+          ${E?`<a href="#site/v">${fv('v')}VoltParts<span class="faint xs ml">read-only</span></a>`:`<a href="#site/m">${fv('m')}Mendwell Repair<span class="faint ml">${mark('m')}</span></a>
+          <a href="#site/v">${fv('v')}VoltParts<span class="faint ml">${mark('v')}</span></a>`}
+          <hr><a href="#add-site" class="dim">${ic('plus')}Add your site</a></div></div>
+      <div class="sp">${sitePages}</div>`;
+  const sw = document.getElementById('sw');
+  sw.onclick = e=>{ e.stopPropagation(); document.getElementById('menu').classList.toggle('open'); };
+  document.getElementById('sfoot').innerHTML = ni('#docs','Help & docs','help',route==='docs')+ni('#settings','Settings','gear',route==='settings');
+}
+
+/* ---------- You ---------- */
+const V = {};
+const waitRow = (k,t,cond,last,st,stc,href='#wait') => `<a class="r" href="${href}">${fv(k)}<div style="flex:1"><div class="t">${t}</div><div class="st">${SITES[k]?SITES[k].name:''} · ${cond}</div></div><div class="end"><span class="num">${last}</span><span class="st ${stc}" style="width:96px">${st}</span>${ic('chev','chev')}</div></a>`;
+
+V.home = () => `
+  <div class="ph"><div><h1>Dashboard</h1><div class="meta">What needs you, and what changed since you last looked</div></div><a class="b p" href="#new-wait">${ic('plus')}New wait</a></div>
+  <div class="callout r" style="padding:14px 16px">${fv('v',1)}<div style="flex:1"><div class="t">Pixel 7a battery is back in stock</div><div class="st">VoltParts · 3 in stock · rechecked just now</div></div><div class="end"><button class="b g">Not now</button><a class="b p" href="#wait">Reserve on VoltParts${ic('ext')}</a></div></div>
+  <div class="pn kpi sec" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    ${[['Waits running','2','last check 40 s ago','#waits'],['Needs you','1','alert from VoltParts','#inbox'],['Receipts','4','all confirmed by the site','#receipts'],['My sites','2','both healthy','#site/m']].map(([k,v,d,h])=>`<a href="${h}" style="display:block"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></a>`).join('')}
+  </div>
+  <div class="cols sec">
+    <div><div class="sh"><h2>Since your last visit</h2><span class="faint xs">today</span></div>
+      <div class="pn rows">${[['v','Receipt VP-FAB3CBCB confirmed by VoltParts','1 × Pixel 7a battery · ₹1,250','6:52 PM','#receipts'],['v','Alert: Pixel 7a battery back in stock','3 in stock · notification sent','6:46 PM','#wait'],['m','Mendwell Repair: still healthy','9 of 9 checks pass · no new callers','6:00 AM','#site/m'],['v','VoltParts: 1 more person waiting','3 now wait for BAT-PXL7A-01','yesterday','#site/v/waiting']].map(([k,t,d,w,h])=>`<a class="r" href="${h}">${fv(k)}<div style="flex:1"><div class="t">${t}</div><div class="st">${d}</div></div><span class="end faint num">${w}</span></a>`).join('')}</div>
+      <div class="row mt12"><a class="b g sm" href="#settings" onclick="S.set='activity'" style="margin-left:-10px">Full activity record${ic('chev')}</a></div>
+    </div>
+    <div><div class="sh"><h2>Get started</h2><span class="faint xs num">2 of 4</span></div>
+      <div class="pn"><div class="pad" style="padding-bottom:6px"><div class="prog"><i style="width:50%"></i></div></div><div class="rows">
+        ${[['Start a wait','#new-wait',1],['Confirm an alert in the site\'s window','#wait',1],['Take the guided tour','#tour',0],['Add a site you run','#add-site',0]].map(([t,h,ok])=>`<a class="r" href="${h}" style="min-height:44px"><span class="ck ${ok?'on':''}">${ok?ic('check'):''}</span><span class="${ok?'faint':''}" style="${ok?'text-decoration:line-through;text-decoration-color:var(--line2)':''}">${t}</span>${ok?'':`<span class="end">${ic('chev','chev')}</span>`}</a>`).join('')}
+      </div></div></div>
+  </div>`;
+
+V.inbox = () => `
+  <div class="ph"><div><h1>Inbox</h1><div class="meta">What your waits found, and receipts from sites</div></div><button class="b">Mark all as seen</button></div>
+  <div class="tabs">${[['all','All',''],['needs','Needs you','1'],['alerts','Alerts',''],['receipts','Receipts','']].map(([k,l,n])=>`<a class="tb ${S.inbox===k?'on':''}" onclick="set('inbox','${k}')">${l}${n?`<span class="n">${n}</span>`:''}</a>`).join('')}</div>
+  ${S.inbox!=='receipts'?`<div class="faint xs" style="margin:0 0 8px">Today</div><div class="pn rows">
+    <div class="r h">${fv('v')}<div style="flex:1"><div class="t">Pixel 7a battery is back in stock</div><div class="st">VoltParts · 3 in stock · 6:46 PM</div></div><div class="end"><span class="st need">Needs you</span><button class="b g sm">Not now</button><a class="b p sm" href="#wait">Reserve</a></div></div>
+    ${S.inbox==='needs'?'':`<a class="r" href="#receipts">${fv('v')}<div style="flex:1"><div class="t">Receipt from VoltParts</div><div class="st">1 × Pixel 7a battery · <span class="mono">VP-FAB3CBCB</span> · 6:49 PM</div></div><span class="end st ok">Confirmed</span></a>`}
+  </div>`:''}
+  ${['all','alerts','receipts'].includes(S.inbox)?`<div class="faint xs" style="margin:20px 0 8px">5 Dec</div><div class="pn rows">
+    ${S.inbox!=='receipts'?`<a class="r" href="#alert">${fv('v')}<div style="flex:1"><div class="t">Pixel 7a battery, demo part 3: stock became 3</div><div class="st">VoltParts · 12:35 PM</div></div><span class="end st">Acted on</span></a>`:''}
+    ${S.inbox!=='alerts'?`<a class="r" href="#receipts">${fv('v')}<div style="flex:1"><div class="t">Receipt from VoltParts</div><div class="st">1 × Pixel 7a battery, demo part 3 · <span class="mono">VP-217AC423</span></div></div><span class="end st ok">Confirmed</span></a>`:''}
+  </div>`:''}
+  <div class="pn r mt20" style="min-height:56px">${ic('phone','faint')}<div style="flex:1"><div class="t">Get alerts on your phone</div><div class="st">Install W3GENT and turn on notifications. Alerts arrive even when it's closed.</div></div><div class="end"><button class="b sm">Install app</button></div></div>`;
+
+V.waits = () => `
+  <div class="ph"><div><h1>Waits</h1><div class="meta">Each one is checked by W3GENT's server and alerts you once</div></div><a class="b p" href="#new-wait">${ic('plus')}New wait</a></div>
+  <div class="tabs">${[['running','Running','2'],['paused','Paused','1'],['done','Done','2']].map(([k,l,n])=>`<a class="tb ${S.waits===k?'on':''}" onclick="set('waits','${k}')">${l}<span class="n">${n}</span></a>`).join('')}</div>
+  <div class="pn"><table><thead><tr><th>Waiting for</th><th>Condition</th><th>Last check</th><th>Checked</th><th>Status</th><th></th></tr></thead><tbody>
+  ${{running:[['v','Pixel 7a battery','VoltParts','back in stock','3 in stock','40 s ago','Needs you','need'],['vm','Part and repair slot','VoltParts + Mendwell','in stock, and a slot within 2 days','1 of 2 true','1 min ago','Waiting','wait']],
+     paused:[['v','Pixel 7a battery, demo part 3','VoltParts','stock above 0','2 in stock','5 Dec','Paused','']],
+     done:[['v','Pixel 7a battery','VoltParts','back in stock','reserved','5 Dec','Done','ok'],['v','Pixel 7a battery, demo part 9','VoltParts','stock above 0','reserved','4 Dec','Done','ok']]}[S.waits]
+    .map(([k,t,s,c,l,w,st,sc])=>`<tr onclick="location.hash='wait'" style="cursor:pointer"><td><div class="row">${k==='vm'?`<span style="display:flex">${fv('v')}<span style="margin-left:-6px;outline:2px solid var(--panel);border-radius:5px;display:flex">${fv('m')}</span></span>`:fv(k)}<div><div style="font-weight:500">${t}</div><div class="faint xs">${s}</div></div></div></td><td class="dim">${c}</td><td class="num">${l}</td><td class="faint num">${w}</td><td><span class="st ${sc}">${st}</span></td><td class="n">${ic('chev','chev')}</td></tr>`).join('')}
+  </tbody></table></div>
+  <p class="faint xs mt12">Sites with W3GENT files are checked every minute; WooCommerce products every 15 minutes or hourly.</p>`;
+
+V['new-wait'] = () => { const src=S.src==='sites'?'pick':S.src; const woo=src==='woo'; const pair=src==='pair'; return `
+  <div class="ph"><div><h1>New wait</h1><div class="meta">Tell W3GENT what you're waiting for. It keeps checking with this tab closed and alerts you once.</div></div></div>
+  <div class="cols">
+  <div>
+    <label class="l" for="addr">Product or site</label>
+    <div class="row"><div class="in row" style="height:40px;gap:8px;padding:0 10px">${woo?mg('S'):pair?`<span style="display:flex">${fv('v')}<span style="margin-left:-6px;outline:2px solid var(--well);border-radius:5px;display:flex">${fv('m')}</span></span>`:fv('v')}<input id="addr" style="flex:1;background:none;border:0;outline:none;font-size:14px" value="${woo?'https://shop.example/product/pixel-7a-case':pair?'VoltParts + Mendwell Repair':'https://voltparts-agentic.vercel.app/parts/BAT-PXL7A-01'}"></div></div>
+    <div class="s mt8" style="line-height:20px"><span class="st ok" style="margin-right:4px">${woo?'WooCommerce product found':pair?'Two sites, one alert':'VoltParts publishes live stock'}</span><span class="faint">· ${woo?'no W3GENT files, read from public product data · checked every 15 minutes':pair?'both checked every minute':'checked every minute'}</span></div>
+    <div class="row mt12 wrap" style="gap:6px"><span class="faint xs">Try</span>${[['pick','Pixel 7a battery'],['slot','Mendwell repair slot'],['pair','Part and slot together'],['woo','A WooCommerce product']].map(([k,l])=>`<button class="tag" style="height:26px;line-height:24px;padding:0 10px;cursor:pointer;${src===k?'color:var(--ink);border-color:#4a505c':''}" onclick="set('src','${k}')">${l}</button>`).join('')}</div>
+
+    <div class="pn pad sec" style="padding:20px">
+      <div class="faint xs" style="margin-bottom:10px">Alert me when</div>
+      ${woo ? `<div class="row wrap" style="gap:8px;font-size:16px;line-height:36px">the price of <b style="font-weight:600">Pixel 7a case</b> is <select class="in" style="width:auto;height:36px;font-size:14px"><option>at or below</option><option>below</option><option>at or above</option><option>above</option></select><input class="in num" style="width:110px;height:36px;font-size:14px" value="₹ 499"></div>
+        <div class="row s mt12" style="gap:8px"><span class="faint">Now</span><span class="num">₹ 649 · in stock</span></div>`
+      : pair ? `<div style="font-size:16px;line-height:32px"><b style="font-weight:600">Pixel 7a battery</b> is in stock at VoltParts<br><span class="dim">and</span> Mendwell has a repair slot within <select class="in" style="width:auto;height:32px;font-size:14px;display:inline-block"><option>2 days</option><option>3 days</option><option>a week</option></select></div>
+        <div class="row s mt12" style="gap:16px"><span><span class="faint">Now</span> battery: 2 in stock ✓</span><span>next slot: in 4 days</span></div>`
+      : src==='slot' ? `<div class="row wrap" style="gap:8px;font-size:16px;line-height:36px">Mendwell has a <select class="in" style="width:auto;height:36px;font-size:14px"><option>screen repair</option><option>battery replacement</option></select> slot within <select class="in" style="width:auto;height:36px;font-size:14px"><option>2 days</option><option>3 days</option><option>a week</option></select></div>
+        <div class="row s mt12" style="gap:8px"><span class="faint">Now</span><span>next slot in 4 days (Fri 10:30)</span></div>`
+      : `<div class="row wrap" style="gap:8px;font-size:16px;line-height:36px"><select class="in" style="width:auto;height:36px;font-size:14px"><option>Pixel 7a battery</option><option>Pixel 7a screen</option></select> is <select class="in" style="width:auto;height:36px;font-size:14px"><option>back in stock</option><option>at or below a price</option></select></div>
+        <div class="row s mt12" style="gap:8px"><span class="faint">Now</span><span class="num">2 in stock · ₹1,250 · checked 20 s ago</span></div>`}
+      <div class="rows mt16" style="border-top:1px solid var(--line)">
+        ${woo?'':`<label class="row s" style="padding:12px 0;cursor:pointer"><span class="sw-t on"></span><span style="flex:1">Tell ${src==='slot'?'Mendwell':'VoltParts'} too<div class="faint xs">The site learns someone is waiting, never who you are</div></span></label>`}
+      </div>
+      <div class="row mt16"><span class="faint xs">W3GENT asks before contacting ${pair?'each site':'the site'}</span><button class="b p ml" onclick="location.hash='wait'">Start waiting</button></div>
+    </div>
+  </div>
+  <div>
+    <div class="sh"><h2>What happens next</h2></div>
+    <div class="tl" style="margin-top:4px">
+      <div><div style="font-weight:500">W3GENT checks for you</div><div class="w">${woo?'Every 15 minutes':'Every minute'}, on its own server. You can close this tab.</div></div>
+      <div><div style="font-weight:500">You get one alert</div><div class="w">In your Inbox and as a notification, the moment it comes true.</div></div>
+      <div><div style="font-weight:500">You decide</div><div class="w">${woo?'Open the shop and buy it there.':pair?'A two-step plan: reserve the part, then book the repair, each in that site\'s own window.':'Confirm in the site\'s own window. Nothing happens without you.'}</div></div>
+      <div><div style="font-weight:500">You keep the receipt</div><div class="w">${woo?'Shops without W3GENT files don\'t issue receipts.':'The site\'s receipt lands in Receipts, checked with the site.'}</div></div>
+    </div>
+  </div></div>`; };
+
+V.wait = () => `
+  <div class="ph"><div class="row" style="gap:12px">${fv('v',1)}<div><h1>Pixel 7a battery</h1><div class="meta" style="margin-top:0">VoltParts · back in stock · checked every minute</div></div></div><div class="row"><button class="b">${ic('pause')}Pause</button><button class="ib" title="More">${ic('more')}</button></div></div>
+  <div class="cols">
+    <div>
+      <div class="callout pad" style="padding:20px">
+        <span class="st need">Needs you</span>
+        <div class="row mt12" style="align-items:baseline;gap:12px"><span class="num" style="font-size:40px;line-height:44px;font-weight:600">3</span><span class="dim">in stock at VoltParts</span></div>
+        <div class="faint s mt4">Alert at 6:46 PM · rechecked just now, still 3</div>
+        <div class="row mt20"><a class="b p">Reserve on VoltParts${ic('ext')}</a><button class="b g">Not now</button></div>
+        <div class="faint xs mt12">You confirm in VoltParts' own window. W3GENT never sees what you type there. Demo shop: any test name and email work.</div>
+      </div>
+      <div class="sh sec"><h2>Timeline</h2></div>
+      <div class="tl">
+        <div class="now"><div class="t" style="font-weight:500">Waiting for you to confirm</div><div class="w">now</div></div>
+        <div class="ok"><div style="font-weight:500">Back in stock: 3</div><div class="w">6:46 PM · revision 11 · notification sent · VoltParts told</div></div>
+        <div class="ok"><div>Out of stock: 0</div><div class="w">6:44 PM · revision 10</div></div>
+        <div class="ok"><div>10 checks, 2 in stock</div><div class="w">6:34 to 6:43 PM</div></div>
+        <div class="ok"><div>Wait started</div><div class="w">6:34 PM · VoltParts' files recorded (f959489c1b7e)</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="sh"><h2>Details</h2></div>
+      <div class="pn pad"><dl class="dl">
+        <dt>Condition</dt><dd>stock above 0</dd>
+        <dt>Last value</dt><dd class="num">3 · condition true</dd>
+        <dt>Checked</dt><dd class="num">6:46:52 PM</dd>
+        <dt>Site updated</dt><dd class="num">6:46:34 PM</dd>
+        <dt>Feed</dt><dd class="mono" style="word-break:break-all">/api/public/availability.json</dd>
+        <dt>On a match</dt><dd>offers <span class="mono">reserve_part</span></dd>
+        <dt>Site's files</dt><dd>unchanged since you started</dd>
+        <dt>Tell VoltParts</dt><dd>on · signed event</dd>
+      </dl></div>
+      <div class="sh sec"><h2>Next</h2></div>
+      <a class="pn r" href="#tour">${fv('m')}<div style="flex:1"><div class="t">Get it fitted at Mendwell</div><div class="st">Same phones · next slot Tue 10:30</div></div>${ic('chev','chev')}</a>
+    </div>
+  </div>`;
+
+V.alert = () => `
+  <div class="ph"><div class="row" style="gap:12px">${fv('v',1)}<div><h1>Stock became 3</h1><div class="meta" style="margin-top:0">Pixel 7a battery, demo part 3 · VoltParts · 5 Dec, 12:35 PM</div></div></div></div>
+  <div class="cols"><div><div class="sh"><h2>Follow-up action</h2></div><div class="pn r" style="min-height:64px"><div style="flex:1"><div class="t mono">reserve_part</div><div class="st">Opens in VoltParts' own window, with your approval</div></div><div class="end"><button class="b g">Cancel</button><button class="b p">Open VoltParts${ic('ext')}</button></div></div>
+    <p class="faint s mt12">Acted on: reserved as <span class="mono">VP-217AC423</span>.</p></div>
+  <div><div class="sh"><h2>Evidence</h2></div><div class="pn pad"><dl class="dl"><dt>Value</dt><dd>stock 3</dd><dt>Revision</dt><dd class="num">2</dd><dt>Site time</dt><dd class="num">12:35:35 PM</dd><dt>Declaration</dt><dd class="mono">f959489c1b7e</dd><dt>Notification</dt><dd>sent</dd></dl></div></div></div>`;
+
+V.receipts = () => `
+  <div class="ph"><div><h1>Receipts</h1><div class="meta">Each one checked with the site's own check link. W3GENT never holds your booking or order.</div></div><div class="row"><button class="b">${ic('refresh')}Check all</button><button class="b">${ic('dl')}Export</button></div></div>
+  <div class="row" style="margin-bottom:12px"><div class="seg">${[['all','All'],['alert','From alerts'],['embed','From embeds'],['partner','Partner calls'],['plan','Two-site plans']].map(([k,l])=>`<button class="${S.rcpt===k?'on':''}" onclick="set('rcpt','${k}')">${l}</button>`).join('')}</div></div>
+  <div class="pn rows">
+  ${[['VP-FAB3CBCB','1 × Pixel 7a battery','₹1,250','From a wait alert','Today','just now','stock 3 · revision 11 · 13:16:53Z'],
+     ['VP-B7735983','1 × Pixel 7a battery','₹1,250','From a wait alert','5 Dec','5 Dec','stock 4 · revision 5 · 11:41:20Z'],
+     ['VP-217AC423','1 × Pixel 7a battery, demo part 3','₹1,250','From a wait alert','5 Dec','5 Dec','stock 3 · revision 2 · 07:05:45Z'],
+     ['VP-44DD1F82','1 × Galaxy S22 battery','₹1,490','From VoltParts\' window','22 Nov','22 Nov','stock 12 · revision 6 · 18:38:20Z']].map(([ref,what,amt,src,day,chk,ev],i)=>`
+    <details class="acc" ${i===0?'open':''}><summary class="r h">${fv('v')}<div style="flex:1"><div class="t">${what} reserved</div><div class="st">VoltParts · <span class="mono">${ref}</span> · ${src}</div></div><div class="end"><span class="num">${amt}</span><span class="faint num" style="width:56px">${day}</span><span class="st ok">Confirmed</span>${ic('chev','cv2')}</div></summary>
+    <div style="padding:2px 16px 16px 48px"><dl class="dl s"><dt>Payment</dt><dd>none collected</dd><dt>Checked with VoltParts</dt><dd>reserved · ${chk}</dd><dt>Seen at confirm</dt><dd class="num">${ev} · files f959489c1b7e</dd></dl><div class="row mt12"><button class="b sm">${ic('refresh')}Check again</button><a class="b g sm">Open on VoltParts${ic('ext')}</a></div></div></details>`).join('')}
+  </div>
+  <p class="faint xs mt12">Receipts are added to your activity record. Each entry includes the one before it.</p>`;
+
+const DSITES = [
+  ['v','VoltParts','Phone parts with live stock and prices.','Shopping',['Live stock','Prices','Reserve a part'],'Listed by owner',1],
+  ['m','Mendwell Repair','Phone screen and battery repairs.','Repair',['Open slots','Quotes','Book a repair'],'Listed by owner',1],
+  ['Q','QuakeShield Desk','Readiness desk with live earthquake, flood and smoke data.','Safety',['Live hazards','Readiness plans'],'Official directory',0],
+  ['S','StatuteClock','Response deadlines for privacy requests, with sources.','Legal',['Deadlines','Source links'],'Official directory',0],
+  ['V','VektorZero Labs','Security checks for wallets and contracts on Solana and Base.','Security',['Wallet checks','Contract scans'],'Official directory',0],
+  ['A','Ankommen','German health insurance rules, quoted from the law.','Health',['Rule lookup','Law quotes'],'NANDA Index',0]];
+V.discover = () => `
+  <div class="ph"><div><h1>Discover</h1><div class="meta">124 agentic sites you can ask, wait on and connect. W3GENT asks before it contacts any of them.</div></div><div class="row"><a class="b g sm">How it works</a><button class="ib" title="Download index.json">${ic('dl')}</button></div></div>
+  <div class="row"><div class="in row" style="height:42px;gap:10px;flex:1">${ic('search','faint')}<input style="flex:1;background:none;border:0;outline:none;font-size:14px" placeholder="Search sites, or paste an address or agent package to add it"></div></div>
+  <div class="row mt16 wrap" style="gap:6px">${['All','Shopping','Repair','Safety','Legal','Security','Health'].map((c,i)=>`<button class="tag" style="height:28px;line-height:26px;padding:0 12px;cursor:pointer;font-size:12.5px;${i===0?'background:var(--ink);color:var(--page);border-color:var(--ink)':''}">${c}</button>`).join('')}
+    <div class="ml row" style="gap:8px"><select class="in" style="width:auto;height:30px;font-size:12.5px"><option>All sources</option><option>Official directory</option><option>Listed by owner</option><option>NANDA Index</option></select><button class="ib" title="Shuffle again">${ic('shuffle')}</button></div></div>
+
+  <div class="pn sec" style="padding:20px;display:flex;align-items:center;gap:20px;background:linear-gradient(90deg,rgba(31,111,235,.08),rgba(18,128,92,.08)),var(--panel)">
+    <div style="display:flex;align-items:center">${fv('v',1)}<span style="width:28px;height:1px;background:var(--line2)"></span>${fv('m',1)}</div>
+    <div style="flex:1"><div class="t">VoltParts and Mendwell work together</div><div class="st">Two independent shops: find the part, wait for it, book the fitting. One trip, every step in the shop's own window.</div></div>
+    <a class="b" href="#tour">Take the tour</a></div>
+
+  <div class="faint xs sec" style="margin-bottom:10px">Your own shuffled order. W3GENT doesn't rank sites.</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">${DSITES.map(([k,t,d,cat,caps,src,mine])=>`
+    <div class="pn" style="padding:16px;display:flex;flex-direction:column;gap:10px">
+      <div class="row">${SITES[k]?fv(k,1):`<span class="mg" style="width:32px;height:32px;border-radius:8px;font-size:13px">${k}</span>`}<div style="flex:1"><div class="t">${t}</div><div class="faint xs">${cat} · ${src}</div></div></div>
+      <div class="dim s" style="min-height:40px">${d}</div>
+      <div class="row wrap" style="gap:4px">${caps.map(c=>`<span class="tag">${c}</span>`).join('')}</div>
+      <div class="row" style="border-top:1px solid var(--line);padding-top:10px;margin-top:2px"><a class="dim s" style="cursor:pointer;text-decoration:underline;text-decoration-color:var(--line2)" onclick="trust('${t}')">Trust card</a><span class="ml"></span>${mine&&!E?`<span class="b sm" style="color:var(--good)">${ic('check')}Added</span>`:`<button class="b sm">Add</button>`}</div>
+    </div>`).join('')}</div>
+  <div class="row mt16"><button class="b" style="margin:0 auto">Show more sites</button></div>`;
+
+window.trust = (t)=>{ document.getElementById('trust-h').innerHTML = `<b style="font-weight:600">${t}</b><span class="faint s">Trust card</span>`;
+  document.getElementById('trust-b').innerHTML = `<p class="faint s">From the site's own files. Nothing here is inferred.</p><dl class="dl mt16">${[['What it can do','Read stock and prices; reserve a part in its own window'],['Whom it may contact','Mendwell Repair'],['Private fields','None cross: private context stays with each agent'],['Models','The caller\'s own model router'],['Files from','voltparts-agentic.vercel.app'],['Registries','Official directory · W3GENT index'],['Reuse','get_part_availability, read, any site'],['A2A Agent Card','Present (its own claim)']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+  <div class="sh sec"><h2>Connections</h2></div><div class="pn rows"><div class="r">${fv('m')}<span class="t" style="flex:1">Mendwell Repair</span><span class="end st ok">Connected</span></div></div><button class="b mt12">${ic('link')}Connect to another site</button>
+  <div class="sh sec"><h2>Public listing</h2></div><div class="row s dim"><span class="sw-t on"></span>Listed in W3GENT's open index</div>`;
+  document.getElementById('trust').classList.add('open'); };
+
+V.compare = () => `
+  <div class="ph"><div><h1>Compare</h1><div class="meta">Ask several sites one question and see their answers side by side. Each site's own agents answer, in your browser.</div></div></div>
+  <div class="pn" style="padding:6px">
+    <div class="row" style="padding:8px 10px;gap:10px"><input class="in" style="border:0;background:none;font-size:15px;padding:0" value="What do you have for a Pixel 7a screen, and how soon?"><button class="b p">${ic('send')}Ask 2 sites</button></div>
+    <div class="row wrap" style="gap:6px;padding:8px 10px;border-top:1px solid var(--line)">${['v','m'].map(k=>`<span class="tag row" style="gap:6px;height:26px;padding:0 6px">${fv(k)}${SITES[k].name}${ic('x','faint')}</span>`).join('')}<button class="b g sm">${ic('plus')}Add a site</button><span class="faint xs ml">W3GENT doesn't store your question</span></div>
+  </div>
+
+  <div class="pn sec">
+    <table><thead><tr><th style="width:140px"></th>${['v','m'].map(k=>`<th><span class="row" style="gap:8px;color:var(--ink);font-size:13.5px">${fv(k)}${SITES[k].name}</span></th>`).join('')}</tr></thead><tbody>
+      ${[['Offers','Pixel 7a OLED screen<div class="faint xs mono">SCR-PXL7A-01</div>','Screen fitting with your part'],
+         ['Price','<b class="num">₹4,900</b>','<b class="num">₹900</b> labour'],
+         ['When','1 in stock · ships today','Tue 10:30 or Wed 2:00 PM · about 45 min'],
+         ['You can',`<button class="b sm">Reserve on VoltParts${ic('ext')}</button>`,`<button class="b sm">Book at Mendwell${ic('ext')}</button>`],
+         ['Answered in','<span class="faint">3 agent calls · 11 s · <a class="dim" style="text-decoration:underline">trace</a></span>','<span class="faint">4 agent calls · 14 s · <a class="dim" style="text-decoration:underline">trace</a></span>']]
+       .map(([l,a,b])=>`<tr><td class="faint s">${l}</td><td>${a}</td><td>${b}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="row" style="padding:14px 16px;border-top:1px solid var(--line);background:var(--ember-bg)">${ic('spark','')}<span><b style="font-weight:600">Together:</b> part and fitting for <b class="num">₹5,800</b>, done by Tue 10:30.</span><button class="b p sm ml" onclick="ask(1,'chat')">Plan both steps</button></div>
+  </div>
+
+  <div class="sh sec"><h2>Can two sites work together?</h2></div>
+  <div class="pn" style="padding:20px">
+    <div class="row" style="gap:12px"><select class="in" style="flex:1"><option>Mendwell Repair</option><option>VoltParts</option></select><span class="faint">and</span><select class="in" style="flex:1"><option>VoltParts</option><option>Mendwell Repair</option></select><button class="b">Check</button></div>
+    <div class="row sec" style="margin-top:24px;gap:16px;align-items:flex-start">
+      <div class="row" style="flex:none;padding-top:2px">${fv('m',1)}<span style="width:40px;height:2px;background:var(--good)"></span>${fv('v',1)}</div>
+      <div style="flex:1"><div class="t" style="color:var(--good)">Yes, they can work together</div>
+        <div class="rows mt8 s">${['Mendwell names VoltParts as a partner in its files','VoltParts lets any site read <span class="mono">get_part_availability</span>','Bookings and reservations open in each site\'s own window'].map(t=>`<div class="row" style="padding:7px 0;gap:8px"><span class="ck on" style="width:16px;height:16px">${ic('check')}</span><span class="dim">${t}</span></div>`).join('')}</div></div>
+    </div>
+  </div>`;
+
+V.tour = () => `
+  <div class="ph"><div><h1>Guided tour</h1><div class="meta">Fix a Pixel 7a screen across two real websites: VoltParts sells the part, Mendwell does the repair</div></div><span class="faint s num">${E?'0 of 6 · about 5 minutes':'2 of 6 · about 3 min left'}</span></div>
+  <div class="pn rows" style="max-width:820px">${[
+   ['Connect both shops','Two independent agentic websites. Nothing is contacted until you press a button.',E?'now':'done','Add both shops'],
+   ['Check they are what they say','Both pass all 9 file checks.',E?'':'done','Check their files'],
+   ['Ask both shops','One question; each shop\'s own agent answers after you allow it. Usually under a minute.',E?'':'now','Ask the agents'],
+   ['Wait for the part','W3GENT alerts you when VoltParts restocks, even with this tab closed. You can carry on meanwhile.','','Start waiting'],
+   ['Book the repair','Finished in Mendwell\'s own window, with your approval. Mendwell gives you the receipt; no payment.','','Prepare the booking'],
+   ['Reuse it on your own page','Show a capability the shop allows, as a link or an embed.','','Make an embed']].map(([t,d,s,b],i)=>`
+    <div class="r" style="align-items:flex-start;padding:16px">${s==='done'?`<span class="ck on" style="margin-top:1px">${ic('check')}</span>`:`<span class="ck num xs" style="margin-top:1px;${s==='now'?'border-color:var(--ember);color:var(--ember-ink)':'color:var(--faint)'}">${i+1}</span>`}<div style="flex:1"><div class="t ${s==='done'?'dim':''}">${t}</div><div class="st" style="font-size:13px;margin-top:2px">${d}</div></div>${s==='done'?'<span class="faint s">Done</span>':`<button class="b ${s==='now'?'p':''} sm" ${s==='now'?'onclick="ask(1,\'chat\')"':''}>${b}</button>`}</div>`).join('')}</div>`;
+
+V['add-site'] = () => `
+  <div class="ph"><div><h1>Add your site</h1><div class="meta">See who waits for it, who calls it, and whether it still passes</div></div></div>
+  <div class="cols"><div>
+    <div class="row s" style="gap:20px;margin-bottom:16px"><span class="st ok">Address</span><span class="st ok">Files checked</span><span class="st need">Prove you run it</span></div>
+    <div class="pn pad"><div class="row">${mg('Y')}<div><div class="t">your-site.example</div><div class="st">9 of 9 files pass</div></div></div>
+      <div class="sec" style="margin-top:20px"><h2>Prove you run this site</h2><p class="dim s mt4">Publish this line as a text file at the address below, then check.</p>
+      <div class="code mt12">w3gent-verify=7f3a9c2e41b8d605</div><div class="mono faint mt8">https://your-site.example/.well-known/w3gent-verify.txt</div>
+      <div class="row mt16"><button class="b">${ic('copy')}Copy</button><button class="b">${ic('dl')}Download file</button><button class="b p ml">Check now</button></div></div></div>
+  </div><div>
+    <div class="sh"><h2>You'll see</h2></div>
+    <div class="pn rows s">${["Who's waiting for your items, as counts","Which sites call your actions","What other sites can call, and a kit to share it","A daily health check and owner alerts"].map(t=>`<div class="r" style="min-height:44px">${ic('check','faint')}<span>${t}</span></div>`).join('')}</div>
+    <p class="faint xs mt12">Not agentic yet? Try <a class="mono" style="color:var(--dim)">voltparts-agentic.vercel.app</a></p>
+  </div></div>`;
+
+/* ---------- Your site ---------- */
+const siteHead = (title, extra='') => { const s=SITES[site]; return `<div class="ph"><div class="row" style="gap:12px">${fv(site,1)}<div><h1>${title}</h1><div class="meta" style="margin-top:0">${s.name} · <a class="dim" style="text-decoration:underline;text-decoration-color:var(--line2)">${s.host}</a></div></div></div><div class="row"><span class="st ok" style="margin-right:8px">Healthy</span>${extra}<button class="b">${ic('refresh')}Check again</button></div></div>`; };
+const DATA = {
+  m:{w:0,c30:163,c7:0,conv:null,chart:[0,4,31,46,28,22,18,14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],actions:['list_repair_services','get_open_slots','get_labor_quote','get_booking_dates','book_appointment'],items:[]},
+  v:{w:3,c30:188,c7:31,conv:'4 of 9',chart:[0,6,22,35,30,19,12,9,4,2,1,0,0,2,3,5,1,0,4,6,2,3,4,7,5,1,2,6,3,1],actions:['get_part_availability','get_part_price','reserve_part'],items:[['BAT-PXL7A-01','Pixel 7a battery',3,'fewer than 3','back in stock']]},
+};
+V.site = () => { const d=DATA[site]; const p=S.period; const calls = p==='30'?d.c30:p==='7'?d.c7:(site==='v'?6:0); return siteHead('Overview') + `
+  <div class="row" style="margin-bottom:12px"><span class="faint xs">Through W3GENT and your call hook · counting since 2 Dec</span><div class="seg ml">${[['1','Today'],['7','7 days'],['30','30 days']].map(([k,l])=>`<button class="${p===k?'on':''}" onclick="set('period','${k}')">${l}</button>`).join('')}</div></div>
+  <div class="pn kpi">
+    <div><div class="k">People waiting</div><div class="v">${d.w||'0'}</div><div class="d">${d.w?'fewer than 3 joined today':'shown once 3 or more wait'}</div></div>
+    <div><div class="k">Calls to your actions</div><div class="v">${calls}</div><div class="d">${p==='7'&&site==='m'?'163 in the last 30 days':site==='v'&&p==='7'?'<span style="color:var(--good)">+12%</span> vs the week before':'mostly from W3GENT'}</div></div>
+    <div><div class="k">Alerts that became receipts</div><div class="v">${d.conv||'—'}</div><div class="d">${d.conv?'last 30 days':'shown after 3 alerts'}</div></div>
+  </div>
+  <div class="cols sec">
+    <div><div class="sh"><h2>Calls by day</h2><span class="faint xs">last 30 days</span></div>
+      <div class="pn pad"><div class="bars">${d.chart.map(v=>`<i class="${v?'on':''}" style="height:${Math.max(2,v*2.4)}px" title="${v} calls"></i>`).join('')}</div><div class="axis"><span>15 Nov</span><span>30 Nov</span><span>15 Dec</span></div></div>
+      <div class="sh sec"><h2>Callers</h2><a class="b g sm" href="#site/${site}/callers">View all</a></div>
+      <div class="pn rows"><div class="r">${ME}<div style="flex:1"><div class="t">W3GENT</div><div class="st">${d.actions.length} actions · reported by your call hook</div></div><div class="end"><span class="num" style="color:var(--ink);font-weight:500">${d.c30}</span><span class="faint">30 days</span></div></div></div>
+      <div class="sh sec"><h2>What other sites can call</h2><a class="b g sm" href="#site/${site}/actions">Actions & kit</a></div>
+      <div class="pn rows">${d.actions.map(a=>`<div class="r" style="min-height:42px"><span class="mono" style="flex:1">${a}</span><span class="end faint xs">${a.match(/book|reserve/)?'write · your window':'read'}</span></div>`).join('')}</div>
+    </div>
+    <div>
+      <div class="sh"><h2>Setup</h2><span class="faint xs num">3 of 5</span></div>
+      <div class="pn"><div class="pad" style="padding-bottom:6px"><div class="prog"><i style="width:60%"></i></div></div><div class="rows">${[['Files pass',1],['Ownership verified',1],['Listed in the open index',1],['Run the full test','health'],['Share an action','actions']].map(([t,s])=>`<${s===1?'div':'a href="#site/'+site+'/'+s+'"'} class="r" style="min-height:44px"><span class="ck ${s===1?'on':''}">${s===1?ic('check'):''}</span><span class="${s===1?'faint':''}">${t}</span>${s===1?'':`<span class="end">${ic('chev','chev')}</span>`}</${s===1?'div':'a'}>`).join('')}</div></div>
+      <div class="sh sec"><h2>Since your last visit</h2><span class="faint xs">3 days ago</span></div>
+      <div class="pn pad"><dl class="dl s" style="grid-template-columns:1fr auto">${(site==='v'?[['People waiting','+1'],['New calling sites','none'],['Health','unchanged'],['Your files','unchanged']]:[['People waiting','no change'],['New calling sites','none'],['Health','unchanged'],['Your files','unchanged']]).map(([a,b])=>`<dt>${a}</dt><dd class="num">${b}</dd>`).join('')}</dl></div>
+      <div class="sh sec"><h2>Who's waiting</h2><a class="b g sm" href="#site/${site}/waiting">View all</a></div>
+      <div class="pn">${d.items.length?`<div class="rows">${d.items.map(([sku,n,c])=>`<div class="r"><div style="flex:1"><div class="t">${n}</div><div class="st mono">${sku}</div></div><span class="end num" style="color:var(--ink);font-size:16px;font-weight:600">${c}</span></div>`).join('')}</div>`:`<div class="pad s dim">No one is waiting on your items yet. Counts appear once 3 or more people wait.</div>`}</div>
+      <div class="sh sec"><h2>Public dashboard</h2><span class="sw-t on"></span></div>
+      <div class="row"><input class="in mono" style="font-size:12.5px" value="w3gent.vercel.app/d/${SITES[site].slug}" readonly><button class="ib" title="Copy">${ic('copy')}</button></div>
+      <div class="faint xs mt8">Anyone with the link sees these numbers. Counts under 3 are never shown.</div>
+    </div>
+  </div>`; };
+
+V['site-waiting'] = () => { const d=DATA[site]; return siteHead("Who's waiting") + `
+  <p class="dim s" style="margin:-8px 0 16px">Workspaces on W3GENT waiting on your items. Counts only: under 3 shows as "fewer than 3", and no one's identity is shared.</p>
+  <div class="pn"><table><thead><tr><th>Item</th><th class="n">Waiting</th><th>Joined today</th><th>Waiting for</th><th>Started from</th></tr></thead><tbody>
+  ${d.items.length?d.items.map(([sku,n,c,j,w])=>`<tr><td><div style="font-weight:500">${n}</div><div class="mono faint">${sku}</div></td><td class="n" style="font-weight:600">${c}</td><td class="dim">${j}</td><td class="dim">${w} · ${c}</td><td class="dim">W3GENT · ${c}</td></tr>`).join(''):`<tr><td colspan="5" style="height:120px;text-align:center" class="dim">No one is waiting on Mendwell's items yet.<div class="faint xs mt4">Put your wait link next to a fully booked day to let visitors start one in a click.</div></td></tr>`}
+  </tbody></table></div>
+  <div class="two sec">
+    <div><div class="sh"><h2>Your wait link</h2></div><div class="row"><input class="in mono" style="font-size:12.5px" value="w3gent.vercel.app/w/${site==='m'?'mendwell/get_open_slots':'voltparts/BAT-PXL7A-01'}" readonly><button class="ib" title="Copy">${ic('copy')}</button></div><div class="faint xs mt8">Visitors can tick "also tell ${SITES[site].name}" when they start a wait.</div></div>
+    <div><div class="sh"><h2>Show this in your own admin</h2></div><div class="pn r">${ic('shield','faint')}<div style="flex:1"><div class="t">Demand key</div><div class="st">${site==='v'?'1 key · last used today':'Lets your server fetch these counts'}</div></div><button class="b sm end">${site==='v'?'Replace':'Create key'}</button></div></div>
+  </div>`; };
+
+V['site-callers'] = () => { const d=DATA[site]; const p=S.period==='1'?'7':S.period; const c = p==='30'?d.c30:d.c7; return siteHead('Callers') + `
+  <div class="row" style="margin-bottom:12px"><span class="faint xs">Calls to your actions, through W3GENT and your call hook</span><div class="seg ml">${[['7','7 days'],['30','30 days']].map(([k,l])=>`<button class="${p===k?'on':''}" onclick="set('period','${k}')">${l}</button>`).join('')}</div></div>
+  <div class="pn"><table><thead><tr><th>Calling site</th><th>Actions</th><th class="n">Calls</th><th class="n">Confirmed</th><th class="n">Cancelled</th><th class="n">Not reported</th><th>Last seen</th></tr></thead><tbody>
+    <tr><td><div class="row">${ME}<span style="font-weight:500">W3GENT</span><span class="tag">hook</span></div></td><td class="dim s" style="max-width:300px">${d.actions.join(', ')}</td><td class="n" style="font-weight:600">${c}</td><td class="n dim">0</td><td class="n dim">0</td><td class="n dim">${c}</td><td class="dim num">${site==='m'?'8 Dec':'today'}</td></tr>
+  </tbody></table></div>
+  <div class="sh sec"><h2>Call hook</h2></div>
+  <div class="pn r">${ic('signal','faint')}<div style="flex:1"><div class="t">Installed on ${SITES[site].host}</div><div class="st">Reports calls that don't go through W3GENT, in batches · last report ${site==='m'?'8 Dec':'today'}</div></div><a class="b sm end" href="#site/${site}/actions" onclick="S.act='kit'">Hook settings</a></div>`; };
+
+V['site-actions'] = () => { const d=DATA[site]; const a0=d.actions[1]; return siteHead('Actions & kit') + `
+  <div class="tabs">${[['actions','Actions',d.actions.length],['shares','Shares',1],['kit','Export kit','']].map(([k,l,n])=>`<a class="tb ${S.act===k?'on':''}" onclick="set('act','${k}')">${l}${n?`<span class="n">${n}</span>`:''}</a>`).join('')}</div>
+  ${S.act==='actions'?`<div class="row" style="margin:-4px 0 12px"><span class="faint xs">Read from your site's bridge in this browser · reads show live data, writes always open your site's own window</span><button class="b sm ml">${ic('refresh')}Read again</button></div>
+   <div class="pn"><table><thead><tr><th>Action</th><th>Kind</th><th>Who may reuse it</th><th></th></tr></thead><tbody>${d.actions.map(a=>{const w=/book|reserve/.test(a);return `<tr><td class="mono">${a}</td><td class="dim">${w?'write · your window':'read'}</td><td class="dim">${w?'W3GENT, partners':'any site'}</td><td class="n"><button class="b g sm">Try</button><button class="b g sm" onclick="set('act','shares')">Share</button></td></tr>`}).join('')}</tbody></table></div>`
+  : S.act==='shares' ? `<div class="cols"><div><div class="sh"><h2>New share</h2></div><div class="pn pad">
+      <div class="two" style="gap:12px"><div><label class="l">Action</label><select class="in"><option>${a0}</option>${d.actions.filter(x=>x!==a0).map(x=>`<option>${x}</option>`).join('')}</select></div><div><label class="l">As</label><div class="seg" style="width:100%"><button class="on" style="flex:1">Embed</button><button style="flex:1">Link</button></div></div></div>
+      <label class="l mt16">Preset inputs <span class="faint">optional · viewers can change them</span></label><input class="in mono" style="font-size:12.5px" value="${site==='m'?'service=screen':'sku=BAT-PXL7A-01'}">
+      <label class="l mt16">Sites that may embed it <span class="faint">one per line</span></label><textarea class="in mono" rows="2" style="font-size:12.5px">https://example.com</textarea>
+      <div class="row mt16"><button class="b">Preview</button><button class="b p ml">Create share</button></div>
+      <label class="l mt20">Snippet <span class="faint">recommended: height and status follow the embed</span></label><div class="code">&lt;script src="https://w3gent.vercel.app/embed.js" data-share="sh_9c1f20"&gt;&lt;/script&gt;</div>
+      <label class="l mt12">Or an iframe</label><div class="code">&lt;iframe src="https://w3gent.vercel.app/e/sh_9c1f20" height="320"&gt;&lt;/iframe&gt;</div></div></div>
+    <div><div class="sh"><h2>Shares of this site</h2></div><div class="pn rows"><div class="r"><div style="flex:1"><div class="t mono" style="font-weight:500">${a0}</div><div class="st">Embed · by you · 12 opens · example.com</div></div><div class="end"><button class="b g sm">Pause</button><button class="b g sm d">Revoke</button></div></div></div><p class="faint xs mt8">You verified this site, so you can pause or revoke any share of it, whoever made it.</p></div></div>`
+  : `<div class="pn r" style="border-color:rgba(224,166,62,.35)"><span class="st warn">Out of date</span><span class="dim s">Your actions changed since you made the kit.</span><button class="b sm end">Make it again</button></div>
+    <div class="cols sec"><div><div class="sh"><h2>Kit files</h2><button class="b p sm">${ic('dl')}Download kit</button></div>
+      <div class="pn rows">${[['SKILL.md','with references/actions.json','Coding agents'],['WebMCP snippet','following upstream PR #107','Browser agents'],['MCP starter Worker','deploy to Cloudflare','MCP clients'],['w3gent.json','with a live feed check','W3GENT'],['bridge/w3gent-calls.js','your call hook','Your site']].map(([f,d,w])=>`<div class="r"><div style="flex:1"><div class="t mono" style="font-weight:500">${f}</div><div class="st">${d}</div></div><span class="end faint xs">${w}</span></div>`).join('')}</div></div>
+    <div><div class="sh"><h2>Call hook</h2></div><div class="pn pad"><span class="st ok">Installed</span><p class="dim s mt8">Reports calls from other sites, batched within the free tier. The hook key is held by your site.</p><button class="b sm mt12">Replace hook key</button></div></div></div>`}`; };
+
+V['site-health'] = () => siteHead('Health') + `
+  <div class="pn r" style="padding:16px 18px;border-color:rgba(224,166,62,.35)"><span class="st warn" style="width:96px">Not run yet</span><div style="flex:1"><div class="t">Full test in a browser</div><div class="st">Runs your agents once, the way a visitor's browser would · at most 24 agent calls, 4 partner calls and 60 seconds, with a full trace</div></div><button class="b p end">Run the full test</button></div>
+  <div class="pn rows sec">
+    ${[['Files other sites read','9 of 9 pass','ok',`<table class="s"><tbody>${['agent-manifest.json','repair_service.network.json','links.json','bridge.html','Availability feed','A2A Agent Card','Partner CORS','HTTPS','Size limits'].map(f=>`<tr><td style="height:36px" class="${f.includes('.')?'mono':''}">${f}</td><td class="n" style="height:36px"><span class="st ok">Pass</span></td></tr>`).join('')}</tbody></table><div class="faint xs mt8">Checked 19 h ago, and every day. If these files change, people waiting on your items are asked again.</div>`],
+       ['Ownership','Verified 12 Dec','ok',`<div class="s dim">Verified with <span class="mono">/.well-known/w3gent-verify.txt</span>, rechecked daily.</div>`],
+       ['Open index','Listed','ok',`<div class="row s dim"><span class="sw-t on"></span>Listed in Discover and W3GENT's signed agent index</div>`],
+       ['Trust card','From your own files','',`<dl class="dl s">${[['What it can do','Repair quotes, open slots, bookings in its own window'],['Whom it may contact','VoltParts (parts_supply)'],['Private fields','None cross'],['Models','The caller\'s own model router'],['Registries','Official directory · W3GENT index'],['Reuse','get_open_slots, read, any site'],['A2A Agent Card','Present']].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`],
+       ['Agent package','None checked','',`<div class="s dim">Check a WebAgentica package: integrity and publisher signature.</div><div class="row mt12"><input class="in" placeholder="Site or package address"><button class="b">Check</button></div>`],
+       ['Network','2 agents · 2 partners · 5 actions','',`<dl class="dl s"><dt>Front agent</dt><dd class="mono">repair_assistant</dd><dt>Agents</dt><dd class="mono">repair_estimator</dd><dt>Partners</dt><dd>VoltParts <span class="mono faint">parts_supply</span> · W3GENT</dd><dt>Actions</dt><dd class="mono">list_repair_services, get_labor_quote, get_open_slots, book_appointment, get_booking_dates</dd><dt>Declared links</dt><dd>repair_assistant → repair_estimator · repair_assistant → voltparts/parts_supply</dd></dl><div class="faint xs mt12">Everything here is declared in your own files.</div>`],
+       ['Conformance (MVP §6)','1 passed · 2 not run','',`<div class="rows s">${[['Passed','ok','Publishes a manifest and a two-agent network from an ordinary web host'],['Not run','','Runs in a browser on the caller\'s model router'],['Declared','wait','Calls an internal agent and a grounded capability'],['Not run','','Is loaded by exact network name from a second origin after approval'],['Caller\'s job','','Never receives the visitor\'s key or changes the caller\'s router']].map(([a,c,b])=>`<div class="row" style="padding:9px 0"><span class="st ${c}" style="width:110px">${a}</span><span class="dim">${b}</span></div>`).join('')}</div>`]]
+    .map(([t,v,c,body])=>`<details class="acc"><summary class="r h">${ic('chev','cv2')}<span class="t" style="flex:1">${t}</span><span class="end st ${c}">${v}</span></summary><div style="padding:0 16px 16px 42px">${body}</div></details>`).join('')}
+  </div>`;
+
+/* ---------- Settings + docs ---------- */
+V.settings = () => `
+  <div class="ph"><div><h1>Settings</h1><div class="meta">No account: this workspace belongs to this browser</div></div></div>
+  <div class="setgrid"><nav class="setnav">${[['workspace','Workspace'],['notifications','Notifications'],['ai','AI model'],['dev','Developer access'],['activity','Activity record']].map(([k,l])=>`<a class="${S.set===k?'on':''}" onclick="set('set','${k}')">${l}</a>`).join('')}</nav>
+  <div style="max-width:720px">${{
+   workspace:`<div class="blk"><h2>Workspace</h2><dl class="dl mt12"><dt>ID</dt><dd class="mono">${E?'ws_3c91d0a7e2b45f18':'ws_f8255fc4857caf41'}</dd><dt>Created</dt><dd>${E?'Today, 10:02 AM':'5 Dec 2026'}</dd><dt>Sites</dt><dd>${E?'none yet':'2 verified'}</dd><dt>Live tests</dt><dd class="num">0</dd><dt>Connections</dt><dd class="num">1</dd></dl></div>
+     <div class="blk"><div class="bh"><div><h2>Saved in this browser</h2><p>Clearing cookies or opening W3GENT in another browser starts a new, empty workspace.</p></div></div></div>
+     <div class="blk"><h2>W3GENT's public agent files</h2><p>W3GENT is itself an agentic site. Other sites' agents read these.</p><div class="pn rows mt12">${['agent-manifest.json','w3gent.network.json','links.json'].map(f=>`<a class="r" style="min-height:40px"><span class="mono" style="flex:1">${f}</span>${ic('ext','faint')}</a>`).join('')}</div></div>
+     <div class="blk"><div class="bh"><div><h2>Clear this workspace</h2><p>Deletes the workspace and its activity on W3GENT's server, and removes the cookie.</p></div><button class="b d">Clear workspace</button></div></div>`,
+   notifications:`<div class="blk"><div class="bh"><div><h2>Wait alerts</h2><p>On in this browser. Alerts arrive even when W3GENT is closed, say what changed, and never reserve anything.</p></div><span class="sw-t on"></span></div><div class="row mt12"><button class="b sm">Send a test</button><button class="b sm">${ic('phone')}Install app</button></div></div>
+     <div class="blk"><h2>Owner alerts</h2><p>At most one a day per site: more people waiting, a new calling site, a failing check or changed files.</p><div class="pn rows mt12">${['m','v'].map(k=>`<div class="r" style="min-height:44px">${fv(k)}<span style="flex:1">${SITES[k].name}</span><span class="sw-t on"></span></div>`).join('')}</div></div>
+     <div class="blk"><h2>Email</h2><p>Email alerts aren't available yet.</p></div>`,
+   ai:`<div class="blk"><div class="bh"><div><h2>Model</h2><p>The free demo AI is on: limited, no key needed. Use your own provider from Ask agent; your key stays in this browser and goes only to that provider.</p></div><button class="b" onclick="ask(1,'model')">AI model settings</button></div></div>`,
+   dev:`<div class="blk"><h2>MCP Events</h2><p>Let your own agents hear when sites change, at <span class="mono">/mcp</span>. Polling needs nothing; webhooks need a key, or an app connected with OAuth.</p></div>
+     <div class="blk"><div class="bh"><h2>API keys</h2></div><div class="row mt12"><input class="in" placeholder="Key name" style="max-width:280px"><button class="b">Create key</button></div><div class="pn rows mt12"><div class="r"><div style="flex:1"><div class="t">hook demo</div><div class="st mono">w3k_••••9f2 · created 14 Dec</div></div><button class="b g sm d end">Revoke</button></div></div></div>
+     <div class="blk"><h2>Connected apps</h2><div class="pn rows mt12"><div class="r"><div style="flex:1"><div class="t">ChatGPT</div><div class="st">OAuth · last used 14 Dec</div></div><button class="b g sm d end">Disconnect</button></div></div></div>
+     <div class="blk"><h2>Webhooks</h2><div class="pn rows mt12"><div class="r"><div style="flex:1"><div class="t">VoltParts stock changes</div><div class="st">Last delivery 204 · renew before 13 Jan</div></div><span class="st ok end">Active</span><button class="b g sm d">Remove</button></div></div></div>`,
+   activity:`<div class="blk"><div class="bh"><div><h2>Activity record</h2><p>Each record includes the one before it, so a change to an earlier record shows. It's W3GENT's own record, not a third-party attestation.</p></div><button class="b">${ic('dl')}Download</button></div>
+     <div class="row s mt12"><span class="st ok">Chain intact</span><span class="faint">21 records · head <span class="mono">sha256:1045c936…7e4e8</span></span></div>
+     <div class="pn rows mt16">${[['receipt.checked','Today, 6:52 PM'],['action.confirmed','Today, 6:49 PM'],['watch.fired','Today, 6:46 PM'],['watch.created','Today, 6:34 PM'],['site.listed','12 Dec, 1:33 PM'],['site.verified','12 Dec, 1:33 PM'],['workspace.created','5 Dec, 12:26 PM']].map(([a,b])=>`<div class="r" style="min-height:40px"><span class="mono" style="flex:1">${a}</span><span class="end faint num">${b}</span></div>`).join('')}</div></div>`}[S.set]}</div></div>`;
+
+V.docs = () => `
+  <div class="ph"><div><h1>Help & docs</h1><div class="meta">How W3GENT works, what it never does, and how sites and agents connect to it</div></div><button class="b">Replay the tutorial</button></div>
+  <input class="in" placeholder="Search the docs" style="max-width:420px">
+  <div class="three sec" style="row-gap:36px">${[
+   ['Start here',['What works today','Security model, in brief','Credits and interoperability','Specifications']],
+   ['Waiting and acting',['Watches: agents need not be chatbots','Watching two things together','Watching a shop that declared nothing','Inbox and the installable app','Receipts and check links','Hearing back when your watch fires']],
+   ['For site owners',['Your site on W3GENT','Proving you run a site',"Who's waiting",'Callers','Owner alerts','Drift Guard']],
+   ['Sharing and reuse',['Share links and embeds','Declaring what may be reused','Export kit and call hook','Making a feed watchable','Calling W3GENT from your site']],
+   ['Trust and the index',['Trust card','Conformance report','How the index works',"W3GENT's signed agent index",'Registering in NANDA Index']],
+   ['For developers',['MCP, A2A, check API and badge','Events for your agents']]].map(([h,ls])=>`<div><h2>${h}</h2><div class="mt8">${ls.map(l=>`<a class="row s dim" style="height:30px;gap:6px" onmouseover="this.style.color='var(--ink)'" onmouseout="this.style.color=''">${l}</a>`).join('')}</div></div>`).join('')}</div>`;
+
+/* ---------- Ask agent ---------- */
+function renderAsk(){
+  document.getElementById('askt').innerHTML = [['chat','Chat'],['activity','Agent activity'],['model','AI model']].map(([k,l])=>`<a class="tb ${S.ask===k?'on':''}" onclick="S.ask='${k}';renderAsk()">${l}</a>`).join('');
+  document.getElementById('askb').innerHTML = {
+   chat: E ? EMPTY_CHAT : `<div class="row xs faint wrap" style="gap:6px;margin-bottom:16px">Can ask ${['v','m'].map(k=>`<span class="tag row" style="gap:4px">${SITES[k].name}</span>`).join('')}<a href="#discover" class="dim" onclick="ask(0)" style="text-decoration:underline">Add a site</a><span class="ml">19 actions</span></div>
+     <div class="bub me">Is the Pixel 7a battery in stock at VoltParts, and when could Mendwell fit it?</div>
+     <div class="bub mt12">VoltParts has <b>3 in stock</b> at ₹1,250. Mendwell's next slots are <b>Tue 10:30</b> and <b>Wed 2:00 PM</b>.<div class="mt8">Should I prepare a booking? It opens in Mendwell's own window.</div><div class="row mt12"><button class="b p sm">Prepare booking</button><button class="b g sm">Execution trace</button></div></div>
+     <div class="faint xs mt16">Anything that can't be undone waits for your confirmation.</div>`,
+   activity:`<div class="sh"><h2>Agents</h2></div><div class="pn rows">${[['W3GENT','your concierge'],['network_specialist','sites and connections'],['capability_specialist','capabilities and shares'],['watch_specialist','waits']].map(([a,b])=>`<div class="r" style="min-height:44px"><div style="flex:1"><div class="t mono" style="font-weight:500">${a}</div><div class="st">${b}</div></div><span class="end st">Idle</span></div>`).join('')}</div>
+     <div class="sh sec"><h2>Graph and origins</h2></div><div class="s dim" style="line-height:24px"><span class="mono">front_coordinator</span> → <span class="mono">network_specialist</span>, <span class="mono">capability_specialist</span>, <span class="mono">watch_specialist</span><br>Origins: voltparts-agentic.vercel.app, mendwell-agentic.vercel.app</div>
+     <div class="sh sec"><h2>Execution log<span class="ct">6</span></h2><button class="b sm">${ic('dl')}Export</button></div>`,
+   model:`<div class="pn pad"><div class="t">Free demo AI</div><div class="mono faint mt4">w3gent.vercel.app/api/llm/v1</div></div>
+     <label class="l mt20">Saved setup</label><select class="in"><option>Free demo AI</option><option>Custom</option></select>
+     <div class="sh sec"><h2>Your own provider</h2></div><p class="dim s">Your key stays in this browser and goes only to the provider you choose.</p>
+     <div class="pn rows mt12">${[['NVIDIA','Free tier'],['Google AI Studio','Free tier'],['Groq','Free tier'],['OpenRouter','Free models'],['OpenAI','Billing may be required'],['Anthropic','Billing may be required']].map(([a,b])=>`<a class="r" style="min-height:40px"><span style="flex:1">${a}</span><span class="end faint xs">${b}</span>${ic('ext','faint')}</a>`).join('')}</div>
+     <label class="l mt16">API key</label><input class="in" placeholder="Paste your key"><button class="b p mt12">Save and test</button>`}[S.ask];
+}
+window.renderAsk = renderAsk;
+
+/* ---------- First visit ---------- */
+const emptyBox = (icon,t,p,btn,href)=>`<div class="pn empty"><span class="ico" style="margin-bottom:8px">${ic(icon)}</span><div class="t" style="font-weight:600">${t}</div><p>${p}</p>${btn?`<a class="b mt12" href="${href}">${btn}</a>`:''}</div>`;
+const EV = {};
+EV.home = () => `
+  <div class="ph"><div><h1>Dashboard</h1><div class="meta">Agents that wait, check and act on real websites, and always ask you first. No account needed.</div></div></div>
+  <div class="sh"><h2>Start in one click</h2></div>
+  <div class="pn rows">${[
+    ['clock','Wait for a sold-out part','Pixel 7a battery at VoltParts. W3GENT checks every minute, even with this tab closed, and alerts you when it\'s back.','1 minute','#new-wait',1],
+    ['route','Take the guided tour','Fix a Pixel 7a screen across two real shops: ask both, wait for the part, book the repair.','5 minutes','#tour',0],
+    ['plus','Add a site you run','See who waits for your items, which sites call your actions and whether your files still pass.','3 minutes','#add-site',0]].map(([i,t,d,m,h,p])=>`
+    <a class="r" href="${h}" style="padding:16px">${`<span class="ico ${p?'em':''}">${ic(i)}</span>`}<div style="flex:1"><div class="t">${t}</div><div class="st" style="font-size:13px;margin-top:2px">${d}</div></div><div class="end"><span class="faint xs">${m}</span>${p?`<span class="b p sm">Start</span>`:ic('chev','chev')}</div></a>`).join('')}</div>
+  <div class="two sec">
+    <div><div class="sh"><h2>See it from the shop's side</h2></div>
+      <a class="pn r" href="#site/v" style="padding:16px">${fv('v',1)}<div style="flex:1"><div class="t">VoltParts owner view</div><div class="st">Read-only, real numbers: 3 people waiting, 188 calls, 9 of 9 checks</div></div>${ic('chev','chev')}</a></div>
+    <div><div class="sh"><h2>W3GENT never</h2></div>
+      <div class="pn rows s">${['Reserves, books or pays without your confirmation','Sees what you type on a site\'s own page','Stores your AI key on its server'].map(t=>`<div class="r" style="min-height:42px">${ic('shield','faint')}<span class="dim">${t}</span></div>`).join('')}</div></div>
+  </div>
+  <div class="sh sec"><h2>Since your last visit</h2></div>
+  <div class="pn pad s faint">Nothing yet. Alerts, receipts and changes to your sites will show up here.</div>`;
+EV.inbox = () => `<div class="ph"><div><h1>Inbox</h1><div class="meta">What your waits found, and receipts from sites</div></div></div>
+  ${emptyBox('inbox','Nothing here yet','When a wait finds what you\'re waiting for, the alert lands here. The receipt follows once you confirm on the site.','Start a wait','#new-wait')}
+  <div class="pn r mt20" style="min-height:56px">${ic('phone','faint')}<div style="flex:1"><div class="t">Get alerts on your phone</div><div class="st">Install W3GENT and turn on notifications. Alerts arrive even when it's closed.</div></div><div class="end"><button class="b sm">Install app</button></div></div>`;
+EV.waits = () => `<div class="ph"><div><h1>Waits</h1><div class="meta">Each one is checked by W3GENT's server and alerts you once</div></div><a class="b p" href="#new-wait">${ic('plus')}New wait</a></div>
+  ${emptyBox('clock','No waits yet','A wait checks a site for you every minute and alerts you once when your condition comes true, even with this tab closed.','Wait for the Pixel 7a battery','#new-wait')}`;
+EV.receipts = () => `<div class="ph"><div><h1>Receipts</h1><div class="meta">Each one checked with the site's own check link</div></div></div>
+  ${emptyBox('receipt','No receipts yet','When you confirm something in a site\'s own window, the site\'s receipt appears here and W3GENT checks it with that site. W3GENT never holds your order.','Take the guided tour','#tour')}`;
+const EMPTY_CHAT = `<p class="dim s">Ask in plain words. The agents run in your browser and ask before contacting any site.</p>
+  <div class="faint xs mt16" style="margin-bottom:8px">Try</div>
+  <div class="pn rows">${['Is the Pixel 7a battery in stock at VoltParts?','When can Mendwell fix a Pixel 7a screen, and what does it cost?','What can VoltParts and Mendwell do together?'].map(q=>`<a class="r h" style="min-height:44px"><span style="flex:1">${q}</span>${ic('chev','chev')}</a>`).join('')}</div>
+  <div class="row mt20"><input class="in" placeholder="Ask anything about a site…"><button class="b p">${ic('send')}</button></div>
+  <div class="faint xs mt12">Free demo AI is on. No key needed.</div>`;
+
+/* router */
+const T = {home:'Dashboard',inbox:'Inbox',waits:'Waits','new-wait':'Waits/New wait',wait:'Waits/Pixel 7a battery',alert:'Waits/Pixel 7a battery/Alert',receipts:'Receipts',discover:'Discover',compare:'Compare',tour:'Guided tour','add-site':'Add your site',settings:'Settings',docs:'Help & docs'};
+function go(){
+  const r = location.hash.slice(1)||'home';
+  let view=r;
+  if (r.startsWith('site/')){ const p=r.split('/'); site=p[1]; ctx='site'; view=p[2]?'site-'+p[2]:'site'; }
+  else if (!['settings','docs'].includes(r)) ctx='you';
+  shell(r);
+  const crumbs = view.startsWith('site') ? [SITES[site].name, {site:'Overview','site-waiting':"Who's waiting",'site-callers':'Callers','site-actions':'Actions & kit','site-health':'Health'}[view]] : (T[r]||'Dashboard').split('/');
+  document.getElementById('bc').innerHTML = crumbs.length<2 ? '' : crumbs.map((c,i)=>i===crumbs.length-1?`<b>${c}</b>`:`<span>${c}</span>${ic('chev','faint')}`).join('');
+  const ro = E && view.startsWith('site') ? `<div class="ro">${ic('shield')}<span>Example: VoltParts' owner view, read-only. Add a site you run to see your own.</span><a class="b sm ml" href="#add-site">Add your site</a></div>` : '';
+  document.getElementById('v').innerHTML = ro + ((E && EV[view]) ? EV[view] : (V[view]||V.home))();
+  renderVsw(); document.querySelector('.ib .dot').style.display = E?'none':'';
+}
+window.go = go;
+window.addEventListener('hashchange',()=>{ go(); scrollTo(0,0); });
+go(); renderAsk();
+}
+</script>
+</body>
+</html>

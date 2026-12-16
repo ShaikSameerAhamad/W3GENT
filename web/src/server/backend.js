@@ -43,6 +43,7 @@ export const ALLOWED_ROUTES = [
   { method: "GET", pattern: /^reports\/[A-Za-z0-9_-]{43}$/, public: true },
   { method: "POST", pattern: new RegExp(`^sites/${SITE}/list$`), slow: true },
   { method: "DELETE", pattern: new RegExp(`^sites/${SITE}/list$`) },
+  { method: "PUT", pattern: new RegExp(`^sites/${SITE}/list/category$`) },
   { method: "GET", path: "index", public: true },
   { method: "GET", path: "directory", public: true },
   { method: "GET", path: "nanda/search", public: true },
@@ -111,6 +112,7 @@ export const ALLOWED_ROUTES = [
   { method: "GET", pattern: new RegExp(`^sites/${SITE}/analytics$`) },
   { method: "GET", path: "inbox" },
   { method: "POST", path: "inbox/dismiss" },
+  { method: "POST", path: "inbox/seen" },
   { method: "PATCH", pattern: new RegExp(`^sites/${SITE}/owner-alerts$`) },
 ];
 

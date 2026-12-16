@@ -3,8 +3,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { openAsk, openSection } from "./site-nav";
 
-const GOOD = "http://127.0.0.1:8790/fixture_good";
-const VERIFIED = "http://127.0.0.1:8801/fixture_verified";
+const GOOD = "http://127.0.0.1:7790/fixture_good";
+const VERIFIED = "http://127.0.0.1:7801/fixture_verified";
 const json = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
 
 async function importSite(page: Page, address: string) {
@@ -23,50 +23,40 @@ async function importSite(page: Page, address: string) {
   return (await r.json()).sites[0] as { id: string; networkName: string };
 }
 async function verifyByApi(page: Page, site: { id: string }, fileHost: string) {
-  const code = (await (await page.request.post(`/api/sites/${site.id}/verify`, { data: {}, headers: { origin: "http://localhost:3100" } })).json()).verification.code;
+  const code = (await (await page.request.post(`/api/sites/${site.id}/verify`, { data: {}, headers: { origin: "http://localhost:4100" } })).json()).verification.code;
   await page.request.put(fileHost + "/.well-known/w3gent-verify.txt", { data: code + "\n" });
-  const v = await (await page.request.post(`/api/sites/${site.id}/verify/check`, { data: {}, headers: { origin: "http://localhost:3100" } })).json();
+  const v = await (await page.request.post(`/api/sites/${site.id}/verify/check`, { data: {}, headers: { origin: "http://localhost:4100" } })).json();
   expect(v.verification.status).toBe("verified");
 }
 
-test("front door: nothing yet shows the waiting door, with the owner's way in", async ({ page }) => {
+// SaaS refine: /app is the Dashboard for everyone; the old front-door redirects are retired.
+test("/app with nothing yet is the empty Dashboard, with the owner's way in", async ({ page }) => {
   await page.goto("/app");
-  await expect(page.getByRole("heading", { name: "What are you waiting for?" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Add your site" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start in one click" })).toBeVisible();
+  await expect(page.locator("main").getByRole("link", { name: /Add a site you run/ })).toHaveAttribute("href", "/app/add-site");
   await expect(page).toHaveURL(/\/app$/);
 });
 
-test("front door: a followed site opens its public view", async ({ page }) => {
-  const site = await importSite(page, GOOD);
+test("/app stays the Dashboard with a followed site, which sits under My sites", async ({ page }) => {
+  await importSite(page, GOOD);
   await page.goto("/app");
-  await page.waitForURL(new RegExp(`/app/s/${site.id}$`));
-  await expect(page.getByRole("heading", { name: /Verify Fixture good/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole("complementary", { name: "W3GENT" }).getByRole("button", { name: /Fixture good/ })).toBeVisible();
 });
 
-// O2: the watcher's front door is the Inbox (design §5 rule 2).
-test("front door: with watches and no verified site, the Inbox opens", async ({ page }) => {
-  await page.route("**/api/sites", (r) => r.fulfill(json({ ok: true, sites: [] })));
-  await page.route("**/api/watches", (r) => r.fulfill(json({ ok: true, unread: 0, watches: [{ id: "wat_000000000000" }] })));
-  await page.goto("/app");
-  await page.waitForURL(/\/app\/inbox$/);
-});
-
-test("front door: a verified site wins over a followed last site, and the switcher groups them", async ({ page }) => {
+test("the switcher groups verified and followed sites and moves between them", async ({ page }) => {
   const good = await importSite(page, GOOD);
   const verified = await importSite(page, VERIFIED);
-  await verifyByApi(page, verified, "http://127.0.0.1:8801");
-  await page.goto(`/app/s/${good.id}`);
-  await page.goto("/app");
-  await page.waitForURL(new RegExp(`/app/s/${verified.id}$`));
+  await verifyByApi(page, verified, "http://127.0.0.1:7801");
+  await page.goto(`/app/s/${verified.id}`);
   await page.getByRole("button", { name: /Switch site/ }).first().click();
   const menu = page.getByRole("menu", { name: "Switch site" });
-  await expect(menu).toContainText("Your sites");
+  await expect(menu).toContainText("My sites");
   await expect(menu).toContainText("Following");
   await expect(menu.getByRole("menuitemradio", { name: /Fixture verified/ })).toHaveAttribute("aria-checked", "true");
   await menu.getByRole("menuitemradio", { name: /Fixture good/ }).click();
   await page.waitForURL(new RegExp(`/app/s/${good.id}$`));
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("navigation", { name: "Main" }).first()).toContainText("Site");
 });
 
 test("the Ask panel keeps the conversation across pages and its runtime mounts once", async ({ page }) => {
@@ -79,8 +69,8 @@ test("the Ask panel keeps the conversation across pages and its runtime mounts o
   await expect(page.locator('[data-ns-slot="chat"]')).toContainText("hello from the shell test");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("ask-panel")).toBeHidden();
-  await page.getByRole("link", { name: "Watches", exact: true }).first().click();
-  await page.waitForURL(/\/app\/watches$/);
+  await page.getByRole("link", { name: "Waits", exact: true }).first().click();
+  await page.waitForURL(/\/app\/waits$/);
   await openAsk(page);
   await expect(page.locator('[data-ns-slot="chat"]')).toContainText("hello from the shell test");
   expect(await page.locator("#w3gent-agent").count()).toBe(1);
@@ -127,8 +117,9 @@ test("old routes land in their new places", async ({ page }) => {
   await page.goto(`/app/s/${site.id}`);
   await page.goto(`/app/sites/${site.id}`);
   await page.waitForURL(new RegExp(`/app/s/${site.id}$`));
+  // The old sites list is the Dashboard now; the site itself sits under My sites.
   await page.goto("/app/sites");
-  await page.waitForURL(new RegExp(`/app/s/${site.id}$`));
+  await page.waitForURL(/\/app$/);
   await page.goto("/app/capabilities#shares");
   await page.waitForURL(new RegExp(`/app/s/${site.id}/actions#shares$`));
   await page.goto("/app/list");

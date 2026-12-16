@@ -1,96 +1,191 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { shuffleWithSeed, applyFilters, whyHere, orderSeed, type IndexEntry } from "@/lib/agentic/order.js";
+import { shuffleWithSeed, whyHere, orderSeed, type IndexEntry } from "@/lib/agentic/order.js";
+import { CATEGORIES, filterIndex } from "@/lib/app/discover.js";
+import { waitExamples } from "@/lib/app/wait.js";
+import { useSites } from "@/components/shell/useSites";
+import { Button } from "@/components/ui/Button";
+import Skeleton from "@/components/app/Skeleton";
+import SiteIcon from "@/components/shell/SiteIcon";
 
-type Index = { entries: IndexEntry[]; nandaUnavailable?: boolean; directoryUnavailable?: boolean };
-type Filter = "all" | "directory" | "listed" | "nanda";
+export type Entry = IndexEntry & { category?: string | null; capabilities?: string[] };
+type Index = { entries: Entry[]; nandaUnavailable?: boolean; directoryUnavailable?: boolean };
+type Source = "all" | "listed" | "directory" | "nanda";
+const PAGE = 12;
+const EX = waitExamples({ shop: process.env.NEXT_PUBLIC_DEMO_SHOP, repair: process.env.NEXT_PUBLIC_DEMO_REPAIR });
+const SHOP = EX.find((x) => x.id === "part")!;
+const REPAIR = EX.find((x) => x.id === "slot")!;
+const origin = (u: string) => {
+  try {
+    return new URL(u).origin;
+  } catch {
+    return u;
+  }
+};
 
 // W3GENT's open index: no ranking, this visitor's own shuffled order, filters that only hide.
-export default function OpenIndex({ onImport, disabled }: { onImport: (entry: IndexEntry) => void; disabled?: boolean }) {
+export default function OpenIndex({ onImport, disabled, query }: { onImport: (entry: Entry) => void; disabled?: boolean; query: string }) {
+  const { sites } = useSites();
   const [index, setIndex] = useState<Index | null | "error">(null);
   const [seed, setSeed] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>("all");
-  const [text, setText] = useState("");
+  const [source, setSource] = useState<Source>("all");
+  const [category, setCategory] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     setSeed(orderSeed());
+    setIndex(null);
     fetch("/api/index", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d) => setIndex(Array.isArray(d?.entries) ? d : "error"))
       .catch(() => setIndex("error"));
-  }, []);
+  }, [attempt]);
+  useEffect(() => setLimit(PAGE), [query, source, category]);
 
-  const shown = useMemo(() => {
-    if (!index || index === "error" || !seed) return [];
-    const ordered = shuffleWithSeed(index.entries, seed);
-    return applyFilters(ordered, {
-      source: filter === "directory" || filter === "listed" ? filter : undefined,
-      nandaOnly: filter === "nanda",
-      text,
-    });
-  }, [index, seed, filter, text]);
+  const ready = index && index !== "error" ? index : null;
+  const { shown, uncategorised } = useMemo(() => {
+    if (!ready || !seed) return { shown: [] as Entry[], uncategorised: 0 };
+    return filterIndex(shuffleWithSeed(ready.entries, seed), { q: query, category, source });
+  }, [ready, seed, query, category, source]);
+  const present = new Set((ready?.entries ?? []).filter((e) => e.category).map((e) => e.category as string));
+  const listed = (o: string) => (ready?.entries ?? []).some((e) => origin(e.url) === o && e.sources.includes("listed"));
+  const pairing = ready && listed(SHOP.provider) && listed(REPAIR.provider);
+  const added = (e: Entry) => (sites ?? []).find((s) => s.origin === origin(e.url) || e.networkUrls.includes(s.networkUrl));
 
   return (
-    <section className="space-y-3" aria-labelledby="open-index-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="open-index-title" className="text-sm font-semibold">
+    <section aria-labelledby="open-index-title">
+      {pairing ? (
+        <div className="u-callout u-r mb-6 !py-3.5" data-testid="pairing-banner">
+          <div className="min-w-0 flex-1">
+            <div className="u-t">
+              {SHOP.who} and {REPAIR.who} work together
+            </div>
+            <div className="u-sub">Ask both, wait for the part, book the repair: the guided tour runs it on the real sites.</div>
+          </div>
+          <Link href="/app/tour" className="u-b" data-v="primary" data-size="sm">
+            Take the guided tour
+          </Link>
+        </div>
+      ) : null}
+
+      <div className="u-sh flex-wrap gap-2">
+        <h2 id="open-index-title" className="u-h2">
           Open index of agentic sites
         </h2>
-        <p className="text-xs text-muted">
+        <p className="text-xs text-faint">
           No ranking: your own shuffled order.{" "}
-          <a href="/app/docs#index-rules" className="text-vermilion underline underline-offset-4">
-            How it works
+          <a href="/app/docs#index-rules" className="text-dim underline underline-offset-4 hover:text-ink">
+            How ordering works
           </a>{" "}
           ·{" "}
-          <a href="/index.json" className="text-vermilion underline underline-offset-4">
+          <a href="/index.json" className="text-dim underline underline-offset-4 hover:text-ink">
             Download index.json
           </a>
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <label className="sr-only" htmlFor="index-filter">
-          Show
-        </label>
-        <select id="index-filter" aria-label="Show" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className="rounded-md border border-divider bg-charcoal px-2 py-1.5">
-          <option value="all">All sites</option>
-          <option value="directory">In the official directory</option>
-          <option value="listed">Listed by owner</option>
-          <option value="nanda">Also in NANDA Index</option>
-        </select>
-        <input aria-label="Search the index" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search names and descriptions" className="min-w-0 flex-1 basis-40 rounded-md border border-divider bg-charcoal px-3 py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-vermilion" />
-        <button type="button" onClick={() => setSeed(orderSeed({ replace: true }))} className="rounded-md border border-divider px-3 py-1.5 hover:border-vermilion">
-          Shuffle again
-        </button>
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="Category" className="flex flex-wrap gap-1.5">
+          <button type="button" aria-pressed={!category} onClick={() => setCategory(null)} className={`u-tag !h-7 !px-2.5 !text-[12.5px] ${!category ? "!border-ink !text-ink" : "hover:!text-ink"}`}>
+            All
+          </button>
+          {CATEGORIES.filter((c) => present.has(c)).map((c) => (
+            <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(category === c ? null : c)} className={`u-tag !h-7 !px-2.5 !text-[12.5px] ${category === c ? "!border-ink !text-ink" : "hover:!text-ink"}`}>
+              {c}
+            </button>
+          ))}
+          {ready ? (
+            <span className="self-center px-1 text-xs text-faint" data-testid="uncategorised">
+              Uncategorised {uncategorised}
+            </span>
+          ) : null}
+        </div>
+        <div className="ml-auto flex items-center gap-2">
+          <select aria-label="Sources" value={source} onChange={(e) => setSource(e.target.value as Source)} className="u-in !h-8 !w-auto">
+            <option value="all">All sources</option>
+            <option value="listed">Listed by owner</option>
+            <option value="directory">Official directory only</option>
+            <option value="nanda">Also in NANDA Index</option>
+          </select>
+          <Button size="sm" onClick={() => setSeed(orderSeed({ replace: true }))}>
+            Shuffle again
+          </Button>
+        </div>
       </div>
-      {index === null ? <p role="status" className="text-sm text-muted">Loading the open index…</p> : null}
-      {index === "error" ? <p role="alert" className="text-sm text-muted">The open index couldn&apos;t be loaded right now.</p> : null}
-      {index && index !== "error" && index.directoryUnavailable ? <p role="status" className="text-xs text-muted">The official directory couldn&apos;t be read just now, so only listed sites are shown.</p> : null}
-      {index && index !== "error" && index.nandaUnavailable ? <p role="status" className="text-xs text-muted">NANDA Index couldn&apos;t be reached just now, so &quot;also in NANDA Index&quot; isn&apos;t shown.</p> : null}
-      {index && index !== "error" ? (
+
+      {index === null ? <Skeleton shape="rows" count={4} /> : null}
+      {index === "error" ? (
+        <div role="alert" className="u-pn u-err u-empty flex items-center gap-3">
+          <span className="flex-1">The open index couldn&apos;t be loaded right now.</span>
+          <Button size="sm" onClick={() => setAttempt((n) => n + 1)}>
+            Retry
+          </Button>
+        </div>
+      ) : null}
+      {ready?.directoryUnavailable ? <p role="status" className="mb-3 text-xs text-faint">The official directory couldn&apos;t be read just now, so only listed sites are shown.</p> : null}
+      {ready?.nandaUnavailable ? <p role="status" className="mb-3 text-xs text-faint">NANDA Index couldn&apos;t be reached just now, so &quot;also in NANDA Index&quot; isn&apos;t shown.</p> : null}
+      {ready ? (
         shown.length ? (
-          <ul data-testid="open-index" className="divide-y divide-divider rounded-lg border border-divider bg-surface text-sm">
-            {shown.map((e) => (
-              <li key={e.url + "|" + (e.networkUrls[0] || "")} data-testid="index-entry" data-url={e.url} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-                <div className="min-w-0 flex-1 basis-60 space-y-1">
-                  <p className="font-medium">{e.name}</p>
-                  {e.description ? <p className="text-muted">{e.description}</p> : null}
-                  <p className="break-all font-mono text-xs text-muted">{e.networkUrls[0] || e.url}</p>
-                  <ul aria-label="Why it's here" className="flex flex-wrap gap-1.5 pt-1">
-                    {whyHere(e).map((w) => (
-                      <li key={w} className="rounded border border-divider px-1.5 py-0.5 text-[11px] text-muted">
-                        {w}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <button type="button" disabled={disabled} onClick={() => onImport(e)} className="rounded-md border border-divider px-3 py-1.5 outline-none hover:border-vermilion focus-visible:ring-2 focus-visible:ring-vermilion disabled:opacity-50">
-                  Import {e.name}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul data-testid="open-index" className="grid grid-cols-1 gap-3 tab:grid-cols-2 desk:grid-cols-3">
+              {shown.slice(0, limit).map((e) => {
+                const have = added(e);
+                return (
+                  <li key={e.url + "|" + (e.networkUrls[0] || "")} data-testid="index-entry" data-url={e.url} className="u-pn flex min-w-0 flex-col gap-2.5 p-4">
+                    <div className="flex items-start gap-2.5">
+                      {have ? (
+                        <SiteIcon id={have.id} name={e.name} />
+                      ) : (
+                        <span className="grid size-8 shrink-0 place-items-center rounded-lg border border-line2 bg-raised text-[13px] font-semibold text-dim" aria-hidden="true">
+                          {e.name.slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium">{e.name}</p>
+                        <p className="u-mono truncate text-[11.5px] text-faint">{(e.networkUrls[0] || e.url).replace(/^https?:\/\//, "")}</p>
+                      </div>
+                      {e.category ? <span className="u-tag">{e.category}</span> : null}
+                    </div>
+                    {e.description ? <p className="line-clamp-2 text-[13px] text-dim">{e.description}</p> : null}
+                    {e.capabilities?.length ? (
+                      <ul aria-label="What it can do" className="flex flex-wrap gap-1.5" data-testid="capability-tags">
+                        {e.capabilities.map((t) => (
+                          <li key={t} className="u-tag">
+                            {t}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    <ul aria-label="Why it's here" className="flex flex-col gap-0.5 text-[11.5px] text-faint">
+                      {whyHere(e).map((w) => (
+                        <li key={w}>{w}</li>
+                      ))}
+                    </ul>
+                    <div className="mt-auto flex items-center gap-2 pt-1">
+                      {have ? (
+                        <Link href={`/app/s/${have.id}`} className="u-b" data-size="sm" aria-label={`Added: open ${e.name}`}>
+                          Added · Open
+                        </Link>
+                      ) : (
+                        <Button size="sm" disabled={disabled} onClick={() => onImport(e)} aria-label={`Import ${e.name}`}>
+                          Add
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {shown.length > limit ? (
+              <div className="mt-4 flex justify-center">
+                <Button onClick={() => setLimit((n) => n + PAGE)}>Show more ({shown.length - limit})</Button>
+              </div>
+            ) : null}
+          </>
         ) : (
-          <p className="text-sm text-muted">No sites match.</p>
+          <p className="u-pn u-pad text-[13px] text-faint">No sites match.</p>
         )
       ) : null}
     </section>

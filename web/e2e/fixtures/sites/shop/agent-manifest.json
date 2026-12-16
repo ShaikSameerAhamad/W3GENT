@@ -28,8 +28,8 @@
     "version": "w3gent.capabilities/v1",
     "provider": {
       "name": "Fixture shop",
-      "origin": "http://127.0.0.1:8802",
-      "network_url": "http://127.0.0.1:8802/fixture_shop"
+      "origin": "http://127.0.0.1:7802",
+      "network_url": "http://127.0.0.1:7802/fixture_shop"
     },
     "capabilities": [
       {
@@ -38,7 +38,7 @@
         "reuse": "read",
         "embed_origins": "*",
         "watch": {
-          "feed_url": "http://127.0.0.1:8802/api/stock.json",
+          "feed_url": "http://127.0.0.1:7802/api/stock.json",
           "item_key": "sku",
           "safe_fields": [
             {
@@ -55,7 +55,7 @@
         "effect": "irreversible",
         "reuse": "write",
         "embed_origins": [
-          "http://127.0.0.1:8803"
+          "http://127.0.0.1:7803"
         ]
       }
     ]

@@ -19,7 +19,7 @@ export default function WatchCard({ watch: w, onChanged, link = true, partner }:
   return (
     <section data-testid="watch-card" data-watch-id={w.id} className="space-y-2 rounded-lg border border-divider bg-surface p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">{link ? <Link href={`/app/watches/${w.id}`} className="underline-offset-4 hover:underline">{w.describe.title}</Link> : w.describe.title}</h3>
+        <h3 className="font-semibold">{link ? <Link href={`/app/waits/${w.id}`} className="underline-offset-4 hover:underline">{w.describe.title}</Link> : w.describe.title}</h3>
         <span data-testid="watch-status" className={w.status === "active" ? "font-medium text-vermilion" : "text-muted"}>
           {shop && w.status === "withdrawn" ? "Withdrawn: this shop asked not to be watched" : (STATUS_WORDS[w.status] ?? w.status)}
         </span>

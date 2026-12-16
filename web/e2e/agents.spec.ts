@@ -2,7 +2,7 @@
 // MCP and A2A, and the link it is given opens W3GENT's own page, where nothing exists until Start.
 import { test, expect } from "@playwright/test";
 
-const SITE = "http://127.0.0.1:8790";
+const SITE = "http://127.0.0.1:7790";
 
 test("MCP, A2A, the card, the check API and the badge answer on the site", async ({ request }) => {
   const mcp = await request.post("/mcp", { data: { jsonrpc: "2.0", id: 1, method: "tools/list" } });
@@ -29,7 +29,7 @@ test("MCP, A2A, the card, the check API and the badge answer on the site", async
 });
 
 test("the link an agent gets opens W3GENT's page, and only Start creates the watch", async ({ page }) => {
-  const shop = "http://127.0.0.1:8802";
+  const shop = "http://127.0.0.1:7802";
   await page.request.get(shop + "/__reset");
   await page.request.get(shop + "/__stock?n=0&rev=1");
   const call = await page.request.post("/mcp", { data: { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "start_watch", arguments: { site: shop, item: "BAT-1", field: "stock", op: "gt", value: 0 } } } });

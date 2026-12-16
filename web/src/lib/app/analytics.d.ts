@@ -7,4 +7,5 @@ export type ChartPart = { caller: string; label: string; color: string; n: numbe
 export function chartSeries(a: Analytics, palette?: string[]): { days: { day: string; label: string; parts: ChartPart[]; total: number }[]; legend: { caller: string; label: string; color: string }[]; max: number };
 export function evidenceLine(r: { field?: string | null; evidence: { value: number | string | null; revision: string | null; sourceTime: string | null; declarationHash: string | null } | null }): string | null;
 export function sinceLines(events: SiteEvent[] | undefined, seenAt: string | null): string[];
+export function siteEventLine(e: SiteEvent): string | null;
 export function otherSitesLine(n: number): string;

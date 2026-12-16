@@ -38,7 +38,7 @@ export async function inboxFor(db, ws, nowIso) {
     createdAt: r.created_at,
     seen: Boolean(r.seen_at),
     waiting: Boolean(r.followup_action) && r.created_at >= since && !r.dismissed_at && !Number(r.acted),
-    url: `/app/watches/${r.watch_id}/event/${r.id}`,
+    url: `/app/waits/${r.watch_id}/alert/${r.id}`,
   }));
   const receipts = (await listReceipts(db, ws, 30)).map((x) => ({ kind: "receipt", id: x.id, provider: x.provider, summary: x.summary, reference: x.reference, status: x.status, createdAt: x.createdAt, url: "/app/receipts#" + x.id }));
   const latest = [...alerts, ...receipts].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0)).slice(0, 30);
@@ -58,6 +58,11 @@ export async function inboxRoute(db, ws, request, path, now) {
     if (!row) return err("not_found", 404);
     await db.prepare("UPDATE watch_events SET dismissed_at=COALESCE(dismissed_at, ?) WHERE id=?").bind(now, row.id).run();
     return json({ ok: true });
+  }
+  // "Mark all as seen": clears the bell. Alerts stay waiting until acted on or dismissed.
+  if (path === "/inbox/seen" && request.method === "POST") {
+    const r = await db.prepare("UPDATE watch_events SET seen_at=? WHERE workspace_id=? AND seen_at IS NULL").bind(now, ws.id).run();
+    return json({ ok: true, marked: Number(r.meta?.changes ?? 0) });
   }
   return null;
 }

@@ -7,9 +7,9 @@ export const TOUR_EVENT = "w3gent:tour";
 
 // Each step rings the thing it talks about, when that thing is on screen. Nothing is blocked.
 const STEPS = [
-  { targets: ['nav a[href="/app/wait"]'], title: "Wait for something", body: "Pick what you are waiting for. W3GENT keeps checking, even with this tab closed." },
+  { targets: ['nav a[href="/app/waits"]'], title: "Wait for something", body: "Pick what you are waiting for. W3GENT keeps checking, even with this tab closed." },
   { targets: ['nav a[href="/app/discover"]', 'nav button[aria-expanded]'], title: "Find agentic sites", body: "Discover sites (under More on a phone), add one by its address, then Compare them." },
-  { targets: ['[data-testid="frame-corner"] button'], title: "Your sites", body: "Add your site to see who waits for it and who calls it. You switch between sites at the top left." },
+  { targets: ['button[aria-label^="My sites"]', 'a[href="/app/add-site"]'], title: "Your sites", body: "Add your site to see who waits for it and who calls it. You switch between sites under My sites." },
   { targets: ['button[aria-label="Ask agent"]'], title: "Ask the agent", body: "Say what you want in plain words. Nothing changes without your yes." },
   { targets: ['nav a[href="/app/inbox"]'], title: "Alerts and proof", body: "Alerts arrive in your Inbox. What you reserve or book is kept in Receipts." },
 ];

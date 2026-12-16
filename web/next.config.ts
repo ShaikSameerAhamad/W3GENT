@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { staticHeaders } from "./src/server/security-headers.js";
+import { LEGACY_REDIRECTS } from "./src/lib/app/routes.js";
 
 // Heavy 3D assets never change in place (rename the file when you replace one), so browsers and the CDN
 // can keep them for a year: repeat visits load the gauntlet + globe instantly.
@@ -11,6 +12,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/app/sites", destination: "/app", permanent: true },
       { source: "/app/sites/:id", destination: "/app/s/:id", permanent: true },
+      // SaaS refine: the new canonical routes (src/lib/app/routes.js).
+      ...LEGACY_REDIRECTS,
     ];
   },
   async headers() {

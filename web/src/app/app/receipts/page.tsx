@@ -1,12 +1,15 @@
 "use client";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import PageHeader from "@/components/app/PageHeader";
 import Skeleton from "@/components/app/Skeleton";
 import { apiJson } from "@/components/app/reuse";
 import { IconReceipt } from "@/components/shell/icons";
 import { ago, type Receipt } from "@/components/app/o2-types";
 import { evidenceLine } from "@/lib/app/analytics.js";
+import { PageHead } from "@/components/ui/Panel";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import Status from "@/components/ui/Status";
+import RelTime from "@/components/ui/RelTime";
+import { Empty, LoadError } from "@/components/ui/Empty";
 
 const CHECK_WORDS: Record<string, (r: Receipt) => string> = {
   valid: (r) => `Provider confirms: ${r.check!.providerStatus} (checked ${ago(r.check!.checkedAt)})`,
@@ -14,42 +17,47 @@ const CHECK_WORDS: Record<string, (r: Receipt) => string> = {
   mismatch: () => "The provider answered for a different reference.",
   unreachable: () => "Couldn't reach the provider's check link. Try again later.",
 };
-const via = (r: Receipt) => (r.via === "watch" ? "From a watch alert" : r.via === "chat" ? "Made in the agent chat" : "From a share link") + (r.startedFrom ? ` · Started from ${r.startedFrom}` : "");
+const via = (r: Receipt) => (r.via === "watch" ? "From a wait's alert" : r.via === "chat" ? "Made in the agent chat" : "From a share link") + (r.startedFrom ? ` · Started from ${r.startedFrom}` : "");
+const tone = (r: Receipt) => (r.status === "unknown" ? "warn" : r.check?.result === "valid" ? "ok" : r.check ? "bad" : "idle");
+const word = (r: Receipt) => (r.status === "unknown" ? "Outcome unknown" : r.check?.result === "valid" ? "Confirmed by the site" : r.check ? "Check failed" : "Confirmed");
 
-function ReceiptCard({ r, busy, onCheck }: { r: Receipt; busy: boolean; onCheck: () => void }) {
-  const e = r.evidence;
+function ReceiptRow({ r, busy, onCheck }: { r: Receipt; busy: boolean; onCheck: () => void }) {
   return (
-    <article id={r.id} data-testid="receipt" className="ws-panel scroll-mt-4 space-y-2.5 p-5">
-      <div className="flex flex-wrap items-start gap-3">
-        <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${r.status === "confirmed" ? "bg-good/[0.1] text-good" : "bg-warn/[0.1] text-warn"}`} aria-hidden="true">
-          <IconReceipt size={18} />
+    <article id={r.id} data-testid="receipt" className="scroll-mt-16 px-4 py-3.5">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${r.status === "confirmed" ? "bg-good/10 text-good" : "bg-warn/10 text-warn"}`} aria-hidden="true">
+          <IconReceipt size={16} />
         </span>
         <div className="min-w-0 flex-1 basis-60">
-          <h2 className="text-[15px] font-semibold text-ink">{r.summary || `${r.provider} · ${r.actionName}`}</h2>
-          <p className="text-xs text-faint">
+          <h2 className="truncate font-medium">{r.summary || `${r.provider} · ${r.actionName}`}</h2>
+          <div className="u-sub">
             {r.provider}
             {r.reference ? (
               <>
                 {" · "}
-                <span className="font-mono text-dim">{r.reference}</span>
+                <span className="u-mono text-dim">{r.reference}</span>
               </>
             ) : null}
             {" · "}
-            {ago(r.createdAt)}
-          </p>
-          <p className="text-xs text-faint">{via(r)}</p>
+            <RelTime at={r.createdAt} />
+            {" · "}
+            {via(r)}
+          </div>
         </div>
-        {r.verifyUrl && r.status === "confirmed" ? (
-          <button type="button" className="ws-ghost" disabled={busy} onClick={onCheck}>
-            {busy ? "Checking…" : "Check with provider"}
-          </button>
-        ) : null}
+        <div className="u-end">
+          <Status tone={tone(r)}>{word(r)}</Status>
+          {r.verifyUrl && r.status === "confirmed" ? (
+            <Button size="sm" disabled={busy} onClick={onCheck}>
+              {busy ? "Checking…" : "Check with provider"}
+            </Button>
+          ) : null}
+        </div>
       </div>
-      <p role="status" className={`text-[13px] ${r.check?.result === "valid" ? "text-good" : r.check ? "text-warn" : "text-dim"}`}>
+      <p role="status" className={`mt-2 pl-11 text-[13px] ${r.check?.result === "valid" ? "text-good" : r.check ? "text-warn" : "text-dim"}`}>
         {r.status === "unknown" ? `Outcome unknown. Check with ${r.provider} directly; W3GENT doesn't retry.` : r.check ? CHECK_WORDS[r.check.result](r) : r.verifyUrl ? "Not checked yet." : "This provider gives no check link."}
       </p>
-      {e ? (
-        <p data-testid="receipt-evidence" className="font-mono text-[11px] leading-relaxed text-faint">
+      {r.evidence ? (
+        <p data-testid="receipt-evidence" className="u-mono mt-1 pl-11 text-[11px] leading-relaxed text-faint">
           {evidenceLine(r)}
         </p>
       ) : null}
@@ -57,14 +65,17 @@ function ReceiptCard({ r, busy, onCheck }: { r: Receipt; busy: boolean; onCheck:
   );
 }
 
-// The receipts wallet (design 7.15): every provider receipt, checked with the provider's own link.
+// Receipts: every receipt a site gave you through W3GENT, checked with that site's own check link.
 export default function ReceiptsPage() {
   const [receipts, setReceipts] = useState<Receipt[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [source, setSource] = useState("");
   const load = useCallback(async () => {
+    setFailed(false);
     const r = await apiJson("/api/receipts");
-    if (!r.ok) return setError("W3GENT couldn't load your receipts. Try again in a moment.");
+    if (!r.ok) return setFailed(true);
     setReceipts((r.data?.receipts as Receipt[]) ?? []);
   }, []);
   useEffect(() => {
@@ -91,45 +102,62 @@ export default function ReceiptsPage() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const checkable = (receipts ?? []).some((r) => r.verifyUrl && r.status === "confirmed");
+  const sources = [...new Set((receipts ?? []).map((r) => r.provider))].sort();
+  const shown = (receipts ?? []).filter((r) => !source || r.provider === source);
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Receipts" help="receipts" intro="Every receipt a provider gave you through W3GENT. W3GENT checks each one with the provider's own check link; it never holds your booking or order.">
+    <div>
+      <PageHead title="Receipts" meta="Each one checked with the site's own check link. W3GENT never holds your booking or order.">
         {receipts?.length ? (
-          <div className="flex gap-2">
-            {checkable ? (
-              <button type="button" className="ws-ghost" disabled={busy !== null} onClick={() => void check("all")}>
-                {busy === "all" ? "Checking…" : "Check all"}
-              </button>
+          <>
+            {sources.length > 1 ? (
+              <label className="flex items-center gap-2 text-[13px] text-dim">
+                <span className="sr-only tab:not-sr-only">Source</span>
+                <select className="u-in !h-8 !w-auto" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Source">
+                  <option value="">All sites</option>
+                  {sources.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </label>
             ) : null}
-            <button type="button" className="ws-ghost" onClick={() => void exportFile()}>
-              Export
-            </button>
-          </div>
+            {checkable ? (
+              <Button disabled={busy !== null} onClick={() => void check("all")}>
+                {busy === "all" ? "Checking…" : "Check all"}
+              </Button>
+            ) : null}
+            <Button onClick={() => void exportFile()}>Export</Button>
+          </>
         ) : null}
-      </PageHeader>
+      </PageHead>
       {error ? (
-        <p role="alert" className="text-sm text-warn">
+        <p role="alert" className="mb-4 text-sm text-warn">
           {error}
         </p>
       ) : null}
-      {receipts === null && !error ? (
-        <div className="ws-panel p-5">
-          <Skeleton lines={4} />
+      {failed ? (
+        <LoadError what="your receipts" onRetry={() => void load()} />
+      ) : receipts === null ? (
+        <Skeleton shape="rows" count={4} />
+      ) : !receipts.length ? (
+        <Empty
+          action={
+            <ButtonLink href="/app/tour" size="sm">
+              Take the guided tour
+            </ButtonLink>
+          }
+        >
+          No receipts yet. When you confirm something in a site&apos;s own window, the site&apos;s receipt appears here and W3GENT checks it with that site. W3GENT never holds your order.
+        </Empty>
+      ) : (
+        <div className="u-pn u-rows">
+          {shown.map((r) => (
+            <ReceiptRow key={r.id} r={r} busy={busy === r.id} onCheck={() => void check(r.id)} />
+          ))}
         </div>
-      ) : null}
-      {receipts && !receipts.length ? (
-        <div className="ws-panel flex flex-wrap items-center gap-3 p-5 text-sm">
-          <IconReceipt size={18} className="text-faint" />
-          <span className="flex-1 text-dim">No receipts yet. When you act in the agent chat, on an alert or on a share link, the provider&apos;s receipt lands here.</span>
-          <Link href="/app/inbox" className="ws-ghost">
-            Open your inbox
-          </Link>
-        </div>
-      ) : null}
-      {receipts?.map((r) => (
-        <ReceiptCard key={r.id} r={r} busy={busy === r.id} onCheck={() => void check(r.id)} />
-      ))}
+      )}
     </div>
   );
 }

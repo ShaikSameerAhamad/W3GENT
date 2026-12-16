@@ -1,12 +1,15 @@
 import Link from "next/link";
-import PageHeader from "@/components/app/PageHeader";
+import { PageHead } from "@/components/ui/Panel";
+import DocsSearch from "@/components/app/DocsSearch";
 import TutorialAgain from "@/components/shell/TutorialAgain";
 
 export default function Docs() {
   return (
-    <article className="mx-auto max-w-3xl space-y-5 text-sm leading-relaxed">
-      <PageHeader title="Help & docs" intro="How W3GENT works, what it stores, and what it never does." />
-      <TutorialAgain />
+    <article className="max-w-3xl space-y-5 text-sm leading-relaxed">
+      <PageHead title="Help & docs" meta="How W3GENT works, what it stores, and what it never does.">
+        <TutorialAgain />
+      </PageHead>
+      <DocsSearch>
       <section className="space-y-2">
         <h2 className="font-semibold">What works today</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted">
@@ -43,14 +46,16 @@ export default function Docs() {
           <li>Filters only hide entries; they never reorder the rest. Each entry says why it&apos;s there: in the official directory, listed by its verified owner, files checked by W3GENT&apos;s server, also in NANDA Index.</li>
           <li>A site is listed only when its owner proves control (a code at its <span className="font-mono">/.well-known/w3gent-verify.txt</span>) and W3GENT&apos;s server checks its files: public, valid, readable by other sites (CORS), with a front agent and at least two agents.</li>
           <li>Listings are rechecked daily. A site whose code is gone is hidden at once; one whose files fail twice in a row is hidden until they pass again.</li>
-          <li>The whole index is public at <a href="/index.json" className="font-mono text-vermilion underline underline-offset-4">/index.json</a> under CC0: anyone may copy, filter or rank it their own way. The order of entries in that file has no meaning. A directory entry&apos;s network URL marked <span className="font-mono">networkUrlGuessed</span> comes from the directory&apos;s link, not from the site.</li>
+          <li>The whole index is public at <a href="/index.json" className="font-mono text-ember-ink underline underline-offset-4">/index.json</a> under CC0: anyone may copy, filter or rank it their own way. The order of entries in that file has no meaning. A directory entry&apos;s network URL marked <span className="font-mono">networkUrlGuessed</span> comes from the directory&apos;s link, not from the site.</li>
           <li>There is no paid placement, ever.</li>
+          <li id="categories">A listed site&apos;s category (Shopping, Repair &amp; services, Travel, Health, Finance, Legal, Security, Developer tools, Other) is chosen by its verified owner in Health → Open index listing. W3GENT never guesses one; sites without one are counted as Uncategorised.</li>
+          <li id="tags">The tags on a listed site (at most six) are the names of the actions it declares in its own <span className="font-mono">w3gent.json</span>, read by W3GENT&apos;s server when it lists the site. They never come from descriptions or from W3GENT.</li>
         </ul>
       </section>
       <section id="signed-index" className="space-y-2">
         <h2 className="font-semibold">W3GENT&apos;s signed agent index (WebAgentica)</h2>
         <p className="text-muted">
-          W3GENT also publishes its index of verified WebAgentica agent packages as a signed agent index, in WebAgentica&apos;s own format: <a href="/index.agents.json" className="font-mono text-vermilion underline underline-offset-4">/index.agents.json</a>, signed with W3GENT&apos;s Ed25519 key at <a href="/index.agents.pub.pem" className="font-mono text-vermilion underline underline-offset-4">/index.agents.pub.pem</a>. It lists only packages that verified, on sites in W3GENT&apos;s public listing, in neutral order. The key&apos;s fingerprint is <span className="font-mono break-all">sha256:a14f8986018d38713e3f5ee2c969dfd92ebaba7422c844c949fa79df4709a2ec</span>. To search it from the WebAgentica Chrome Agent Browser, add the index URL in Settings → Search and pin that key. An index is metadata, never authority: the browser verifies each package itself when it opens it.
+          W3GENT also publishes its index of verified WebAgentica agent packages as a signed agent index, in WebAgentica&apos;s own format: <a href="/index.agents.json" className="font-mono text-ember-ink underline underline-offset-4">/index.agents.json</a>, signed with W3GENT&apos;s Ed25519 key at <a href="/index.agents.pub.pem" className="font-mono text-ember-ink underline underline-offset-4">/index.agents.pub.pem</a>. It lists only packages that verified, on sites in W3GENT&apos;s public listing, in neutral order. The key&apos;s fingerprint is <span className="font-mono break-all">sha256:a14f8986018d38713e3f5ee2c969dfd92ebaba7422c844c949fa79df4709a2ec</span>. To search it from the WebAgentica Chrome Agent Browser, add the index URL in Settings → Search and pin that key. An index is metadata, never authority: the browser verifies each package itself when it opens it.
         </p>
       </section>
       <section id="nanda" className="space-y-2">
@@ -266,6 +271,7 @@ export default function Docs() {
           </li>
         </ul>
       </section>
+      </DocsSearch>
     </article>
   );
 }

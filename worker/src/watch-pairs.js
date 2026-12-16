@@ -47,7 +47,7 @@ export async function pairPayload(db, w, ev) {
   return {
     title: "Both are true now",
     body: `${words(w)} · ${other ? words(other) : "the other watch"}. Nothing is reserved; open to recheck and decide.`,
-    url: `/app/watches/${w.id}/event/${ev.id}`,
+    url: `/app/waits/${w.id}/alert/${ev.id}`,
     tag: "watch-" + w.pair_id,
   };
 }

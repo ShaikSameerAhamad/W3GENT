@@ -18,7 +18,7 @@ function safeUrl(raw) {
   }
   if (u.origin !== self.location.origin) return null;
   const p = u.pathname;
-  const ok = p === "/app/watches" || p.startsWith("/app/watches/") || p === "/app/inbox" || p === "/app/receipts" || /^\/app\/s\/site_[0-9a-f]{12}(\/|$)/.test(p);
+  const ok = p === "/app/waits" || p.startsWith("/app/waits/") || p === "/app/watches" || p.startsWith("/app/watches/") || p === "/app/inbox" || p === "/app/receipts" || /^\/app\/s\/site_[0-9a-f]{12}(\/|$)/.test(p);
   return ok ? u.href : null;
 }
 

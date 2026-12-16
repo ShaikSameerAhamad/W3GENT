@@ -9,6 +9,10 @@
 - Differentiator 7 (MCP, A2A, check API, badge) deployed 4 Dec: `/mcp`, `/a2a`, Agent Card, `/api/v1/check`, `/badge.svg`, `agent_mcp.available: true` (docs/evidence/plan-d7). Tests: root 8, Worker 457, web 337, browser 115/115; live smoke, official SDK clients and `check_partner` both ways pass. Authenticated MCP not done. No gate status changed. Next: Plan 8
 - 4 Dec: Vercel firewall rate limit live on the four agent addresses (300 per 10 minutes per IP; docs/evidence/plan-d7/rate-limit.txt). No gate status changed
 - 4 Dec: waiting front door deployed (docs/evidence/waiting-door): a new visitor starts with what they are waiting for. Unit tests root 8, Worker 463, web 344, providers 168; browser 118 (affected files rerun green; CI on the PR). Seller-window confirm on production is owner-run. No gate status changed
+- 15-16 Dec: SaaS refine built on branch `feat/saas-refine`. Not merged or deployed. Every app page was rebuilt to the approved mockup with real data only: Dashboard, Inbox and Receipts, Waits with one address box, Discover categories and tags, Compare feed rows, Tour, Settings tabs, Docs search, the read-only example and owner categories. Evidence: docs/evidence/plan-refine.
+  - Tests: root 25, Worker 582, web 415, browser 184/184 plus the accessibility pass (contrast AA, focus, reduced motion, 1440 and 375 px).
+  - Owner steps at deploy: migration 0021, Worker before web, `NEXT_PUBLIC_EXAMPLE_DASHBOARD`, categories for VoltParts and Mendwell.
+  - No gate status changed.
 - Build/commit SHA: see `git log`
 - W3GENT public URL: https://w3gent.vercel.app
 - Provider A HTTPS URL: https://voltparts-agentic.vercel.app (VoltParts, parts and stock)

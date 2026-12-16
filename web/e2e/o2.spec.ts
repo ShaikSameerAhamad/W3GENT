@@ -50,8 +50,12 @@ test("the sidebar lists Who's waiting, Callers, Inbox and Receipts in order, and
   await fire(page.request, w.id);
   await page.goto(`/app/s/${site.id}`);
   const nav = page.getByRole("navigation", { name: "Main" }).first();
-  const labels = (await nav.getByRole("link").allTextContents()).map((t) => t.replace(/\d+$/, "").trim());
-  expect(labels.slice(0, 9)).toEqual(["Overview", "Who's waiting", "Callers", "Actions & kit", "Health", "Dashboard", "Wait", "Inbox", "Receipts"]);
+  // SaaS refine: the main pages first, then the shown site's pages under My sites (a followed site keeps its public Actions & kit).
+  await expect(nav.getByRole("link", { name: "Who's waiting" })).toBeVisible();
+  const all = (await nav.getByRole("link").allTextContents()).map((t) => t.replace(/\d+$/, "").trim());
+  expect(all.slice(0, 4)).toEqual(["Dashboard", "Inbox", "Waits", "Receipts"]);
+  const at = all.indexOf("Overview");
+  expect(all.slice(at, at + 5)).toEqual(["Overview", "Who's waiting", "Callers", "Actions & kit", "Health"]);
   await expect(nav.getByRole("link", { name: /^Inbox, \d+ new$/ })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Inbox" }).getByTestId("nav-unread")).toBeVisible();
 });
@@ -79,7 +83,7 @@ test.describe("on a phone", () => {
     await expect(page.getByTestId("waiting-alert").filter({ hasText: item })).toHaveCount(0);
     await page.reload();
     await expect(page.getByTestId("waiting-alert").filter({ hasText: item })).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Latest" })).toBeVisible();
+    await expect(page.locator("main").getByRole("link", { name: new RegExp(item) }).first()).toBeVisible();
   });
 
   test("offline, a reload of /app/inbox shows the offline page; the inbox shows its last copy when it can't be reached", async ({ page, context }) => {
@@ -101,19 +105,19 @@ test.describe("on a phone", () => {
     await expect(page.getByTestId("inbox-offline")).toContainText("You're offline. Showing what W3GENT had at");
   });
 
-  test("the tab bar is Overview, Callers, Inbox, More, and More closes with Esc", async ({ page }) => {
+  test("a followed site's tab bar is Overview, Waits, Inbox, More, and More closes with Esc", async ({ page }) => {
     const { site } = await addShop(page);
     await page.goto(`/app/s/${site.id}`);
     const bar = page.locator("nav[aria-label=Main]").last();
     await expect(bar).toBeVisible();
     const words = (await bar.locator("a,button").allTextContents()).map((t) => t.replace(/\d+$/, "").trim());
-    expect(words).toEqual(["Overview", "Callers", "Inbox", "More"]);
-    await bar.getByRole("button", { name: "More" }).click();
+    expect(words).toEqual(["Overview", "Waits", "Inbox", "More"]);
+    await bar.getByRole("button", { name: "More", exact: true }).click();
     const sheet = page.getByRole("dialog", { name: "More" });
     await expect(sheet.getByRole("link", { name: "Who's waiting" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
-    await expect(bar.getByRole("button", { name: "More" })).toBeFocused();
+    await expect(bar.getByRole("button", { name: "More", exact: true })).toBeFocused();
   });
 });
 
@@ -129,7 +133,7 @@ test("a reservation from an alert lands in Receipts, checks valid with the provi
   await openAlert(page, url);
   await expect(page.getByTestId("alert-still-true")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("drift-review")).toHaveCount(0);
-  const button = page.getByRole("button", { name: "Continue at 127.0.0.1:8802" });
+  const button = page.getByRole("button", { name: "Continue at 127.0.0.1:7802" });
   await expect(button).toBeEnabled({ timeout: 20_000 });
   await page.getByRole("textbox").nth(1).fill("1");
   const popup = context.waitForEvent("page");
@@ -139,7 +143,7 @@ test("a reservation from an alert lands in Receipts, checks valid with the provi
   await page.goto("/app/receipts");
   const card = page.getByTestId("receipt").first();
   await expect(card).toContainText("SHOP-0001");
-  await expect(card).toContainText("From a watch alert");
+  await expect(card).toContainText("From a wait's alert");
   await expect(card.getByTestId("receipt-evidence")).toContainText(/Seen at confirm: stock 3 · revision 1 · source time .+ · declaration [0-9a-f]{12}/);
   await card.getByRole("button", { name: "Check with provider" }).click();
   await expect(card).toContainText("Provider confirms: reserved (checked");
@@ -147,7 +151,7 @@ test("a reservation from an alert lands in Receipts, checks valid with the provi
 
 test("export downloads w3gent-receipts.json with the receipt", async ({ page }) => {
   await page.goto("/app/receipts");
-  const empty = page.getByText("No receipts yet. When you act in the agent chat, on an alert or on a share link, the provider's receipt lands here.");
+  const empty = page.getByText(/^No receipts yet\./);
   const exportButton = page.getByRole("button", { name: "Export" });
   await expect(empty.or(exportButton).first()).toBeVisible();
   if (await empty.isVisible()) {
@@ -276,7 +280,7 @@ test("an alert on a provider whose declaration changed keeps the provider's wind
     const review = page.getByTestId("drift-review");
     await expect(review).toContainText(/1 thing changed on this site since you set this watch|things changed on this site since you set this watch/, { timeout: 20_000 });
     await expect(review).toContainText("Changed its W3GENT declaration");
-    const button = page.getByRole("button", { name: "Continue at 127.0.0.1:8802" });
+    const button = page.getByRole("button", { name: "Continue at 127.0.0.1:7802" });
     await expect(button).toBeDisabled();
     await review.getByLabel("I've reviewed these changes").check();
     await expect(button).toBeEnabled();
@@ -291,8 +295,11 @@ test("owner alerts for a verified site can be turned off and back on in Settings
   await page.goto("/app/settings#notifications");
   const toggle = page.getByRole("switch", { name: /^Owner alerts for / });
   await expect(toggle).toHaveAttribute("aria-checked", "true");
+  // The switch flips at once; the reload waits for the save it started, as a person would.
+  const saved = page.waitForResponse((r) => r.url().endsWith(`/api/sites/${site.id}/owner-alerts`) && r.request().method() === "PATCH");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "false");
+  expect((await saved).status()).toBe(200);
   await page.reload();
   await expect(page.getByRole("switch", { name: /^Owner alerts for / })).toHaveAttribute("aria-checked", "false");
   await page.getByRole("switch", { name: /^Owner alerts for / }).click();

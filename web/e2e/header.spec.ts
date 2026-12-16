@@ -1,18 +1,19 @@
 // The app header: one frame over every /app page, holding the things that work from anywhere.
 import { test, expect, devices } from "@playwright/test";
 
-test("the header holds search, agent files, alerts and Ask agent; the sidebar holds only places", async ({ page }) => {
+test("the header holds search, agent files, alerts and Ask agent; the sidebar holds places and the site switcher", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/app/discover");
   const header = page.getByRole("banner");
-  await expect(header.getByRole("button", { name: /Switch site|Choose a site/ })).toBeVisible();
+  await expect(header.getByRole("button", { name: /Switch site/ })).toBeHidden();
   await expect(header.getByRole("link", { name: "W3GENT home" })).toHaveCount(0);
   await expect(header.getByRole("button", { name: "Search or ask" })).toBeVisible();
   await expect(header.getByRole("button", { name: "Agent files" })).toBeVisible();
   await expect(header.getByRole("link", { name: /^Alerts/ })).toHaveAttribute("href", "/app/inbox");
   await expect(header.getByRole("button", { name: "Ask agent" })).toBeVisible();
   const side = page.getByRole("complementary", { name: "W3GENT" });
-  await expect(side.getByRole("button")).toHaveCount(0);
+  await expect(side.getByRole("button")).toHaveCount(1);
+  await expect(side.getByRole("button", { name: /Switch site/ })).toBeVisible();
   await expect(side.getByRole("link", { name: "Compare", exact: true })).toHaveAttribute("href", "/app/compare");
 });
 
@@ -45,7 +46,7 @@ test.describe("on a phone", () => {
     await expect(header.getByRole("button", { name: "Ask agent" })).toBeInViewport();
     await expect(header.getByRole("button", { name: "Search or ask" })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("button", { name: "More", exact: true }).click();
     await page.getByRole("dialog", { name: "More" }).getByRole("button", { name: "Agent files" }).click();
     await expect(page.getByTestId("agent-files").getByRole("link", { name: /Source code/ })).toBeInViewport();
   });
@@ -72,17 +73,17 @@ test("a deep link lands below the header, and Ctrl K closes the agent files", as
   await expect(page.getByTestId("agent-files")).toBeHidden();
 });
 
-test("header and sidebar make one frame, with the site dropdown in their corner", async ({ page }) => {
+test("sidebar and top bar make one frame: the logo bar lines up with the top bar", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/app/discover");
   const side = (await page.getByRole("complementary", { name: "W3GENT" }).boundingBox())!;
   const head = (await page.getByRole("banner").first().boundingBox())!;
   expect(side.x).toBe(0);
-  expect(side.y).toBe(head.y + head.height);
-  const corner = (await page.getByTestId("frame-corner").boundingBox())!;
-  expect(corner.x).toBe(0);
-  expect(corner.width).toBe(side.width);
-  await expect(page.getByTestId("frame-corner").getByRole("button", { name: /Switch site|Choose a site/ })).toBeVisible();
+  expect(side.y).toBe(0);
+  expect(head.x).toBe(side.width);
+  expect(head.height).toBe(52);
+  const logo = (await page.getByRole("complementary", { name: "W3GENT" }).getByRole("link").first().boundingBox())!;
+  expect(logo.height).toBe(52);
 });
 
 for (const [width, from, to] of [[900, 72, 244], [1280, 244, 72]]) {
