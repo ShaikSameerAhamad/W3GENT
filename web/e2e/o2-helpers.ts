@@ -47,7 +47,7 @@ export async function fire(req: APIRequestContext, watchId: string) {
   expect((await req.get(CRON)).status()).toBe(200);
   await expect.poll(async () => ((await (await req.get(`/api/watches/${watchId}`)).json()).events ?? []).length, { timeout: 20_000 }).toBeGreaterThan(0);
   const d = await (await req.get(`/api/watches/${watchId}`)).json();
-  return `/app/watches/${watchId}/event/${d.events[0].id}`;
+  return `/app/waits/${watchId}/alert/${d.events[0].id}`;
 }
 
 // Opens an alert page and allows the shop's origin if the consent card asks.

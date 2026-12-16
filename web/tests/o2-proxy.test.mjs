@@ -84,8 +84,15 @@ test("inbox routes need the workspace", async () => {
   await expectWorkspaceRoutes([
     ["GET", "inbox"],
     ["POST", "inbox/dismiss"],
+    ["POST", "inbox/seen"],
   ]);
-  await expectRefused([["POST", "inbox"], ["GET", "inbox/dismiss"]]);
+  await expectRefused([["POST", "inbox"], ["GET", "inbox/dismiss"], ["GET", "inbox/seen"]]);
+});
+
+// SaaS refine: an owner picks their listing's category.
+test("the listing category route needs the workspace", async () => {
+  await expectWorkspaceRoutes([["PUT", `sites/${SITE}/list/category`]]);
+  await expectRefused([["POST", `sites/${SITE}/list/category`], ["PUT", "sites/site_x/list/category"]]);
 });
 
 // Plan 1 M4: a workspace already deleted elsewhere answers 401; the cookie still goes.

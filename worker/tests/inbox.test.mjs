@@ -81,6 +81,25 @@ test("dismiss removes it from waiting but not from latest", async () => {
   assert.equal((await call(e, "POST", "/inbox/dismiss", { body: { eventId: "nope" } })).status, 400);
 });
 
+// SaaS refine Task 11: "Mark all as seen" clears the bell for this workspace only, and never dismisses.
+test("mark all as seen clears unread for this workspace only", async () => {
+  const { e, caps } = await setup();
+  const w = (await call(e, "POST", "/watches", { body: watchBody(caps) })).json.watch;
+  await alert(e, w.id);
+  await alert(e, w.id);
+  assert.equal((await inbox(e)).unread, 2);
+  const r = await call(e, "POST", "/inbox/seen", { body: {} });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.marked, 2);
+  const i = await inbox(e);
+  assert.equal(i.unread, 0);
+  assert.equal(i.waiting.length, 2, "seen alerts still wait for a decision");
+  assert.ok(i.latest.every((x) => x.kind !== "alert" || x.seen));
+  assert.equal((await call(e, "POST", "/inbox/seen", { body: {} })).json.marked, 0);
+  await callWorker(worker, e, "POST", "/workspace/ensure", { secret: S2 });
+  assert.equal((await call(e, "POST", "/inbox/seen", { secret: S2, body: {} })).json.marked, 0);
+});
+
 test("latest merges alerts and receipts newest first, at most 30", async () => {
   const { e, caps } = await setup();
   const w = (await call(e, "POST", "/watches", { body: watchBody(caps) })).json.watch;

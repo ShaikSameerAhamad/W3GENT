@@ -74,6 +74,12 @@ function Shell({ children }: { children: React.ReactNode }) {
       .catch(() => null);
     setMore(false);
   }, [path]);
+  // The Inbox's "Mark all as seen" clears the bell without waiting for the next page change.
+  useEffect(() => {
+    const onUnread = (e: Event) => setUnread(Number((e as CustomEvent).detail ?? 0));
+    window.addEventListener("w3gent:unread", onUnread);
+    return () => window.removeEventListener("w3gent:unread", onUnread);
+  }, []);
 
   const expanded = side === "open" || (side === "auto" && roomy);
   const toggleSide = () => {
@@ -113,19 +119,22 @@ function Shell({ children }: { children: React.ReactNode }) {
           </main>
         </div>
 
-        <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-4 rounded-[18px] border border-line2 bg-raised/95 px-1 pt-2.5 pb-3 shadow-[0_10px_30px_rgba(0,0,0,.5)] backdrop-blur tab:hidden">
-          {phoneBar.map((i) => (
-            <Link key={i.href} href={i.href} aria-current={i.active ? "page" : undefined} className={`relative flex flex-col items-center gap-1 text-[10px] font-medium ${i.active ? "text-ember-ink" : "text-faint"}`}>
-              {i.icon}
-              {i.label}
-              {i.badge ? <span className="absolute -top-1 left-[56%] rounded-full bg-ember px-1.5 text-[10px] font-bold text-[#170a05]">{i.badge}</span> : null}
-            </Link>
-          ))}
-          <button ref={moreButton} type="button" onClick={() => setMore(true)} aria-expanded={more} className="flex flex-col items-center gap-1 text-[10px] font-medium text-faint">
-            <IconMenu size={22} />
-            More
-          </button>
-        </nav>
+        {/* Shown once the sites are known, so the tabs never switch under a finger. */}
+        {shown.kind === "loading" ? null : (
+          <nav aria-label="Main" className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-4 rounded-[18px] border border-line2 bg-raised/95 px-1 pt-2.5 pb-3 shadow-[0_10px_30px_rgba(0,0,0,.5)] backdrop-blur tab:hidden">
+            {phoneBar.map((i) => (
+              <Link key={i.href} href={i.href} aria-current={i.active ? "page" : undefined} className={`relative flex flex-col items-center gap-1 text-[10px] font-medium ${i.active ? "text-ember-ink" : "text-faint"}`}>
+                {i.icon}
+                {i.label}
+                {i.badge ? <span className="absolute -top-1 left-[56%] rounded-full bg-ember px-1.5 text-[10px] font-bold text-[#170a05]">{i.badge}</span> : null}
+              </Link>
+            ))}
+            <button ref={moreButton} type="button" onClick={() => setMore(true)} aria-expanded={more} className="flex flex-col items-center gap-1 text-[10px] font-medium text-faint">
+              <IconMenu size={22} />
+              More
+            </button>
+          </nav>
+        )}
 
         {more ? (
           <div className="fixed inset-0 z-40 flex items-end bg-black/55 tab:hidden" onClick={() => setMore(false)}>
