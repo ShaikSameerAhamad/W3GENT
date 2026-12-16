@@ -1,6 +1,7 @@
 // Compare's structured rows (refine design §7.2): only values a site's own declared feed gives for
 // an item the person picked. Free-text answers never become numbers here.
-const money = (p) => new Intl.NumberFormat("en-IN", { style: "currency", currency: p.currency, maximumFractionDigits: 0 }).format(p.amount);
+// Whole amounts without decimals; any other amount with its currency's own decimals, never rounded away.
+const money = (p) => new Intl.NumberFormat("en-IN", { style: "currency", currency: p.currency, ...(Number.isInteger(p.amount) ? { maximumFractionDigits: 0 } : {}) }).format(p.amount);
 const whenText = (w) => (typeof w.days === "number" ? `Next slot in ${w.days} ${w.days === 1 ? "day" : "days"}` : w.at ? `At ${new Date(w.at).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : null);
 
 // The fields one feed item may show: a declared numeric `price` (with the feed's own currency), and

@@ -7,4 +7,5 @@ export function stage(events: { latestAttempt?: { status: string } | null }[]): 
 export function watchBlock(declaration: unknown, origin: string, field: string): Record<string, unknown> | null;
 export function countStep(step: "door" | "pick" | "start" | "alert" | "confirm", fetchImpl?: typeof fetch): Promise<unknown>;
 export const EXAMPLES: WaitExample[];
+export function pairWaitHref(origins: string[], examples?: WaitExample[]): string | null;
 export function originOf(input: string): string | null;

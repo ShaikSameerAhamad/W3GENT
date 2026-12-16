@@ -68,6 +68,13 @@ export function countStep(step, fetchImpl = (...a) => fetch(...a)) {
 }
 
 // The examples, with the provider addresses this build was given (browser tests use local shops).
+// Compare may offer the two-site wait only when the two sites compared are the pair it builds (part + slot).
+export function pairWaitHref(origins, examples = EXAMPLES) {
+  const want = ["part", "slot"].map((id) => examples.find((x) => x.id === id)?.provider);
+  const got = [...new Set(origins ?? [])];
+  return got.length === 2 && want.every((o) => o && got.includes(o)) ? "/app/waits/new?pair=1" : null;
+}
+
 export const EXAMPLES = waitExamples({ shop: process.env.NEXT_PUBLIC_DEMO_SHOP, repair: process.env.NEXT_PUBLIC_DEMO_REPAIR });
 
 // What a typed address means: an https origin (http only for this computer, used in tests).

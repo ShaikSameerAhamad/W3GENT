@@ -182,6 +182,17 @@ O2 (final review, 2 Dec):
 - [ ] The public Callers table shows outcome counts of 1–2 (calls, not people).
 - [ ] The owner pass doesn't count D1 queries against the per-invocation cap (it has its own invocation and caps of 6 sites and 3 pushes).
 
+SaaS refine (final review, 16 Dec):
+- [ ] Compare rows don't show the feed's source time (spec §7.2).
+- [ ] The Together line reads "done Next slot in 3 days".
+- [ ] A pasted site with several feeds offers only the first in the sentence builder.
+- [ ] `/app/waits/new?site=http://` throws in `fromParams`.
+- [ ] "Looking…" can stick if the source lookup throws.
+- [ ] A failed category save doesn't roll the select back.
+- [ ] Capability tags have no length cap.
+- [ ] `MovedTo` drops the query for `/app/list` and `/app/capabilities`, and builds `health#listing#<hash>`.
+- [ ] Leftovers: the palette's Dashboard entry points at `/app/overview`; dead `app/activity` page; empty `app/trip` folder; the site `Gate` still uses ws-* classes.
+
 O1 (final review, 2 Dec):
 - [x] Health sections are in a fixed order, so a failing full test isn't on top. (fixed 16 Dec, refine Task 15: `fixFirst`; e2e refine-site "Health puts a failing section first")
 - [ ] Health's agent package section has no PackageCheck prefilled with the site.

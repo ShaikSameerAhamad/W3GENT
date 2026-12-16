@@ -75,8 +75,8 @@ test("My sites groups verified and followed sites; a followed site keeps its pag
   await page.goto(`/app/s/${followed.id}`);
   await expect(s.getByRole("link", { name: "Verify you run it" })).toBeVisible();
   await expect(s.getByRole("link", { name: "Who's waiting" })).toHaveAttribute("href", `/app/s/${followed.id}/waiting`);
-  // A followed site is a public view: no owner-only Actions & kit.
-  await expect(s.getByRole("link", { name: "Actions & kit" })).toHaveCount(0);
+  // A followed site keeps its public Actions & kit page (the alert page sends people there); shares stay owner-only.
+  await expect(s.getByRole("link", { name: "Actions & kit" })).toHaveAttribute("href", `/app/s/${followed.id}/actions`);
   await expect(s.getByRole("link", { name: "Verify you run it" })).toBeVisible();
   // Nav is the same on every page.
   const onSite = await navNames(page);

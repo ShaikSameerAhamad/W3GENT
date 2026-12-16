@@ -30,3 +30,13 @@ test("pickFields reads only declared safe fields from a feed item", () => {
   assert.deepEqual(pickFields({ serviceId: "battery", days_to_next_slot: 1 }, mendDecl, {}), { when: { days: 1 } });
   assert.deepEqual(pickFields({ price: 9 }, { safe_fields: [] }, { currency: "INR" }), {}, "undeclared fields are ignored");
 });
+
+// Final review: prices are shown as the feed gives them, never rounded.
+test("prices keep their decimals, and the Together total adds the real amounts", () => {
+  const a = { siteName: "A", item: "x", fields: { price: { amount: 1299.5, currency: "INR" }, when: { days: 3 } } };
+  const b = { siteName: "B", item: "y", fields: { price: { amount: 0.25, currency: "INR" } } };
+  const r = compareRows([a, b]);
+  assert.equal(r.price[0], "₹1,299.50");
+  assert.equal(r.together.total, "₹1,299.75");
+  assert.equal(compareRows([{ siteName: "U", item: "z", fields: { price: { amount: 9.99, currency: "USD" } } }]).price[0], "$9.99");
+});

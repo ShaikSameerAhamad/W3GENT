@@ -52,7 +52,7 @@ export function sitePages(shown: Shown, path: string): NavItem[] {
     { href: base + "/actions", label: "Actions & kit", icon: <IconLayers size={i} />, active: path === base + "/actions" },
     { href: base + "/health", label: "Health", icon: <IconHeart size={i} />, active: path === base + "/health" },
   ];
-  return shown.site.verified ? all : all.filter((p) => p.label !== "Actions & kit");
+  return all;
 }
 
 export function mainItems(path: string, unread: number) {

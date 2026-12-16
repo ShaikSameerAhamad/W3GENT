@@ -14,7 +14,7 @@ import { reasonSentence } from "@/lib/agentic/reasons.js";
 import { previewFeed, type WatchDecl } from "@/lib/agentic/watch-preview.js";
 import { prepareSite } from "@/components/wait/SentenceBuilder";
 import { pickFields, compareRows, type Pick } from "@/lib/app/compare-rows.js";
-import { waitExamples } from "@/lib/app/wait.js";
+import { waitExamples, pairWaitHref } from "@/lib/app/wait.js";
 import { PageHead, SectionHead } from "@/components/ui/Panel";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import Skeleton from "@/components/app/Skeleton";
@@ -135,6 +135,7 @@ export default function Compare() {
 
   const canRun = picks.length >= 2 && picks.length <= 4 && question.trim().length > 0 && question.length <= MAX_QUESTION && !running;
   // Known only once W3GENT's server has answered for both sites.
+  const pairHref = pairWaitHref(picks.map((s) => s.origin));
   const pairCaps = picks.length === 2 && picks.every((s) => hasFeed(s.id) || declares[s.id] === false) ? picks.map((s) => hasFeed(s.id)) : null;
 
   return (
@@ -306,9 +307,11 @@ export default function Compare() {
               {rows?.together ? (
                 <p className="u-callout mt-3 px-4 py-3 text-[13.5px]" data-testid="compare-together">
                   Together: <b>{rows.together.total}</b>, done {rows.together.doneBy}.{" "}
-                  <Link href="/app/waits/new?pair=1" className="underline underline-offset-4">
-                    Plan it as one two-site wait
-                  </Link>
+                  {pairHref ? (
+                    <Link href={pairHref} className="underline underline-offset-4">
+                      Plan it as one two-site wait
+                    </Link>
+                  ) : null}
                 </p>
               ) : null}
             </section>
@@ -320,10 +323,16 @@ export default function Compare() {
               <p className="u-pn u-pad text-[13.5px] text-dim">
                 {pairCaps.every(Boolean) ? (
                   <>
-                    Yes: both publish live data W3GENT can wait on, so one wait can watch both and alert you when both are true.{" "}
-                    <Link href="/app/waits/new?pair=1" className="text-ink underline underline-offset-4">
-                      Start a two-site wait
-                    </Link>
+                    {pairHref ? (
+                      <>
+                        Yes: both publish live data W3GENT can wait on, so one wait can watch both and alert you when both are true.{" "}
+                        <Link href={pairHref} className="text-ink underline underline-offset-4">
+                          Start a two-site wait
+                        </Link>
+                      </>
+                    ) : (
+                      "Both publish live data W3GENT can wait on, so you can start a wait on each. One wait that watches both is available today for VoltParts and Mendwell only."
+                    )}
                   </>
                 ) : (
                   `Not as one wait: ${picks.filter((s) => !hasFeed(s.id)).map((s) => s.networkName).join(" and ")} ${pairCaps.filter((c) => !c).length > 1 ? "publish" : "publishes"} no live data W3GENT can wait on.`

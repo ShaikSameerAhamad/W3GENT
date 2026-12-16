@@ -50,12 +50,12 @@ test("the sidebar lists Who's waiting, Callers, Inbox and Receipts in order, and
   await fire(page.request, w.id);
   await page.goto(`/app/s/${site.id}`);
   const nav = page.getByRole("navigation", { name: "Main" }).first();
-  // SaaS refine: the main pages first, then the shown site's pages under My sites (a followed site has no Actions & kit).
+  // SaaS refine: the main pages first, then the shown site's pages under My sites (a followed site keeps its public Actions & kit).
   await expect(nav.getByRole("link", { name: "Who's waiting" })).toBeVisible();
   const all = (await nav.getByRole("link").allTextContents()).map((t) => t.replace(/\d+$/, "").trim());
   expect(all.slice(0, 4)).toEqual(["Dashboard", "Inbox", "Waits", "Receipts"]);
   const at = all.indexOf("Overview");
-  expect(all.slice(at, at + 4)).toEqual(["Overview", "Who's waiting", "Callers", "Health"]);
+  expect(all.slice(at, at + 5)).toEqual(["Overview", "Who's waiting", "Callers", "Actions & kit", "Health"]);
   await expect(nav.getByRole("link", { name: /^Inbox, \d+ new$/ })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Inbox" }).getByTestId("nav-unread")).toBeVisible();
 });

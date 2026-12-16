@@ -80,3 +80,13 @@ test("the four Waits pages exist, and the Dashboard offers waiting to a new visi
   assert.match(readFileSync(new URL("../src/app/app/page.tsx", import.meta.url), "utf8"), /<Dashboard \/>/);
   assert.match(readFileSync(new URL("../src/components/dashboard/EmptyDashboard.tsx", import.meta.url), "utf8"), /`\/app\/waits\/new\?pick=\$\{PART\.id\}`/);
 });
+
+// Final review: the two-site wait builder is the part + slot pair, so Compare may link to it only for those two sites.
+test("pairWaitHref links only when the compared sites are the pair's two providers, in either order", () => {
+  const ex = wait.waitExamples({ shop: "https://shop.example", repair: "https://repair.example" });
+  assert.equal(wait.pairWaitHref(["https://shop.example", "https://repair.example"], ex), "/app/waits/new?pair=1");
+  assert.equal(wait.pairWaitHref(["https://repair.example", "https://shop.example"], ex), "/app/waits/new?pair=1");
+  assert.equal(wait.pairWaitHref(["https://shop.example", "https://other.example"], ex), null);
+  assert.equal(wait.pairWaitHref(["https://a.example", "https://b.example"], ex), null);
+  assert.equal(wait.pairWaitHref(["https://shop.example"], ex), null);
+});
