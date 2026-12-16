@@ -21,7 +21,7 @@ export function buildCommands({ sites, currentSiteId }) {
   items.push(
     { id: "dashboard", label: "Dashboard", hint: "Your workspace at a glance", href: "/app/overview" },
     { id: "inbox", label: "Inbox", hint: "Alerts and receipts", href: "/app/inbox" },
-    { id: "watches", label: "Watches", hint: "Your watches", href: "/app/watches" },
+    { id: "waits", label: "Waits", hint: "Your waits", href: "/app/waits" },
     { id: "receipts", label: "Receipts", hint: "Provider receipts", href: "/app/receipts" },
     { id: "discover", label: "Discover", hint: "Find agentic sites", href: "/app/discover" },
     { id: "compare", label: "Compare", hint: "Compare sites", href: "/app/compare" },

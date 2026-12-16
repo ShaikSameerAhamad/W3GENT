@@ -24,8 +24,8 @@ export async function shopWithCapabilities(page: Page) {
 }
 
 test("a browser whose first W3GENT page is Watches or Capabilities gets a workspace, not an error", async ({ page }) => {
-  await page.goto("/app/watches");
-  await expect(page.getByText("No watches yet.")).toBeVisible();
+  await page.goto("/app/waits");
+  await expect(page.getByText("No waits yet.")).toBeVisible();
   await expect(page.getByText("Backend unavailable")).toHaveCount(0);
   await page.context().clearCookies();
   await page.goto("/app/capabilities");
@@ -41,7 +41,7 @@ test("a developer watches a part from a declared feed", async ({ page }) => {
   await page.request.get(SHOP + "/__stock?n=0&rev=1");
   await page.goto("/app/capabilities");
   await page.getByTestId("capability-get_stock").getByRole("link", { name: "Watch this" }).click();
-  await expect(page).toHaveURL(new RegExp(`/app/waits\\?capability=${stock.id}`));
+  await expect(page).toHaveURL(new RegExp(`/app/waits/new\\?capability=${stock.id}`));
   const composer = page.getByTestId("watch-composer");
   const consent = page.getByRole("dialog");
   if (await consent.isVisible().catch(() => false)) await consent.getByRole("button", { name: "Allow", exact: true }).click();
@@ -88,7 +88,7 @@ async function runCron(req: APIRequestContext, watchId: string) {
 }
 async function alertUrl(req: APIRequestContext, watchId: string) {
   const d = await (await req.get(`/api/watches/${watchId}`)).json();
-  return `/app/watches/${watchId}/event/${d.events[0].id}`;
+  return `/app/waits/${watchId}/alert/${d.events[0].id}`;
 }
 async function openAlert(page: Page, url: string) {
   await page.goto(url);
@@ -194,7 +194,7 @@ test("an erroring feed backs off and says so", async ({ page }) => {
   expect(w.lastError).toBe("http_error");
   expect(Date.parse(w.dueAt) - Date.parse(w.lastCheckedAt)).toBe(120_000);
   expect((await pushesOf(page.request)).length).toBe(0);
-  await page.goto(`/app/watches/${watch.id}`);
+  await page.goto(`/app/waits/${watch.id}`);
   await expect(page.getByTestId("watch-card")).toContainText("Last check failed: the feed answered with an error.");
   await page.request.get(SHOP + "/__stock?n=0&rev=2");
 });
@@ -232,8 +232,8 @@ test("the agent drafts a watch and activates it only after confirmation", async 
 async function unlinkedWatch(page: Page) {
   await page.request.get(SHOP + "/__reset");
   await page.request.get(SHOP + "/__stock?n=0&rev=1");
-  await page.goto("/app/watches");
-  await expect(page.getByText("No watches yet.")).toBeVisible();
+  await page.goto("/app/waits");
+  await expect(page.getByText("No waits yet.")).toBeVisible();
   const made = await post(page, "/api/watches/external", { provider: SHOP, item: "BAT-1", field: "stock", op: "gt", value: 0, cadence: 60, requestedBy: "http://127.0.0.1:7806" });
   expect(made.status(), await made.text()).toBe(200);
   return (await made.json()).watch as { id: string; siteId: string | null };
@@ -242,7 +242,9 @@ async function unlinkedWatch(page: Page) {
 test("a watch started elsewhere shows who asked for it", async ({ page }) => {
   const w = await unlinkedWatch(page);
   expect(w.siteId).toBeNull();
-  await page.goto("/app/watches");
+  await page.goto("/app/waits");
+  await expect(page.getByTestId("wait-row")).toContainText("started from 127.0.0.1:7806");
+  await page.getByTestId("wait-row").click();
   await expect(page.getByTestId("watch-card")).toContainText("Started from 127.0.0.1:7806");
 });
 
@@ -270,13 +272,13 @@ test("the alert page reads its event by id", async ({ page }) => {
   const read = page.waitForRequest((r) => r.url().endsWith(`/api/watches/${w.id}/events/${eid}`));
   await page.goto(url);
   await read;
-  await page.goto(`/app/watches/${w.id}/event/wev_${"0".repeat(12)}`);
+  await page.goto(`/app/waits/${w.id}/alert/wev_${"0".repeat(12)}`);
   await expect(page.getByText("This alert isn't in this browser's workspace.")).toBeVisible();
 });
 
 test("an empty condition value is refused, not read as 0", async ({ page }) => {
   const { stock } = await shopWithCapabilities(page);
-  await page.goto(`/app/watches?capability=${stock.id}`);
+  await page.goto(`/app/waits/new?capability=${stock.id}`);
   const composer = page.getByTestId("watch-composer");
   const consent = page.getByRole("dialog");
   if (await consent.isVisible().catch(() => false)) await consent.getByRole("button", { name: "Allow", exact: true }).click();

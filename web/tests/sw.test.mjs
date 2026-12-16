@@ -56,6 +56,9 @@ test("a click opens only same-origin watch URLs", async () => {
   const cases = [
     ["/app/watches/wat_aaaaaaaaaaaa/event/wev_bbbbbbbbbbbb", "https://w3gent.vercel.app/app/watches/wat_aaaaaaaaaaaa/event/wev_bbbbbbbbbbbb"],
     ["/app/watches", "https://w3gent.vercel.app/app/watches"],
+    ["/app/waits/wat_aaaaaaaaaaaa/alert/wev_bbbbbbbbbbbb", "https://w3gent.vercel.app/app/waits/wat_aaaaaaaaaaaa/alert/wev_bbbbbbbbbbbb"],
+    ["/app/waits", "https://w3gent.vercel.app/app/waits"],
+    ["/app/waitsx", null],
     ["https://evil.test/app/watches/x", null],
     ["//evil.test/app/watches/x", null],
     ["/app/settings", null],

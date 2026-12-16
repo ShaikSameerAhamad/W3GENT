@@ -66,3 +66,18 @@ export function watchBlock(declaration, origin, field) {
 export function countStep(step, fetchImpl = (...a) => fetch(...a)) {
   return fetchImpl("/api/stats/step", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ step }) }).catch(() => null);
 }
+
+// The examples, with the provider addresses this build was given (browser tests use local shops).
+export const EXAMPLES = waitExamples({ shop: process.env.NEXT_PUBLIC_DEMO_SHOP, repair: process.env.NEXT_PUBLIC_DEMO_REPAIR });
+
+// What a typed address means: an https origin (http only for this computer, used in tests).
+export function originOf(input) {
+  const text = String(input ?? "").trim();
+  if (!text || /\s/.test(text)) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(text) ? text : "https://" + text);
+    return u.hostname.includes(".") || u.hostname === "localhost" ? u.origin : null;
+  } catch {
+    return null;
+  }
+}

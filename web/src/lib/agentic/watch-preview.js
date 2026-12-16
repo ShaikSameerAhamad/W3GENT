@@ -24,8 +24,13 @@ export async function previewFeed(watchDecl, { ask, fetchImpl = (...a) => fetch(
   } catch {
     return { ok: false, reason: "invalid_feed" };
   }
-  const items = feedItems(feed)?.items;
+  const parsed = feedItems(feed);
+  const items = parsed?.items;
   if (!items) return { ok: false, reason: "invalid_feed" };
+  // Only the feed's own currency code and update time leave its top level (Compare's Price row).
+  const top = {};
+  if (typeof parsed.top?.currency === "string" && /^[A-Z]{3}$/.test(parsed.top.currency)) top.currency = parsed.top.currency;
+  if (typeof parsed.top?.updatedAt === "string" && !Number.isNaN(Date.parse(parsed.top.updatedAt))) top.updatedAt = parsed.top.updatedAt;
   const safe = (watchDecl.safe_fields || []).map((f) => f.name);
   const out = [];
   for (const it of items) {
@@ -35,5 +40,5 @@ export async function previewFeed(watchDecl, { ask, fetchImpl = (...a) => fetch(
     for (const name of safe) if (["number", "string", "boolean"].includes(typeof it[name])) values[name] = it[name];
     out.push({ key: String(it[watchDecl.item_key]).slice(0, 100), values });
   }
-  return { ok: true, items: out };
+  return { ok: true, items: out, top };
 }

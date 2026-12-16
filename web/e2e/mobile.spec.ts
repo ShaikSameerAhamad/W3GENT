@@ -17,7 +17,7 @@ const noSideScroll = (page: Page) => page.evaluate(() => document.documentElemen
 
 test("no page scrolls sideways at phone width", async ({ page }) => {
   const overview = await addGood(page);
-  for (const url of [overview, overview + "/health", overview + "/actions", "/app/watches", "/app/discover", "/app/settings"]) {
+  for (const url of [overview, overview + "/health", overview + "/actions", "/app/waits", "/app/waits/new", "/app/discover", "/app/settings"]) {
     await page.goto(url);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.getByTestId("skeleton")).toHaveCount(0, { timeout: 20_000 });

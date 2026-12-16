@@ -53,7 +53,7 @@ test("another site's agent starts a W3GENT watch in W3GENT's window", async ({ p
   const w = await watches(page);
   expect(w.length).toBe(1);
   expect(w[0].requestedBy).toBe("127.0.0.1:7806");
-  await page.goto("/app/watches");
+  await page.goto(`/app/waits/${w[0].id}`);
   await expect(page.getByText("Started from 127.0.0.1:7806")).toBeVisible();
   // Nothing of the visitor's W3GENT workspace reached the caller's model.
   const log = ((await (await page.request.get("http://127.0.0.1:7789/log")).json()) as Array<{ headers: Record<string, string>; body: string }>).slice(logBefore);
@@ -123,7 +123,7 @@ test("ticked, the watch tells the caller and the watcher can stop it", async ({ 
   await popup.getByRole("button", { name: "Start watch" }).click();
   await popup.getByRole("button", { name: "Close" }).click();
   await expect(chat).toContainText(/\(wat_[0-9a-f]{12}\)/, { timeout: 30_000 });
-  await page.goto("/app/watches");
+  await page.goto(`/app/waits/${(await watches(page))[0].id}`);
   await expect(page.getByText("127.0.0.1:7806 is told when this fires")).toBeVisible();
   await page.getByRole("button", { name: "Stop telling 127.0.0.1:7806" }).click();
   await expect(page.getByText("is told when this fires")).toHaveCount(0);

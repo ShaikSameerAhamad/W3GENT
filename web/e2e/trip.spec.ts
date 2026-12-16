@@ -24,8 +24,9 @@ test("connect, check, read and ask: the question is put in the chat box, not sen
   await expect(page.locator('[data-ns-slot="chat"]').getByPlaceholder(/Type a request/)).toHaveValue(/Do not book or reserve anything\./, { timeout: 30_000 });
 });
 
-test("the waiting door leads to the trip", async ({ page }) => {
-  await page.goto("/app/wait");
-  await page.getByRole("link", { name: /Take the full trip/ }).click();
-  await page.waitForURL(/\/app\/trip$/);
+test("New wait leads to the guided tour", async ({ page }) => {
+  await page.goto("/app/waits/new");
+  await page.getByRole("link", { name: "Take the guided tour" }).click();
+  await page.waitForURL(/\/app\/tour$/);
+  await expect(page.getByRole("heading", { name: "Fix a Pixel 7a screen" })).toBeVisible();
 });

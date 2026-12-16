@@ -1,2 +1,70 @@
-// Temporary until the Waits redesign (refine Task 12): an alert at its new address.
-export { default } from "../../../../watches/[id]/event/[eid]/page";
+"use client";
+// Where an alert lands (from a notification, the Inbox or the wait). Marked seen when opened;
+// W3GENT rechecks before offering the site's action. A two-site alert shows both steps in order.
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import WatchEventAct from "@/components/app/WatchEventAct";
+import { useConsent } from "@/components/app/useConsent";
+import { apiJson, type Capability } from "@/components/app/reuse";
+import type { Watch, WatchEvent } from "@/components/app/watch";
+import { PageHead } from "@/components/ui/Panel";
+import { ButtonLink } from "@/components/ui/Button";
+import { Empty, LoadError } from "@/components/ui/Empty";
+import Skeleton from "@/components/app/Skeleton";
+
+type Step = { watch: Watch; event: WatchEvent; followup: Capability | null };
+
+export default function AlertPage() {
+  const { id, eid } = useParams<{ id: string; eid: string }>();
+  const { ask, dialog } = useConsent();
+  const [data, setData] = useState<{ steps: Step[] } | "missing" | "failed" | null>(null);
+
+  const load = useCallback(async () => {
+    setData(null);
+    // The alert itself, read by id (not searched among the wait's latest alerts).
+    const [w, c] = await Promise.all([apiJson(`/api/watches/${encodeURIComponent(id)}/events/${encodeURIComponent(eid)}`), apiJson("/api/capabilities")]);
+    const watch = w.data?.watch as Watch | undefined;
+    const event = w.data?.event as WatchEvent | undefined;
+    if (!w.ok) return setData(w.status === 404 || w.status === 400 ? "missing" : "failed");
+    if (!watch || !event) return setData("missing");
+    const step = (s: { watch: Watch; event: WatchEvent }): Step => ({ ...s, followup: s.watch.siteId ? (((c.data?.capabilities as Capability[]) ?? []).find((x) => x.siteId === s.watch.siteId && x.actionName === s.watch.followupAction) ?? null) : null });
+    const partner = w.data?.partner as { watch: Watch; event: WatchEvent } | undefined;
+    const steps = [step({ watch, event }), ...(partner ? [step(partner)] : [])];
+    // The same order whichever of the two alerts was opened.
+    setData({ steps: steps.sort((a, b) => Number(Boolean(a.event.pairSecondary)) - Number(Boolean(b.event.pairSecondary))) });
+    if (!event.seenAt) void apiJson(`/api/watches/${watch.id}/events/${event.id}/seen`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+  }, [id, eid]);
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const first = data && typeof data === "object" ? data.steps[0] : null;
+  return (
+    <div className="max-w-3xl">
+      {dialog}
+      <PageHead title={first ? first.watch.describe.title : "Alert"} meta={first ? `${data && typeof data === "object" && data.steps.length > 1 ? "Two sites, one alert" : first.watch.provider.name} · ${new Date(first.event.createdAt).toLocaleString()}` : undefined}>
+        <Link href={`/app/waits/${encodeURIComponent(id)}`} className="text-[13px] text-dim hover:text-ink">
+          This wait
+        </Link>
+      </PageHead>
+      {data === "missing" ? (
+        <Empty action={<ButtonLink href="/app/inbox" size="sm">Open Inbox</ButtonLink>}>This alert isn&apos;t in this browser&apos;s workspace. Alerts open in the browser that set the wait.</Empty>
+      ) : null}
+      {data === "failed" ? <LoadError what="this alert" onRetry={() => void load()} /> : null}
+      {data === null ? <Skeleton shape="lines" count={4} /> : null}
+      {data && typeof data === "object"
+        ? data.steps.map((s, i) => (
+            <section key={s.event.id} data-testid="alert-step" className="mb-6 space-y-3">
+              {data.steps.length > 1 ? (
+                <h2 className="text-xs font-semibold tracking-wide text-faint uppercase">
+                  Step {i + 1} of {data.steps.length} · {s.watch.provider.name}
+                </h2>
+              ) : null}
+              <WatchEventAct watch={s.watch} event={s.event} followup={s.followup} ask={ask} />
+            </section>
+          ))
+        : null}
+    </div>
+  );
+}

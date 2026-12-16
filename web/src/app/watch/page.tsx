@@ -99,7 +99,7 @@ export default function WatchFromLink() {
           <h1 className="text-xl font-semibold tracking-tight">{state.existing ? "You already watch this." : "Watch started"}</h1>
           <p className="text-sm">{state.title}</p>
           <p className="text-sm text-muted">{state.alertsOn ? "You'll get one notification in this browser when it becomes true." : "When it becomes true, the alert shows on your Watches page."}</p>
-          <Link href={`/app/watches/${state.id}`} className="text-ember underline underline-offset-4">
+          <Link href={`/app/waits/${state.id}`} className="text-ember underline underline-offset-4">
             Manage on W3GENT
           </Link>
         </section>

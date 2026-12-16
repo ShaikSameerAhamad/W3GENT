@@ -75,8 +75,8 @@ test("the proxy passes the step route with the visitor's workspace, only as POST
   assert.equal((await proxyApi(new Request("https://w3gent.example/api/" + restock, { method: "POST", headers: { cookie, origin: "https://w3gent.example" }, body: "{}" }), restock, { env, fetchImpl: async () => new Response("{}") })).status, 404);
 });
 
-test("the three pages exist, and the Dashboard offers waiting to a new visitor", () => {
-  for (const p of ["wait/page.tsx", "wait/new/page.tsx", "wait/[id]/page.tsx"]) assert.ok(existsSync(new URL("../src/app/app/" + p, import.meta.url)), p);
+test("the four Waits pages exist, and the Dashboard offers waiting to a new visitor", () => {
+  for (const p of ["waits/page.tsx", "waits/new/page.tsx", "waits/[id]/page.tsx", "waits/[id]/alert/[eid]/page.tsx"]) assert.ok(existsSync(new URL("../src/app/app/" + p, import.meta.url)), p);
   assert.match(readFileSync(new URL("../src/app/app/page.tsx", import.meta.url), "utf8"), /<Dashboard \/>/);
   assert.match(readFileSync(new URL("../src/components/dashboard/EmptyDashboard.tsx", import.meta.url), "utf8"), /`\/app\/waits\/new\?pick=\$\{PART\.id\}`/);
 });

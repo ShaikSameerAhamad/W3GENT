@@ -24,8 +24,8 @@ const now = (d: Draft) => shopValue({ field: d.field, currency: d.currency, mino
 
 // Open 3: watch a product on a WooCommerce shop that published no W3GENT file. Paste its page;
 // W3GENT's server reads the shop's public product data and shows what it found before anything starts.
-export default function ShopWatchComposer({ onActivated, full }: { onActivated: (w: Watch) => void; full: boolean }) {
-  const [form, setForm] = useState({ url: "", watchFor: "price", op: "lte", value: "", cadence: "900" });
+export default function ShopWatchComposer({ onActivated, full, initialUrl = "" }: { onActivated: (w: Watch) => void; full: boolean; initialUrl?: string }) {
+  const [form, setForm] = useState({ url: initialUrl, watchFor: "price", op: "lte", value: "", cadence: "900" });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

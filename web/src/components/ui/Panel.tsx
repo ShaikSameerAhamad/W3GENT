@@ -61,7 +61,7 @@ export function SectionHead({ title, count, children }: { title: ReactNode; coun
   );
 }
 
-export function PageHead({ title, meta, children }: { title: string; meta?: ReactNode; children?: ReactNode }) {
+export function PageHead({ title, meta, children }: { title: ReactNode; meta?: ReactNode; children?: ReactNode }) {
   return (
     <div className="u-ph">
       <div>

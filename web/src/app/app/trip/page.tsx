@@ -8,7 +8,7 @@ import { useChangeReview } from "@/components/app/ChangeReview";
 import { importSite, reasonSentence } from "@/components/app/importSite";
 import { apiJson } from "@/components/app/reuse";
 import { useAsk } from "@/components/shell/AskPanel";
-import { EXAMPLES } from "@/components/wait/WaitDoor";
+import { EXAMPLES } from "@/lib/app/wait.js";
 import { ensureWorkspace } from "@/lib/app/ensure.js";
 import { previewFeed, type WatchDecl } from "@/lib/agentic/watch-preview.js";
 import { watchBlock } from "@/lib/app/wait.js";
@@ -183,7 +183,7 @@ export default function Trip() {
         </Step>
         <Step n={4} title="Wait for the sold-out screen" proves="W3GENT keeps checking with this tab closed.">
           <p>It alerts you when VoltParts really restocks it, which may not happen during your visit. Carry on with the next step meanwhile; the alert waits in your Inbox.</p>
-          <Link href="/app/wait/new?pick=screen" className="ws-ghost inline-flex">
+          <Link href="/app/waits/new?pick=screen" className="ws-ghost inline-flex">
             Start waiting
           </Link>
         </Step>
