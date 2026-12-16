@@ -14,6 +14,7 @@ test("every old app route redirects permanently to its new home", () => {
       ["/app/watches/:id/event/:eid", "/app/waits/:id/alert/:eid", true],
       ["/app/trip", "/app/tour", true],
       ["/app/activity", "/app/settings#activity", true],
+      ["/app/overview", "/app", true],
       ["/app", "/app/add-site", true],
     ],
   );

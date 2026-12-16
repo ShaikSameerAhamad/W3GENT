@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const ROUTER_LOG = "http://127.0.0.1:8789/log";
+const ROUTER_LOG = "http://127.0.0.1:7789/log";
 const TEST_BACKEND_KEY = "e2e-backend-key-not-a-secret-0001";
 
 // O1: W3GENT's agent lives in the Ask panel; open it first.
@@ -30,7 +30,7 @@ test("Launch Studio opens the app", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Launch Studio" }).first().click();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole("heading", { name: "What are you waiting for?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start in one click" })).toBeVisible();
 });
 
 test("landing renders with no CSP violations", async ({ page }) => {

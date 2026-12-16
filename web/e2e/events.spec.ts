@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 
 // W3GENT Events: an MCP client connects with OAuth approved by this browser's workspace, and the
 // owner manages keys and connected apps in Settings.
-const REDIRECT = "http://127.0.0.1:8790/oauth-callback";
+const REDIRECT = "http://127.0.0.1:7790/oauth-callback";
 const VERIFIER = "e2e-verifier-" + "a".repeat(40);
 const CHALLENGE = createHash("sha256").update(VERIFIER).digest("base64url");
 
@@ -27,7 +27,7 @@ test("Allow sends the app back with a code that becomes a token; Deny sends acce
   await page.goto(authorizeUrl(clientId));
   await expect(page.getByTestId("oauth-client")).toHaveText("E2E Agent");
   await expect(page.getByText("It can't see your watches, sites or activity.")).toBeVisible();
-  const back = page.waitForURL(/127\.0\.0\.1:8790\/oauth-callback\?/);
+  const back = page.waitForURL(/127\.0\.0\.1:7790\/oauth-callback\?/);
   await page.getByRole("button", { name: "Allow" }).click();
   await back;
   const url = new URL(page.url());

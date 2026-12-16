@@ -3,7 +3,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 test.use({ viewport: { width: 375, height: 812 } });
-const GOOD = "http://127.0.0.1:8790/fixture_good";
+const GOOD = "http://127.0.0.1:7790/fixture_good";
 
 async function addGood(page: Page) {
   await page.goto("/app?add=1");

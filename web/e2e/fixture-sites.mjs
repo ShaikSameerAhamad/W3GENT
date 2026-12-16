@@ -11,7 +11,7 @@ import http from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const SITES = { good: 8790, nocors: 8791, malformed: 8792, cycle_a: 8793, cycle_b: 8794, loop: 8795, outbound: 8796, never: 8797, nested: 8798, split: 8799, changing: 8800, verified: 8801, shop: 8802, host: 8803, otherhost: 8804, repairs: 8806, repairs_other: 8807, pkgsite: 8808 };
+const SITES = { good: 7790, nocors: 7791, malformed: 7792, cycle_a: 7793, cycle_b: 7794, loop: 7795, outbound: 7796, never: 7797, nested: 7798, split: 7799, changing: 7800, verified: 7801, shop: 7802, host: 7803, otherhost: 7804, repairs: 7806, repairs_other: 7807, pkgsite: 7808 };
 // "repairs" calls W3GENT's network (Plan 7); "repairs_other" is the same caller on an origin W3GENT
 // doesn't list for start_watch.
 const FOLDER = { otherhost: "host", repairs_other: "repairs" };
@@ -21,7 +21,7 @@ const RUNTIME_SITES = ["shop", "repairs", "repairs_other"];
 // "shop" also serves its own signed package at /agent.pkg.
 const { buildPackage } = await import(new URL("../../worker/tests/pkg-helpers.mjs", import.meta.url).href);
 const PACKAGES = { signed: await buildPackage(), unsigned: await buildPackage({ sign: false }) };
-const PKG_PAGE = '<!doctype html><html><head><title>Package site</title><link rel="agent-package" type="application/vnd.webagents.agent-package" href="/agent.pkg"><link rel="agent-package" href="/other.agent.pkg"><link rel="agent-package" href="http://127.0.0.1:8790/elsewhere.agent.pkg"></head><body>A site that publishes agent packages.</body></html>';
+const PKG_PAGE = '<!doctype html><html><head><title>Package site</title><link rel="agent-package" type="application/vnd.webagents.agent-package" href="/agent.pkg"><link rel="agent-package" href="/other.agent.pkg"><link rel="agent-package" href="http://127.0.0.1:7790/elsewhere.agent.pkg"></head><body>A site that publishes agent packages.</body></html>';
 const root = fileURLToPath(new URL("./fixtures/sites/", import.meta.url));
 const runtimeRoot = fileURLToPath(new URL("../public/runtime/", import.meta.url));
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".txt": "text/plain" };
@@ -122,9 +122,9 @@ for (const [name, port] of Object.entries(SITES)) {
         }
       }
       // The caller sites' own free router (same origin, as the runtime requires for no key),
-      // forwarded to the deterministic stub router on 8789.
+      // forwarded to the deterministic stub router on 7789.
       if ((FOLDER[name] || name) === "repairs" && req.url.startsWith("/api/llm/")) {
-        const up = http.request({ host: "127.0.0.1", port: 8789, path: req.url.slice("/api/llm".length), method: req.method, headers: { "content-type": req.headers["content-type"] || "application/json" } }, (r) => {
+        const up = http.request({ host: "127.0.0.1", port: 7789, path: req.url.slice("/api/llm".length), method: req.method, headers: { "content-type": req.headers["content-type"] || "application/json" } }, (r) => {
           res.writeHead(r.statusCode || 502, { "content-type": r.headers["content-type"] || "application/json", "cache-control": "no-store" });
           r.pipe(res);
         });
@@ -186,10 +186,10 @@ for (const [name, port] of Object.entries(SITES)) {
 }
 console.log("fixture sites on " + Object.values(SITES).join(", "));
 
-// Open 3: a WooCommerce shop with no W3GENT file (port 8809). Its Store API answers one simple
+// Open 3: a WooCommerce shop with no W3GENT file (port 7809). Its Store API answers one simple
 // product, "mug"; GET /__woo?price=1299&stock=0 changes it (price in minor units, 2 decimals).
 const woo = { price: 1500, stock: 1 };
-const WOO = "http://127.0.0.1:8809";
+const WOO = "http://127.0.0.1:7809";
 http
   .createServer((req, res) => {
     const u = new URL(req.url, "http://x");
@@ -211,9 +211,9 @@ http
     res.writeHead(404);
     res.end("not found");
   })
-  .listen(8809, "127.0.0.1");
+  .listen(7809, "127.0.0.1");
 
-// A stub push service for browser tests (port 8805): POST /push/<id> stores the encrypted body
+// A stub push service for browser tests (port 7805): POST /push/<id> stores the encrypted body
 // and headers the Worker sent; GET /__pushes lists them (base64url bodies), ?reset=1 clears them.
 const pushes = [];
 http
@@ -237,4 +237,4 @@ http
     res.writeHead(404);
     res.end();
   })
-  .listen(8805, "127.0.0.1");
+  .listen(7805, "127.0.0.1");

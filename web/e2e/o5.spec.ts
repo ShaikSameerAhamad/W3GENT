@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 // Differentiator 5: the public /watchable page and the <w3gent-watch> link target.
-const SHOP = "http://127.0.0.1:8802";
+const SHOP = "http://127.0.0.1:7802";
 const LINK = "/watch?" + new URLSearchParams({ provider: SHOP, item: "BAT-1", field: "stock", op: "gt", value: "0" });
 
 test.beforeEach(async ({ page }) => {

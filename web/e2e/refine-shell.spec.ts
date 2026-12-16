@@ -2,8 +2,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-const GOOD = "http://127.0.0.1:8790/fixture_good";
-const VERIFIED = "http://127.0.0.1:8801/fixture_verified";
+const GOOD = "http://127.0.0.1:7790/fixture_good";
+const VERIFIED = "http://127.0.0.1:7801/fixture_verified";
 const W3 = "http://localhost:4100";
 const EXAMPLE = JSON.parse(readFileSync(new URL("../tests/fixtures/public-dashboard.json", import.meta.url), "utf8"));
 
@@ -59,7 +59,7 @@ test("My sites groups verified and followed sites; a followed site keeps its pag
   await example(page);
   const followed = await importSite(page, GOOD);
   const mine = await importSite(page, VERIFIED);
-  await verifyByApi(page, mine.id, "http://127.0.0.1:8801");
+  await verifyByApi(page, mine.id, "http://127.0.0.1:7801");
   await page.goto(`/app/s/${mine.id}/callers`);
   await expect(sidebar(page).getByRole("link", { name: "Actions & kit" })).toBeVisible();
   const s = sidebar(page);

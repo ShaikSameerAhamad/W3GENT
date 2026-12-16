@@ -2,8 +2,8 @@
 // screen to a receipt, with the Worker's real Cron Trigger and the shop's own window.
 import { test, expect, type Page } from "@playwright/test";
 
-const SHOP = "http://127.0.0.1:8802";
-const CRON = "http://127.0.0.1:8788/__scheduled?cron=*+*+*+*+*";
+const SHOP = "http://127.0.0.1:7802";
+const CRON = "http://127.0.0.1:7788/__scheduled?cron=*+*+*+*+*";
 
 test.beforeEach(async ({ page }) => {
   await page.request.get(SHOP + "/__reset");
@@ -18,7 +18,7 @@ const allowIfAsked = async (page: Page, until: ReturnType<Page["getByTestId"]>) 
 };
 
 test("a new visitor goes from the first screen to a receipt", async ({ page, context }) => {
-  await page.goto("/app");
+  await page.goto("/app/wait");
   await expect(page.getByRole("heading", { name: "What are you waiting for?" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Add your site" })).toBeVisible();
   await page.getByTestId("wait-example-part").click();
@@ -59,7 +59,7 @@ test("on a phone nothing scrolls sideways, and a site with no shared data is sai
   await page.goto("/app/wait");
   await expect(page.getByTestId("wait-example-part")).toBeVisible();
   await noSidewaysScroll(page);
-  await page.getByLabel("Something else").fill("http://127.0.0.1:8790");
+  await page.getByLabel("Something else").fill("http://127.0.0.1:7790");
   await page.getByRole("button", { name: "Look" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "doesn't publish data we can watch yet" })).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("wait-example-part").click();

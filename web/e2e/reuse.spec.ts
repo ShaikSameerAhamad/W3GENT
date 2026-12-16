@@ -3,11 +3,11 @@ import { SHOP_CATALOG } from "./shop";
 import { openAsk } from "./site-nav";
 
 // Reuse in a real browser: shares of the fixture shop's capabilities, embedded on host pages on
-// other origins (127.0.0.1:8803 is allowed for writes, :8804 is not).
-const SHOP = "http://127.0.0.1:8802";
+// other origins (127.0.0.1:7803 is allowed for writes, :7804 is not).
+const SHOP = "http://127.0.0.1:7802";
 const SHOP_NET = SHOP + "/fixture_shop";
-const HOST = "http://127.0.0.1:8803";
-const OTHER = "http://127.0.0.1:8804";
+const HOST = "http://127.0.0.1:7803";
+const OTHER = "http://127.0.0.1:7804";
 const W3GENT = "http://localhost:4100";
 type Share = { id: string; token: string; status: string; counts: Record<string, number> };
 const post = (page: Page, path: string, data: unknown = {}) => page.request.post(path, { data, headers: { origin: W3GENT } });
@@ -53,7 +53,7 @@ test("a read share embeds on another origin and shows the provider's live data",
 test("a host that isn't allowed can't frame a write share", async ({ page }) => {
   const share = await shareOf(page, "reserve_item", [HOST], { sku: "BAT-1", quantity: 1 });
   await page.goto(`${HOST}/?token=${share.token}`);
-  await expect(embedIn(page).getByRole("button", { name: "Continue at 127.0.0.1:8802" })).toBeVisible({ timeout: 20_000 });
+  await expect(embedIn(page).getByRole("button", { name: "Continue at 127.0.0.1:7802" })).toBeVisible({ timeout: 20_000 });
   await page.goto(`${OTHER}/?token=${share.token}`);
   await page.waitForTimeout(2500);
   expect(await embedIn(page).getByText("Fixture shop").count()).toBe(0);
@@ -86,12 +86,12 @@ test("pause, revoke and the provider withdrawing reuse stop the embed", async ({
 
 async function writeOnce(page: Page, context: BrowserContext, token: string, choice: "Confirm" | "Cancel") {
   await page.goto(`${HOST}/?token=${token}`);
-  const button = embedIn(page).getByRole("button", { name: "Continue at 127.0.0.1:8802" });
+  const button = embedIn(page).getByRole("button", { name: "Continue at 127.0.0.1:7802" });
   await expect(button).toBeEnabled({ timeout: 20_000 });
   const popupPromise = context.waitForEvent("page");
   await button.click();
   const popup = await popupPromise;
-  await expect(popup.getByText("Requested from 127.0.0.1:8803")).toBeVisible({ timeout: 20_000 });
+  await expect(popup.getByText("Requested from 127.0.0.1:7803")).toBeVisible({ timeout: 20_000 });
   await expect(popup.getByText("Caller: localhost:4100")).toBeVisible();
   await popup.getByRole("button", { name: choice }).click();
 }
@@ -123,7 +123,7 @@ test("a developer reads a site's capabilities and publishes, previews and revoke
   const stock = section.getByTestId("capability-get_stock");
   await expect(stock).toContainText("Reusable: read, any site", { timeout: 20_000 });
   await expect(stock).toContainText("not verified");
-  await expect(section.getByTestId("capability-reserve_item")).toContainText("Reusable: write, on http://127.0.0.1:8803");
+  await expect(section.getByTestId("capability-reserve_item")).toContainText("Reusable: write, on http://127.0.0.1:7803");
   await expect(section).toContainText("Reuse declaration: declared");
   await stock.getByRole("button", { name: "Create a share" }).click();
   await expect(stock.getByLabel("Any site may embed it")).toBeChecked();
@@ -202,13 +202,13 @@ test("a write whose window closes without an answer is unknown and can't be retr
   const share = await shareOf(page, "reserve_item", [HOST], { sku: "BAT-1", quantity: 1 });
   await page.goto(`${HOST}/?token=${share.token}`);
   const embed = embedIn(page);
-  const button = embed.getByRole("button", { name: "Continue at 127.0.0.1:8802" });
+  const button = embed.getByRole("button", { name: "Continue at 127.0.0.1:7802" });
   await expect(button).toBeEnabled({ timeout: 20_000 });
   await expect(embed.getByText("requested_from")).toHaveCount(0);
   const popupPromise = context.waitForEvent("page");
   await button.click();
   const popup = await popupPromise;
-  await expect(popup.getByText("Requested from 127.0.0.1:8803")).toBeVisible({ timeout: 20_000 });
+  await expect(popup.getByText("Requested from 127.0.0.1:7803")).toBeVisible({ timeout: 20_000 });
   await popup.close();
   await expect(embed.getByText("We couldn't confirm the result. Don't retry; check with Fixture shop.")).toBeVisible({ timeout: 20_000 });
   await expect(button).toBeDisabled();

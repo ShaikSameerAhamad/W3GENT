@@ -2,7 +2,7 @@
 import { test, expect } from "@playwright/test";
 import { openSection } from "./site-nav";
 
-const VERIFIED = "http://127.0.0.1:8801/fixture_verified";
+const VERIFIED = "http://127.0.0.1:7801/fixture_verified";
 
 test("a verified owner turns the dashboard on; the link shows health and no workspace data; off makes it 404", async ({ page, browser }) => {
   await page.goto("/app?add=1");
@@ -12,7 +12,7 @@ test("a verified owner turns the dashboard on; the link shows health and no work
   await page.waitForURL(/\/app\/s\/site_[0-9a-f]{12}$/);
   const siteId = page.url().split("/app/s/")[1];
   const code = (await (await page.request.post(`/api/sites/${siteId}/verify`, { data: {}, headers: { origin: "http://localhost:4100" } })).json()).verification.code;
-  await page.request.put("http://127.0.0.1:8801/.well-known/w3gent-verify.txt", { data: code + "\n" });
+  await page.request.put("http://127.0.0.1:7801/.well-known/w3gent-verify.txt", { data: code + "\n" });
   await page.request.post(`/api/sites/${siteId}/verify/check`, { data: {}, headers: { origin: "http://localhost:4100" } });
   await page.goto(`/app/s/${siteId}/health`);
   const section = await openSection(page, "Public dashboard");

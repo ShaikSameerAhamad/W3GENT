@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import { TEST_BACKEND_KEY } from "./start-worker-key.mjs";
 
 const worker = fileURLToPath(new URL("../../worker/", import.meta.url));
-const port = process.env.WORKER_PORT || "8788";
-const router = process.env.STUB_ROUTER_URL || "http://127.0.0.1:8789/v1/chat/completions";
+const port = process.env.WORKER_PORT || "7788";
+const router = process.env.STUB_ROUTER_URL || "http://127.0.0.1:7789/v1/chat/completions";
 
 // Test-only push keys, made fresh on every start and never stored anywhere else.
 const vapid = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
@@ -29,7 +29,7 @@ writeFileSync(
     `VAPID_PRIVATE_JWK='${JSON.stringify({ kty: jwk.kty, crv: jwk.crv, d: jwk.d, x: jwk.x, y: jwk.y })}'`,
     `PUSH_STORE_KEY=${pushStoreKey}`,
     "PUSH_PER_RUN=10",
-    "DEMO_ORIGINS=http://127.0.0.1:8802",
+    "DEMO_ORIGINS=http://127.0.0.1:7802",
     // W3GENT Events: test-only keys for cursors and sealed webhook secrets.
     `EVENTS_CURSOR_KEY=${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url")}`,
     `EVENTS_STORE_KEY=${Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url")}`,

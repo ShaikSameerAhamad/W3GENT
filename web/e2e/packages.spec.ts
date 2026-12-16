@@ -1,10 +1,10 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// Plan 7b: checking sites for WebAgentica agent packages. "pkgsite" (127.0.0.1:8808) links a signed
-// package, an unsigned one, and one on another origin (127.0.0.1:8790) that must not be followed.
-const PKG = "http://127.0.0.1:8808";
-const GOOD = "http://127.0.0.1:8790";
-const SHOP = "http://127.0.0.1:8802";
+// Plan 7b: checking sites for WebAgentica agent packages. "pkgsite" (127.0.0.1:7808) links a signed
+// package, an unsigned one, and one on another origin (127.0.0.1:7790) that must not be followed.
+const PKG = "http://127.0.0.1:7808";
+const GOOD = "http://127.0.0.1:7790";
+const SHOP = "http://127.0.0.1:7802";
 
 async function check(page: Page, address: string, decision: "Allow" | "Don't allow" = "Allow") {
   await page.goto("/app/discover");

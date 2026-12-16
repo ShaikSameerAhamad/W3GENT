@@ -13,7 +13,7 @@
     "mock": false
   },
   "allowed_peers": [
-    "http://127.0.0.1:8794"
+    "http://127.0.0.1:7794"
   ],
   "peer_policy": {
     "mode": "closed"

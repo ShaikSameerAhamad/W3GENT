@@ -1,11 +1,11 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 
-// Plan 7: another agentic site (the fixture "repairs", 127.0.0.1:8806) calls W3GENT's network,
-// whose watch specialist starts a watch in W3GENT's own window. "repairs_other" (8807) is the same
+// Plan 7: another agentic site (the fixture "repairs", 127.0.0.1:7806) calls W3GENT's network,
+// whose watch specialist starts a watch in W3GENT's own window. "repairs_other" (7807) is the same
 // caller on an origin W3GENT doesn't list for start_watch.
-const SHOP = "http://127.0.0.1:8802";
-const REPAIRS = "http://127.0.0.1:8806";
-const OTHER = "http://127.0.0.1:8807";
+const SHOP = "http://127.0.0.1:7802";
+const REPAIRS = "http://127.0.0.1:7806";
+const OTHER = "http://127.0.0.1:7807";
 
 async function ask(page: Page, text: string) {
   const box = page.locator('[data-ns-slot="chat"]').getByPlaceholder(/Type a request/);
@@ -39,9 +39,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("another site's agent starts a W3GENT watch in W3GENT's window", async ({ page, context }) => {
-  const logBefore = ((await (await page.request.get("http://127.0.0.1:8789/log")).json()) as unknown[]).length;
+  const logBefore = ((await (await page.request.get("http://127.0.0.1:7789/log")).json()) as unknown[]).length;
   const { chat, popup } = await openWindow(page, context);
-  await expect(popup.getByTestId("start-watch")).toContainText("The assistant on 127.0.0.1:8806 asked W3GENT to watch this for you.");
+  await expect(popup.getByTestId("start-watch")).toContainText("The assistant on 127.0.0.1:7806 asked W3GENT to watch this for you.");
   await expect(popup.getByTestId("start-watch")).toContainText("Fixture shop: BAT-1 stock > 0");
   await expect(popup.getByTestId("start-watch")).toContainText("Now: stock is 0");
   await popup.getByRole("button", { name: "Start watch" }).click();
@@ -52,11 +52,11 @@ test("another site's agent starts a W3GENT watch in W3GENT's window", async ({ p
   // W3GENT's own app, in the same browser, has the watch with who asked.
   const w = await watches(page);
   expect(w.length).toBe(1);
-  expect(w[0].requestedBy).toBe("127.0.0.1:8806");
+  expect(w[0].requestedBy).toBe("127.0.0.1:7806");
   await page.goto("/app/watches");
-  await expect(page.getByText("Started from 127.0.0.1:8806")).toBeVisible();
+  await expect(page.getByText("Started from 127.0.0.1:7806")).toBeVisible();
   // Nothing of the visitor's W3GENT workspace reached the caller's model.
-  const log = ((await (await page.request.get("http://127.0.0.1:8789/log")).json()) as Array<{ headers: Record<string, string>; body: string }>).slice(logBefore);
+  const log = ((await (await page.request.get("http://127.0.0.1:7789/log")).json()) as Array<{ headers: Record<string, string>; body: string }>).slice(logBefore);
   const sent = JSON.stringify(log);
   for (const leak of ["w3g_ws", "ws_", "psb_", "x-workspace-secret", "stock.json"]) expect(sent.includes(leak), leak).toBe(false);
 });
@@ -117,14 +117,14 @@ test("a provider that declares nothing watchable is refused in W3GENT's own wind
 
 test("ticked, the watch tells the caller and the watcher can stop it", async ({ page, context }) => {
   const { chat, popup } = await openWindow(page, context);
-  const tick = popup.getByRole("checkbox", { name: "Also tell 127.0.0.1:8806 when it happens" });
+  const tick = popup.getByRole("checkbox", { name: "Also tell 127.0.0.1:7806 when it happens" });
   await expect(tick).not.toBeChecked();
   await tick.check();
   await popup.getByRole("button", { name: "Start watch" }).click();
   await popup.getByRole("button", { name: "Close" }).click();
   await expect(chat).toContainText(/\(wat_[0-9a-f]{12}\)/, { timeout: 30_000 });
   await page.goto("/app/watches");
-  await expect(page.getByText("127.0.0.1:8806 is told when this fires")).toBeVisible();
-  await page.getByRole("button", { name: "Stop telling 127.0.0.1:8806" }).click();
+  await expect(page.getByText("127.0.0.1:7806 is told when this fires")).toBeVisible();
+  await page.getByRole("button", { name: "Stop telling 127.0.0.1:7806" }).click();
   await expect(page.getByText("is told when this fires")).toHaveCount(0);
 });

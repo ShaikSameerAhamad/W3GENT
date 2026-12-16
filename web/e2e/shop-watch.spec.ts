@@ -1,13 +1,13 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { receiver, decrypt } from "./push";
 
-// Open 3: a watch on a WooCommerce shop that published no W3GENT file (fixture on 127.0.0.1:8809),
+// Open 3: a watch on a WooCommerce shop that published no W3GENT file (fixture on 127.0.0.1:7809),
 // from pasting the product page to the alert that sends the visitor to the shop's own page.
-const WOO = "http://127.0.0.1:8809";
+const WOO = "http://127.0.0.1:7809";
 const PAGE = WOO + "/product/mug/";
 const W3GENT = "http://localhost:4100";
-const PUSH = "http://127.0.0.1:8805";
-const CRON = "http://127.0.0.1:8788/__scheduled?cron=*+*+*+*+*";
+const PUSH = "http://127.0.0.1:7805";
+const CRON = "http://127.0.0.1:7788/__scheduled?cron=*+*+*+*+*";
 type Push = { path: string; body: string };
 const pushesOf = async (req: APIRequestContext): Promise<Push[]> => (await req.get(PUSH + "/__pushes")).json();
 // Makes the watch due now (resume sets due_at) and runs the every-minute Cron Trigger.
@@ -64,7 +64,7 @@ test("a shopper watches a price on a shop that declared nothing, and the alert s
   await expect(page.getByTestId("alert-evidence")).toContainText("Price at or below USD 12.00: it became USD 11.99", { timeout: 20_000 });
   await expect(page.getByTestId("shop-label")).toHaveText("Not declared by this shop");
   await expect(page.getByTestId("shop-receipt")).toHaveText("No receipt: you finish on the shop's page.");
-  await expect(page.getByTestId("shop-open")).toHaveText("Open on 127.0.0.1:8809");
+  await expect(page.getByTestId("shop-open")).toHaveText("Open on 127.0.0.1:7809");
   await expect(page.getByTestId("shop-open")).toHaveAttribute("href", PAGE);
   await expect(page.getByTestId("alert-recheck")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Continue at/ })).toHaveCount(0);
