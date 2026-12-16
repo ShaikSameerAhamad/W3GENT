@@ -16,6 +16,12 @@
     - Worker w3gent-api version c391fb45;
     - web on https://w3gent.vercel.app with `NEXT_PUBLIC_EXAMPLE_DASHBOARD` set (deployed from 6e9b767, which has the same files as the merge d6fd6a7; Vercel blocks GitHub's noreply merge author).
   - Checked live: all 13 app pages answer 200; old routes redirect with 308 and keep their query; `/api/example` serves VoltParts.
+  - Fixed after the deploy (16 Dec; not yet deployed):
+    - the My sites menu showed each site's icon, name and tick stacked and centred;
+    - Firefox: starting a wait hung on "Setting up…" when the notification prompt was ignored.
+  - Cross-browser check:
+    - live site: 12 pages in Chromium, Firefox and WebKit at 1440, 1024, 768, 390 and 360 px, all loading with no sideways scroll;
+    - local: the layout and accessibility checks pass in Chromium and Firefox at 1440, 1024, 768 and 375 px. WebKit can't run locally because the test server is plain http and W3GENT's workspace cookie is https-only.
   - Still the owner's: set categories (VoltParts → Shopping, Mendwell → Repair & services) in Health → Listing. Capability tags fill in at the next daily listing recheck.
   - No gate status changed.
 - Build/commit SHA: see `git log`

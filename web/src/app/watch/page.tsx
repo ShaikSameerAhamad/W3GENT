@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { parseWatchLink, type WatchLink } from "@/lib/agentic/watch-link.js";
-import { pushState, subscribe } from "@/lib/agentic/push-client.js";
+import { pushState, subscribeWithin } from "@/lib/agentic/push-client.js";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
 import PublicShell from "@/components/shell/PublicShell";
 
@@ -55,7 +55,7 @@ export default function WatchFromLink() {
     setError(null);
     // From the click, so the notification prompt comes from the visitor's gesture.
     let alertsOn = false;
-    if (state.offer && alertMe) alertsOn = (await subscribe({ win: window }).catch(() => ({ ok: false }))).ok === true;
+    if (state.offer && alertMe) alertsOn = (await subscribeWithin(8000, { win: window })).ok === true;
     else if (!state.offer) alertsOn = (await pushState(window).catch(() => "")) === "on";
     const r = await post("watches/external", state.body).catch(() => null);
     setBusy(false);

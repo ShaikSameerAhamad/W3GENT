@@ -75,9 +75,9 @@ async function check(page: Page, url: string, label: string) {
   }
 }
 
-for (const width of [1440, 375]) {
+for (const width of [1440, 1024, 768, 375]) {
   test.describe(`${width}px`, () => {
-    test.use({ viewport: { width, height: width === 375 ? 812 : 900 }, reducedMotion: "reduce" });
+    test.use({ viewport: { width, height: width === 375 ? 812 : width === 768 ? 1024 : 900 }, reducedMotion: "reduce" });
     test(`every page, empty, at ${width}px`, async ({ page }) => {
       test.setTimeout(180_000);
       await exampleOn(page);
@@ -95,7 +95,7 @@ for (const width of [1440, 375]) {
         if (await allow.isVisible()) await allow.click();
       }
       await start.click();
-      await page.waitForURL(/\/app\/waits\/wat_/);
+      await page.waitForURL(/\/app\/waits\/wat_/, { waitUntil: "commit" });
       const wait = new URL(page.url()).pathname;
       const site = ((await (await page.request.get("/api/sites")).json()).sites[0] as { id: string }).id;
       for (const url of [...PAGES, wait, `/app/s/${site}`, `/app/s/${site}/health`, `/app/s/${site}/actions`]) await check(page, url, `${width}-data`);

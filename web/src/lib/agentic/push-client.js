@@ -45,6 +45,12 @@ export async function subscribe({ win = globalThis, fetchImpl = (...a) => fetch(
   return { ok: true, id };
 }
 
+// The same, but never waits longer than `ms` for an answer: an ignored prompt (Firefox keeps it
+// pending) gives { ok: false, reason: "no_answer" }; the subscription still completes if they answer later.
+export function subscribeWithin(ms, opts) {
+  return Promise.race([subscribe(opts).catch(() => ({ ok: false, reason: "failed" })), new Promise((r) => setTimeout(() => r({ ok: false, reason: "no_answer" }), ms))]);
+}
+
 export async function unsubscribe({ win = globalThis, fetchImpl = (...a) => fetch(...a) } = {}) {
   let id = null;
   try {

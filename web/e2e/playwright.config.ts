@@ -10,7 +10,8 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: "http://localhost:4100",
-    browserName: "chromium",
+    // PW_BROWSER=firefox|webkit runs the same specs in another engine (cross-browser layout checks).
+    browserName: (process.env.PW_BROWSER as "chromium" | "firefox" | "webkit" | undefined) ?? "chromium",
     // The tutorial shows once per browser; every test but its own starts as having seen it.
     storageState: { cookies: [], origins: [{ origin: "http://localhost:4100", localStorage: [{ name: "w3gent-tour", value: "done" }] }] },
   },

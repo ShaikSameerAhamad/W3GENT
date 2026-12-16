@@ -99,3 +99,21 @@ test("pushState says off when the server no longer has the subscription", async 
   const gone = fakeFetch({ "GET /api/push/subscriptions": { ok: true, subscriptions: [] } });
   assert.equal(await pushState(win, { fetchImpl: gone.fetchImpl }), "off");
 });
+
+// Firefox: a permission prompt the person ignores leaves requestPermission pending for good.
+// Starting a wait must not hang on it.
+test("subscribeWithin gives up on an unanswered permission prompt", async () => {
+  const { subscribeWithin } = await import("../src/lib/agentic/push-client.js");
+  const win = { navigator: { serviceWorker: {} }, PushManager: function () {}, Notification: { permission: "default", requestPermission: () => new Promise(() => {}) } };
+  const t0 = Date.now();
+  const r = await subscribeWithin(50, { win, fetchImpl: async () => ({ ok: false, json: async () => null }) });
+  assert.deepEqual(r, { ok: false, reason: "no_answer" });
+  assert.ok(Date.now() - t0 < 1000);
+});
+
+test("starting a wait never awaits the notification prompt; the page bounds it", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (f) => readFileSync(new URL("../src/" + f, import.meta.url), "utf8");
+  assert.doesNotMatch(read("components/wait/SentenceBuilder.tsx"), /await subscribe\(/);
+  assert.doesNotMatch(read("app/watch/page.tsx"), /await subscribe\(/);
+});
