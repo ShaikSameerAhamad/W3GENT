@@ -18,7 +18,7 @@
   --color-line: rgba(255, 255, 255, 0.07);
   --color-ink: #f4efe6;
   --color-dim: #9aa0aa;
-  --color-faint: #6c727c;
+  --color-faint: #858b94;
   --color-ember: #e8592c;
   --color-good: #47c98e;
   --color-warn: #e5a93c;
@@ -490,7 +490,7 @@ html:has([data-app-header]) {
   .u-b { height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border-radius: 8px; font-size: 13.5px; font-weight: 500; background: var(--color-raised); border: 1px solid var(--color-line2); white-space: nowrap; color: var(--color-ink); transition: background-color 150ms, color 150ms; }
   .u-b:hover { background: #20242c; }
   .u-b:disabled { opacity: 0.55; cursor: not-allowed; }
-  .u-b[data-v="primary"] { background: var(--color-ember); border-color: var(--color-ember); color: #fff; }
+  .u-b[data-v="primary"] { background: var(--color-ember); border-color: var(--color-ember); color: #050608; font-weight: 600; }
   .u-b[data-v="primary"]:hover { background: #f0653a; }
   .u-b[data-v="ghost"] { background: none; border-color: transparent; color: var(--color-dim); }
   .u-b[data-v="ghost"]:hover { background: var(--color-hover); color: var(--color-ink); }

@@ -114,6 +114,7 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
     - a one-sentence watch bar (optional).
   - Track P: agentifying ordinary websites (the 20 Nov deferral stands).
 - [x] **W3GENT Events (added 4 Dec by the owner; designed and approved 9 Dec: `docs/superpowers/specs/2026-12-09-w3gent-events-design.md`, plan `docs/superpowers/plans/2026-12-09-w3gent-events.md`; built 9 Dec, deployed 11 Dec (#32), tools for chat apps (#36), poll reads at once (#37); proven live 12-14 Dec with ChatGPT (OAuth, list, poll) and a signed webhook delivery of a real admin stock change: `docs/evidence/plan-events/live-2026-12-12.md`).** Owner's choices: real builders, poll plus webhooks, API keys plus OAuth approved by the workspace, only subscribed feeds. Push waits. Serve MCP Events (`io.modelcontextprotocol/events`, SEP-3415, beta) from declared feeds, on the watch engine: `events/list` and `events/poll` without a login; webhook delivery (Standard Webhooks) with API keys; "new item" and "item changed" besides number conditions. It extends watches; it isn't a new engine.
+- [x] **SaaS refine (asked by the owner 15 Dec; design approved 15 Dec: `docs/superpowers/specs/2026-12-15-w3gent-saas-refine-design.md`, plan `docs/superpowers/plans/2026-12-15-w3gent-saas-refine.md`; built 15-16 Dec on branch `feat/saas-refine`, not yet merged or deployed; evidence `docs/evidence/plan-refine`).** Every app page rebuilt to the approved mockup with real data only: stable sidebar with My sites, Dashboard with a teaching empty state, Inbox and Receipts, Waits with one address box, Discover categories and tags, Compare with feed rows, Tour, Settings tabs, Docs search, read-only example of VoltParts' public dashboard, and owner-chosen listing categories. Feature map ticked row by row: `docs/mockups/2026-12-15-refine/feature-map.md`. Not built: "also tell <site>" from New wait (the Worker's in-app watch has no callback field). Owner steps at deploy: migration 0021, Worker before web, `NEXT_PUBLIC_EXAMPLE_DASHBOARD`, categories for VoltParts and Mendwell.
 - [ ] Plan 8 is stopped (owner, 4 Dec): no Plan 8 work until the owner restarts it. Research comes first (docs/research/). Its items stay listed.
 - [ ] Plan 8 Hardening and submission. Includes:
   - propose the `model_policy` format in the spec §7 discussion;
@@ -134,11 +135,11 @@ Sources: design §7.13 (`specs/2026-11-23-w3gent-design.md`), the roadmap, and t
 
 ## UI notes from the owner (4 Dec, noted for later: do not start until the owner says)
 
-- [ ] Ask agent, Agent activity tab: the agent card is white and its name cannot be read.
-- [ ] Ask agent header: use the W3GENT logo in place of the orange ball.
-- [ ] Ask agent chat: "New chat" is badly placed (below the message box).
-- [ ] Sites (the header's site dropdown): show each website's favicon in place of the coloured ball.
-- [ ] Easy step-by-step tutorial for new users, with a "Skip tutorial" option.
+- [x] Ask agent, Agent activity tab: the agent card is white and its name cannot be read. (fixed in the SaaS refine; `web/e2e/polish.spec.ts` "readable agent card")
+- [x] Ask agent header: use the W3GENT logo in place of the orange ball. (polish.spec "shows the logo")
+- [x] Ask agent chat: "New chat" is badly placed (below the message box). (polish.spec "New chat above the messages")
+- [x] Sites (the header's site dropdown): show each website's favicon in place of the coloured ball. (`SiteIcon`; polish.spec "one with an icon shows it")
+- [x] Easy step-by-step tutorial for new users, with a "Skip tutorial" option. (polish.spec "tutorial"; Replay in Help & docs, refine-pages)
 
 ## Deferred minor findings (fold into the plan that touches the same code; otherwise Plan 8)
 
@@ -182,15 +183,15 @@ O2 (final review, 2 Dec):
 - [ ] The owner pass doesn't count D1 queries against the per-invocation cap (it has its own invocation and caps of 6 sites and 3 pushes).
 
 O1 (final review, 2 Dec):
-- [ ] Health sections are in a fixed order, so a failing full test isn't on top.
+- [x] Health sections are in a fixed order, so a failing full test isn't on top. (fixed 16 Dec, refine Task 15: `fixFirst`; e2e refine-site "Health puts a failing section first")
 - [ ] Health's agent package section has no PackageCheck prefilled with the site.
-- [ ] Watches still shows "Loading…" instead of a skeleton.
+- [x] Watches still shows "Loading…" instead of a skeleton. (fixed 16 Dec, refine Task 12: Waits pages use shaped skeletons)
 - [ ] Actions & kit says "None yet" for shares while capabilities load.
 - [ ] MovedTo: `/app/list#x` becomes `…#listing#x`; the capabilities fallback is `/app?add=1`, which forces onboarding for someone with watches but no sites.
-- [ ] Settings' `querySelector(location.hash)` throws on a hash that isn't a valid selector.
+- [x] Settings' `querySelector(location.hash)` throws on a hash that isn't a valid selector. (fixed; refine Task 14 tabs by `?tab=`/#anchor; e2e refine-pages and o2 "hash that isn't a selector")
 - [ ] An unverified site's public dashboard can't be turned off in the UI (it shows paused; DELETE works).
 - [ ] `sites.js` comment says a daily recheck writes `files_check`; O2's daily recheck makes it true.
-- [ ] The phone More sheet has no Esc close or focus handling.
+- [x] The phone More sheet has no Esc close or focus handling. (fixed; e2e o2 and refine-shell "More closes with Esc", focus returns to More)
 - [ ] `SiteSwitcher` defines `Row` inside render.
 - [ ] Test gaps: runtime boot counted by nodes, not a boot spy; no UI e2e for the "couldn't reach" copy, the switcher group flip after inline verification, onboarding's 30 s timing, or the switcher and tab row at 375 px.
 

@@ -9,6 +9,7 @@ import DeveloperAccess from "@/components/app/DeveloperAccess";
 import Skeleton from "@/components/app/Skeleton";
 import { siteDisplayName } from "@/lib/app/site-name.js";
 import { Tabs } from "@/components/ui/Tabs";
+import { InstallOffer } from "@/components/shell/InstallSupport";
 import { PageHead } from "@/components/ui/Panel";
 
 const STATE_WORDS: Record<string, string> = {
@@ -273,7 +274,12 @@ export default function Settings() {
       </Section>
       ) : null}
 
-      {tab === "notifications" ? <Notifications /> : null}
+      {tab === "notifications" ? (
+        <>
+          <Notifications />
+          <InstallOffer className="ml-1" />
+        </>
+      ) : null}
 
       {tab === "developer-access" ? <DeveloperAccess /> : null}
 

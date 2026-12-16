@@ -31,3 +31,10 @@ test("alert and Waits links never send people to whichever site was opened last"
   assert.ok(act.includes("/app/s/${w.siteId}/actions"));
   for (const p of ["app/waits/page.tsx", "app/waits/new/page.tsx", "app/waits/[id]/page.tsx"]) assert.ok(!read(p).includes('href="/app/capabilities"'), p);
 });
+
+// Refine Task 16 (feature map): Install the app is offered in Settings → Notifications as well as the Inbox.
+test("Settings' Notifications tab offers Install W3GENT", () => {
+  const s = read("app/settings/page.tsx");
+  assert.ok(s.includes('import { InstallOffer } from "@/components/shell/InstallSupport"'));
+  assert.match(s, /tab === "notifications" \? \(\s*<>\s*<Notifications \/>\s*<InstallOffer/);
+});

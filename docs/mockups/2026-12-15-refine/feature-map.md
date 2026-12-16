@@ -51,3 +51,42 @@ Every feature found in the live app and the code (`web/src/app/app`, `web/src/co
 |---|---|
 | Workspace (id, created, counts, clear), AI model, Notifications (on/off, test, owner alerts), Developer access (API keys, connected apps, webhooks), Activity (chain, head, download audit, records), public agent files | **Settings** with tabs: Workspace, Notifications, AI model, Developer access, Activity record |
 | Help & docs (28 sections) | **Help & docs**: the same sections, grouped into 6 topics, with search |
+
+## Final mapping in the built app (16 Dec 2026)
+
+Each row was checked in the code on branch `feat/saas-refine` and, where marked, by a Playwright test. ✓ = in place; ◐ = in place with a recorded difference; ✗ = not built (reason given).
+
+| Feature | Where it lives now | Proof | |
+|---|---|---|---|
+| Site switcher, Add your site | Sidebar **My sites** menu (`MySites`) | refine-shell, workspace-shell | ✓ |
+| Search or ask (Ctrl K) | Top bar, `CommandPalette` | workspace-shell | ✓ |
+| Agent files (7 links) | Top bar; phone **More** sheet | header | ✓ |
+| Bell → Inbox, unread badge | Top bar link "Alerts", sidebar badge | o2, refine-inbox | ✓ |
+| Ask agent drawer (Chat, activity, AI model, Chat can ask, New chat) | `AskPanel` | polish, workspace-shell | ✓ |
+| Tutorial, Replay the tutorial | `Tutorial`; Help & docs button | polish, refine-pages | ✓ |
+| Get started card (hideable, tour done) | Dashboard | refine-dashboard, trip | ✓ |
+| Install the app | Inbox (`InstallOffer`) and Settings → Notifications | o2 | ✓ |
+| Dashboard (needs you, counts, waits, receipts, sites, activity, since your last visit) | `/app` (`Dashboard`, `EmptyDashboard`) | refine-dashboard | ✓ |
+| New wait: the picks, any site's feed, WooCommerce form | `/app/waits/new` (one **Product or site** box, Try chips, `SentenceBuilder`, `ShopWatchComposer`) | wait, shop-watch, watches | ✓ |
+| Waits list | `/app/waits` with Running, Paused, Stopped | watches, shop-watch | ◐ "Done" tab: the list API has no done state; a finished wait shows Done on its own page |
+| Wait detail (progress, recheck, reserve, Mendwell follow-up, every field, pause, delete, alert history, Drift note) | `/app/waits/:id` | wait, watches, shop-watch | ✓ |
+| Alert page (act, cancel, evidence, two-site steps) | `/app/waits/:id/alert/:eid` | watches, o4, shop-watch | ✓ |
+| Two-site waits | New wait **Part and slot together**; Compare's pair check | wait (to consent; Worker tests for pairs) | ◐ no local repair fixture for a full browser run |
+| "Also tell <site>" from New wait | — | — | ✗ the Worker's in-app `POST /watches` has no callback field; watches started from another site's window still tell it (called-by) |
+| Started from / told when this fires, Stop telling | Waits row ("started from"), wait detail card | called-by, watches | ✓ |
+| Inbox (All, Needs you, Alerts, Receipts, Not now, Mark all seen) | `/app/inbox` | refine-inbox, o2 | ✓ |
+| Receipts (provider check, check all, export, evidence, sources) | `/app/receipts` | refine-inbox, o2 | ✓ |
+| Discover (address import with consent, package check, open index filters, shuffle, how it works, index.json, NANDA search) | `/app/discover` | discover | ✓ |
+| Discover categories and tags, pairing banner | `OpenIndex` chips, Uncategorised count, tags from declared action names | discover | ✓ |
+| Trust card, connections | Site Health (`TrustCard`, `ConnectionPanel`) | discover | ✓ |
+| Compare (question, answers with timing, pair check, feed rows) | `/app/compare` | compare, discover | ✓ |
+| Guided tour (6 steps) | `/app/tour` | trip | ✓ |
+| Add your site (files check, ownership, try one) | `/app/add-site` (`Onboarding`) | foundation, discover | ✓ |
+| Site Overview, Who's waiting, Callers, Actions & kit, Health | `/app/s/:id/…` | o2, o3, o5, discover, workspace-shell | ✓ |
+| Health: failing section first; listing category | Health (`fixFirst`, `ListingPanel`) | refine-site, discover | ✓ |
+| Read-only example (Overview, Who's waiting, Health) | `/app/example…`, labelled Example · read-only | refine-site, refine-dashboard | ✓ |
+| Owner push alerts | Settings → Notifications | o2 | ✓ |
+| Public dashboard `/d/…`, embed `/e/…` | Unchanged | o2, reuse | ✓ |
+| Settings tabs | `/app/settings?tab=…` (old #anchors still work) | refine-pages, o2, events | ✓ |
+| Help & docs with search | `/app/docs` (`DocsSearch`) | refine-pages | ◐ sections kept in their topic order; no new group headings |
+| Old routes | Permanent redirects keeping query and hash | refine-routes, workspace-shell | ✓ |

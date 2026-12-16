@@ -48,6 +48,8 @@ export default function Docs() {
           <li>Listings are rechecked daily. A site whose code is gone is hidden at once; one whose files fail twice in a row is hidden until they pass again.</li>
           <li>The whole index is public at <a href="/index.json" className="font-mono text-ember-ink underline underline-offset-4">/index.json</a> under CC0: anyone may copy, filter or rank it their own way. The order of entries in that file has no meaning. A directory entry&apos;s network URL marked <span className="font-mono">networkUrlGuessed</span> comes from the directory&apos;s link, not from the site.</li>
           <li>There is no paid placement, ever.</li>
+          <li id="categories">A listed site&apos;s category (Shopping, Repair &amp; services, Travel, Health, Finance, Legal, Security, Developer tools, Other) is chosen by its verified owner in Health → Open index listing. W3GENT never guesses one; sites without one are counted as Uncategorised.</li>
+          <li id="tags">The tags on a listed site (at most six) are the names of the actions it declares in its own <span className="font-mono">w3gent.json</span>, read by W3GENT&apos;s server when it lists the site. They never come from descriptions or from W3GENT.</li>
         </ul>
       </section>
       <section id="signed-index" className="space-y-2">
