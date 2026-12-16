@@ -51,6 +51,12 @@ function Section({ id, title, state, summary, open, testid, children }: { id: st
   );
 }
 
+// Sections that need fixing come first, in the page itself (not only visually); the rest keep their order.
+function fixFirst(els: (React.ReactElement<{ state: State }> | null)[]) {
+  const list = els.filter((e): e is React.ReactElement<{ state: State }> => e !== null);
+  return [...list.filter((e) => e.props.state === "fix"), ...list.filter((e) => e.props.state !== "fix")];
+}
+
 export default function SiteHealth() {
   const { detail, caps, packages, nanda, fileCheck, checkFiles, live, runTest, verifyBusy, verifyError, load, remove, ask, workspaceSites } = useSite();
   const { review, dialog: changeDialog } = useChangeReview();
@@ -103,7 +109,8 @@ export default function SiteHealth() {
 
       <KitDrift siteId={detail.site.id} />
 
-      <Section id="checks" title="Files other sites read" state={h.status === "healthy" ? "good" : h.status === "fix" ? "fix" : "idle"} summary={h.status === "unchecked" ? "Not checked yet" : `${h.passed} of ${h.total} pass`} open={h.status !== "healthy"}>
+      {fixFirst([
+      <Section key="checks" id="checks" title="Files other sites read" state={h.status === "healthy" ? "good" : h.status === "fix" ? "fix" : "idle"} summary={h.status === "unchecked" ? "Not checked yet" : `${h.passed} of ${h.total} pass`} open={h.status !== "healthy"}>
         <ul className="divide-y divide-line">
           {checks.map((c) => (
             <li key={c.id} className="flex gap-3 py-2.5">
@@ -122,9 +129,9 @@ export default function SiteHealth() {
         <button type="button" className="ws-ghost" disabled={fileCheck.busy} onClick={() => void checkFiles()}>
           {fileCheck.busy ? "Checking…" : "Check again"}
         </button>
-      </Section>
+      </Section>,
 
-      <Section id="verify" title="Ownership" state={verified ? "good" : "idle"} summary={verified ? "Verified" : "Not verified"} open={!verified} testid="owner-badge">
+      <Section key="verify" id="verify" title="Ownership" state={verified ? "good" : "idle"} summary={verified ? "Verified" : "Not verified"} open={!verified} testid="owner-badge">
         {verified ? (
           <>
             <p className="text-dim">You proved you run this site{verification?.verifiedAt ? ` on ${new Date(verification.verifiedAt).toLocaleDateString()}` : ""}. Keep the file published: W3GENT reads it again when you check, every day while the site is listed, and before its public dashboard calls it verified.</p>
@@ -136,13 +143,13 @@ export default function SiteHealth() {
           // Inside the Ownership section, which already carries the #verify anchor.
           <VerifyCard anchor={false} />
         )}
-      </Section>
+      </Section>,
 
-      <Section id="listing" title="Open index listing" state={listed ? "good" : "idle"} summary={listed ? "Listed" : "Not listed"} open={false}>
+      <Section key="listing" id="listing" title="Open index listing" state={listed ? "good" : "idle"} summary={listed ? "Listed" : "Not listed"} open={false}>
         <ListingPanel siteId={site.id} listing={detail.listing} verified={verified} onChanged={() => void load()} />
-      </Section>
+      </Section>,
 
-      <Section id="package" title="Trust card and agent package" state={packages.some((p) => p.origin === site.origin && p.status === "verified") ? "good" : "idle"} summary={packages.find((p) => p.origin === site.origin)?.status ?? "No package checked"} open={false}>
+      <Section key="package" id="package" title="Trust card and agent package" state={packages.some((p) => p.origin === site.origin && p.status === "verified") ? "good" : "idle"} summary={packages.find((p) => p.origin === site.origin)?.status ?? "No package checked"} open={false}>
         <TrustCard
           snapshot={site.snapshot}
           verification={verification}
@@ -154,9 +161,9 @@ export default function SiteHealth() {
           reuseDeclaration={declarationStatus(caps ?? [])}
         />
         {verifyError ? <p role="alert" className="text-warn">{verifyError}</p> : null}
-      </Section>
+      </Section>,
 
-      <Section id="network" title="Network and the full test" state={latest ? (latest.outcome === "passed" ? "good" : "fix") : "idle"} summary={latest ? `Last test ${latest.outcome}` : "Never tested"} open={!latest || latest.outcome !== "passed"}>
+      <Section key="network" id="network" title="Network and the full test" state={latest ? (latest.outcome === "passed" ? "good" : "fix") : "idle"} summary={latest ? `Last test ${latest.outcome}` : "Never tested"} open={!latest || latest.outcome !== "passed"}>
         <div className="space-y-2">
           <p className="text-dim">Runs this site&apos;s agents once in your browser with a short question, on your active AI model. W3GENT asks before contacting each site involved.</p>
           <p className="text-xs text-faint">
@@ -234,9 +241,9 @@ export default function SiteHealth() {
             </ul>
           </div>
         ) : null}
-      </Section>
+      </Section>,
 
-      <Section id="files" title="Files, connections and changes" state="idle" summary={`Read ${new Date(site.fetchedAt).toLocaleDateString()}`} open={false}>
+      <Section key="files" id="files" title="Files, connections and changes" state="idle" summary={`Read ${new Date(site.fetchedAt).toLocaleDateString()}`} open={false}>
         <dl className="grid gap-3 text-xs sm:grid-cols-2">
           <div>
             <dt className="text-faint">Network URL</dt>
@@ -262,13 +269,14 @@ export default function SiteHealth() {
           {reread ? <span role="status" className="text-xs text-dim">{reread}</span> : null}
         </div>
         <ConnectionPanel site={site} sites={workspaceSites} connections={connections} onChanged={() => void load()} />
-      </Section>
+      </Section>,
 
-      {verified ? (
-        <Section id="dashboard" title="Public dashboard" state={detail.dashboard?.on ? "good" : "idle"} summary={detail.dashboard?.on ? "On" : "Off"} open={false}>
+      verified ? (
+        <Section key="dashboard" id="dashboard" title="Public dashboard" state={detail.dashboard?.on ? "good" : "idle"} summary={detail.dashboard?.on ? "On" : "Off"} open={false}>
           <DashboardToggle />
         </Section>
-      ) : null}
+      ) : null,
+      ])}
 
       <div className="px-1 pt-2">
         <button type="button" onClick={() => setConfirmRemove(true)} className="text-sm text-faint hover:text-ink">

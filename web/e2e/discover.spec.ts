@@ -384,6 +384,11 @@ test("a business lists its site after proving ownership", async ({ page }) => {
   expect(listed.length).toBe(1);
   expect(listed[0].sources).toEqual(["listed"]);
   expect(listed[0].ownerVerified).toBe(true);
+  // The owner chooses the category Discover's chips use; W3GENT never guesses one.
+  await page.getByLabel("Category in Discover").selectOption("Repair & services");
+  await expect(page.getByRole("status").filter({ hasText: "Saved: Repair & services." })).toBeVisible();
+  const categorised = (await (await page.request.get("/api/index")).json()).entries.find((e: { url: string }) => e.url === "http://127.0.0.1:7801");
+  expect(categorised.category).toBe("Repair & services");
   await page.getByRole("button", { name: "Unlist" }).click();
   await expect(page.getByTestId("listing-status")).toHaveText("Not listed");
   const after = (await (await page.request.get("/api/index")).json()).entries.filter((e: { url: string }) => e.url === "http://127.0.0.1:7801");

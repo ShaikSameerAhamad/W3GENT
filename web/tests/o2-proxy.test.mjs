@@ -107,3 +107,11 @@ test("owner alerts per site are a PATCH with the workspace", async () => {
   await expectWorkspaceRoutes([["PATCH", `sites/${SITE}/owner-alerts`]]);
   await expectRefused([["POST", `sites/${SITE}/owner-alerts`], ["PATCH", "sites/site_x/owner-alerts"]]);
 });
+
+// Refine Task 15 (found in e2e): an allowlisted PUT is useless unless the route handler exports PUT.
+test("the API route handler answers every method the allowlist names", async () => {
+  const { readFileSync } = await import("node:fs");
+  const route = readFileSync(new URL("../src/app/api/[...route]/route.ts", import.meta.url), "utf8");
+  const backend = readFileSync(new URL("../src/server/backend.js", import.meta.url), "utf8");
+  for (const m of new Set([...backend.matchAll(/method: "([A-Z]+)"/g)].map((x) => x[1]))) assert.match(route, new RegExp(`export const ${m} = handle;`), m);
+});
