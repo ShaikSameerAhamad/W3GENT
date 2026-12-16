@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useConsent } from "@/components/app/useConsent";
 import { apiJson } from "@/components/app/reuse";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
@@ -15,7 +15,7 @@ const hostOf = (raw: string) => {
 
 // "Agent packages (WebAgentica)": paste a site or package address; W3GENT's server reads it after
 // the visitor allows it, verifies each package and keeps the result in this workspace.
-export default function PackageCheck() {
+export default function PackageCheck({ request }: { request?: { url: string; n: number } | null } = {}) {
   const { ask, dialog } = useConsent();
   const [address, setAddress] = useState("");
   const [checks, setChecks] = useState<Check[]>([]);
@@ -29,11 +29,24 @@ export default function PackageCheck() {
     void load();
   }, [load]);
 
+  const box = useRef<HTMLElement>(null);
   const run = async (e: React.FormEvent) => {
     e.preventDefault();
-    const host = hostOf(address.trim());
+    await check(address);
+  };
+  // A package link pasted in Discover's main box is checked here, after the same consent.
+  useEffect(() => {
+    if (!request) return;
+    setAddress(request.url);
+    box.current?.scrollIntoView({ block: "center" });
+    void check(request.url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request?.n]);
+  const check = async (raw: string) => {
+    const address = raw.trim();
+    const host = hostOf(address);
     if (!host) return setNote(reasonSentence("invalid_url"));
-    const origin = new URL(address.trim()).origin;
+    const origin = new URL(address).origin;
     setNote(null);
     if (!(await ask(origin, `W3GENT's server reads ${host}'s home page and its agent package. Nothing is installed or run.`))) return setNote("Nothing was checked.");
     setBusy(true);
@@ -44,10 +57,10 @@ export default function PackageCheck() {
   };
 
   return (
-    <section data-testid="package-check" className="space-y-3 rounded-lg border border-divider bg-surface p-4">
+    <section ref={box} data-testid="package-check" className="u-pn u-pad space-y-3">
       {dialog}
       <h2 className="text-sm font-semibold">Agent packages (WebAgentica)</h2>
-      <p className="text-xs text-muted">
+      <p className="text-xs text-faint">
         Some sites publish a signed agent package (<span className="font-mono">agent.pkg</span>) that you run in a WebAgentica browser with your own model. W3GENT finds it and checks who signed it and what it asks for. It never runs it.{" "}
         <a href="/app/docs#interop" className="underline">
           About WebAgentica
@@ -56,9 +69,9 @@ export default function PackageCheck() {
       <form className="flex flex-wrap gap-2" onSubmit={(e) => void run(e)}>
         <label className="min-w-0 flex-1">
           <span className="sr-only">Site or package address</span>
-          <input aria-label="Site or package address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="https://site.example" className="w-full rounded-md border border-divider bg-charcoal px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-vermilion" />
+          <input aria-label="Site or package address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="https://site.example" className="u-in" />
         </label>
-        <button type="submit" disabled={busy || !address.trim()} className="rounded-md border border-divider px-4 py-2 text-sm hover:border-vermilion disabled:opacity-50">
+        <button type="submit" disabled={busy || !address.trim()} className="u-b">
           {busy ? "Checking…" : "Check for agent packages"}
         </button>
       </form>

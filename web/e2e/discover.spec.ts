@@ -347,14 +347,14 @@ test("the open index is shuffled per visitor and filters keep its order", async 
   await page.getByRole("button", { name: "Shuffle again" }).click();
   expect(await page.evaluate(() => localStorage.getItem("w3g_order_seed_v1"))).not.toBe(seedBefore);
   const shuffled = await order();
-  await page.getByLabel("Show").selectOption("listed");
+  await page.getByLabel("Sources").selectOption("listed");
   await expect(page.getByTestId("index-entry")).toHaveCount(3);
   expect(await order()).toEqual(shuffled.filter((u) => ["https://index0.example", "https://index2.example", "https://index4.example"].includes(u!)));
   const two = page.locator('[data-url="https://index2.example"]');
   await expect(two).toContainText("Listed by its verified owner (25 Nov 2026)");
   await expect(two).toContainText("Files checked by W3GENT's server (25 Nov 2026)");
   await expect(two).toContainText("Also in NANDA Index (domain verified)");
-  await page.getByLabel("Show").selectOption("all");
+  await page.getByLabel("Sources").selectOption("all");
   await expect(page.locator('[data-url="https://index1.example"]')).toContainText("In the official directory");
 });
 
@@ -397,21 +397,22 @@ test("compare asks two sites and shows both answers; a declined one is marked", 
   // Approvals are remembered per origin for the session; start this run fresh so each one is asked.
   await page.evaluate(() => sessionStorage.removeItem("w3g_consent_v1"));
   await page.goto("/app/compare");
-  await page.getByRole("checkbox", { name: /fixture_good/ }).check();
-  await page.getByRole("checkbox", { name: /fixture_nested/ }).check();
+  // The first two sites are chosen to start with.
+  await expect(page.getByRole("group", { name: "Sites to compare" })).toContainText("fixture_good");
   await page.getByLabel("Your question").fill("What can you help with?");
   await page.getByRole("button", { name: "Compare", exact: true }).click();
+  // Each site is asked about in turn: allow the good one, decline the nested one.
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("http://127.0.0.1:7790");
-  await expect(dialog).toContainText("ask its agents your question in your browser");
-  await dialog.getByRole("button", { name: "Allow", exact: true }).click();
-  await expect(page.getByRole("dialog")).toContainText("http://127.0.0.1:7798", { timeout: 75_000 });
-  await page.getByRole("dialog").getByRole("button", { name: "Don't allow", exact: true }).click();
+  for (let i = 0; i < 2; i++) {
+    await expect(dialog).toContainText("ask its agents your question in your browser", { timeout: 75_000 });
+    const good = (await dialog.textContent())!.includes("http://127.0.0.1:7790");
+    await dialog.getByRole("button", { name: good ? "Allow" : "Don't allow", exact: true }).click();
+    await expect(dialog.filter({ hasText: good ? "http://127.0.0.1:7790" : "http://127.0.0.1:7798" })).toHaveCount(0);
+  }
   const answers = page.getByTestId("compare-answer");
   await expect(answers).toHaveCount(2);
-  await expect(answers.nth(0)).toContainText("Fixture site reply.");
-  await expect(answers.nth(0)).toContainText("Answer from fixture_good's own agents, run in your browser");
-  await expect(answers.nth(1)).toContainText("You chose not to contact it.");
+  await expect(answers.filter({ hasText: "Fixture site reply." })).toContainText("Answer from fixture_good's own agents, run in your browser", { timeout: 75_000 });
+  await expect(answers.filter({ hasText: "You chose not to contact it." })).toHaveCount(1);
   const kinds = (await (await page.request.get("/api/activity")).json()).items.map((i: { kind: string }) => i.kind);
   expect(kinds).toContain("compare.run");
 });
@@ -435,4 +436,71 @@ test("the site page shows the at-most line before Run live test", async ({ page 
   await openImported(page);
   await goHealth(page);
   await expect(page.getByTestId("limits-line")).toHaveText("At most 24 agent calls, 4 partner calls (1 per partner site) and 90 seconds per message, the pinned runtime's limits.");
+});
+
+// Refine Task 13: categories the owner chose, tags from declared action names, and the pairing banner.
+const SHOP_EX = "http://127.0.0.1:7802";
+const REPAIR_EX = "http://127.0.0.1:7806";
+const tagged = (name: string, url: string, listed: boolean, category: string | null, capabilities: string[] = []) => ({ ...indexEntry(9, listed), name, url, networkUrls: [url + "/net"], category, capabilities, nanda: { listed: false, domainVerified: false } });
+const taggedIndex = {
+  ...stubIndex,
+  entries: [
+    tagged("Volt shop", SHOP_EX, true, "Shopping", ["Check stock", "Reserve item"]),
+    tagged("Mend repairs", REPAIR_EX, true, "Repair & services", ["Book slot"]),
+    tagged("Directory only", "https://dironly.example", false, null),
+    tagged("Listed, no category", "https://nocat.example", true, null, ["Get price"]),
+  ],
+};
+
+test("category chips filter the index, uncategorised are counted, and tags come from the index", async ({ page }) => {
+  await page.route("**/api/index", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(taggedIndex) }));
+  await page.goto("/app/discover");
+  await expect(page.getByTestId("index-entry")).toHaveCount(4);
+  const chips = page.getByRole("group", { name: "Category" }).getByRole("button");
+  await expect(chips).toHaveText(["All", "Shopping", "Repair & services"]);
+  await expect(page.getByTestId("uncategorised")).toHaveText("Uncategorised 2");
+  await expect(page.locator(`[data-url="${SHOP_EX}"]`).getByTestId("capability-tags").getByRole("listitem")).toHaveText(["Check stock", "Reserve item"]);
+  await expect(page.locator('[data-url="https://dironly.example"]').getByTestId("capability-tags")).toHaveCount(0);
+  await chips.filter({ hasText: "Shopping" }).click();
+  await expect(page.getByTestId("index-entry")).toHaveCount(1);
+  await expect(page.getByTestId("index-entry")).toHaveAttribute("data-url", SHOP_EX);
+  // Typing words filters by name and tags too.
+  await chips.filter({ hasText: "All" }).click();
+  await page.getByLabel("Search sites, or paste a site address").fill("book slot");
+  await expect(page.getByTestId("index-entry")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Import", exact: true })).toHaveCount(0);
+});
+
+test("the pairing banner shows only when both example sites are listed", async ({ page }) => {
+  let body = taggedIndex;
+  await page.route("**/api/index", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }));
+  await page.goto("/app/discover");
+  await expect(page.getByTestId("pairing-banner")).toBeVisible();
+  await expect(page.getByTestId("pairing-banner").getByRole("link", { name: "Take the guided tour" })).toHaveAttribute("href", "/app/tour");
+  body = { ...taggedIndex, entries: taggedIndex.entries.filter((e) => e.url !== REPAIR_EX) };
+  await page.reload();
+  await expect(page.getByTestId("index-entry")).toHaveCount(3);
+  await expect(page.getByTestId("pairing-banner")).toHaveCount(0);
+});
+
+test("a pasted package link offers the package check instead of Import", async ({ page }) => {
+  await page.goto("/app/discover");
+  const box = page.getByLabel("Search sites, or paste a site address");
+  await box.fill(GOOD);
+  await expect(page.getByRole("button", { name: "Import", exact: true })).toBeVisible();
+  await box.fill("http://127.0.0.1:7790/agent.pkg");
+  await expect(page.getByRole("button", { name: "Import", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Check this package" }).click();
+  await expect(page.getByLabel("Site or package address")).toHaveValue("http://127.0.0.1:7790/agent.pkg");
+  await expect(page.getByRole("dialog")).toContainText("http://127.0.0.1:7790");
+});
+
+test("Discover's index error says so and Retry reloads it", async ({ page }) => {
+  let fail = true;
+  await page.route("**/api/index", (r) => (fail ? r.fulfill({ status: 500, body: "{}" }) : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(taggedIndex) })));
+  await page.goto("/app/discover");
+  await expect(page.getByRole("alert").filter({ hasText: "couldn't be loaded" })).toBeVisible();
+  fail = false;
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByTestId("index-entry")).toHaveCount(4);
 });

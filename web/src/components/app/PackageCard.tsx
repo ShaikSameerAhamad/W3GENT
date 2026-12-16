@@ -37,15 +37,15 @@ export default function PackageCard({ check: c, onDelete }: { check: PackageChec
   const s = c.summary;
   const permissions = s ? [...s.permissions].sort((a, b) => Number(b.required) - Number(a.required)) : [];
   return (
-    <section data-testid="package-card" className="space-y-3 rounded-lg border border-divider bg-surface p-4 text-xs">
+    <section data-testid="package-card" className="u-pn u-pad space-y-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">{s?.name ? `${s.name} ${s.version ?? ""}`.trim() : c.packageUrl}</h3>
-        <span className={c.status === "verified" ? "font-medium text-vermilion" : "text-muted"}>{STATUS[c.status]}</span>
+        <span className={c.status === "verified" ? "font-medium text-good" : "text-faint"}>{STATUS[c.status]}</span>
       </div>
-      <p className="break-all text-muted">{c.packageUrl}</p>
+      <p className="break-all text-faint">{c.packageUrl}</p>
       {c.reason ? <p>{reasonSentence(c.reason)}</p> : null}
       {s?.publisher?.name ? <p>{s.publisher.name} (as the package says)</p> : null}
-      {s?.description ? <p className="text-muted">{s.description}</p> : null}
+      {s?.description ? <p className="text-faint">{s.description}</p> : null}
       {c.status === "verified" && c.signerFingerprint ? (
         <p>
           Signed by key <span className="font-mono">{c.signerFingerprint.slice(0, 19)}…</span> The signature proves who signed these exact files, not that the publisher is who it says or that the agent is safe. Pin this key in your agent browser only if you trust the publisher.
@@ -60,11 +60,11 @@ export default function PackageCard({ check: c, onDelete }: { check: PackageChec
               {permissions.map((p) => (
                 <li key={p.id ?? ""}>
                   <span className="font-mono">{p.id}</span> · {p.kind} {p.required ? "(required)" : "(optional)"}
-                  {p.resources.length ? <span className="text-muted"> · {p.resources.join(", ")}</span> : null}
+                  {p.resources.length ? <span className="text-faint"> · {p.resources.join(", ")}</span> : null}
                 </li>
               ))}
             </ul>
-            {s.truncated.permissions ? <p className="text-muted">Only the first 50 are shown.</p> : null}
+            {s.truncated.permissions ? <p className="text-faint">Only the first 50 are shown.</p> : null}
           </div>
           <div data-testid="package-tools">
             <h4 className="font-semibold">Tools</h4>
@@ -72,7 +72,7 @@ export default function PackageCard({ check: c, onDelete }: { check: PackageChec
               {s.tools.map((t) => (
                 <li key={t.id ?? ""}>
                   <span className="font-mono">{t.id}</span> · {t.sideEffects === "write" ? "changes something" : "reads"}
-                  {t.domains.length ? <span className="text-muted"> · connects to {t.domains.join(", ")}</span> : null}
+                  {t.domains.length ? <span className="text-faint"> · connects to {t.domains.join(", ")}</span> : null}
                 </li>
               ))}
             </ul>
@@ -84,7 +84,7 @@ export default function PackageCard({ check: c, onDelete }: { check: PackageChec
                 {n(s.budget.hardTokens)} tokens, {n(s.budget.maxRemoteCalls)} remote calls, {n(s.budget.maxParallelWorkers)} parallel workers
               </p>
             ) : (
-              <p className="text-muted">No budget declared.</p>
+              <p className="text-faint">No budget declared.</p>
             )}
           </div>
           <div>
@@ -94,7 +94,7 @@ export default function PackageCard({ check: c, onDelete }: { check: PackageChec
         </div>
       ) : null}
       {c.digest ? (
-        <p className="break-all text-muted">
+        <p className="break-all text-faint">
           Digest <span className="font-mono">{c.digest}</span>
           {c.archiveSha256 ? (
             <>
@@ -103,7 +103,7 @@ export default function PackageCard({ check: c, onDelete }: { check: PackageChec
           ) : null}
         </p>
       ) : null}
-      <p className="text-muted">W3GENT doesn&apos;t run packages. Open it in a WebAgentica browser to run it with your own model. Checked {new Date(c.checkedAt).toLocaleString()}.</p>
+      <p className="text-faint">W3GENT doesn&apos;t run packages. Open it in a WebAgentica browser to run it with your own model. Checked {new Date(c.checkedAt).toLocaleString()}.</p>
       {onDelete ? (
         <button type="button" onClick={onDelete} className="rounded-md border border-divider px-3 py-1 hover:border-vermilion">
           Delete

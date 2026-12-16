@@ -6,6 +6,8 @@ import type { ExampleSite } from "@/lib/app/example.js";
 export type ShellSite = { id: string; networkName: string; networkUrl: string; origin: string; verified: boolean; snapshot?: { description?: string; brand?: string | null } };
 export type SitesView = {
   sites: ShellSite[] | null;
+  /** The last read of the sites failed (sites is then [] so the shell still works). */
+  failed: boolean;
   yours: ShellSite[];
   following: ShellSite[];
   lastSiteId: string | null;
@@ -22,12 +24,14 @@ export const SitesContext = createContext<SitesView | null>(null);
 // workspace verified and the ones it follows. The last opened site lives in this browser only.
 export function useSitesState(): SitesView {
   const [sites, setSites] = useState<ShellSite[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [lastSiteId, setLastSiteId] = useState<string | null>(null);
   const [example, setExample] = useState<ExampleSite | null | undefined>(undefined);
   const reload = useCallback(async () => {
     await ensureWorkspace();
     const r = await fetch("/api/sites", { cache: "no-store" }).catch(() => null);
     const d = r?.ok ? await r.json().catch(() => null) : null;
+    setFailed(!Array.isArray(d?.sites));
     setSites(Array.isArray(d?.sites) ? d.sites : []);
   }, []);
   useEffect(() => {
@@ -47,7 +51,7 @@ export function useSitesState(): SitesView {
     } catch {}
   }, []);
   const list = sites ?? [];
-  return { sites, yours: list.filter((s) => s.verified), following: list.filter((s) => !s.verified), lastSiteId, setLastSite, reload, example };
+  return { sites, failed, yours: list.filter((s) => s.verified), following: list.filter((s) => !s.verified), lastSiteId, setLastSite, reload, example };
 }
 
 export function useSites(): SitesView {
