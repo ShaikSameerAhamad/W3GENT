@@ -12,7 +12,7 @@ export function classifyError(err) {
   const msg = String(err?.message ?? err ?? "");
   if (/allowed_peers|Policy:/.test(msg)) return "policy_refused";
   if (/cycle/i.test(msg)) return "cycle";
-  if (/max(imum)? steps|step limit|budget/i.test(msg)) return "over_budget";
+  if (/max(imum)? steps|step limit|budget|used all \d+ of its steps/i.test(msg)) return "over_budget";
   if (/No published network named/.test(msg)) return "network_not_found";
   if (/manifest fetch 404/.test(msg)) return "manifest_not_found";
   if (err instanceof TypeError || /Failed to fetch|NetworkError|Load failed/.test(msg)) return "blocked_by_cors";
@@ -78,7 +78,9 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
       engine.runtimeAllowedPeers.add(new URL(networkUrl).origin);
       const session = await engine.resolveRemote(networkUrl, [], null);
       const probe = { [PRIVATE_PROBE_KEY]: crypto.randomUUID() };
-      return { result: await session.invoke({ user_message: { text: question }, sly_data: probe }) };
+      const answer = await session.invoke({ user_message: { text: question }, sly_data: probe });
+      // Runtime 295c757 wraps the reply as { result: { text }, slyData }; older ones returned it bare.
+      return { result: answer && typeof answer === "object" && "slyData" in answer && answer.result ? answer.result : answer };
     })();
     const outcome = await Promise.race([run, deadline]);
     if (outcome.timeout) return finish("failed", "timeout");

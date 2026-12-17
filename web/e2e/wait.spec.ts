@@ -57,7 +57,7 @@ test("a new visitor goes from the first screen to a receipt", async ({ page, con
 test("on a phone nothing scrolls sideways, and a site with no shared data is said plainly", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/app/waits/new");
-  await expect(page.getByTestId("try-part")).toBeVisible();
+  await expect(page.getByTestId("try-part").filter({ visible: true })).toBeVisible();
   await noSidewaysScroll(page);
   await page.getByLabel("Product or site").fill("http://127.0.0.1:7790");
   await page.getByRole("button", { name: "Look" }).click();

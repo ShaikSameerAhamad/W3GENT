@@ -3,6 +3,7 @@
 // With STAGE1_CHECK=<path to agentic-web's conformance/check_site.mjs> it also runs the official check.
 import { test, expect } from "@playwright/test";
 import { spawnSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
 
 test("the home address opens the app, and the landing page lives at /about", async ({ page, request }) => {
   const r = await request.get("/", { maxRedirects: 0 });
@@ -43,10 +44,11 @@ test.describe("first visit", () => {
   });
 });
 
-test("the official Stage 1 check passes on the home address", async ({ baseURL }) => {
+test("the official Stage 1 check passes on the home address", async ({ baseURL }, info) => {
   test.skip(!process.env.STAGE1_CHECK, "set STAGE1_CHECK to agentic-web's conformance/check_site.mjs");
   test.setTimeout(900_000);
   const r = spawnSync(process.execPath, [process.env.STAGE1_CHECK!, baseURL + "/", "--local-site"], { encoding: "utf8", timeout: 880_000 });
+  writeFileSync(info.outputPath("stage1-report.txt"), r.stdout + r.stderr);
   console.log(r.stdout.split("\n").filter((l) => /^(PASS|FAIL|WARN)|^Result|^Not checked|turn [A-C]/.test(l)).join("\n"));
   expect(r.stdout).toMatch(/^Result: PASS/m);
 });

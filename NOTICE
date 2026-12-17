@@ -8,7 +8,7 @@ This product includes third-party software:
 1. Open Agentic Web browser runtime
    Source: https://github.com/cognizant-ai-labs/agentic-web
    Path: skills/agentify-website/runtime/
-   Commit: d6d15911048b46b74f7e5a212ebc55b3daf97951
+   Commit: 295c757a81b70408c2fc8dce4f69ebde1fa45461
    License: Apache License 2.0 (its LICENSE.txt is kept with the copied files)
    It is a copy of nsdeploy (https://github.com/cognizant-ai-lab/nsdeploy, Apache License 2.0).
    W3GENT copies these files at build time and changes them only through the

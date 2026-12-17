@@ -277,3 +277,12 @@ Not done: listing a site, and the ChatGPT test. No gate changed.
 - Still FAIL: P3 page.grounded. Our helper agents get their site tools implicitly, and the check only counts tools an agent lists. Listing them (website_<action> plus a toolbox entry) needs the newer official build tool: the pinned one (d6d1591) refuses it. This is fixed by Plan 8 step 2, the runtime update.
 - Tests: npm test 25/582/420; e2e stage1, foundation, dashboard, refine-shell, refine-a11y 29 passed, 1 skipped (the official-check test, which runs only with STAGE1_CHECK set).
 - No gate changed.
+
+## Plan 8 step 2: runtime update to 295c757, 17 Dec 2026 (branch feat/plan8-stage1, not merged or deployed)
+- Pin d6d1591 → 295c757 (agentic-web main, 16 Dec; 268 commits, including the key-in-error security fix 0d81292) in W3GENT, VoltParts, Mendwell, community/runtime-fixes and NOTICE.
+- Patches ported, never by editing copied files: 4 anchors in community/runtime-fixes (copied to web), 4 in patch-chat.mjs, 1 in the shops' shared patch-runtime.mjs (synced to both).
+- The new build requires each agent to list its site tools. W3GENT: network_specialist 9, capability_specialist 4, watch_specialist 9 (taken from each agent's instructions; together all 21 agentTools); the front agent lists none. VoltParts and Mendwell: the main agent lists all 5; the helper agent lists only the reads.
+- Live test fixes for the new runtime: the reply now comes as { result, slyData }, and running out of steps now throws "used all N of its steps" (over_budget). With a visitor key the runtime now calls the manifest's BYOK router (Otari), so that test routes Otari to the stub model.
+- Official check, local (agentic-web 295c757, no key, --local-site): Result PASS. P3 PASS (website_list_capabilities offered to capability_specialist, called, result returned); P4 checks the irreversible publish_share, revoke_share and save_connection with a dialog first. WARNs are local http, no key, and P4 not reaching activate_watch/pause_watch. Report: docs/evidence/plan8/stage1-local-2026-12-17.txt.
+- Tests: npm test 25/582/423; provider-sites 168/168; e2e 193 passed + wait.spec 21/21 (3 repeats, after a visible-filter fix for a phone-layout race), 1 skipped.
+- Not yet: production run with the owner's Otari key; deploy of the shop sites and W3GENT together. No gate changed.

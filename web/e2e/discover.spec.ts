@@ -70,6 +70,8 @@ test("live test passes with a step trace", async ({ page }) => {
 });
 
 test("partners never receive the cookie or a key", async ({ page }) => {
+  // A visitor's key goes only to the site's BYOK router (Otari); here it answers from the stub model.
+  await page.route("https://api.otari.ai/api/v1/**", async (route) => route.fulfill({ response: await route.fetch({ url: route.request().url().replace("https://api.otari.ai/api/v1", "http://127.0.0.1:7789/v1") }) }));
   await page.goto("/app");
   await page.evaluate(() => {
     const updatedAt = new Date().toISOString();

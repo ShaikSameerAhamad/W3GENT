@@ -24,7 +24,7 @@ node apply.mjs <path to your copy of skills/agentify-website/runtime> [--utc-off
 
 ## Supported runtime
 
-Commit `d6d15911048b46b74f7e5a212ebc55b3daf97951` of `cognizant-ai-labs/agentic-web`, which is the runtime W3GENT builds with every day. On later commits the script refuses rather than guess (checked against `main` at 7fe6586, 8 Dec 2026: refused, nothing changed).
+Commit `295c757a81b70408c2fc8dce4f69ebde1fa45461` of `cognizant-ai-labs/agentic-web`, (16 Dec 2026), which is the runtime W3GENT builds with every day. On any other commit the script refuses rather than guess. Until 17 Dec these fixes targeted d6d1591.
 
 ## Undo
 

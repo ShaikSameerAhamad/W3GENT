@@ -12,7 +12,7 @@ test("license is Apache-2.0", () => {
 
 test("NOTICE credits the vendored runtime", () => {
   const text = read("NOTICE");
-  for (const s of ["cognizant-ai-labs/agentic-web", "d6d15911048b46b74f7e5a212ebc55b3daf97951", "Apache License 2.0"]) {
+  for (const s of ["cognizant-ai-labs/agentic-web", "295c757a81b70408c2fc8dce4f69ebde1fa45461", "Apache License 2.0"]) {
     assert.ok(text.includes(s), "NOTICE is missing " + s);
   }
 });

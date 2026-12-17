@@ -1,5 +1,5 @@
 import fs from 'node:fs';import path from 'node:path';import {spawnSync} from 'node:child_process';
-const root=process.cwd(),v=path.join(root,'.official'),pin='d6d15911048b46b74f7e5a212ebc55b3daf97951';
+const root=process.cwd(),v=path.join(root,'.official'),pin='295c757a81b70408c2fc8dce4f69ebde1fa45461';
 function run(b,a,cwd=root){const r=spawnSync(b,a,{cwd,stdio:'inherit'});if(r.error||r.status!==0)throw Error('Build failed: '+b+' '+a.join(' '))}
 const f=n=>path.join(root,'public',n),net=JSON.parse(fs.readFileSync(f('agent-manifest.json'),'utf8')).networks[0].name;
 fs.mkdirSync(v,{recursive:true});run('git',['init'],v);run('git',['remote','add','origin','https://github.com/cognizant-ai-labs/agentic-web.git'],v);run('git',['fetch','--depth','1','origin',pin],v);run('git',['checkout','--force','--detach','FETCH_HEAD'],v);

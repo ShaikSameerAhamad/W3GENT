@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { applyFixes } from "../runtime-fixes/apply.mjs";
 import { IST_OFFSET } from "../w3-when.js";
 
-const EDITS = {
+export const EDITS = {
   "cruse.js": [
     // The drawing instructions go only to the front agent: the others spent whole model calls on them.
     [
@@ -21,8 +21,8 @@ const EDITS = {
   "actions.js": [
     // What the site returned this turn, for pickers built from real data.
     [
-      '        receipts.push({ action: entry.ref, requestId, status: "succeeded", result });\n',
-      '        receipts.push({ action: entry.ref, requestId, status: "succeeded", result });\n' +
+      '        receipts.push({ action: entry.ref, requestId, status: "succeeded", result, ...(written ? { slyData: written } : {}) });\n',
+      '        receipts.push({ action: entry.ref, requestId, status: "succeeded", result, ...(written ? { slyData: written } : {}) });\n' +
         '        if (entry.effect === "read") (globalThis.w3gentReads ||= []).push({ action: entry.name, result });\n',
     ],
     // A partner's receipt is announced to the page so it can be kept.
@@ -36,7 +36,7 @@ const EDITS = {
     // A chosen site's card shows the whole request each time: no "Always allow" is kept for it.
     ['      if (this.consent.get(info.peerOrigin) === "always") return "allow";\n', '      if (!info.full && this.consent.get(info.peerOrigin) === "always") return "allow";\n'],
     ['      if (decision === "always") { this.consent.set(info.peerOrigin, "always"); return "allow"; }\n', '      if (decision === "always") { if (!info.full) this.consent.set(info.peerOrigin, "always"); return "allow"; }\n'],
-    ['import { runAgent } from "./runner.js";\n', 'import { runAgent } from "./runner.js";\nimport { chatSites } from "./w3-sites.js";\n'],
+    ['import { DeadlineClock, runAgent, toolFailure } from "./runner.js";\n', 'import { DeadlineClock, runAgent, toolFailure } from "./runner.js";\nimport { chatSites } from "./w3-sites.js";\n'],
     // The sites chosen for the chat may be contacted (each still after consent); one switched off may not.
     ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n" +
       "    for (const o of this.chatPeers || []) this.runtimeAllowedPeers.delete(o);\n" +
@@ -65,12 +65,12 @@ const EDITS = {
     ],
   ],
   "runner.js": [
-    ['import { actionContext, proposalRefs } from "./actions.js";\n', 'import { actionContext, proposalRefs } from "./actions.js";\nimport { chatSites, isChatSite } from "./w3-sites.js";\n'],
+    ['import { actionContext, pickSlyData, proposalRefs } from "./actions.js";\n', 'import { actionContext, pickSlyData, proposalRefs } from "./actions.js";\nimport { chatSites, isChatSite } from "./w3-sites.js";\n'],
     // Sites the person chose for the chat are partner tools of W3GENT's network specialist, and of no
     // other agent. A name already taken (ours, another chosen site's, or one W3GENT's own website_ and
     // render_cruse tools use) gets the site's host, then a number, added within the 60-character limit.
     [
-      "  // Publisher opt-in: expose selected website actions as model tools. websiteToolRefusal\n",
+      "  // A network file built before toolbox agents names none. Each of its agents then gets\n",
       '  if (ctx.isTop && spec.name === "network_specialist") {\n' +
         '    const taken = (n) => toolByName.has(n) || n.startsWith("website_") || n === "render_cruse";\n' +
         "    for (const site of chatSites()) {\n" +
@@ -85,7 +85,7 @@ const EDITS = {
         "      toolSchemas.push(schemaFor(name, { description: `Hand off to ${site.name} (${host}), a site the person chose. Provide a natural-language request.` }));\n" +
         "    }\n" +
         "  }\n" +
-        "  // Publisher opt-in: expose selected website actions as model tools. websiteToolRefusal\n",
+        "  // A network file built before toolbox agents names none. Each of its agents then gets\n",
     ],
     // The front agent hands over to the network specialist only if it knows the chosen sites are there,
     // so their names are added to that agent's description by code, not written into a prompt.
