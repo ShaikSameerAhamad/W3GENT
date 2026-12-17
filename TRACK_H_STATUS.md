@@ -301,3 +301,5 @@ Not done: listing a site, and the ChatGPT test. No gate changed.
 - Official check on production, no key: Result PASS with P1–P6 all PASS, 0 WARN, 0 FAIL. P2 now passes through the site's own model router, so no visitor key is needed. Report: docs/evidence/plan8/stage1-prod-w3gent-2026-12-17-v2.txt.
 - Judges' way (--batch, 3 page checks at once, no key), on production, 17 Dec: 6 address forms all PASS with the real request made through the site's own router (200). https://w3gent.vercel.app/, https://w3gent.vercel.app, /w3gent and /?ref=judge give 0 WARN and 0 FAIL; /app and /about PASS with one S1 WARN (a page, not a network URL). Submit https://w3gent.vercel.app/ as the site URL.
 - NANDA: not required by the rules or the check; still an open owner item (PRIORITIES.md).
+- Spec re-check and competitor review (163 listed sites): docs/research/2026-12-17-spec-and-competitors.md. No spec gap; nobody else does watch → push → approve → receipt.
+- Listing: opened cognizant-ai-labs/agentic-web#261 adding W3GENT, VoltParts and Mendwell to docs/agentic_websites.md (teams add their own rows; organizers merge). Repo stays public through the hackathon (owner, 17 Dec).

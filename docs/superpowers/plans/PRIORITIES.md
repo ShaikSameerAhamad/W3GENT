@@ -315,5 +315,5 @@ Plan 1:
 
 - [x] Push Plans 2 and 3 and merge them (PRs #2, #3, #4 merged 24 Nov).
 - [ ] Delete the local `backup/pre-email-rewrite/*` branches when happy.
-- [ ] Make the repo public before submission.
+- [x] Make the repo public before submission (it is public; owner decided 17 Dec to keep it public through the hackathon).
 - [ ] Demo story (after W3GENT is built).
