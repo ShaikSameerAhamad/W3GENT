@@ -297,3 +297,5 @@ Not done: listing a site, and the ChatGPT test. No gate changed.
 - Fixes: each tab names its panel (role=tabpanel, aria-controls); Escape closes the Ask panel only when no dialog is open. Tests: e2e/stage1.spec.ts adds both (each failed first).
 - Official check, local after the fix: Result PASS with P1–P6 all PASS (P4 reaches activate_watch, pause_watch and watch_provider; P5 PASS). Report: docs/evidence/plan8/stage1-local-2026-12-17-v2.txt.
 - Tests: npm test 25/582/423; e2e 196 passed, 1 skipped.
+- Merged as PR #43 (477df65). Deployed W3GENT web 17 Dec from fix/plan8-chat-reach (same tree; Vercel blocks the GitHub merge commit's author): dpl_2hCcab8BQd8vcSedo6WMVaq1gQJT.
+- Official check on production, no key: Result PASS with P1–P6 all PASS, 0 WARN, 0 FAIL. P2 now passes through the site's own model router, so no visitor key is needed. Report: docs/evidence/plan8/stage1-prod-w3gent-2026-12-17-v2.txt.
