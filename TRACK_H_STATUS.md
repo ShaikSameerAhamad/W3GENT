@@ -286,3 +286,7 @@ Not done: listing a site, and the ChatGPT test. No gate changed.
 - Official check, local (agentic-web 295c757, no key, --local-site): Result PASS. P3 PASS (website_list_capabilities offered to capability_specialist, called, result returned); P4 checks the irreversible publish_share, revoke_share and save_connection with a dialog first. WARNs are local http, no key, and P4 not reaching activate_watch/pause_watch. Report: docs/evidence/plan8/stage1-local-2026-12-17.txt.
 - Tests: npm test 25/582/423; provider-sites 168/168; e2e 193 passed + wait.spec 21/21 (3 repeats, after a visible-filter fix for a phone-layout race), 1 skipped.
 - Not yet: production run with the owner's Otari key; deploy of the shop sites and W3GENT together. No gate changed.
+- Deployed 17 Dec from feat/plan8-stage1 (PR #42, not merged yet): VoltParts dpl_EKNyYkMVu2iK2ENQwRWhEP9trNd5, Mendwell dpl_BWnCNLJNVmWxZsVTCHrWDAErM5GH, W3GENT web dpl_3ha7vpGuXwUL8H3MbBUFPcz6dUq8. Worker unchanged.
+- Live: / → /app (307), /about 200, the network lists each helper's site tools, the chat marks are served, and both shops serve the new runtime.
+- Official check on production (agentic-web 295c757, no key): W3GENT, VoltParts and Mendwell each Result PASS. The only WARNs: P1 (no key, so a visitor key stood in) and, for W3GENT, P4 (activate_watch and pause_watch not reached). Reports: docs/evidence/plan8/stage1-prod-*.txt.
+- Owner still to do: run the check with their own Otari key (CONFORMANCE_OTARI_API_KEY) to confirm P2, the real model.
