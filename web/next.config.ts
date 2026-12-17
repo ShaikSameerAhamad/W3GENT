@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   // O1: the site area moved to /app/s/<id>; old links keep working.
   async redirects() {
     return [
+      // Plan 8: the home address opens the product; the landing page lives at /about. Temporary, so the
+      // choice can change without browsers having cached it.
+      { source: "/", destination: "/app", permanent: false },
       { source: "/app/sites", destination: "/app", permanent: true },
       { source: "/app/sites/:id", destination: "/app/s/:id", permanent: true },
       // SaaS refine: the new canonical routes (src/lib/app/routes.js).

@@ -27,8 +27,8 @@ export const EDITS = {
         "      }\n",
     ],
     [
-      '        receipts.push({ action: entry.ref, requestId, status: "succeeded", result });\n',
-      '        receipts.push({ action: entry.ref, requestId, status: "succeeded", result });\n' +
+      '        receipts.push({ action: entry.ref, requestId, status: "succeeded", result, ...(written ? { slyData: written } : {}) });\n',
+      '        receipts.push({ action: entry.ref, requestId, status: "succeeded", result, ...(written ? { slyData: written } : {}) });\n' +
         '        if (writeKey && result?.outcome === "unknown") globalThis.runtimeFixesWrites.set(writeKey, "unknown");\n' +
         "        else if (writeKey && result?.reference && result.ok !== false) {\n" +
         "          globalThis.runtimeFixesWrites.set(writeKey, result.reference);\n" +
@@ -43,14 +43,16 @@ export const EDITS = {
   // After Decline the same site is not asked again in that turn.
   "engine.js": [
     ["  resetHistory() {\n", "  resetHistory() {\n    globalThis.runtimeFixesWrites?.clear();\n    this.declined?.clear();\n"],
-    ["  async requestConsent(info) {\n    const decide = async () => {\n", '  async requestConsent(info) {\n    const decide = async () => {\n      if (this.declined?.has(info.peerOrigin)) return "decline";\n'],
+    ["  async requestConsent(info, composition = null) {\n    return this.askVisitor(async () => {\n", '  async requestConsent(info, composition = null) {\n    return this.askVisitor(async () => {\n      if (this.declined?.has(info.peerOrigin)) return "decline";\n'],
     ['      return decision || "allow";\n', '      if (decision === "decline") (this.declined ||= new Set()).add(info.peerOrigin);\n      else (this.allowed ||= new Set()).add(info.peerOrigin);\n      return decision || "allow";\n'],
     ["  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n", "  async runTurn(userText, { slyData, interaction, _streamToken, _turnControl } = {}) {\n    this.declined = new Set();\n    this.allowed = new Set();\n"],
   ],
   "runner.js": [
     // A tool that takes a date is told today's, and no one else is.
-    ['import { actionContext, proposalRefs } from "./actions.js";\n', 'import { actionContext, proposalRefs } from "./actions.js";\nimport { datedSchema } from "./fix-when.js";\n'],
-    ["toolSchemas.push(schemaFor(name, { description: action.description, parameters: action.inputSchema }));\n", "toolSchemas.push(schemaFor(name, { description: action.description, parameters: datedSchema(action.inputSchema) }));\n"],
+    ['import { actionContext, pickSlyData, proposalRefs } from "./actions.js";\n', 'import { actionContext, pickSlyData, proposalRefs } from "./actions.js";\nimport { datedSchema } from "./fix-when.js";\n'],
+    // Both places a site action becomes a tool: a toolbox agent that names it, and the older all-actions path.
+    ["toolSchemas.push(schemaFor(name, { description: action.description, parameters: action.inputSchema }));\n    } else {\n", "toolSchemas.push(schemaFor(name, { description: action.description, parameters: datedSchema(action.inputSchema) }));\n    } else {\n"],
+    ["toolSchemas.push(schemaFor(name, { description: action.description, parameters: action.inputSchema }));\n    }\n  }\n", "toolSchemas.push(schemaFor(name, { description: action.description, parameters: datedSchema(action.inputSchema) }));\n    }\n  }\n"],
     // The site's own write is shown to the visitor before it runs, like an irreversible one. A partner's
     // write is still confirmed in the partner's own window.
     [

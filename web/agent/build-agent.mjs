@@ -11,7 +11,7 @@ import { applyFoundation } from "./patches/patch-foundation.mjs";
 import { applyChat } from "./patches/patch-chat.mjs";
 import { renderCallers, callersFromEnv } from "./callers.mjs";
 
-export const RUNTIME_PIN = "d6d15911048b46b74f7e5a212ebc55b3daf97951";
+export const RUNTIME_PIN = "295c757a81b70408c2fc8dce4f69ebde1fa45461";
 const REPO = "https://github.com/cognizant-ai-labs/agentic-web.git";
 // Windows git converts checkouts to CRLF; patch anchors are LF, as on Vercel's Linux builders.
 const GIT_ENV = { ...process.env, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "core.autocrlf", GIT_CONFIG_VALUE_0: "false" };

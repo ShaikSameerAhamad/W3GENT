@@ -268,3 +268,25 @@ Not done: listing a site, and the ChatGPT test. No gate changed.
 - 14 Dec: both shops' admin passwords had been dashboard Text variables and were removed by a deploy (keep_vars = false). They are now Secrets set with provider-sites/set-admin-password.ps1 (the owner confirmed sign-in OK on both). Shop deploys go through backend-worker/scripts/deploy.mjs, which refuses to deploy when an admin Secret is missing.
 - 14 Dec: differentiators 1 (Who's waiting), 2 (installable inbox) and 6 (receipts wallet) were built and deployed on 3 Dec in O2 (#11), but PRIORITIES never said so. Their lines now say built, with the owner's live checks still pending. All three routes answer 200 live today.
 - 14 Dec: live checks. Who's waiting shows counts in VoltParts' admin. The receipts wallet works end to end: alert, reservation VP-FAB3CBCB, "Provider confirms: reserved", export. The inbox installs and works offline in Chromium as Android. Still the owner's: a real Android install and push. Evidence: docs/evidence/plan-o2/live-checks-2026-12-14.md.
+
+## Plan 8 step 1: Stage 1 page check, 17 Dec 2026 (branch feat/plan8-stage1, not merged or deployed)
+- Research note: docs/research/2026-12-17-plan-8-research.md (official check, runtime gap, organisers' answers).
+- Owner's choice: w3gent.vercel.app opens the product (/ → /app, temporary redirect). The landing page moved to /about, linked as "About W3GENT" at the foot of the sidebar.
+- The chat is findable by the official check: Ask agent names its panel (aria-controls="ask-panel", aria-expanded), the chat box and Send carry data-agent-check="input" / "send" (patch-chat.mjs), and the first-visit tutorial steps aside while Ask agent is open.
+- Official check (agentic-web 295c757, no Otari key, --local-site, http://localhost:4100/): before, FAIL P1 page.runs (it could type 1 time in 4). After: the check types and gets answers on every turn, and P1 is WARN only because no key was set; P5 and P6 PASS.
+- Still FAIL: P3 page.grounded. Our helper agents get their site tools implicitly, and the check only counts tools an agent lists. Listing them (website_<action> plus a toolbox entry) needs the newer official build tool: the pinned one (d6d1591) refuses it. This is fixed by Plan 8 step 2, the runtime update.
+- Tests: npm test 25/582/420; e2e stage1, foundation, dashboard, refine-shell, refine-a11y 29 passed, 1 skipped (the official-check test, which runs only with STAGE1_CHECK set).
+- No gate changed.
+
+## Plan 8 step 2: runtime update to 295c757, 17 Dec 2026 (branch feat/plan8-stage1, not merged or deployed)
+- Pin d6d1591 → 295c757 (agentic-web main, 16 Dec; 268 commits, including the key-in-error security fix 0d81292) in W3GENT, VoltParts, Mendwell, community/runtime-fixes and NOTICE.
+- Patches ported, never by editing copied files: 4 anchors in community/runtime-fixes (copied to web), 4 in patch-chat.mjs, 1 in the shops' shared patch-runtime.mjs (synced to both).
+- The new build requires each agent to list its site tools. W3GENT: network_specialist 9, capability_specialist 4, watch_specialist 9 (taken from each agent's instructions; together all 21 agentTools); the front agent lists none. VoltParts and Mendwell: the main agent lists all 5; the helper agent lists only the reads.
+- Live test fixes for the new runtime: the reply now comes as { result, slyData }, and running out of steps now throws "used all N of its steps" (over_budget). With a visitor key the runtime now calls the manifest's BYOK router (Otari), so that test routes Otari to the stub model.
+- Official check, local (agentic-web 295c757, no key, --local-site): Result PASS. P3 PASS (website_list_capabilities offered to capability_specialist, called, result returned); P4 checks the irreversible publish_share, revoke_share and save_connection with a dialog first. WARNs are local http, no key, and P4 not reaching activate_watch/pause_watch. Report: docs/evidence/plan8/stage1-local-2026-12-17.txt.
+- Tests: npm test 25/582/423; provider-sites 168/168; e2e 193 passed + wait.spec 21/21 (3 repeats, after a visible-filter fix for a phone-layout race), 1 skipped.
+- Not yet: production run with the owner's Otari key; deploy of the shop sites and W3GENT together. No gate changed.
+- Deployed 17 Dec from feat/plan8-stage1 (PR #42, not merged yet): VoltParts dpl_EKNyYkMVu2iK2ENQwRWhEP9trNd5, Mendwell dpl_BWnCNLJNVmWxZsVTCHrWDAErM5GH, W3GENT web dpl_3ha7vpGuXwUL8H3MbBUFPcz6dUq8. Worker unchanged.
+- Live: / → /app (307), /about 200, the network lists each helper's site tools, the chat marks are served, and both shops serve the new runtime.
+- Official check on production (agentic-web 295c757, no key): W3GENT, VoltParts and Mendwell each Result PASS. The only WARNs: P1 (no key, so a visitor key stood in) and, for W3GENT, P4 (activate_watch and pause_watch not reached). Reports: docs/evidence/plan8/stage1-prod-*.txt.
+- Owner still to do: run the check with their own Otari key (CONFORMANCE_OTARI_API_KEY) to confirm P2, the real model.

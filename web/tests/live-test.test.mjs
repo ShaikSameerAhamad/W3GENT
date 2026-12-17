@@ -195,3 +195,17 @@ test("a custom question replaces the probe", async () => {
   await runLiveTest(URL_GOOD, { createEngine: async () => plain });
   assert.equal(plain.requests[0].user_message.text, PROBE);
 });
+
+// Plan 8: runtime 295c757 returns { result: { text }, slyData } and throws "Error from <host>: ..." on failure.
+test("the newer runtime's reply shape passes, and its thrown peer error is classified", async () => {
+  const ok = await runLiveTest(URL_GOOD, { createEngine: async () => fakeEngine({ invoke: () => ({ result: { text: "Fixture site reply." }, slyData: {} }) }) });
+  assert.equal(ok.outcome, "passed");
+  assert.equal(ok.reply, "Fixture site reply.");
+  const bad = await runLiveTest(URL_GOOD, { createEngine: async () => fakeEngine({ invoke: () => { throw new Error("Error from peer.example: composition cycle detected: a -> b -> a"); } }) });
+  assert.equal(bad.outcome, "failed");
+  assert.equal(bad.reason, "cycle");
+});
+
+test("the newer runtime's step-limit error is over_budget", () => {
+  assert.equal(classifyError(new Error("Error from peer.example: Agent loop_front used all 12 of its steps on tool calls and gave no answer.")), "over_budget");
+});

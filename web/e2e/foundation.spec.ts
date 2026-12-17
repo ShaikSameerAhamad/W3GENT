@@ -27,7 +27,7 @@ test("public agent files are served with CORS", async ({ request }) => {
 });
 
 test("Launch Studio opens the app", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/about");
   await page.getByRole("link", { name: "Launch Studio" }).first().click();
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByRole("heading", { name: "Start in one click" })).toBeVisible();
@@ -44,7 +44,7 @@ test("landing renders with no CSP violations", async ({ page }) => {
   page.on("console", (m) => {
     if (m.type() === "error") problems.push(m.text());
   });
-  await page.goto("/");
+  await page.goto("/about");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.mouse.wheel(0, 4000);
   await page.waitForTimeout(4000);

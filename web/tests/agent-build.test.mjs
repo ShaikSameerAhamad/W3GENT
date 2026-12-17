@@ -57,3 +57,20 @@ test("in CI the agent build never skips; it fetches the pinned runtime instead",
   assert.equal(typeof skipReason(false, {}), "string", "locally it may still skip with a reason");
   assert.equal(skipReason(true, {}), false);
 });
+
+// Plan 8: each helper agent names its own site tools (website_<action> with a toolbox entry), so the
+// official Stage 1 check sees which agent holds a real tool. The front agent only hands over.
+test("each helper agent names its site tools, and together they cover every action", { skip: skipReason(haveOffline) }, async () => {
+  const dir = await buildTemp();
+  const net = JSON.parse(readFileSync(join(dir, "public", "w3gent.network.json"), "utf8"));
+  const manifest = JSON.parse(readFileSync(join(dir, "public", "agent-manifest.json"), "utf8"));
+  const agent = (n) => net.tools.find((t) => t.name === n);
+  const site = (n) => (agent(n).tools || []).filter((t) => String(t).startsWith("website_"));
+  assert.deepEqual(site("front_coordinator"), []);
+  assert.deepEqual(site("capability_specialist").sort(), ["website_list_capabilities", "website_prepare_share", "website_publish_share", "website_revoke_share"]);
+  assert.ok(site("watch_specialist").includes("website_list_watches"));
+  assert.ok(site("network_specialist").includes("website_get_partner_links"));
+  const listed = new Set(["network_specialist", "capability_specialist", "watch_specialist"].flatMap(site));
+  assert.deepEqual([...listed].map((t) => t.slice(8)).sort(), [...manifest.actions.agentTools].sort());
+  for (const t of listed) assert.equal(agent(t)?.toolbox, t, `toolbox entry for ${t}`);
+});

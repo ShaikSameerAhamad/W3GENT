@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useAsk } from "@/components/shell/AskPanel";
 
 const KEY = "w3gent-tour";
 export const TOUR_EVENT = "w3gent:tour";
@@ -18,6 +19,7 @@ export default function Tutorial() {
   const [step, setStep] = useState<number | null>(null);
   const path = usePathname();
   const card = useRef<HTMLDivElement>(null);
+  const ask = useAsk();
   const open = step !== null;
 
   useEffect(() => {
@@ -48,7 +50,8 @@ export default function Tutorial() {
     };
   }, [open]);
 
-  if (step === null) return null;
+  // It steps aside while Ask agent is open, so nothing sits over the chat or takes its keyboard.
+  if (step === null || ask.isOpen) return null;
   const finish = () => {
     setStep(null);
     try {

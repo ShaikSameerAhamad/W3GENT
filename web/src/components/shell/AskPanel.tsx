@@ -77,6 +77,7 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
       <div hidden={!isOpen} className="fixed inset-0 z-40 bg-black/50 tab:bg-black/30" onClick={close} aria-hidden="true" />
       <div
         ref={panel}
+        id="ask-panel"
         role="dialog"
         aria-modal="true"
         aria-label="Ask agent"

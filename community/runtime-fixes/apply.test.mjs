@@ -11,7 +11,7 @@ import { applyFixes, EDITS } from "./apply.mjs";
 import { resolveDay, resolveDates, datedSchema } from "./when.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const PIN = "d6d15911048b46b74f7e5a212ebc55b3daf97951";
+const PIN = "295c757a81b70408c2fc8dce4f69ebde1fa45461";
 const RUNTIME = "skills/agentify-website/runtime";
 
 // A clean runtime: W3GENT's build copy, a provider site's copy, or (in CI) a fresh fetch of the pin.
@@ -87,7 +87,7 @@ test("a second run says already applied and changes nothing", { skip }, () => {
 test("one damaged needle throws and leaves every file unchanged", { skip }, () => {
   const dir = copy();
   const runner = path.join(dir, "runner.js");
-  fs.writeFileSync(runner, fs.readFileSync(runner, "utf8").replace("{ actionContext, proposalRefs }", "{ actionContext,  proposalRefs }"));
+  fs.writeFileSync(runner, fs.readFileSync(runner, "utf8").replace("{ actionContext, pickSlyData, proposalRefs }", "{ actionContext,  pickSlyData, proposalRefs }"));
   const before = snapshot(dir);
   assert.throws(() => applyFixes(dir), /runner\.js/);
   assert.deepEqual(snapshot(dir), before);

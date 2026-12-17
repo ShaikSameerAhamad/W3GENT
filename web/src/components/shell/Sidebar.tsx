@@ -115,6 +115,9 @@ export default function Sidebar({ path, unread, shown }: { path: string; unread:
       <div className="flex flex-col gap-0.5 border-t border-line px-2.5 pt-2 pb-3 full:px-3">
         <NavLink item={m.docs} />
         <NavLink item={m.settings} />
+        <Link href="/about" className="hidden h-7 items-center px-2.5 text-[12px] text-faint hover:text-ink hover:underline full:flex">
+          About W3GENT
+        </Link>
       </div>
     </aside>
   );
