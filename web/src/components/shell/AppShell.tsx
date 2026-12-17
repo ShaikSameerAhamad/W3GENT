@@ -113,7 +113,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       >
         <Sidebar path={path} unread={unread} shown={shown} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar path={path} unread={unread} shortcut={shortcut} onSearch={() => setPaletteSignal((n) => n + 1)} onAsk={() => ask.open()} onToggleSide={toggleSide} expanded={expanded} phoneSites={<MySites shown={shown} compact />} />
+          <TopBar path={path} unread={unread} shortcut={shortcut} onSearch={() => setPaletteSignal((n) => n + 1)} onAsk={() => ask.open()} askOpen={ask.isOpen} onToggleSide={toggleSide} expanded={expanded} phoneSites={<MySites shown={shown} compact />} />
           <main id="main" className="w-full max-w-[1180px] min-w-0 px-4 pt-5 pb-28 tab:px-10 tab:pt-7 tab:pb-24">
             {children}
           </main>

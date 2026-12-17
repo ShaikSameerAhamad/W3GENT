@@ -17,7 +17,7 @@ export function crumbsFor(path: string): Crumb[] {
 }
 
 // The top bar: breadcrumb (two-level pages only), Search or ask, Agent files, the bell, Ask agent.
-export default function TopBar({ path, unread, shortcut, onSearch, onAsk, onToggleSide, expanded, phoneSites }: { path: string; unread: number; shortcut: string; onSearch: () => void; onAsk: () => void; onToggleSide: () => void; expanded: boolean; phoneSites?: React.ReactNode }) {
+export default function TopBar({ path, unread, shortcut, onSearch, onAsk, askOpen = false, onToggleSide, expanded, phoneSites }: { path: string; unread: number; shortcut: string; onSearch: () => void; onAsk: () => void; askOpen?: boolean; onToggleSide: () => void; expanded: boolean; phoneSites?: React.ReactNode }) {
   const crumbs = crumbsFor(path);
   return (
     <header data-app-header className="sticky top-0 z-[35] flex h-[52px] items-center gap-2 border-b border-line bg-page/90 px-3 backdrop-blur tab:pr-5 tab:pl-4">
@@ -66,7 +66,7 @@ export default function TopBar({ path, unread, shortcut, onSearch, onAsk, onTogg
         <IconBell size={16} />
         {unread ? <span data-testid="bell-dot" className="absolute top-[7px] right-[7px] size-1.5 rounded-full bg-ember" aria-hidden="true" /> : null}
       </Link>
-      <button type="button" onClick={onAsk} aria-label="Ask agent" title="Ask agent" className="u-b shrink-0" data-v="primary" data-size="sm">
+      <button type="button" onClick={onAsk} aria-label="Ask agent" title="Ask agent" aria-controls="ask-panel" aria-expanded={askOpen} className="u-b shrink-0" data-v="primary" data-size="sm">
         <IconSpark size={15} className="shrink-0" />
         <span className="hidden tab:inline">Ask agent</span>
       </button>

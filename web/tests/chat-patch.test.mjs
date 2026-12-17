@@ -211,3 +211,11 @@ test("the front agent is told, by code, which chosen sites the network specialis
   useChosen([]);
   assert.doesNotMatch(await described(), /person chose/);
 });
+
+// Plan 8: the official Stage 1 check finds the chat by these marks (conformance/how_it_works.md).
+test("the chat box and Send carry the official check's data-agent-check marks", { skip }, () => {
+  const ui = readFileSync(join(runtime, "ui.js"), "utf8");
+  assert.match(ui, /<input id="ns-input" data-agent-check="input" /);
+  assert.match(ui, /<button id="ns-send" data-agent-check="send" /);
+});
+

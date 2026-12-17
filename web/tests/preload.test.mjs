@@ -8,7 +8,7 @@ const read = (p) => readFileSync(new URL("../src/app/" + p, import.meta.url), "u
 // needs the globe's textures, so only the landing preloads them.
 test("the root layout preloads nothing; the landing preloads its globe textures", () => {
   assert.ok(!read("layout.tsx").includes('rel="preload"'));
-  for (const t of ["marble_albedo", "emission", "micro_normal"]) assert.ok(read("page.tsx").includes(`/textures/globe/${t}.webp`), t);
+  for (const t of ["marble_albedo", "emission", "micro_normal"]) assert.ok(read("about/page.tsx").includes(`/textures/globe/${t}.webp`), t);
 });
 
 // Plans 5–6 built sharing and watches; O1 moved the old Overview into the shell and the site area.

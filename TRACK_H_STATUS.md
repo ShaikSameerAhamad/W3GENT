@@ -268,3 +268,12 @@ Not done: listing a site, and the ChatGPT test. No gate changed.
 - 14 Dec: both shops' admin passwords had been dashboard Text variables and were removed by a deploy (keep_vars = false). They are now Secrets set with provider-sites/set-admin-password.ps1 (the owner confirmed sign-in OK on both). Shop deploys go through backend-worker/scripts/deploy.mjs, which refuses to deploy when an admin Secret is missing.
 - 14 Dec: differentiators 1 (Who's waiting), 2 (installable inbox) and 6 (receipts wallet) were built and deployed on 3 Dec in O2 (#11), but PRIORITIES never said so. Their lines now say built, with the owner's live checks still pending. All three routes answer 200 live today.
 - 14 Dec: live checks. Who's waiting shows counts in VoltParts' admin. The receipts wallet works end to end: alert, reservation VP-FAB3CBCB, "Provider confirms: reserved", export. The inbox installs and works offline in Chromium as Android. Still the owner's: a real Android install and push. Evidence: docs/evidence/plan-o2/live-checks-2026-12-14.md.
+
+## Plan 8 step 1: Stage 1 page check, 17 Dec 2026 (branch feat/plan8-stage1, not merged or deployed)
+- Research note: docs/research/2026-12-17-plan-8-research.md (official check, runtime gap, organisers' answers).
+- Owner's choice: w3gent.vercel.app opens the product (/ → /app, temporary redirect). The landing page moved to /about, linked as "About W3GENT" at the foot of the sidebar.
+- The chat is findable by the official check: Ask agent names its panel (aria-controls="ask-panel", aria-expanded), the chat box and Send carry data-agent-check="input" / "send" (patch-chat.mjs), and the first-visit tutorial steps aside while Ask agent is open.
+- Official check (agentic-web 295c757, no Otari key, --local-site, http://localhost:4100/): before, FAIL P1 page.runs (it could type 1 time in 4). After: the check types and gets answers on every turn, and P1 is WARN only because no key was set; P5 and P6 PASS.
+- Still FAIL: P3 page.grounded. Our helper agents get their site tools implicitly, and the check only counts tools an agent lists. Listing them (website_<action> plus a toolbox entry) needs the newer official build tool: the pinned one (d6d1591) refuses it. This is fixed by Plan 8 step 2, the runtime update.
+- Tests: npm test 25/582/420; e2e stage1, foundation, dashboard, refine-shell, refine-a11y 29 passed, 1 skipped (the official-check test, which runs only with STAGE1_CHECK set).
+- No gate changed.

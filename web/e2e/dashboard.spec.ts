@@ -37,8 +37,8 @@ test("a verified owner turns the dashboard on; the link shows health and no work
   await stranger.close();
 });
 
-test("the landing page shows no live-dashboard link when none is configured", async ({ page }) => {
-  await page.goto("/");
+test("the landing page (/about) shows no live-dashboard link when none is configured", async ({ page }) => {
+  await page.goto("/about");
   await expect(page.getByRole("link", { name: "Launch Studio" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "See a live dashboard" })).toHaveCount(0);
 });

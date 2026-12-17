@@ -48,6 +48,9 @@ const EDITS = {
   ],
   // A model may give any reason for a missing answer, so what the person refused is stated by code.
   "ui.js": [
+    // Plan 8: the official Stage 1 check finds the chat by these marks (agentic-web conformance/how_it_works.md).
+    ['<input id="ns-input" class="ns-input" ', '<input id="ns-input" data-agent-check="input" class="ns-input" '],
+    ['<button id="ns-send" class="ns-send">', '<button id="ns-send" data-agent-check="send" class="ns-send">'],
     ["      renderMarkdown(currentBot, clean);\n", "      renderMarkdown(currentBot, tidy(clean, present(result.presentation, clean, { request: engine.lastRequest, reads: globalThis.w3gentReads || [] })));\n"],
     ['<div class="ns-consent-sub">${escapeHtml(info.peerOrigin)}${tokens ? " · est. " + escapeHtml(tokens) + escapeHtml(cost) : ""}</div>', '<div class="ns-consent-sub">${escapeHtml(info.peerOrigin)}</div>'],
     ["escapeHtml(info.requestText.slice(0, 140))", "escapeHtml(info.full ? info.requestText : info.requestText.slice(0, 140))"],
