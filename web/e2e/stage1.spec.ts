@@ -52,3 +52,40 @@ test("the official Stage 1 check passes on the home address", async ({ baseURL }
   console.log(r.stdout.split("\n").filter((l) => /^(PASS|FAIL|WARN)|^Result|^Not checked|turn [A-C]/.test(l)).join("\n"));
   expect(r.stdout).toMatch(/^Result: PASS/m);
 });
+
+// Plan 8: the live official check opened "AI model settings" to read the key setup, then could not
+// find its way back to the chat box; and pressing Escape on a "Review actions" dialog also closed
+// the whole Ask panel, so no later turn could be typed.
+test("each agent panel tab names the part it shows, so the chat box can be found again", async ({ page }) => {
+  await page.goto("/app");
+  await page.getByRole("banner").getByRole("button", { name: "Ask agent" }).click();
+  const panel = page.locator("#ask-panel");
+  const chatTab = panel.getByRole("tab", { name: "Chat" });
+  await panel.getByRole("tab", { name: "AI model settings" }).click();
+  await expect(panel.locator('[data-agent-check="input"]')).toBeHidden();
+  const chatPart = await chatTab.getAttribute("aria-controls");
+  expect(chatPart).toBeTruthy();
+  await expect(page.locator(`#${chatPart}[role="tabpanel"] [data-agent-check="input"]`)).toHaveCount(1);
+  await chatTab.click();
+  await expect(panel.locator('[data-agent-check="input"]')).toBeVisible();
+  await expect(chatTab).toHaveAttribute("aria-selected", "true");
+});
+
+test("Escape on a review dialog answers the dialog and leaves the chat open", async ({ page }) => {
+  await page.goto("/app");
+  await page.getByRole("banner").getByRole("button", { name: "Ask agent" }).click();
+  await expect(page.locator("#ask-panel")).toBeVisible();
+  await page.evaluate(() => {
+    const d = document.createElement("dialog");
+    d.id = "review";
+    d.innerHTML = "<p>Review actions</p><button>Yes</button><button>No</button>";
+    d.addEventListener("cancel", (e) => { e.preventDefault(); d.close(); d.remove(); });
+    document.body.append(d);
+    d.showModal();
+  });
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#review")).toHaveCount(0);
+  await expect(page.locator("#ask-panel")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#ask-panel")).toBeHidden();
+});

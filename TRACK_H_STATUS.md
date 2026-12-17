@@ -290,3 +290,10 @@ Not done: listing a site, and the ChatGPT test. No gate changed.
 - Live: / → /app (307), /about 200, the network lists each helper's site tools, the chat marks are served, and both shops serve the new runtime.
 - Official check on production (agentic-web 295c757, no key): W3GENT, VoltParts and Mendwell each Result PASS. The only WARNs: P1 (no key, so a visitor key stood in) and, for W3GENT, P4 (activate_watch and pause_watch not reached). Reports: docs/evidence/plan8/stage1-prod-*.txt.
 - Owner still to do: run the check with their own Otari key (CONFORMANCE_OTARI_API_KEY) to confirm P2, the real model.
+
+## Plan 8 fix: chat stays reachable through the whole official check, 17 Dec 2026 (branch fix/plan8-chat-reach)
+- Owner's run with their key (production): every check passed but the result was FAIL, because the key is an Otari EU key (otk_v1_eu_) and the manifest's BYOK router is the global api.otari.ai, which refused it (421). The check needs a global Otari key in CONFORMANCE_OTARI_API_KEY.
+- The full log also showed the check couldn't type into the chat in its no-key visit and in turn C, so P5 (partner) was never checked and P4 never reached the watch actions. Two causes: the agent panel's tabs didn't name the part they show (aria-controls), so after the check opened "AI model settings" it couldn't find its way back to the chat; and Escape on a "Review actions" dialog also closed the whole Ask panel.
+- Fixes: each tab names its panel (role=tabpanel, aria-controls); Escape closes the Ask panel only when no dialog is open. Tests: e2e/stage1.spec.ts adds both (each failed first).
+- Official check, local after the fix: Result PASS with P1–P6 all PASS (P4 reaches activate_watch, pause_watch and watch_provider; P5 PASS). Report: docs/evidence/plan8/stage1-local-2026-12-17-v2.txt.
+- Tests: npm test 25/582/423; e2e 196 passed, 1 skipped.

@@ -65,7 +65,9 @@ export function AskProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      // Escape on a dialog over the chat (Review actions, a partner's consent card) answers that
+      // dialog only; the chat stays open for the next message.
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog[open]")) close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
