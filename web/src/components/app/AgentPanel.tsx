@@ -50,6 +50,8 @@ export default function AgentPanel({ embedded = false }: { embedded?: boolean })
             key={t.id}
             role="tab"
             type="button"
+            id={`agent-tab-${t.id}`}
+            aria-controls={`agent-part-${t.id}`}
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
             className={`rounded-md px-3 py-1.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-vermilion ${
@@ -81,9 +83,9 @@ export default function AgentPanel({ embedded = false }: { embedded?: boolean })
         }
       >
         <div data-ns-slot="header" hidden />
-        <div data-ns-slot="chat" hidden={tab !== "chat"} className="h-full" />
-        <div data-ns-slot="agents" hidden={tab !== "agents"} className="h-full overflow-auto" />
-        <div data-ns-slot="settings" hidden={tab !== "settings"} className="h-full overflow-auto text-xs" />
+        <div data-ns-slot="chat" id="agent-part-chat" role="tabpanel" aria-labelledby="agent-tab-chat" hidden={tab !== "chat"} className="h-full" />
+        <div data-ns-slot="agents" id="agent-part-agents" role="tabpanel" aria-labelledby="agent-tab-agents" hidden={tab !== "agents"} className="h-full overflow-auto" />
+        <div data-ns-slot="settings" id="agent-part-settings" role="tabpanel" aria-labelledby="agent-tab-settings" hidden={tab !== "settings"} className="h-full overflow-auto text-xs" />
       </div>
     </section>
   );
