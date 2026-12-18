@@ -248,18 +248,29 @@ test("a watch started elsewhere shows who asked for it", async ({ page }) => {
   await expect(page.getByTestId("watch-card")).toContainText("Started from 127.0.0.1:7806");
 });
 
-test("an unlinked watch's alert points to the provider and to Discover, and offers no W3GENT action", async ({ page }) => {
+// Live test, 18 Dec: a watch started in the chat or from another site has no site record, and its
+// alert was a dead end. Now it offers to read the provider's actions (each contact allowed), then
+// the provider's own action, as for any linked watch.
+test("an unlinked watch's alert sets up the provider's action, after the person allows it", async ({ page }) => {
   const w = await unlinkedWatch(page);
   await page.request.get(SHOP + "/__stock?n=3&rev=7");
   await runCron(page.request, w.id);
   await expect.poll(async () => (await (await page.request.get(`/api/watches/${w.id}`)).json()).events.length, { timeout: 20_000 }).toBe(1);
   await openAlert(page, await alertUrl(page.request, w.id));
   await expect(page.getByTestId("alert-still-true")).toContainText("stock is 3", { timeout: 20_000 });
-  const note = page.getByTestId("alert-unlinked");
-  await expect(note).toContainText("To act, open Fixture shop");
-  await expect(note.getByRole("link", { name: "Fixture shop" })).toHaveAttribute("href", SHOP);
-  await expect(note.getByRole("link", { name: "Discover" })).toHaveAttribute("href", "/app/discover");
+  const prep = page.getByTestId("alert-prepare");
+  await expect(prep).toContainText("Fixture shop lets you reserve from here");
   await expect(page.getByRole("button", { name: /Continue at/ })).toHaveCount(0);
+  await prep.getByRole("button", { name: "Set up Reserve on Fixture shop" }).click();
+  const action = page.getByRole("button", { name: /Continue at 127\.0\.0\.1:7802|Reserve on Fixture shop/ });
+  // Every contact with the shop is asked first.
+  for (let i = 0; i < 6 && !(await action.isVisible()); i++) {
+    const allow = page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true });
+    if (await allow.isVisible()) await allow.click();
+    else await page.waitForTimeout(1000);
+  }
+  await expect(action).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("alert-prepare")).toHaveCount(0);
 });
 
 test("the alert page reads its event by id", async ({ page }) => {

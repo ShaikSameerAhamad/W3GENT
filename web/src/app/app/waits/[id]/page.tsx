@@ -8,6 +8,9 @@ import WatchEventAct from "@/components/app/WatchEventAct";
 import WatchCard from "@/components/app/WatchCard";
 import { useConsent } from "@/components/app/useConsent";
 import { apiJson, type Capability } from "@/components/app/reuse";
+import { useChangeReview } from "@/components/app/ChangeReview";
+import { prepareSite } from "@/components/wait/SentenceBuilder";
+import { followupFor } from "@/lib/app/followup.js";
 import { EXAMPLES, countStep, itemName, matchExample, stage } from "@/lib/app/wait.js";
 import { ERROR_WORDS, isShop, shopValue, type Watch, type WatchEvent } from "@/components/app/watch";
 import SiteIcon from "@/components/shell/SiteIcon";
@@ -34,6 +37,7 @@ export default function WaitPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { ask, dialog } = useConsent();
+  const { review, dialog: changeDialog } = useChangeReview();
   const [data, setData] = useState<Data | "missing" | null>(null);
   const [followup, setFollowup] = useState<Capability | null | undefined>(undefined);
   const [reference, setReference] = useState<string | null>(null);
@@ -72,7 +76,7 @@ export default function WaitPage() {
     told.current = event.id;
     void countStep("alert");
     if (!event.seenAt) void apiJson(`/api/watches/${watch.id}/events/${event.id}/seen`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
-    void apiJson("/api/capabilities").then((c) => setFollowup(((c.data?.capabilities as Capability[]) ?? []).find((x) => x.siteId === watch.siteId && x.actionName === watch.followupAction) ?? null));
+    void apiJson("/api/capabilities").then((c) => setFollowup(followupFor(watch, c.data?.capabilities as Capability[] | undefined)));
   }, [watch, event]);
 
   if (data === "missing") {
@@ -118,6 +122,7 @@ export default function WaitPage() {
   return (
     <div>
       {dialog}
+      {changeDialog}
       <PageHead
         title={
           <span className="flex items-center gap-3">
@@ -224,6 +229,13 @@ export default function WaitPage() {
                   // One button only where everything is already known; other actions show their fields.
                   simple={/^reserve/.test(watch.followupAction ?? "")}
                   onGone={() => setDismissed(event.id)}
+                  onPrepare={async () => {
+                    const got = await prepareSite(watch.provider.origin, ask, review);
+                    if ("problem" in got) return got.problem;
+                    const c = await apiJson("/api/capabilities");
+                    setFollowup(followupFor(watch, c.data?.capabilities as Capability[] | undefined));
+                    return null;
+                  }}
                   onDone={(r) => {
                     if (r.outcome === "confirmed") {
                       void countStep("confirm");

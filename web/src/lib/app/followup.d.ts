@@ -1,0 +1,1 @@
+export function followupFor<C extends { actionName: string; siteId?: string | null; bridgeUrl: string }>(watch: { siteId?: string | null; followupAction?: string | null; provider?: { origin: string } }, capabilities: C[] | undefined): C | null;

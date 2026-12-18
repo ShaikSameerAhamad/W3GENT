@@ -30,7 +30,9 @@ const RECHECK_PROBLEMS: Record<string, string> = {
 // follow-up action in the provider's own window. The outcome is kept in this workspace; a lost
 // answer is "unknown" and this page offers no second attempt.
 // `simple` is the waiting journey's view: one button and plain words; the checks are the same.
-type Props = { watch: Watch; event: WatchEvent; followup: Capability | null; ask: Ask; simple?: boolean; onDone?: (r: WriteResult) => void; onGone?: () => void };
+// onPrepare: for a watch started in the chat (no site record), read the provider's actions here;
+// it resolves to a problem sentence, or null once the action is ready.
+type Props = { watch: Watch; event: WatchEvent; followup: Capability | null; ask: Ask; simple?: boolean; onDone?: (r: WriteResult) => void; onGone?: () => void; onPrepare?: () => Promise<string | null> };
 
 export default function WatchEventAct(props: Props) {
   return isShop(props.watch) ? <ShopEventAct watch={props.watch} event={props.event} /> : <DeclaredEventAct {...props} />;
@@ -62,7 +64,9 @@ function ShopEventAct({ watch: w, event: ev }: { watch: Watch; event: WatchEvent
   );
 }
 
-function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, onGone }: Props) {
+function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, onGone, onPrepare }: Props) {
+  const [preparing, setPreparing] = useState(false);
+  const [prepareProblem, setPrepareProblem] = useState<string | null>(null);
   const [state, setState] = useState<{ ok: true; value: number; trueNow: boolean; sourceTime: string | null; revision: string | null } | { ok: false; reason: string } | null>(null);
   // Drift Guard: the provider's files against the watch's fingerprints (null while it checks).
   const [drift, setDrift] = useState<DriftResult | null>(null);
@@ -246,7 +250,27 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
           </section>
         ) : (
           <p className="text-sm" data-testid={w.siteId ? undefined : "alert-unlinked"}>
-            {!w.siteId ? (
+            {!w.siteId && onPrepare && w.followupAction ? (
+              <span className="block space-y-2" data-testid="alert-prepare">
+                <span className="block">
+                  {provider} lets you {/^reserve/.test(w.followupAction) ? "reserve" : /^book/.test(w.followupAction) ? "book" : "act"} from here. W3GENT first reads its actions, in your browser; you allow each contact.
+                </span>
+                <button
+                  type="button"
+                  disabled={preparing}
+                  className="ws-btn px-4 py-2"
+                  onClick={async () => {
+                    setPreparing(true);
+                    setPrepareProblem(null);
+                    setPrepareProblem(await onPrepare());
+                    setPreparing(false);
+                  }}
+                >
+                  {preparing ? `Reading ${provider}'s actions…` : `Set up ${/^reserve/.test(w.followupAction) ? "Reserve" : /^book/.test(w.followupAction) ? "Book" : "the action"} on ${provider}`}
+                </button>
+                {prepareProblem ? <span role="alert" className="block text-vermilion">{prepareProblem}</span> : null}
+              </span>
+            ) : !w.siteId ? (
               <>
                 To act, open{" "}
                 <a href={w.provider.origin} target="_blank" rel="noopener" className="underline">
