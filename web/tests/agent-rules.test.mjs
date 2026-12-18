@@ -18,3 +18,12 @@ for (const file of ["web/public/w3gent.hocon", "provider-sites/voltparts/public/
     }
   });
 }
+
+test("the front agent sends every 'tell me when' request to watch_specialist, even about a shop", () => {
+  const front = instructionsOf(read("web/public/w3gent.hocon"))[0];
+  assert.match(front, /^You are W3GENT's front agent/);
+  const watch = front.indexOf("watch_specialist");
+  assert.ok(watch > -1 && watch < front.indexOf("network_specialist"), "watches are named first");
+  for (const words of ["tell me when", "let me know", "back in stock", "alert"]) assert.ok(front.toLowerCase().includes(words), words);
+  assert.match(front, /even when it names VoltParts or Mendwell/);
+});
