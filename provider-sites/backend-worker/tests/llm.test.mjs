@@ -47,17 +47,26 @@ async function body(response) {
   return JSON.parse(await response.text());
 }
 
+// The free AI's own replies (at its limit, off, down) are a normal 200 chat answer asking for
+// the visitor's key, streamed when the request streams (challenge office hours, 17 Dec 2026).
+async function said(r) {
+  assert.equal(r.status, 200);
+  const text = await r.text();
+  if (!r.headers.get("content-type").startsWith("text/event-stream")) return JSON.parse(text).choices[0].message.content;
+  assert.ok(text.trimEnd().endsWith("data: [DONE]"));
+  return text.split("\n").filter((l) => l.startsWith("data: {")).map((l) => JSON.parse(l.slice(6)).choices[0].delta.content || "").join("");
+}
+
 test("models lists only the free model", async () => {
   const r = handleModels(env());
   assert.deepEqual(await body(r), { object: "list", data: [{ id: MODEL, object: "model", owned_by: "nvidia" }] });
 });
 
-test("off switch: FREE_LLM_ENABLED false or no key → 503 off message", async () => {
+test("off switch: FREE_LLM_ENABLED false or no key → a chat reply asking for a key", async () => {
   for (const e of [env({ FREE_LLM_ENABLED: "false" }), env({ NVIDIA_API_KEY: undefined })]) {
     const calls = [];
     const r = await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(calls) });
-    assert.equal(r.status, 503);
-    assert.equal((await body(r)).error.message, OFF);
+    assert.equal(await said(r), OFF);
     assert.equal(calls.length, 0);
   }
 });
@@ -91,16 +100,14 @@ test("upstream gets Bearer NVIDIA_API_KEY, and the key never appears in the resp
   for (const [, v] of r.headers) assert.ok(!v.includes("nvapi-test-owner-key-xyz"));
 });
 
-test("41st call from one IP within 10 min → 429", async () => {
+test("41st call from one IP within 10 min → the busy reply", async () => {
   const e = env();
   const now = () => Date.UTC(2026, 11, 1, 10, 0, 0);
   for (let i = 0; i < 40; i++) assert.equal((await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(), now })).status, 200);
-  const r = await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(), now });
-  assert.equal(r.status, 429);
-  assert.equal((await body(r)).error.message, BUSY);
+  assert.equal(await said(await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(), now })), BUSY);
 });
 
-test("301st call from one IP in a day → 429", async () => {
+test("301st call from one IP in a day → the busy reply", async () => {
   const e = env({ LLM_IP_10MIN: "1000" });
   let t = Date.UTC(2026, 11, 1, 0, 0, 0);
   const now = () => t;
@@ -108,17 +115,17 @@ test("301st call from one IP in a day → 429", async () => {
     t += 1000;
     assert.equal((await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(), now })).status, 200);
   }
-  assert.equal((await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(), now })).status, 429);
+  assert.equal(await said(await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(), now })), BUSY);
 });
 
-test("3001st site call in a day → 429 across different IPs", async () => {
+test("3001st site call in a day → the busy reply, across different IPs", async () => {
   const e = env({ LLM_SITE_DAY: "3000" });
   const now = () => Date.UTC(2026, 11, 2, 9, 0, 0);
   for (let i = 0; i < 3000; i++) {
     const r = await handleChat(chatRequest({}, `198.51.${Math.floor(i / 200)}.${i % 200}`), e, { fetchImpl: upstreamOk(), now });
     assert.equal(r.status, 200);
   }
-  assert.equal((await handleChat(chatRequest({}, "192.0.2.1"), e, { fetchImpl: upstreamOk(), now })).status, 429);
+  assert.equal(await said(await handleChat(chatRequest({}, "192.0.2.1"), e, { fetchImpl: upstreamOk(), now })), BUSY);
 });
 
 test("missing x-client-ip uses the shared unknown bucket and is still limited", async () => {
@@ -126,7 +133,7 @@ test("missing x-client-ip uses the shared unknown bucket and is still limited", 
   const now = () => Date.UTC(2026, 11, 3, 9, 0, 0);
   assert.equal((await handleChat(chatRequest({}, null), e, { fetchImpl: upstreamOk(), now })).status, 200);
   assert.equal((await handleChat(chatRequest({}, null), e, { fetchImpl: upstreamOk(), now })).status, 200);
-  assert.equal((await handleChat(chatRequest({}, null), e, { fetchImpl: upstreamOk(), now })).status, 429);
+  assert.equal(await said(await handleChat(chatRequest({}, null), e, { fetchImpl: upstreamOk(), now })), BUSY);
 });
 
 test("more than 120 messages → 400, no upstream call, no count", async () => {
@@ -146,11 +153,21 @@ test("upstream timeout → 504 with a clear message", async () => {
   assert.deepEqual(await body(r), { error: { message: "The free demo AI took too long. Try again." } });
 });
 
-test("upstream 429 maps to the busy message", async () => {
+test("upstream 429 maps to the busy reply", async () => {
   const limited = async () => new Response("{}", { status: 429 });
-  const r = await handleChat(chatRequest(), env(), { fetchImpl: limited });
-  assert.equal(r.status, 429);
-  assert.equal((await body(r)).error.message, BUSY);
+  assert.equal(await said(await handleChat(chatRequest(), env(), { fetchImpl: limited })), BUSY);
+});
+
+test("a request that does not stream gets the busy reply as one JSON chat answer", async () => {
+  const limited = async () => new Response("{}", { status: 429 });
+  const r = await handleChat(chatRequest({ stream: false }), env(), { fetchImpl: limited });
+  assert.match(r.headers.get("content-type"), /^application\/json/);
+  assert.equal(await said(r), BUSY);
+});
+
+test("upstream down → a chat reply asking to try later or add a key", async () => {
+  const down = async () => new Response("{}", { status: 500 });
+  assert.match(await said(await handleChat(chatRequest(), env(), { fetchImpl: down })), /not available right now.*add your own key/);
 });
 
 test("the stream body is passed through unchanged", async () => {

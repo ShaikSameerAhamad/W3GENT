@@ -7,7 +7,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { applyFoundation } from "./patches/patch-foundation.mjs";
 import { applyChat } from "./patches/patch-chat.mjs";
 import { renderCallers, callersFromEnv } from "./callers.mjs";
 
@@ -80,7 +79,6 @@ export function buildAgent({ webRoot, origin = process.env.W3GENT_ORIGIN || "htt
   fs.rmSync(runtime, { recursive: true, force: true });
   fs.cpSync(path.join(skill, "runtime"), runtime, { recursive: true });
   normalizeLineEndings(runtime);
-  applyFoundation(runtime);
   applyChat(runtime);
 
   copyBrowserModules(webRoot);

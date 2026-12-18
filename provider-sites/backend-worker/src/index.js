@@ -4,6 +4,7 @@ import { safeEqual, receiptCheckToken } from "./crypto.js";
 import { handleChat, handleModels } from "./llm.js";
 import { handleAdmin } from "./admin.js";
 import { handleEvents } from "./events.js";
+import { demoOwnerStock } from "./demo-owner.js";
 
 // True when the request carries the backend key (a Worker secret) from the Vercel proxy.
 export async function backendAuthorized(request, env) {
@@ -19,6 +20,7 @@ try{
  const publicSlots=mode==="b"&&p==="/api/public/slots.json"&&method==="GET";
  if(!publicAvailability&&!publicSlots&&!(await backendAuthorized(request,env)))return err("Unauthorized backend request.",403);
  if(p.startsWith("/admin/"))return handleAdmin(request,env);
+ if(p==="/api/demo-owner/stock"&&mode==="a"&&method==="POST")return demoOwnerStock(request,env);
  if(p==="/api/w3gent/events"&&mode==="b"&&(method==="POST"||method==="GET"))return handleEvents(request,env);
  if(p==="/llm/v1/models"&&method==="GET")return handleModels(env);
  if(p==="/llm/v1/chat/completions"&&method==="POST")return handleChat(request,env);

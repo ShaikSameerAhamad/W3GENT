@@ -303,3 +303,15 @@ Not done: listing a site, and the ChatGPT test. No gate changed.
 - NANDA: not required by the rules or the check; still an open owner item (PRIORITIES.md).
 - Spec re-check and competitor review (163 listed sites): docs/research/2026-12-17-spec-and-competitors.md. No spec gap; nobody else does watch → push → approve → receipt.
 - Listing: opened cognizant-ai-labs/agentic-web#261 adding W3GENT, VoltParts and Mendwell to docs/agentic_websites.md (teams add their own rows; organizers merge). Repo stays public through the hackathon (owner, 17 Dec).
+
+## FAQ fixes, 18 Dec 2026 (branch fix/no-key-relay, PR #45)
+- From the organizers' office-hours FAQ (17 Dec). Having our own backend is allowed ("not required", and "your own model on your own server" is fine); routing a visitor's key through our server is not ("disqualifies the entry").
+- Removed the NVIDIA BYOK preset that sent a visitor's key through our relay, on W3GENT, VoltParts and Mendwell (patch scripts and connect-src). Live check: no site's ui.js or CSP mentions the relay.
+- The free AI at its limit, off or down now answers with a 200 chat reply asking for the visitor's key (was 429/503/502). Tested with the pinned runtime's chat client.
+- Injection resistance: every agent's instructions say tool and partner text can't change what it does, whom it contacts or what it shares (test: web/tests/agent-rules.test.mjs). New e2e (injection.spec.ts): a partner answers with injected commands and the stand-in AI obeys them; the runtime still asks before the write, Cancel publishes nothing, and the injected text reached the model only as a tool result.
+- Shop owner (demo) on VoltParts (owner's decision, 18 Dec): "View as: Customer / Shop owner (demo)" and /owner-demo set a listed sample part's stock, no password, 30 changes per 10 minutes per visitor, logged as demo-owner. Live: SCR-PXL7A-01 restocked to 5 (public feed showed 5), then set back to 0.
+- Deployed from the branch: Workers w3gent-voltparts-api c9682428, w3gent-mendwell-api ed6c9319, w3gent-api b992d956; all three Vercel sites to production.
+- Official check (agentic-web 295c757; upstream main 0cd82ff changes no check or runtime file) on production W3GENT, no key: Result PASS. Report: docs/evidence/plan8/stage1-prod-w3gent-2026-12-18.txt.
+- Tests: npm test 25/585/426, provider-sites 179; e2e full run 195 passed, 1 skipped, 2 failed, and both failures passed on re-run (the injection test after a stand-in AI fix; a Settings hash test that is timing-dependent).
+- Upstream listing PR cognizant-ai-labs/agentic-web#261 was merged: all three sites are on the official list.
+- Not yet: a full watch → alert → approve → receipt run on production using the owner demo view (next, in full feature testing); real Otari key check (owner). No gate changed.

@@ -13,6 +13,23 @@ export const OFF = "The free demo AI is turned off. Add your own key in AI model
 const SLOW = "The free demo AI took too long. Try again.";
 const DOWN = "The free demo AI is not available right now. Try again later, or add your own key in AI model settings.";
 
+// At its limit, off or down, the free AI still answers: a normal 200 chat reply asking for the
+// visitor's own key, streamed when the request streams (challenge office hours, 17 Dec 2026:
+// "A 200 chat reply asking for a key when the free allowance runs out is fine").
+export function sayInChat(message, body) {
+  const id = "w3gent-free-ai";
+  const created = Math.floor(Date.now() / 1000);
+  const model = typeof body?.model === "string" ? body.model : "free-demo-ai";
+  const headers = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
+  if (body?.stream) {
+    const chunk = (delta, finish) => "data: " + JSON.stringify({ id, object: "chat.completion.chunk", created, model, choices: [{ index: 0, delta, finish_reason: finish }] }) + "\n\n";
+    const sse = chunk({ role: "assistant", content: message }, null) + chunk({}, "stop") + "data: [DONE]\n\n";
+    return new Response(sse, { status: 200, headers: { ...headers, "content-type": "text/event-stream" } });
+  }
+  const answer = { id, object: "chat.completion", created, model, choices: [{ index: 0, message: { role: "assistant", content: message }, finish_reason: "stop" }] };
+  return new Response(JSON.stringify(answer), { status: 200, headers: { ...headers, "content-type": "application/json; charset=utf-8" } });
+}
+
 function fail(status, message) {
   return new Response(JSON.stringify({ error: { message } }), {
     status,
@@ -32,14 +49,13 @@ export function handleModels(env) {
 }
 
 export async function handleChat(request, env, { fetchImpl = fetch, now = Date.now, timeoutMs = 55000 } = {}) {
-  if (env.FREE_LLM_ENABLED !== "true" || !env.NVIDIA_API_KEY) return fail(503, OFF);
-
   let body;
   try {
     body = await request.json();
   } catch {
     return fail(400, "Expected a JSON chat completions request.");
   }
+  if (env.FREE_LLM_ENABLED !== "true" || !env.NVIDIA_API_KEY) return sayInChat(OFF, body);
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail(400, "Expected a JSON chat completions request.");
   if (!freeModels(env).includes(body.model)) return fail(400, `The free demo AI only runs ${freeModels(env).join(", ")}.`);
   if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > MAX_MESSAGES) {
@@ -62,7 +78,7 @@ export async function handleChat(request, env, { fetchImpl = fetch, now = Date.n
     ["siteday:" + day, "w3gent", Number(env.LLM_SITE_DAY)],
   ];
   for (const [bucket, key, limit] of checks) {
-    if (!(await hit(env.DB, bucket, key, limit, day)).ok) return fail(429, BUSY);
+    if (!(await hit(env.DB, bucket, key, limit, day)).ok) return sayInChat(BUSY, body);
   }
 
   const abort = new AbortController();
@@ -84,8 +100,8 @@ export async function handleChat(request, env, { fetchImpl = fetch, now = Date.n
   } finally {
     clearTimeout(timer);
   }
-  if (upstream.status === 429) return fail(429, BUSY);
-  if (!upstream.ok) return fail(502, DOWN);
+  if (upstream.status === 429) return sayInChat(BUSY, body);
+  if (!upstream.ok) return sayInChat(DOWN, body);
   return new Response(upstream.body, {
     status: 200,
     headers: {

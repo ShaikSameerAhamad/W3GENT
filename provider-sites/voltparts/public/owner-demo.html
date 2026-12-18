@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoltParts — Shop owner (demo)</title>
+<meta name="description" content="Play VoltParts' shop owner: change a sample part's stock and watch a W3GENT alert arrive.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/persona.css">
+</head>
+<body class="parts">
+<nav class="persona" aria-label="View as"><div class="wrap"><span>View as</span><a href="/">Customer</a><a href="/owner-demo" aria-current="page">Shop owner (demo)</a></div></nav>
+<header class="top"><div class="wrap nav"><a class="brand" href="/"><i>⌁</i>VoltParts</a></div></header>
+<main class="section wrap">
+<span class="eyebrow">SHOP OWNER (DEMO)</span>
+<h1>Change stock as the shop owner.</h1>
+<div class="owner-note">
+<p><strong>This is a demo.</strong> Anyone can play the shop owner here, so you can test both sides on your own. All stock is sample data. Only stock changes here; the real admin page still needs the owner's password.</p>
+<ol>
+<li>As a customer, ask W3GENT to tell you when a part is back in stock at VoltParts.</li>
+<li>Here, set that part to sold out, then restock it.</li>
+<li>Within about a minute, W3GENT alerts you. Approve the reservation and get VoltParts' receipt.</li>
+</ol>
+</div>
+<p id="owner-status" role="status" aria-live="polite"></p>
+<table class="owner-table">
+<caption class="eyebrow" style="text-align:left;padding:0 0 8px">Sample parts and their stock</caption>
+<thead><tr><th scope="col">Part</th><th scope="col">SKU</th><th scope="col">Stock</th><th scope="col">Change</th></tr></thead>
+<tbody id="owner-parts"><tr><td colspan="4">Loading stock…</td></tr></tbody>
+</table>
+</main>
+<footer class="footer"><div class="wrap">VoltParts · Demo shop owner view · Sample data, no payment collected</div></footer>
+<script type="module" src="/owner-demo.js"></script>
+</body>
+</html>

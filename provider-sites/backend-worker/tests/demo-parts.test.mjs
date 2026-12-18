@@ -1,5 +1,6 @@
-// No practice parts (owner, 5 Dec): VoltParts' feed shows only real parts, and only its own admin
-// changes stock. There is no restock route for W3GENT or anyone else.
+// No practice parts (owner, 5 Dec): VoltParts' feed shows only real parts, and there is no restock
+// route for W3GENT. Since 18 Dec a visitor may also play the shop owner on VoltParts' own page
+// (demo-owner.test.mjs); the hidden demo rows stay hidden and unchanged.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

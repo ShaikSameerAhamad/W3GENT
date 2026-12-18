@@ -150,3 +150,15 @@ test("existing api/index.js routes unchanged", async () => {
   const cross = await post(index, { route: "reservations" }, { sku: "X" }, { origin: "https://evil.example" });
   assert.equal(cross.statusCode, 403);
 });
+
+test("shop owner (demo): a same-origin stock change reaches the backend with the visitor's IP", async () => {
+  stub = stubFetch(() => new Response(JSON.stringify({ ok: true, sku: "BAT-1", stock: 3 })));
+  const res = await post(index, { route: "demo-owner/stock" }, { sku: "BAT-1", stock: 3 }, { "x-forwarded-for": "203.0.113.5" });
+  assert.equal(res.statusCode, 200);
+  assert.equal(stub.calls[0].url, "https://backend.test/api/demo-owner/stock");
+  assert.equal(stub.calls[0].init.headers["x-client-ip"], "203.0.113.5");
+  assert.deepEqual(JSON.parse(stub.calls[0].init.body), { sku: "BAT-1", stock: 3 });
+  const cross = await post(index, { route: "demo-owner/stock" }, { sku: "BAT-1", stock: 3 }, { origin: "https://evil.example" });
+  assert.equal(cross.statusCode, 403);
+  assert.equal(stub.calls.length, 1);
+});

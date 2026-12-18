@@ -4,12 +4,17 @@ import { readFileSync, existsSync, mkdtempSync, writeFileSync, mkdirSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import { WEB, haveOffline, buildTemp, tempWeb, skipReason } from "./build-helper.mjs";
 
 const lf = (p) => readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 
-test("patch matches the providers' copy", () => {
-  assert.equal(lf(join(WEB, "agent", "patches", "patch-foundation.mjs")), lf(join(WEB, "..", "provider-sites", "shared", "patch-foundation.mjs")));
+// A visitor's own key goes straight to the provider they chose, never through a server of ours
+// (challenge office hours, 17 Dec 2026: breaking this "disqualifies the entry").
+test("no page may send anything to a key relay", async () => {
+  const { ROUTER_ORIGINS } = await import("../src/server/security-headers.js");
+  for (const origin of ROUTER_ORIGINS) assert.doesNotMatch(origin, /vercel\.app|workers\.dev|w3gent/, origin);
+  assert.ok(!existsSync(join(WEB, "agent", "patches", "patch-foundation.mjs")));
 });
 
 test("renderManifest substitutes origin", async () => {
@@ -24,9 +29,12 @@ test("build produces a patched runtime and network", { skip: skipReason(haveOffl
   const manifest = JSON.parse(readFileSync(join(dir, "public", "agent-manifest.json"), "utf8"));
   assert.equal(manifest.llm_router.publisher_funded, true);
   assert.notEqual(manifest.llm_router.byok_router, manifest.llm_router.base_url);
-  // The runtime's own router rules; only the NVIDIA preset is added to it.
+  // The runtime's own router rules, and its own key presets: each points at the provider itself.
   assert.ok(!readFileSync(join(dir, "public", "runtime", "llm.js"), "utf8").includes("W3GENT"));
-  assert.ok(readFileSync(join(dir, "public", "runtime", "ui.js"), "utf8").includes("w3gent-nvidia-router"));
+  globalThis.location = new URL("https://w3gent.vercel.app/");
+  const ui = await import(pathToFileURL(join(dir, "public", "runtime", "ui.js")).href);
+  assert.ok(ui.API_KEY_PROVIDERS.length > 3);
+  for (const p of ui.API_KEY_PROVIDERS) assert.doesNotMatch(p.router, /vercel\.app|workers\.dev|w3gent/, p.name);
   JSON.parse(readFileSync(join(dir, "public", "w3gent.network.json"), "utf8"));
   // Differentiator 7: the manifest says where W3GENT's public tools are, in the discovery files too.
   assert.equal(manifest.agent_mcp.available, true);
