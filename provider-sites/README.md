@@ -7,7 +7,7 @@ These are two independent agentic websites that conform to Cognizant's Open Agen
 | VoltParts (parts supplier) | https://voltparts-agentic.vercel.app | `voltparts-agentic` | `w3gent-voltparts-api` (MODE `a`) | `w3gent_voltparts` |
 | Mendwell (repair service) | https://mendwell-agentic.vercel.app | `mendwell-agentic` | `w3gent-mendwell-api` (MODE `b`) | `w3gent_mendwell` |
 
-NVIDIA bring-your-own-key relay: https://w3gent-nvidia-router.vercel.app/api (source in `../nvidia-relay`).
+A visitor's own key goes straight from the browser to the provider they pick; no site offers a key relay (removed 18 Dec 2026: the challenge disqualifies an entry whose server sees a visitor's key). The old relay in `../nvidia-relay` is no longer used by any page.
 
 ## What each site offers
 

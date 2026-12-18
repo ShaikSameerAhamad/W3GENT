@@ -13,7 +13,6 @@ export const ROUTER_ORIGINS = [
   "https://api.anthropic.com",
   "https://api.groq.com",
   "https://generativelanguage.googleapis.com",
-  "https://w3gent-nvidia-router.vercel.app",
 ];
 
 export const PUBLIC_AGENT_PATHS = [/^\/agent-manifest\.json$/, /^\/[^/]+\.network\.json$/, /^\/links\.json$/, /^\/agent-mcp\.json$/, /^\/\.well-known\/.+/];
