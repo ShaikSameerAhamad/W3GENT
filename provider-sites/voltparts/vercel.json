@@ -16,6 +16,10 @@
       "destination": "/admin.html"
     },
     {
+      "source": "/owner-demo",
+      "destination": "/owner-demo.html"
+    },
+    {
       "source": "/api/:route*",
       "destination": "/api/index.js?route=:route*"
     }
