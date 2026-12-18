@@ -12,12 +12,13 @@ A visitor's own key goes straight from the browser to the provider they pick; no
 ## What each site offers
 
 - **The agent network**: `agent-manifest.json`, `<network>.network.json` and `links.json`, published with CORS `*`. Each runs in the visitor's browser on Cognizant's runtime, pinned at `e34299792cb85f6eb27fed896fdedf65880b458b`.
-- **Free demo AI**: works without a key. The page calls its own `/api/llm/v1`, and the Worker adds the owner's NVIDIA key (model `nvidia/nemotron-3.5-super-vl-120b-a12b`). Visitors can still pick their own provider in Settings, including NVIDIA through the relay.
+- **Free demo AI**: works without a key. The page calls its own `/api/llm/v1`, and the Worker adds the owner's NVIDIA key (model `nvidia/nemotron-3.5-super-vl-120b-a12b`). At its limit, off or down, it answers in the chat and asks for the visitor's own key. Visitors can pick their own provider in Settings; their key goes straight from the browser to that provider.
 - **Shared reads**: partner sites (and W3GENT) can call each site's read actions (catalog, stock, services, slots).
 - **Shared booking**: VoltParts' `reserve_part` and Mendwell's `book_appointment` open in the provider's own window. The visitor types their details there and the receipt is saved there; the calling chat gets only the reference. Allowed callers are listed in `public/bridge/callers.js`.
 - **Owner admin** at `/admin` (password):
   - VoltParts: change stock, logged as `stock_events.source='admin'`.
   - Mendwell: see appointments and block or unblock slots.
+- **Shop owner (demo)** at VoltParts `/owner-demo`, behind a labelled "View as: Customer / Shop owner (demo)" switch: anyone can set a listed sample part's stock (0 to 99), so one person can test both sides of a watch. No password, stock only, 30 changes per 10 minutes per visitor, logged as `stock_events.source='demo-owner'`.
 - **Watch source**: `https://voltparts-agentic.vercel.app/api/public/availability.json` (stock per SKU, with a revision; CORS `*`).
 
 ## Layout
@@ -40,7 +41,7 @@ npm test           # 121 tests: Worker, functions, patches, bridge writes, CSP, 
 node scripts/smoke-live.mjs [voltparts origin] [mendwell origin]   # 26 live checks, no writes
 ```
 
-The Vercel build chain (in `package.json` and `vercel.json`) is `node build.mjs && node patch-runtime.mjs && node patch-followup.mjs && node patch-foundation.mjs && node test-flow.mjs`. Every patch fails the build if its anchor is missing.
+The Vercel build chain (in `package.json` and `vercel.json`) is `node build.mjs && node patch-runtime.mjs && node patch-followup.mjs && node test-flow.mjs`. Every patch fails the build if its anchor is missing.
 
 ## Deploy
 
