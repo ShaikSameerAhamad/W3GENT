@@ -184,6 +184,35 @@ test("cancel stores the cancel and nothing else; a window closed without an answ
   await expect(page.getByRole("button", { name: "Continue at 127.0.0.1:7802" })).toBeDisabled();
 });
 
+// Live test, 19 Dec: the provider answers only when its window closes, so a reload before then lost the
+// receipt and offered the action again, which could book twice.
+test("leaving the page while the provider's window is open warns, then locks the action as unknown", async ({ page, context }) => {
+  const { watch } = await watching(page);
+  await page.request.get(SHOP + "/__stock?n=2&rev=9");
+  await runCron(page.request, watch.id);
+  await expect.poll(async () => (await pushesOf(page.request)).length, { timeout: 20_000 }).toBe(1);
+  await openAlert(page, await alertUrl(page.request, watch.id));
+  const button = page.getByRole("button", { name: "Continue at 127.0.0.1:7802" });
+  await expect(button).toBeEnabled({ timeout: 20_000 });
+  // One unit to start with; the provider's window shows it before anything is done.
+  await expect(page.getByRole("textbox").nth(1)).toHaveValue("1");
+  const popupPromise = context.waitForEvent("page");
+  await button.click();
+  const popup = await popupPromise;
+  await expect(popup.getByText("Caller: localhost:4100")).toBeVisible({ timeout: 20_000 });
+  const asked: string[] = [];
+  page.on("dialog", (d) => {
+    asked.push(d.type());
+    void d.accept();
+  });
+  await page.reload();
+  expect(asked).toEqual(["beforeunload"]);
+  await expect.poll(() => attemptStatuses(page.request), { timeout: 20_000 }).toEqual(["unknown"]);
+  await openAlert(page, await alertUrl(page.request, watch.id));
+  await expect(page.getByTestId("alert-outcome")).toContainText("Don't retry; check with Fixture shop.", { timeout: 20_000 });
+  await expect(button).toBeDisabled();
+});
+
 test("an erroring feed backs off and says so", async ({ page }) => {
   const { watch } = await watching(page);
   await page.request.get(SHOP + "/__stock?fail=503");
