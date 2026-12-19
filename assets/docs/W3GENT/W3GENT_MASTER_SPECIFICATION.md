@@ -1493,7 +1493,7 @@ Maintain in repository:
 
 ### 16.1 Existing alternatives and why we are not copying them
 
-Other work addresses portions of the pipeline: Cognizant agentify-website and the browser runtime (foundational network publishing), Neuro SAN Studio (network authoring), NANDA Index (discovery/identity), Agent Atlas/AgentLint/Doorframe (discovery/compliance checks), Agent Customs (safety middleware), Mesh9 (dynamic peer consultation concept), and existing workflow/website monitors. W3GENT must not claim invention of agent networking, agent registration, webhook polling or iframe widgets.
+Other work addresses portions of the pipeline: Cognizant agentify-website and the browser runtime (foundational network publishing), Neuro SAN Studio (network authoring), NANDA Index (discovery/identity), and independent projects for discovery/compliance checks, safety middleware and dynamic peer consultation, and existing workflow/website monitors. W3GENT must not claim invention of agent networking, agent registration, webhook polling or iframe widgets.
 
 Our **testable product differentiation** is integrating discovery, browser interoperability tests, explicit provider action reuse and durable condition subscriptions **under one capability identity and policy model**. Proof requires showing that a capability is imported once and can be connected, shared, watched and safely executed without separate bespoke integration code for each UI surface.
 

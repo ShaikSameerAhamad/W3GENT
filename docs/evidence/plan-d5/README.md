@@ -18,7 +18,7 @@
 
 ## Needs the owner
 - Press the VoltParts button in your own browser and Start the watch (not pressed on production by Claude).
-- Send the outreach message (`docs/outreach/watchable-message.md`) to entrants.
+- Send the outreach message to entrants.
 - No outside site has adopted the standard yet.
 
 ## Rulings

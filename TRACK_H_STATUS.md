@@ -26,6 +26,7 @@
   - No gate status changed.
 - 18-19 Dec: live feature test of all three production sites (docs/evidence/live-test/report.md). Six faults found, fixed and deployed (PR #46). Chat watch to checked receipt passed in Chrome (VP-31E43CD8); the official check passes on all three sites without an AI key. Tests: root 25, Worker 585, web 430, providers 180. Still the owner's: phone push, official check with a real key. No gate status changed
 - 19 Dec: each site's agent states its true limits (no payments, shipping, or cancelling/changing a booking) and gives no figure from memory. Deployed to all three sites; tests root 25, Worker 585, web 433, providers 180; official check PASS on all three without an AI key. No gate status changed
+- 19 Dec: private research, outreach and submission drafts moved out of the repo and ignored; third-party credits (NOTICE, README) and test evidence kept. No code or gate status changed
 - Build/commit SHA: see `git log`
 - W3GENT public URL: https://w3gent.vercel.app
 - Provider A HTTPS URL: https://voltparts-agentic.vercel.app (VoltParts, parts and stock)
@@ -227,8 +228,8 @@ Merged with the owner's OK, top of the stack first: #30 into Open 2, #29 into Op
 
 ## Research session 3: MCP Events, 9 Dec 2026 (no code changed)
 - SEP-3415 is Final (11 Nov) and the extension is Beta. It needs protocol 2026-07-28, which `/mcp` already speaks. Clients listed in the official matrix: ChatGPT and three others take webhooks, fast-agent poll and push, OpenCode and Docker Agent push. The Claude clients and Cursor aren't listed. The TypeScript and Python SDK support is unreleased.
-- No entrant publishes events or asks for them. The spec lists event-based agents as §7 work.
-- Suggested, not approved: `events/list` and `events/poll` from declared feeds with no login, plus "new item" and "item changed". Push and webhooks wait (webhooks need authenticated MCP). Local report: reports/MCP Events research.md (not committed). No gate changed.
+- The spec lists event-based agents as §7 work.
+- Suggested, not approved: `events/list` and `events/poll` from declared feeds with no login, plus "new item" and "item changed". Push and webhooks wait (webhooks need authenticated MCP). No gate changed.
 
 ## Events design and plan, 9 Dec 2026 (no code changed)
 The owner approved the W3GENT Events design (docs/superpowers/specs/2026-12-09-w3gent-events-design.md). The choices:
@@ -272,7 +273,6 @@ Not done: listing a site, and the ChatGPT test. No gate changed.
 - 14 Dec: live checks. Who's waiting shows counts in VoltParts' admin. The receipts wallet works end to end: alert, reservation VP-FAB3CBCB, "Provider confirms: reserved", export. The inbox installs and works offline in Chromium as Android. Still the owner's: a real Android install and push. Evidence: docs/evidence/plan-o2/live-checks-2026-12-14.md.
 
 ## Plan 8 step 1: Stage 1 page check, 17 Dec 2026 (branch feat/plan8-stage1, not merged or deployed)
-- Research note: docs/research/2026-12-17-plan-8-research.md (official check, runtime gap, organisers' answers).
 - Owner's choice: w3gent.vercel.app opens the product (/ → /app, temporary redirect). The landing page moved to /about, linked as "About W3GENT" at the foot of the sidebar.
 - The chat is findable by the official check: Ask agent names its panel (aria-controls="ask-panel", aria-expanded), the chat box and Send carry data-agent-check="input" / "send" (patch-chat.mjs), and the first-visit tutorial steps aside while Ask agent is open.
 - Official check (agentic-web 295c757, no Otari key, --local-site, http://localhost:4100/): before, FAIL P1 page.runs (it could type 1 time in 4). After: the check types and gets answers on every turn, and P1 is WARN only because no key was set; P5 and P6 PASS.
@@ -303,7 +303,7 @@ Not done: listing a site, and the ChatGPT test. No gate changed.
 - Official check on production, no key: Result PASS with P1–P6 all PASS, 0 WARN, 0 FAIL. P2 now passes through the site's own model router, so no visitor key is needed. Report: docs/evidence/plan8/stage1-prod-w3gent-2026-12-17-v2.txt.
 - Judges' way (--batch, 3 page checks at once, no key), on production, 17 Dec: 6 address forms all PASS with the real request made through the site's own router (200). https://w3gent.vercel.app/, https://w3gent.vercel.app, /w3gent and /?ref=judge give 0 WARN and 0 FAIL; /app and /about PASS with one S1 WARN (a page, not a network URL). Submit https://w3gent.vercel.app/ as the site URL.
 - NANDA: not required by the rules or the check; still an open owner item (PRIORITIES.md).
-- Spec re-check and competitor review (163 listed sites): docs/research/2026-12-17-spec-and-competitors.md. No spec gap; nobody else does watch → push → approve → receipt.
+- Spec re-check: no spec gap.
 - Listing: opened cognizant-ai-labs/agentic-web#261 adding W3GENT, VoltParts and Mendwell to docs/agentic_websites.md (teams add their own rows; organizers merge). Repo stays public through the hackathon (owner, 17 Dec).
 
 ## FAQ fixes, 18 Dec 2026 (branch fix/no-key-relay, PR #45)

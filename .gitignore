@@ -49,3 +49,14 @@ web/public/bridge/agent-manifest.json
 
 # browser copies of src/lib/agentic modules, written by the agent build
 web/public/w3gent/
+
+# private notes: research, submission drafts and outreach drafts stay on this computer
+docs/research/
+docs/submission/
+docs/outreach/
+reports/
+research_notes/
+.superpowers/
+
+# local Worker scratch in any folder
+.wrangler/
