@@ -27,3 +27,14 @@ test("the front agent sends every 'tell me when' request to watch_specialist, ev
   for (const words of ["tell me when", "let me know", "back in stock", "alert"]) assert.ok(front.toLowerCase().includes(words), words);
   assert.match(front, /even when it names VoltParts or Mendwell/);
 });
+
+// Each site's front agent says what it can't do, and holds to it when a tool is missing.
+for (const file of ["web/public/w3gent.hocon", "provider-sites/voltparts/public/parts_supply.hocon", "provider-sites/mendwell/public/repair_service.hocon"])
+  test(`${file}: the front agent is told its limits`, () => {
+    const net = JSON.parse(readFileSync(new URL("../../" + file, import.meta.url), "utf8"));
+    assert.match(net.tools[0].instructions, /\{limits\}/);
+    const limits = net.commondefs.replacement_strings.limits;
+    assert.match(limits, /cannot take payments, move money/);
+    assert.match(limits, /cannot cancel or change|cancel or change a reservation/);
+    assert.match(limits, /give no price, stock, date, name or reference from memory/);
+  });
