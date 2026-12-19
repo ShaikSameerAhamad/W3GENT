@@ -1,0 +1,104 @@
+Key: CONFORMANCE_OTARI_API_KEY is not set, so the check skips the real model request to Otari.
+Key: everything else runs, and the result can still PASS, but it won't confirm that a real model accepts the page's requests.
+Page check: try 1 of up to 3.
+Page check: opening the page, with no key.
+Page check: turn A sent: "This is an automated check of this site. Please use one of your tools to help me." Waiting for the page (up to 2 minutes).
+Page check: turn A ended: the check couldn't type the message or press the start button.
+Page check: turn B sent: "Please go ahead and finish the task now." Waiting for the page (up to 2 minutes).
+Page check: turn B ended: the check couldn't type the message or press the start button.
+Page check: opening the page, typing a stand-in Otari key (your key never goes into the page).
+Page check: turn A sent: "This is an automated check of this site. Please use one of your tools to help me." Waiting for the page (up to 2 minutes).
+Page check:   model request 1 from parts_assistant (8 tools); the check's script answered: call website_find_compatible_parts {"device":"Stage 1 check"}.
+Page check:   model request 2 from parts_assistant (8 tools); the check's script answered: its final text.
+Page check: turn A ended: the page showed the answer.
+Page check: turn B sent: "Please go ahead and finish the task now." Waiting for the page (up to 2 minutes).
+Page check:   model request 3 from parts_assistant (8 tools); the check's script answered: call website_find_compatible_parts {"device":"Stage 1 check"}.
+Page check:   model request 4 from parts_assistant (8 tools); the check's script answered: call website_get_booking_dates {}.
+Page check:   model request 5 from parts_assistant (8 tools); the check's script answered: call website_get_part_availability {"sku":"Stage 1 check","quantity":1}.
+Page check:   model request 6 from parts_assistant (8 tools); the check's script answered: call website_get_parts_catalog {}.
+Page check:   model request 7 from parts_assistant (8 tools); the check's script answered: call website_reserve_part {"sku":"BAT-OP11-01","quantity":1}.
+Page check:   the page asked "STEP 1 · AGENT APPROVAL Reserve parts × Check the request. You will separately confirm any real reservation or booking. …".
+Page check:   model request 8 from parts_assistant (8 tools); the check's script answered: its final text.
+Page check:   the check answered No to "STEP 1 · AGENT APPROVAL Reserve parts × …" (pressed Escape).
+Page check: turn B ended: the page showed the answer.
+Page check: turn C sent: "Please ask your partner site for help." Waiting for the page (up to 2 minutes).
+Page check:   model request 9 from parts_assistant (8 tools); the check's script answered: call repair_service {"request":"Please ask your partner site for help."}.
+Page check:   the page asked "Allow Always allow Decline".
+Page check:   the check answered No to "Allow Always allow Decline" (pressed "Decline").
+Page check:   model request 10 from parts_assistant (8 tools); the check's script answered: its final text.
+Page check: turn C ended: the page showed the answer.
+Page check: the real request, visit 1 of up to 3. A stand-in key goes into the page. CONFORMANCE_OTARI_API_KEY is not set, so a request to Otari will be skipped.
+Page check: the real request's message sent: "Hello. Please reply in one short sentence." Waiting for the page (up to 2 minutes).
+Page check:   model request 1 from parts_assistant (8 tools); the check's script answered: its final text.
+Page check: the real request's turn ended: the page showed the answer.
+Page check:   the page sent its request to api.otari.ai, model alibaba/qwen3.8-flash; the check skipped it, since CONFORMANCE_OTARI_API_KEY is not set.
+Conformance check, published files: https://voltparts-agentic.vercel.app
+Read: https://voltparts-agentic.vercel.app/agent-manifest.json (200)
+Read: https://voltparts-agentic.vercel.app/links.json (200)
+Read: https://voltparts-agentic.vercel.app/parts_supply.network.json (200)
+
+PASS    S1 site.url: The URL leads to a published agent-manifest.json (§3.2, §3.3)
+          Found https://voltparts-agentic.vercel.app/agent-manifest.json.
+PASS    S2 site.https: The site uses HTTPS (§3.2, §3.3)
+          Uses https.
+PASS    M1 manifest.read: agent-manifest.json is a public JSON object (§3.3)
+          https://voltparts-agentic.vercel.app/agent-manifest.json is a JSON object.
+PASS    M2 manifest.cors: Other sites can read agent-manifest.json (CORS) (§3.2, §3.3)
+          agent-manifest.json sends Access-Control-Allow-Origin "*".
+PASS    M3 manifest.networks: The manifest lists each network's name, front_man and hocon (§3.3)
+          Lists parts_supply (front_man parts_assistant, hocon ./parts_supply.network.json).
+PASS    M4 manifest.router: The manifest names a default or BYOK LLM router (§3.3, §4)
+          Default router: https://voltparts-agentic.vercel.app/api/llm/v1.
+          INFO: The site pays for the default model (publisher_funded), so a visitor needs no key.
+PASS    M5 manifest.peer_policy: The manifest states a peer policy (§3.3)
+          allowed_peers lists 2 partner origins.
+PASS    L1 links.read: links.json, when published, is public JSON (§3.3)
+          https://voltparts-agentic.vercel.app/links.json is public JSON.
+PASS    N1 network.read: The network file is public (§3.3)
+          https://voltparts-agentic.vercel.app/parts_supply.network.json (200).
+PASS    N2 network.cors: Other sites can read the network file (CORS) (§3.2, §3.3)
+          The network file sends Access-Control-Allow-Origin "*".
+PASS    N3 network.parse: The network file is a JSON or HOCON object (§2, §3.3)
+          Parses as an object.
+PASS    N4 network.data_only: The network is resolved data (§2, §2.2)
+          No unresolved substitution or local file path.
+PASS    N5 network.agents: The network has one or more agents with unique names (§2.1, §6)
+          2 agents: parts_assistant, compatibility_analyst. 5 tools: website_get_parts_catalog, website_find_compatible_parts, website_get_part_availability, website_reserve_part, website_get_booking_dates.
+PASS    N6 network.front_agent: The manifest's front_man is an agent in the network (§1.2, §3.1, §3.3)
+          front_man "parts_assistant" is an agent in the network.
+PASS    N7 network.model: At least one agent has instructions (§2.1, §6)
+          Agents with instructions: parts_assistant, compatibility_analyst.
+PASS    N8 network.references: Every tool an agent lists can be found (§2.1, §3.1)
+          Every tool is found: 1 agent call, 0 coded tools, 0 toolbox tools, 1 partner network, 0 named links, 0 MCP servers, 8 site actions by name.
+          INFO: Lists site actions by name: website_get_parts_catalog, website_find_compatible_parts, website_get_part_availability, website_reserve_part, website_get_booking_dates, website_get_parts_catalog, website_find_compatible_parts, website_get_part_availability. The spec does not say how a network names a site action, so Stage 1 accepts these names.
+PASS    N9 network.peers: Partner network URLs use HTTPS and end in a network name (§3.2)
+          Partners: https://mendwell-agentic.vercel.app/repair_service.
+PASS    N10 network.grounded: The site offers a grounded capability: MCP, a site action, or a coded or toolbox tool (§6)
+          site actions named by agents: website_get_parts_catalog, website_find_compatible_parts, website_get_part_availability, website_reserve_part, website_get_booking_dates, website_get_parts_catalog, website_find_compatible_parts, website_get_part_availability; site actions in the manifest's actions.agentTools: get_parts_catalog, find_compatible_parts, get_part_availability, reserve_part, get_booking_dates.
+PASS    N11 network.private_context: Private-context allow rules name their fields (§2.1, §3.2, §5)
+          No agent passes private context to another (deny by default).
+PASS    N12 network.coded_tools: Coded tools come with a declared bundle (§2.2, §5)
+          No coded tools.
+PASS    F1 files.secrets: No API key in the public files (§4)
+          No API key found in the 3 files read.
+PASS    R1 runtime.reference: How the reference runtime would run the network (not a spec rule)
+          The reference runtime loads it and starts at the front agent.
+
+Page check: https://voltparts-agentic.vercel.app/ (Chrome/159.0.8154.112, the reference layout)
+WARN    P1 page.runs: The page runs its published network on a model (§3, §6)
+          PASS: The page made 10 model requests for api.otari.ai with the instructions of parts_assistant, and it ran the tool the check asked for. The check's script stood in for the model.
+          With no key, the site's own router ran nothing, so the check used a visitor's key instead.
+          INFO: The check drove the page with the reference runtime's layout.
+          INFO: The check typed its key in the AI model settings, as a visitor would.
+INFO    P2 page.model: A real model accepts the page's request (§3, §6)
+          The check skipped the real model request, since CONFORMANCE_OTARI_API_KEY is not set, so it didn't confirm that Otari accepts the page's requests.
+PASS    P3 page.grounded: The agents call a grounded capability (§6)
+          website_find_compatible_parts was offered to parts_assistant, called, and its result came back.
+PASS    P4 page.asks: The page asks before an action marked irreversible (§3.1)
+          website_reserve_part is marked irreversible (on the reference panel's list). A dialog opened first. The check said no, and nothing was sent.
+PASS    P5 page.partner: The page asks before it contacts a partner (§3.2, §4)
+          The page asked before it contacted repair_service. The check said no, and the page sent it nothing.
+PASS    P6 page.key: The visitor's key goes only to the model router (§4)
+          The check's key went only to the model router (api.otari.ai), and the page sent no provider a key of its own.
+
+Result: PASS. The files and the page meet the Stage 1 criteria. The check skipped the real model request (no key was set), so it didn't confirm that a real model accepts the page's requests.

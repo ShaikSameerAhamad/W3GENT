@@ -24,6 +24,7 @@
     - local: the layout and accessibility checks pass in Chromium and Firefox at 1440, 1024, 768 and 375 px. WebKit can't run locally because the test server is plain http and W3GENT's workspace cookie is https-only.
   - Still the owner's: set categories (VoltParts → Shopping, Mendwell → Repair & services) in Health → Listing. Capability tags fill in at the next daily listing recheck.
   - No gate status changed.
+- 18-19 Dec: live feature test of all three production sites (docs/evidence/live-test/report.md). Six faults found, fixed and deployed (PR #46). Chat watch to checked receipt passed in Chrome (VP-31E43CD8); the official check passes on all three sites without an AI key. Tests: root 25, Worker 585, web 430, providers 180. Still the owner's: phone push, official check with a real key. No gate status changed
 - Build/commit SHA: see `git log`
 - W3GENT public URL: https://w3gent.vercel.app
 - Provider A HTTPS URL: https://voltparts-agentic.vercel.app (VoltParts, parts and stock)
