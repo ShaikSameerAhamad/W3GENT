@@ -25,6 +25,7 @@
   - Still the owner's: set categories (VoltParts → Shopping, Mendwell → Repair & services) in Health → Listing. Capability tags fill in at the next daily listing recheck.
   - No gate status changed.
 - 18-19 Dec: live feature test of all three production sites (docs/evidence/live-test/report.md). Six faults found, fixed and deployed (PR #46). Chat watch to checked receipt passed in Chrome (VP-31E43CD8); the official check passes on all three sites without an AI key. Tests: root 25, Worker 585, web 430, providers 180. Still the owner's: phone push, official check with a real key. No gate status changed
+- 19 Dec: each site's agent states its true limits (no payments, shipping, or cancelling/changing a booking) and gives no figure from memory. Deployed to all three sites; tests root 25, Worker 585, web 433, providers 180; official check PASS on all three without an AI key. No gate status changed
 - Build/commit SHA: see `git log`
 - W3GENT public URL: https://w3gent.vercel.app
 - Provider A HTTPS URL: https://voltparts-agentic.vercel.app (VoltParts, parts and stock)
