@@ -264,9 +264,6 @@ export default function Docs() {
             <a className="underline" href="https://github.com/cognizant-ai-labs/agentic-web">The Open Agentic Web specification and runtime</a> (W3GENT runs the pinned runtime)
           </li>
           <li>
-            <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/docs/superpowers/specs/2026-11-23-w3gent-design.md">W3GENT&apos;s product design</a>
-          </li>
-          <li>
             <a className="underline" href="https://github.com/ShaikSameerAhamad/W3GENT/blob/main/community/schemas/capabilities.v1.schema.json">The reuse declaration schema</a>
           </li>
         </ul>

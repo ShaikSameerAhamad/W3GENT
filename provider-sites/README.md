@@ -78,7 +78,7 @@ cd ../voltparts && npx vercel deploy                       # preview; check it, 
 
 - **Sites:** `npx vercel rollback <deployment>`. Deployments made before 23 Nov 2026 used the retired plain-text secret, so roll back only to a deployment from this release or later.
 - **Workers:** `npx wrangler rollback --env <site>`.
-- **Data:** `npx wrangler d1 time-travel restore DB --env <site> --bookmark <bookmark>`. The bookmarks taken before the foundation migrations are in `RELEASE.md`.
+- **Data:** `npx wrangler d1 time-travel restore DB --env <site> --bookmark <bookmark>`.
 - The migrations only add things, so older Worker code still runs on the new schema.
 
 ## Known limits

@@ -7,6 +7,9 @@ import { useParams } from "next/navigation";
 import WatchEventAct from "@/components/app/WatchEventAct";
 import { useConsent } from "@/components/app/useConsent";
 import { apiJson, type Capability } from "@/components/app/reuse";
+import { useChangeReview } from "@/components/app/ChangeReview";
+import { prepareSite } from "@/components/wait/SentenceBuilder";
+import { followupFor } from "@/lib/app/followup.js";
 import type { Watch, WatchEvent } from "@/components/app/watch";
 import { PageHead } from "@/components/ui/Panel";
 import { ButtonLink } from "@/components/ui/Button";
@@ -18,6 +21,7 @@ type Step = { watch: Watch; event: WatchEvent; followup: Capability | null };
 export default function AlertPage() {
   const { id, eid } = useParams<{ id: string; eid: string }>();
   const { ask, dialog } = useConsent();
+  const { review, dialog: changeDialog } = useChangeReview();
   const [data, setData] = useState<{ steps: Step[] } | "missing" | "failed" | null>(null);
 
   const load = useCallback(async () => {
@@ -28,7 +32,7 @@ export default function AlertPage() {
     const event = w.data?.event as WatchEvent | undefined;
     if (!w.ok) return setData(w.status === 404 || w.status === 400 ? "missing" : "failed");
     if (!watch || !event) return setData("missing");
-    const step = (s: { watch: Watch; event: WatchEvent }): Step => ({ ...s, followup: s.watch.siteId ? (((c.data?.capabilities as Capability[]) ?? []).find((x) => x.siteId === s.watch.siteId && x.actionName === s.watch.followupAction) ?? null) : null });
+    const step = (s: { watch: Watch; event: WatchEvent }): Step => ({ ...s, followup: followupFor(s.watch, c.data?.capabilities as Capability[] | undefined) });
     const partner = w.data?.partner as { watch: Watch; event: WatchEvent } | undefined;
     const steps = [step({ watch, event }), ...(partner ? [step(partner)] : [])];
     // The same order whichever of the two alerts was opened.
@@ -43,6 +47,7 @@ export default function AlertPage() {
   return (
     <div className="max-w-3xl">
       {dialog}
+      {changeDialog}
       <PageHead title={first ? first.watch.describe.title : "Alert"} meta={first ? `${data && typeof data === "object" && data.steps.length > 1 ? "Two sites, one alert" : first.watch.provider.name} · ${new Date(first.event.createdAt).toLocaleString()}` : undefined}>
         <Link href={`/app/waits/${encodeURIComponent(id)}`} className="text-[13px] text-dim hover:text-ink">
           This wait
@@ -61,7 +66,18 @@ export default function AlertPage() {
                   Step {i + 1} of {data.steps.length} · {s.watch.provider.name}
                 </h2>
               ) : null}
-              <WatchEventAct watch={s.watch} event={s.event} followup={s.followup} ask={ask} />
+              <WatchEventAct
+                watch={s.watch}
+                event={s.event}
+                followup={s.followup}
+                ask={ask}
+                onPrepare={async () => {
+                  const got = await prepareSite(s.watch.provider.origin, ask, review);
+                  if ("problem" in got) return got.problem;
+                  await load();
+                  return null;
+                }}
+              />
             </section>
           ))
         : null}

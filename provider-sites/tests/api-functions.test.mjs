@@ -162,3 +162,14 @@ test("shop owner (demo): a same-origin stock change reaches the backend with the
   assert.equal(cross.statusCode, 403);
   assert.equal(stub.calls.length, 1);
 });
+
+// Vercel parses req.body on first read and throws on broken JSON: that's the sender's mistake, not an outage.
+test("a write with broken JSON → 400 on both sites, backend not called", async () => {
+  const { default: mendwell } = await import("../mendwell/api/index.js");
+  for (const [handler, host, route] of [[index, "voltparts-agentic.vercel.app", "demo-owner/stock"], [mendwell, "mendwell-agentic.vercel.app", "appointments"]]) {
+    const req = { method: "POST", query: { route }, headers: { origin: "https://" + host, host, "content-type": "application/json" }, get body() { throw new Error("Invalid JSON"); } };
+    const res = new FakeRes();
+    await handler(req, res);
+    assert.equal(res.statusCode, 400, host);
+  }
+});

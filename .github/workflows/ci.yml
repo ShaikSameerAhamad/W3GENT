@@ -28,9 +28,6 @@ jobs:
       - name: Provider sites and their Worker
         run: npm test
         working-directory: provider-sites
-      - name: Free-AI relay
-        run: npm test
-        working-directory: nvidia-relay
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 30

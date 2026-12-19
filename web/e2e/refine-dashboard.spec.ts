@@ -18,12 +18,20 @@ test("a new workspace sees the teaching Dashboard at once, with the example's re
   await expect(main.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
   await expect(main.getByRole("heading", { name: "Start in one click" })).toBeVisible();
   await expect(main.getByTestId("dashboard-empty").locator("a.u-r").first()).toHaveAttribute("href", "/app/waits/new?pick=part");
+  // Stock is live (anyone can play the shop owner), so the card never claims the part is sold out.
+  const first = main.getByTestId("dashboard-empty").locator("a.u-r").first();
+  await expect(first).toContainText("Wait for a part");
+  await expect(first).not.toContainText("sold-out");
+  await expect(first).toContainText("shop owner (demo)");
   await expect(main.getByRole("link", { name: /Take the guided tour/ })).toHaveAttribute("href", "/app/tour");
   await expect(main.getByRole("link", { name: /Add a site you run/ })).toHaveAttribute("href", "/app/add-site");
   const entry = main.getByTestId("example-entry");
   await expect(entry).toHaveAttribute("href", "/app/example");
   await expect(entry).toContainText(`${EXAMPLE.site.name} owner view`);
   await expect(entry).toContainText(`${EXAMPLE.analytics.calls.total} calls in ${EXAMPLE.analytics.days} days`);
+  const passed = EXAMPLE.health.checks.filter((c: { status: string }) => c.status === "passed").length;
+  expect(passed).toBeGreaterThan(0);
+  await expect(entry).toContainText(`${passed} of ${EXAMPLE.health.checks.length} checks pass`);
   await expect(main.getByRole("heading", { name: "W3GENT never" })).toBeVisible();
   await expect(main.getByText("Nothing yet. Alerts, receipts and changes to your sites will show up here.")).toBeVisible();
   await expect(page.getByTestId("skeleton")).toHaveCount(0);

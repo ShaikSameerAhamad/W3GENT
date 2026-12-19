@@ -11,18 +11,15 @@ W3GENT is itself a conforming [Open Agentic Web](https://github.com/cognizant-ai
 - manifest: https://w3gent.vercel.app/agent-manifest.json
 - network: https://w3gent.vercel.app/w3gent.network.json
 
-> Status: in development for the Open Agentic Web Challenge. `TRACK_H_STATUS.md` records what is built and proven. Features not listed there as done are not live yet.
+> Live at https://w3gent.vercel.app. Built for the Open Agentic Web Challenge.
 
 ## Repository
 
 ```
 web/            Next.js site + app: landing at /, app at /app, public agent files and the pinned runtime at the root
-worker/         Cloudflare Worker "w3gent-api" + D1: workspaces, activity, free demo AI (later: watches, push)
+worker/         Cloudflare Worker "w3gent-api" + D1: workspaces, activity, free demo AI, watches, push
 community/      Apache-2.0 building blocks for other sites (schemas, provider helper, embed snippet)
-provider-sites/ VoltParts and Mendwell, two independent agentic sites W3GENT works with
-nvidia-relay/   bring-your-own-key relay for NVIDIA
-docs/           design, plans and evidence
-assets/         design handoff, brand kit and 3D source (large binaries are kept out of git)
+provider-sites/ VoltParts and Mendwell, two demo shops we built, each on its own address
 ```
 
 ## Build and test
@@ -34,8 +31,6 @@ npm --prefix web install && npm --prefix worker install
 npm test                       # root, Worker and web tests
 npm --prefix web run dev       # builds the agent bundle, then http://localhost:3000
 ```
-
-Design: `docs/superpowers/specs/2026-11-23-w3gent-design.md`. Build roadmap: `docs/superpowers/plans/2026-11-23-w3gent-roadmap.md`.
 
 ## For other agents
 

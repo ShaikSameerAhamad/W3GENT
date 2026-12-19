@@ -30,7 +30,23 @@ const RECHECK_PROBLEMS: Record<string, string> = {
 // follow-up action in the provider's own window. The outcome is kept in this workspace; a lost
 // answer is "unknown" and this page offers no second attempt.
 // `simple` is the waiting journey's view: one button and plain words; the checks are the same.
-type Props = { watch: Watch; event: WatchEvent; followup: Capability | null; ask: Ask; simple?: boolean; onDone?: (r: WriteResult) => void; onGone?: () => void };
+const readMark = (k: string) => {
+  try {
+    return localStorage.getItem(k) !== null;
+  } catch {
+    return false;
+  }
+};
+const setMark = (k: string, on: boolean) => {
+  try {
+    if (on) localStorage.setItem(k, "1");
+    else localStorage.removeItem(k);
+  } catch {}
+};
+
+// onPrepare: for a watch started in the chat (no site record), read the provider's actions here;
+// it resolves to a problem sentence, or null once the action is ready.
+type Props = { watch: Watch; event: WatchEvent; followup: Capability | null; ask: Ask; simple?: boolean; onDone?: (r: WriteResult) => void; onGone?: () => void; onPrepare?: () => Promise<string | null> };
 
 export default function WatchEventAct(props: Props) {
   return isShop(props.watch) ? <ShopEventAct watch={props.watch} event={props.event} /> : <DeclaredEventAct {...props} />;
@@ -62,7 +78,9 @@ function ShopEventAct({ watch: w, event: ev }: { watch: Watch; event: WatchEvent
   );
 }
 
-function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, onGone }: Props) {
+function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, onGone, onPrepare }: Props) {
+  const [preparing, setPreparing] = useState(false);
+  const [prepareProblem, setPrepareProblem] = useState<string | null>(null);
   const [state, setState] = useState<{ ok: true; value: number; trueNow: boolean; sourceTime: string | null; revision: string | null } | { ok: false; reason: string } | null>(null);
   // Drift Guard: the provider's files against the watch's fingerprints (null while it checks).
   const [drift, setDrift] = useState<DriftResult | null>(null);
@@ -80,12 +98,13 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
   const prefilled = useMemo<Record<string, string>>(() => {
     if (!followup) return {};
     const p: Record<string, string> = prefillArgs(followup.inputSchema, w);
-    // The journey asks for one; the provider's window shows it before anything is done.
-    if (simple && (followup.inputSchema as { properties?: Record<string, unknown> }).properties?.quantity) p.quantity = "1";
+    // One to start with; the provider's window shows it before anything is done.
+    if ((followup.inputSchema as { properties?: Record<string, unknown> }).properties?.quantity) p.quantity = "1";
     return p;
-  }, [followup, w, simple]);
+  }, [followup, w]);
   const [values, setValues] = useState<Record<string, string>>(() => prefilled);
-  const locked = result?.outcome === "confirmed" || result?.outcome === "unknown";
+  const [elsewhere, setElsewhere] = useState(false);
+  const locked = elsewhere || result?.outcome === "confirmed" || result?.outcome === "unknown";
 
   const run = () => {
     setState(null);
@@ -102,6 +121,40 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
     if (followup) void loadWindowedBridgeClient().then((c) => setClient(() => c));
   }, [followup]);
 
+  // The provider's answer comes back to this page only, so leaving while its window is open would lose the
+  // receipt and offer the action again. Warn first. The mark set at the click outlives the page: if it is
+  // still there once nobody holds the lock, the page went away without an answer, and that is "unknown".
+  const mark = "w3gent:acting:" + ev.id;
+  useEffect(() => {
+    if (!busy) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy]);
+  useEffect(() => {
+    if (!readMark(mark)) return;
+    let gone = false;
+    setElsewhere(true);
+    const settle = async () => {
+      if (gone) return;
+      if (readMark(mark)) {
+        const r = await apiJson("/api/action-attempts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ watchEventId: ev.id, status: "unknown" }) });
+        if (r.ok || r.status === 409) setMark(mark, false);
+      }
+      // What was kept for this alert, whoever kept it; nothing readable still locks it.
+      const d = await apiJson(`/api/watches/${encodeURIComponent(w.id)}/events/${encodeURIComponent(ev.id)}`);
+      if (gone) return;
+      const kept = (d.data?.event as WatchEvent | undefined)?.latestAttempt;
+      if (!d.ok) setResult({ outcome: "unknown", detail: "" });
+      else if (kept?.status === "confirmed" || kept?.status === "unknown") setResult({ outcome: kept.status, ...(kept.providerReference ? { reference: kept.providerReference } : {}) } as WriteResult);
+      setElsewhere(false);
+    };
+    void (navigator.locks ? navigator.locks.request(mark, settle) : settle());
+    return () => {
+      gone = true;
+    };
+  }, [mark, ev.id, w.id]);
+
   // In the visitor's click: runWrite opens the provider's window before anything awaits.
   const act = () => {
     if (!Client || !followup || busy || locked || !driftOk) return;
@@ -110,12 +163,14 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
     setErrors({});
     setBusy(true);
     setResult(null);
-    void runWrite({ bridgeUrl: followup.bridgeUrl, actionName: followup.actionName, args: got.args, requestedFrom: null, Client }).then(async (r) => {
+    setMark(mark, true);
+    const done = runWrite({ bridgeUrl: followup.bridgeUrl, actionName: followup.actionName, args: got.args, requestedFrom: null, Client }).then(async (r) => {
       setBusy(false);
       setResult(r);
       onDone?.(r);
+      let kept = r.outcome === "failed";
       if (r.outcome !== "failed") {
-        await apiJson("/api/action-attempts", {
+        const saved = await apiJson("/api/action-attempts", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
@@ -133,8 +188,11 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
             },
           }),
         });
+        kept = saved.ok || saved.status === 409;
       }
+      if (kept) setMark(mark, false);
     });
+    void navigator.locks?.request(mark, () => done);
   };
 
   const provider = w.provider.name;
@@ -231,7 +289,7 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
               <p className="text-xs text-muted">{provider} opens its own window, where you check it and confirm. W3GENT never sees what you type there.{simple ? " For this demo, any test name and email will do." : ""}</p>
             </form>
             <div role="status" data-testid="alert-outcome">
-              {busy ? <p>Waiting for you to confirm in {provider}&apos;s window…</p> : null}
+              {busy || elsewhere ? <p>Waiting for you to confirm in {provider}&apos;s window…</p> : null}
               {result?.outcome === "confirmed" ? (
                 <p>
                   Confirmed by {provider}. Your reference: <span className="font-mono">{result.reference}</span>
@@ -246,7 +304,27 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
           </section>
         ) : (
           <p className="text-sm" data-testid={w.siteId ? undefined : "alert-unlinked"}>
-            {!w.siteId ? (
+            {!w.siteId && onPrepare && w.followupAction ? (
+              <span className="block space-y-2" data-testid="alert-prepare">
+                <span className="block">
+                  {provider} lets you {/^reserve/.test(w.followupAction) ? "reserve" : /^book/.test(w.followupAction) ? "book" : "act"} from here. W3GENT first reads its actions, in your browser; you allow each contact.
+                </span>
+                <button
+                  type="button"
+                  disabled={preparing}
+                  className="ws-btn px-4 py-2"
+                  onClick={async () => {
+                    setPreparing(true);
+                    setPrepareProblem(null);
+                    setPrepareProblem(await onPrepare());
+                    setPreparing(false);
+                  }}
+                >
+                  {preparing ? `Reading ${provider}'s actions…` : `Set up ${/^reserve/.test(w.followupAction) ? "Reserve" : /^book/.test(w.followupAction) ? "Book" : "the action"} on ${provider}`}
+                </button>
+                {prepareProblem ? <span role="alert" className="block text-vermilion">{prepareProblem}</span> : null}
+              </span>
+            ) : !w.siteId ? (
               <>
                 To act, open{" "}
                 <a href={w.provider.origin} target="_blank" rel="noopener" className="underline">

@@ -1,6 +1,6 @@
 // Refine Task 16: contrast (WCAG AA), no sideways scroll, visible keyboard focus and reduced motion on
 // every app page, at 1440 and 375 px, empty and with data. With EVIDENCE=1 it also saves screenshots
-// to docs/evidence/plan-refine.
+// to a local, untracked folder.
 import { test, expect, type Page } from "@playwright/test";
 import { readFileSync, mkdirSync } from "node:fs";
 
