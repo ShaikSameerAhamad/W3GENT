@@ -23,16 +23,13 @@ provider-sites/.build/
 worker/.dev.vars
 worker/.wrangler/
 .vercel
-.claude/settings.local.json
+.claude/
 .DS_Store
 Thumbs.db
 
-# large 3D source binaries (the served GLB lives in web/public/models/)
+# archives and 3D source files (the served GLB lives in web/public/models/)
 *.blend
 *.zip
-assets/gauntlet/deliverables/
-assets/gauntlet/source/original/
-assets/gauntlet/preview/models/
 
 # generated python caches
 __pycache__/
@@ -50,12 +47,14 @@ web/public/bridge/agent-manifest.json
 # browser copies of src/lib/agentic modules, written by the agent build
 web/public/w3gent/
 
-# private notes: research, submission drafts and outreach drafts stay on this computer
-docs/research/
-docs/submission/
-docs/outreach/
-reports/
-research_notes/
+# not needed to run W3GENT: working docs, design sources, evidence and notes stay on this computer
+/docs/
+/assets/
+/reports/
+/research_notes/
+/TRACK_H_STATUS.md
+/provider-sites/RELEASE.md
+/nvidia-relay/
 .superpowers/
 
 # local Worker scratch in any folder

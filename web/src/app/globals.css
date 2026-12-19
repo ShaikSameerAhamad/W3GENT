@@ -449,7 +449,7 @@ html:has([data-app-header]) {
 }
 
 /* ---------------------------------------------------------------------------------------------
-   SaaS refine (15 Dec): the approved mockup's design system (docs/mockups/2026-12-15-refine).
+   SaaS refine (15 Dec): the approved mockup's design system.
    `u-` classes are used by components/ui; values follow the mockup, colours the tokens above.
    --------------------------------------------------------------------------------------------- */
 @theme {

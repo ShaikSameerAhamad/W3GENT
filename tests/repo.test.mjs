@@ -30,20 +30,22 @@ test("generated and secret files are ignored", () => {
     "web/.official/",
     "worker/.dev.vars",
     ".env*",
-    ".claude/settings.local.json",
+    ".claude/",
     "*.blend",
     "*.zip",
     "**/node_modules/",
-    "assets/gauntlet/deliverables/",
-    "assets/gauntlet/source/original/",
-    "assets/gauntlet/preview/models/",
+    "/docs/",
+    "/assets/",
+    "/TRACK_H_STATUS.md",
   ]) {
     assert.ok(lines.includes(entry), ".gitignore is missing " + entry);
   }
 });
 
-test("status tracker exists", () => {
-  assert.ok(read("TRACK_H_STATUS.md").includes("W3GENT public URL: https://w3gent.vercel.app"));
+test("the README gives the public URL and points at no private file", () => {
+  const text = read("README.md");
+  assert.ok(text.includes("https://w3gent.vercel.app"));
+  assert.doesNotMatch(text, /TRACK_H_STATUS|docs\/superpowers|`assets\//);
 });
 
 test("community pieces are Apache-2.0", () => {
