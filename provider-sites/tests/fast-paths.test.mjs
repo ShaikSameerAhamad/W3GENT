@@ -32,3 +32,20 @@ test("long text wraps inside the shops' chat bubbles", () => {
   const css = fs.readFileSync(new URL("../shared/public/agent.css", import.meta.url), "utf8");
   assert.match(css, /\.ns-msg\{overflow-wrap:anywhere\}/);
 });
+
+// Owner's test 7 (21 Dec 2026): the AI booked "pixel-battery-replace", the visitor approved it,
+// Mendwell refused it, and the visitor had to approve a second card. With the real service ids
+// listed, a made-up one is refused before any card is shown.
+test("Mendwell's service actions accept only its real service ids", async () => {
+  globalThis.document = { body: { dataset: { type: "repair" } } };
+  const { registerActions } = await import(new URL("../shared/public/site-actions.js", import.meta.url));
+  const actions = new Map();
+  registerActions({ register: (a) => actions.set(a.name, a) });
+  delete globalThis.document;
+  const { SERVICES } = await import(new URL("../backend-worker/src/catalog.js", import.meta.url));
+  const ids = SERVICES.map((x) => x.id);
+  assert.deepEqual(ids, ["screen", "battery", "charging", "diagnostic"]);
+  for (const name of ["book_appointment", "get_open_slots", "get_labor_quote"]) {
+    assert.deepEqual(actions.get(name)?.inputSchema.properties.serviceId.enum, ids, name);
+  }
+});
