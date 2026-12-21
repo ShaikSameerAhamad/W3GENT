@@ -18,4 +18,8 @@ await b.flow.applyMendwell(async()=>{b.elements['#time'].options=[{value:'11:00'
 assert.equal(b.elements['#device'].value,'SGS22');assert.equal(b.elements['#service'].value,'battery');
 assert.equal(b.elements['#date'].value,tomorrow);assert.equal(b.elements['#time'].value,'11:00');assert.equal(prepended,1);
 const c=sandbox('parts');c.flow.learn('Book a battery replacement for my Google Pixel 7a at Mendwell on '+tomorrow+' at 14:00');assert.equal(c.flow.offer('Booking confirmed! Booking Reference: MW-B66C1B52. Battery replacement at Mendwell.'),null,'a confirmed Mendwell booking must not get the not-booked-yet hand-off');assert.equal(c.flow.offer('Mendwell can book this repair for you.')?.components[0].kind,'html');
+const d=sandbox('repair');const plain=v=>JSON.parse(JSON.stringify(v??null));const asked=plain(d.flow.fallback('Free slots tomorrow: 09:30, 11:00, 14:00, or 16:30\n\nNext available date: Tomorrow, 2026-12-22\nWould you like me to book one of those slots for you? Just let me know which time works best'));
+assert.deepEqual(asked?.components.map(x=>x.kind),['choice'],'listed free times become buttons, not an open time box');assert.deepEqual(asked.components[0].options.map(o=>[o.title,o.value]),[['09:30 IST','09:30 on 2026-12-22'],['11:00 IST','11:00 on 2026-12-22'],['14:00 IST','14:00 on 2026-12-22'],['16:30 IST','16:30 on 2026-12-22']]);
+assert.equal(d.flow.fallback('Booked! Reference MW-1A2B3C4D for 11:00 on 2026-12-22. Anything else?'),null,'a booked time is not offered again');
+assert.equal(d.flow.fallback('Which time works best for you?'),null,'no times listed, no buttons');
 console.log('CRUSE handoff smoke tests passed: ambiguous models, exact-model memory, service/date/time, link safety, prefilling without writes');

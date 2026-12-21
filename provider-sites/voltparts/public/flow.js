@@ -29,6 +29,10 @@ function fallback(text){const s=String(text||""),c=[],data=window.W3VerifiedData
  if(parts.length===1&&!/\b(?:reserved|reference|confirmation)\b/i.test(s)){const p=parts[0];c.push({kind:"info",id:"part-info",title:p.name,description:"Verified supplier catalogue",fields:{"SKU":p.sku,"Price":"₹"+p.price.toLocaleString("en-IN"),"Stock":p.stock+" available","Device":p.deviceName}});}
  if(/which (?:device|model)|exact device model/i.test(s))c.push({kind:"choice",id:"choose-device",title:"Select your exact device",options:(data.devices||DEVICE).map(x=>({title:x.name,value:x.name})).concat({title:"My model is not listed",value:"not-supported"})});
  if(/which (?:repair )?service|choose (?:a )?service/i.test(s)&&data.services?.length)c.push({kind:"choice",id:"choose-service",title:"Select a repair service",options:data.services.map(x=>({title:x.name,value:x.id,subtitle:"₹"+x.labor.toLocaleString("en-IN")+" · "+x.duration+" min"}))});
+ if(/\?|let me know|tell me/i.test(s)&&/\b(?:time|slot)s?\b/i.test(s)&&!/\b(?:reference|confirmed|booked)\b/i.test(s)){const times=[...new Set(s.match(/\b(?:[01]\d|2[0-3]):[0-5]\d\b/g)||[])].slice(0,8)
+const days=[...new Set(s.match(/\b20\d\d-\d\d-\d\d\b/g)||[])],on=days.length===1?" on "+days[0]:""
+if(times.length>=2)c.push({kind:"choice",id:"choose-time",title:"Pick a time"+(days.length===1?" for "+days[0]:""),options:times.map(t=>({title:t+" IST",value:t+on}))})
+}
  if(/(?:which|what|preferred) date|date would you/i.test(s)&&!c.length)c.push({kind:"form",id:"choose-date",title:"Choose a date",schema:{type:"object",properties:{date:{type:"string",format:"date",title:"Date (IST)"}},required:["date"]},submitLabel:"Check dates"});
  return c.length?{version:1,components:c}:null;}
 function link(){const p=new URLSearchParams({handoff:"voltparts"});if(state.device)p.set("device",state.device);if(state.service)p.set("service",state.service);if(state.date&&dates().includes(state.date))p.set("date",state.date);if(state.time)p.set("time",state.time);return"https://mendwell-agentic.vercel.app/?"+p.toString()+"#action";}
