@@ -33,3 +33,10 @@ test("W3GENT's chat uses it instead of the raw box", () => {
   assert.match(patch, /engine\.onActionConfirm = items => review\(items\);/);
   assert.match(patch, /"w3-review\.js"/);
 });
+
+test("the card is centred over a dimmed page, with no focus box on its title", () => {
+  const src = fs.readFileSync(new URL("../agent/w3-review.js", import.meta.url), "utf8");
+  assert.match(src, /margin:auto;inset:0/);
+  assert.match(src, /outline:none/);
+  assert.match(src, /::backdrop/);
+});

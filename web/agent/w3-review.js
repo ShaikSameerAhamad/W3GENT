@@ -45,8 +45,8 @@ export function review(items) {
       if (text !== undefined) n.textContent = text;
       return n;
     };
-    const dialog = el("dialog", "max-width:420px;width:calc(100vw - 32px);border:1px solid #2a2f36;border-radius:14px;padding:22px;background:#14181d;color:#e8eaed;font:15px/1.5 system-ui,sans-serif");
-    const heading = el("h2", "margin:0 0 12px;font-size:19px", d.title);
+    const dialog = el("dialog", "margin:auto;inset:0;height:fit-content;max-width:420px;width:calc(100vw - 32px);border:1px solid #2a2f36;border-radius:14px;padding:22px;background:#14181d;color:#e8eaed;font:15px/1.5 system-ui,sans-serif");
+    const heading = el("h2", "margin:0 0 12px;font-size:19px;outline:none", d.title);
     heading.tabIndex = -1;
     heading.autofocus = true;
     const list = el("dl", "margin:0 0 12px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px");
@@ -69,7 +69,9 @@ export function review(items) {
       event.preventDefault();
       finish(false);
     });
-    dialog.append(heading, list, note, row);
+    const dim = el("style", "", "dialog.w3-review::backdrop{background:#000a}");
+    dialog.className = "w3-review";
+    dialog.append(dim, heading, list, note, row);
     document.body.append(dialog);
     dialog.showModal();
   });
