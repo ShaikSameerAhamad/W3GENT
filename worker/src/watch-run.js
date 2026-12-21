@@ -108,12 +108,16 @@ async function sendQueued(db, env, now, max, fetchImpl) {
   return pushed;
 }
 
-export async function runWatches(db, env, now, { fetchImpl } = {}) {
+// `feed`: a provider's ping (watch-changed.js). That feed's active watches are read now, whenever
+// they are next due, and the every-minute record is left alone.
+export async function runWatches(db, env, now, { fetchImpl, feed } = {}) {
   const due = (
-    await db
-      .prepare("SELECT * FROM watches WHERE status='active' AND due_at<=? ORDER BY due_at LIMIT ?")
-      .bind(now, limit(env, "WATCH_EVALS_PER_RUN", 200))
-      .all()
+    await (feed
+      ? db
+          .prepare("SELECT * FROM watches WHERE status='active' AND feed_url=? ORDER BY due_at LIMIT ?")
+          .bind(feed, limit(env, "WATCH_EVALS_PER_RUN", 200))
+      : db.prepare("SELECT * FROM watches WHERE status='active' AND due_at<=? ORDER BY due_at LIMIT ?").bind(now, limit(env, "WATCH_EVALS_PER_RUN", 200))
+    ).all()
   ).results;
   const byFeed = new Map();
   for (const w of due) {
@@ -172,7 +176,7 @@ export async function runWatches(db, env, now, { fetchImpl } = {}) {
   const told = await sendCallbacks(db, env, now, fetchImpl ? { fetchImpl } : {}).catch((e) => (console.error("callbacks stopped:", String(e?.message || e).slice(0, 200)), 0));
   const summary = { checked, events, pushed, ...(told ? { told } : {}), ...(stoppedAt ? { stoppedAt } : {}) };
   // The ops console's "last every-minute pass".
-  await db.prepare("INSERT INTO ops_state(key, value) VALUES('watch_run', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify({ at: now, ...summary })).run();
+  if (!feed) await db.prepare("INSERT INTO ops_state(key, value) VALUES('watch_run', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(JSON.stringify({ at: now, ...summary })).run();
   return summary;
 }
 

@@ -86,3 +86,10 @@ test("callers must be exact origins, never \"*\", loopback only for a loopback W
   assert.match(renderCallers(["http://127.0.0.1:8806"], { origin: "http://localhost:3100" }), /127\.0\.0\.1:8806/);
   assert.throws(() => renderCallers([], { origin: "https://w3gent.vercel.app" }));
 });
+
+test("start_watch leaves the cadence to the provider's fastest when the caller names none", async () => {
+  const { startArgs } = await import("../public/bridge/bridge-actions.js");
+  const base = { provider: "https://voltparts-agentic.vercel.app", item: "BAT-1", field: "stock", op: "gt", value: 0 };
+  assert.equal(startArgs(base).cadence, undefined, "W3GENT's server picks as often as VoltParts allows");
+  assert.equal(startArgs({ ...base, cadence: 900 }).cadence, 900, "a caller's own choice stays");
+});

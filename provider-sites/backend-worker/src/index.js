@@ -5,6 +5,7 @@ import { handleChat, handleModels } from "./llm.js";
 import { handleAdmin } from "./admin.js";
 import { handleEvents } from "./events.js";
 import { demoOwnerStock } from "./demo-owner.js";
+import { tellW3gent } from "./w3gent-changed.js";
 
 // True when the request carries the backend key (a Worker secret) from the Vercel proxy.
 export async function backendAuthorized(request, env) {
@@ -12,7 +13,9 @@ export async function backendAuthorized(request, env) {
   return !!(given && env.BACKEND_KEY && (await safeEqual(given, env.BACKEND_KEY)));
 }
 
-export default {async fetch(request,env){
+export default {async fetch(request,env,ctx){return tellW3gent(request,env,ctx,await handle(request,env))}};
+
+async function handle(request,env){
 try{
  const u=new URL(request.url),p=u.pathname,db=env.DB,mode=env.MODE,method=request.method;
  if(method==="GET"&&p==="/health")return json({ok:true,service:mode==="a"?"voltparts":"mendwell",database:"D1",demo:true});
@@ -75,4 +78,4 @@ try{
  }
  return err("Unknown API endpoint.",404);
 }catch(e){console.error(e);return err("Internal API error.",500)}
-}};
+}

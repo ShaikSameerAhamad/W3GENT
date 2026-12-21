@@ -34,6 +34,7 @@ import { eventsAuthRoute, forgetEvents } from "./events-auth.js";
 import { oauthWorkspaceRoute } from "./oauth.js";
 import { sendWebhooks } from "./events-webhooks.js";
 import { runOwnerPass } from "./owner-pass.js";
+import { changedRoute } from "./watch-changed.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
 
@@ -146,6 +147,7 @@ export default {
       }
       if (path.startsWith("/public/dashboards/")) return (await publicDashboardRoute(env.DB, request, path, env, new Date().toISOString())) ?? err("not_found", 404);
       if (path === "/public/calls" && request.method === "POST") return hookReportRoute(env.DB, request, env, new Date().toISOString());
+      if (path === "/public/changed" && request.method === "POST") return changedRoute(env.DB, request, env, new Date().toISOString());
       if (path === "/public/demand" && request.method === "GET") return publicDemandRoute(env.DB, request, env, new Date().toISOString());
       if (path === "/public/watchable" && request.method === "GET") return publicWatchableRoute(env.DB, request, env, new Date().toISOString());
       if (path === "/public/watchable-check" && request.method === "GET") return watchableCheckRoute(env.DB, request, env, new Date().toISOString());

@@ -38,7 +38,7 @@ export function startArgs(a) {
   if (typeof a.field !== "string" || !FIELD_RE.test(a.field) || !OPS.includes(a.op)) return null;
   if (typeof a.value !== "number" || !Number.isFinite(a.value)) return null;
   if (a.cadence !== undefined && !CADENCES.includes(a.cadence)) return null;
-  return { ...a, cadence: a.cadence ?? 300 };
+  return { ...a };
 }
 
 const PUBLIC_REASONS = {
@@ -82,7 +82,7 @@ export function registerActions(x) {
         field: { type: "string", maxLength: 64, description: "A numeric field from list_public_watchable, such as stock." },
         op: { type: "string", enum: OPS, description: "gt, gte, equals, lte or lt." },
         value: { type: "number", description: "The number to compare with, such as 0." },
-        cadence: { type: "integer", enum: CADENCES, description: "How often W3GENT checks, in seconds. Default 300." },
+        cadence: { type: "integer", enum: CADENCES, description: "How often W3GENT checks, in seconds. Leave it out to check as often as the provider allows." },
       },
     },
     async execute(args, context = {}) {

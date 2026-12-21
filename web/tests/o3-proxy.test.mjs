@@ -33,3 +33,13 @@ test("a hook report passes cross-origin with its origin and no workspace secret"
   assert.equal((await run("GET", "public/calls", {})).status, 404);
   assert.equal((await run("POST", "sites", { ...cookie, origin: site })).status, 403);
 });
+
+test("a provider's change ping passes from its server, with no cookie, origin or secret", async () => {
+  const r = await run("POST", "public/changed", { "content-type": "application/json" }, '{"feed":"https://voltparts-agentic.vercel.app/api/public/availability.json"}');
+  assert.equal(r.calls.length, 1, "forwarded without an Origin header");
+  const { url, init } = r.calls[0];
+  assert.equal(url, "https://backend.test/public/changed");
+  assert.equal(init.headers["x-workspace-secret"], undefined);
+  assert.equal(init.body, '{"feed":"https://voltparts-agentic.vercel.app/api/public/availability.json"}');
+  assert.equal((await run("GET", "public/changed", {})).status, 404);
+});

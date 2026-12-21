@@ -1,4 +1,4 @@
-import fs from 'node:fs';import path from 'node:path';import {spawnSync} from 'node:child_process';
+import fs from 'node:fs';import path from 'node:path';import {spawnSync} from 'node:child_process';import {applyVisitorTime} from './fix-visitor-time.mjs';
 const root=process.cwd(),v=path.join(root,'.official'),pin='295c757a81b70408c2fc8dce4f69ebde1fa45461';
 function run(b,a,cwd=root){const r=spawnSync(b,a,{cwd,stdio:'inherit'});if(r.error||r.status!==0)throw Error('Build failed: '+b+' '+a.join(' '))}
 const f=n=>path.join(root,'public',n),net=JSON.parse(fs.readFileSync(f('agent-manifest.json'),'utf8')).networks[0].name;
@@ -9,6 +9,8 @@ const n=f('runtime/action-transport.js'),s=fs.readFileSync(n,'utf8'),needle='exp
 // The free model often writes a widget as {type,label}; W3GENT's shape fix (community/runtime-fixes/shape.js) turns it into the runtime's {kind,title}.
 fs.copyFileSync(path.join(root,'fix-shape.js'),f('runtime/fix-shape.js'));{const c=f('runtime/cruse.js');let t=fs.readFileSync(c,'utf8');
 for(const [needle,to] of [['export function normalizePresentation(','import { shape } from "./fix-shape.js";\n\nexport function normalizePresentation('],['    const c = object(candidate) ? { ...candidate, kind: candidate.kind || (candidate.schema ? "form" : "info") } : null;\n','    const given = shape(candidate);\n    const c = object(given) ? { ...given, kind: given.kind || (given.schema ? "form" : "info") } : null;\n']]){if(t.split(needle).length!==2)throw Error('CRUSE shape hook changed');t=t.replace(needle,()=>to)}fs.writeFileSync(c,t)}
+// The visitor's time in a partner's window (a W3GENT watch, a reservation) is not counted against the agents' 90 seconds.
+applyVisitorTime(f('runtime'));
 const u=f('runtime/ui.js');let ui=fs.readFileSync(u,'utf8').replace(/const tokens = info\.est\?\.totalTokens \?[^\n]+/,'const tokens = "";');
 const entry='renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);';
 if(!ui.includes(entry)||!ui.includes('export function renderPresentation('))throw Error('CRUSE fallback hook changed');
