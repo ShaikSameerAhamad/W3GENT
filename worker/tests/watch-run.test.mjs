@@ -2,7 +2,7 @@ import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
 import { runWatches, recheckWatchDeclarations } from "../src/watch-run.js";
-import { env } from "./helpers.mjs";
+import { env, S2 } from "./helpers.mjs";
 import { serve, restoreFetch, call, siteWithCapabilities, VOLT_DECL, feed } from "./reuse-helpers.mjs";
 import { pushEnv, receiverKeys, decryptAes128gcm } from "./push-helpers.mjs";
 
@@ -192,4 +192,22 @@ test("scheduled dispatches by cron", async () => {
   await worker.scheduled({ cron: "17 3 * * *" }, e, ctx);
   await Promise.all(waits);
   assert.equal(s.feedRequests, 0, "the daily job reads declarations, not feeds");
+});
+
+// 21 Dec 2026 (owner's test 6): three alerts with no browser to notify used up a run's 3 pushes,
+// so a real browser alert waited 34 s for the every-minute run.
+test("alerts with no browser to notify don't use up a run's pushes", async () => {
+  const { e, s, w } = await setup({ envOver: { PUSH_PER_RUN: "0" } });
+  const other = await siteWithCapabilities(e, { secret: S2 });
+  for (let i = 0; i < 3; i++) {
+    const x = (await call(e, "POST", "/watches", { secret: S2, body: { capabilityId: other.caps.get_part_availability.id, itemValue: "BAT-PXL7A-01", field: "stock", op: "gte", value: i + 1, cadence: 60 } })).json.watch;
+    await e.DB.prepare("UPDATE watches SET due_at=? WHERE id=?").bind(at(0), x.id).run();
+  }
+  s.feed = feed(3, 7);
+  assert.equal((await runWatches(e.DB, e, at(0))).events, 4);
+  // The three alerts with no browser are first in the queue, as in the live run.
+  await e.DB.prepare("UPDATE watch_events SET created_at=? WHERE watch_id<>?").bind(at(-1), w.id).run();
+  await runWatches(e.DB, { ...e, PUSH_PER_RUN: "1" }, at(0));
+  assert.equal(s.pushes?.length ?? 0, 1, "the one alert with a browser is sent in the same run");
+  assert.ok((await events(e)).every((x) => x.pushed_at));
 });

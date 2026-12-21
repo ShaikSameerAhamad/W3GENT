@@ -55,7 +55,9 @@ export const EDITS = {
     ['<div class="ns-consent-sub">${escapeHtml(info.peerOrigin)}${tokens ? " · est. " + escapeHtml(tokens) + escapeHtml(cost) : ""}</div>', '<div class="ns-consent-sub">${escapeHtml(info.peerOrigin)}</div>'],
     ["escapeHtml(info.requestText.slice(0, 140))", "escapeHtml(info.full ? info.requestText : info.requestText.slice(0, 140))"],
     ['        `<button data-d="always">Always allow</button>` +\n', '        (info.full ? "" : `<button data-d="always">Always allow</button>`) +\n'],
-    ["import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\n", "import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\nimport { present, tidy } from \"./w3-present.js\";\n"],
+    ["import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\n", "import { reviewActions, setActionWindowPrompt } from \"./action-transport.js\";\nimport { present, tidy } from \"./w3-present.js\";\nimport { review } from \"./w3-review.js\";\n"],
+    // W3GENT's own plain-words card, not the raw review box (owner's test 6, 21 Dec 2026).
+    ["  engine.onActionConfirm = items => reviewActions(items);\n", "  engine.onActionConfirm = items => review(items);\n"],
     ["      renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);\n", "      renderPresentation(msgs, present(result.presentation, clean, { request: engine.lastRequest, reads: globalThis.w3gentReads || [] }), runUserTurn, result.turnId);\n"],
     [
       "      const clean = visibleText(result.text);\n",
@@ -109,7 +111,7 @@ export const EDITS = {
 
 export function applyChat(runtimeDir) {
   applyFixes(runtimeDir, { utcOffsetMinutes: IST_OFFSET });
-  for (const name of ["w3-present.js", "w3-offer.js", "w3-sites.js"]) fs.copyFileSync(fileURLToPath(new URL("../" + name, import.meta.url)), path.join(runtimeDir, name));
+  for (const name of ["w3-present.js", "w3-offer.js", "w3-sites.js", "w3-review.js"]) fs.copyFileSync(fileURLToPath(new URL("../" + name, import.meta.url)), path.join(runtimeDir, name));
   for (const [name, edits] of Object.entries(EDITS)) {
     const file = path.join(runtimeDir, name);
     let text = fs.readFileSync(file, "utf8");
