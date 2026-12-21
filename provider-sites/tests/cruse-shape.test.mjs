@@ -38,3 +38,14 @@ for (const site of ["voltparts", "mendwell"]) {
     assert.equal(issues.length, 1);
   });
 }
+
+// Sent by the free model on Mendwell, 21 Dec 2026 ("Invalid choice component"): choices under "items" as { id, text }.
+const ITEMS = { version: 1, components: [{ type: "choice", name: "selectSlot", label: "Choose a time for your Pixel 7a battery replacement", items: [{ id: "2026-12-22T09:30:00", text: "Tuesday 22 Dec, 09:30 AM" }, { id: "2026-12-22T11:00:00", text: "Tuesday 22 Dec, 11:00 AM" }] }] };
+for (const site of ["voltparts", "mendwell"]) {
+  test(`${site}: choices written as items with id and text become buttons`, async () => {
+    const cruse = await import(pathToFileURL(new URL(`.build/${site}/public/runtime/cruse.js`, ROOT).pathname.replace(/^\/([A-Za-z]:)/, "$1")).href);
+    const { presentation, issues } = cruse.normalizePresentation(ITEMS, "t1");
+    assert.deepEqual(issues, []);
+    assert.deepEqual(presentation.components[0].options.map((o) => [o.title, o.value]), [["Tuesday 22 Dec, 09:30 AM", "2026-12-22T09:30:00"], ["Tuesday 22 Dec, 11:00 AM", "2026-12-22T11:00:00"]]);
+  });
+}

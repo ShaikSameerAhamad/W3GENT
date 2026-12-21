@@ -202,3 +202,49 @@ test("worker routes chat completions without a workspace", async () => {
     globalThis.fetch = saved;
   }
 });
+
+// 21 Dec 2026: the free model sometimes stalls for close to a minute before answering; the
+// hidden reasoning it does before every answer adds seconds to each call.
+const hangThen = (calls, okAfter) => (url, init) => {
+  calls.push(JSON.parse(init.body));
+  if (calls.length > okAfter) return upstreamOk()(url, init);
+  return new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+};
+
+test("a streamed call that stalls is dropped after the first wait and tried once more", async () => {
+  const calls = [];
+  const r = await handleChat(chatRequest(), env(), { fetchImpl: hangThen(calls, 1), timeoutMs: 1000, firstWaitMs: 20 });
+  assert.equal(r.status, 200);
+  assert.equal(calls.length, 2);
+});
+
+test("two stalls in a row → 504, with no third try", async () => {
+  const calls = [];
+  const r = await handleChat(chatRequest(), env(), { fetchImpl: hangThen(calls, 9), timeoutMs: 80, firstWaitMs: 20 });
+  assert.equal(r.status, 504);
+  assert.equal(calls.length, 2);
+});
+
+test("a call that does not stream is never cut at the first wait", async () => {
+  const calls = [];
+  const r = await handleChat(chatRequest({ stream: false }), env(), { fetchImpl: hangThen(calls, 9), timeoutMs: 60, firstWaitMs: 20 });
+  assert.equal(r.status, 504);
+  assert.equal(calls.length, 1);
+});
+
+test("a retried call counts once against the limits", async () => {
+  const e = env({ LLM_IP_10MIN: "1" });
+  const now = () => Date.UTC(2026, 11, 21, 10);
+  assert.equal((await handleChat(chatRequest(), e, { fetchImpl: hangThen([], 1), timeoutMs: 1000, firstWaitMs: 20, now })).status, 200);
+  assert.equal(await said(await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(), now })), BUSY);
+});
+
+test("LLM_THINKING off turns the model's hidden reasoning off, unless the caller set it", async () => {
+  const calls = [];
+  await handleChat(chatRequest(), env({ LLM_THINKING: "off" }), { fetchImpl: upstreamOk(calls) });
+  await handleChat(chatRequest({ chat_template_kwargs: { enable_thinking: true } }), env({ LLM_THINKING: "off" }), { fetchImpl: upstreamOk(calls) });
+  await handleChat(chatRequest(), env(), { fetchImpl: upstreamOk(calls) });
+  assert.deepEqual(calls[0].body.chat_template_kwargs, { enable_thinking: false });
+  assert.deepEqual(calls[1].body.chat_template_kwargs, { enable_thinking: true });
+  assert.equal(calls[2].body.chat_template_kwargs, undefined);
+});

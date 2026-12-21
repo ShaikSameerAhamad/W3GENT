@@ -47,7 +47,7 @@ export function handleModels(env) {
   });
 }
 
-export async function handleChat(request, env, { fetchImpl = fetch, now = Date.now, timeoutMs = 55000 } = {}) {
+export async function handleChat(request, env, { fetchImpl = fetch, now = Date.now, timeoutMs = 55000, firstWaitMs = 20000 } = {}) {
   let body;
   try {
     body = await request.json();
@@ -64,6 +64,8 @@ export async function handleChat(request, env, { fetchImpl = fetch, now = Date.n
   body.max_tokens = Number.isInteger(requested) && requested > 0 ? Math.min(requested, MAX_TOKENS) : MAX_TOKENS;
   delete body.max_completion_tokens;
   body.n = 1;
+  // The free model reasons in hidden tokens before every answer; off saves seconds per call.
+  if (env.LLM_THINKING === "off" && body.chat_template_kwargs === undefined) body.chat_template_kwargs = { enable_thinking: false };
 
   const t = now();
   const day = utcDay(t);
@@ -80,24 +82,34 @@ export async function handleChat(request, env, { fetchImpl = fetch, now = Date.n
     if (!(await hit(env.DB, bucket, key, limit, day)).ok) return sayInChat(BUSY, body);
   }
 
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), timeoutMs);
+  // A streamed answer starts within seconds; one that hasn't started by firstWaitMs has stalled
+  // (seen up to a minute), so it is dropped and tried once more within the same overall limit.
+  // A call that doesn't stream only answers when it's complete, so it gets the whole limit.
+  const started = now();
+  const tries = body.stream && firstWaitMs < timeoutMs ? 2 : 1;
   let upstream;
-  try {
-    upstream = await fetchImpl(NVIDIA_CHAT, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.NVIDIA_API_KEY}`,
-        "Content-Type": "application/json",
-        Accept: body.stream ? "text/event-stream" : "application/json",
-      },
-      body: JSON.stringify(body),
-      signal: abort.signal,
-    });
-  } catch {
-    return fail(abort.signal.aborted ? 504 : 502, abort.signal.aborted ? SLOW : DOWN);
-  } finally {
-    clearTimeout(timer);
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    const left = timeoutMs - (now() - started);
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), attempt < tries ? Math.min(firstWaitMs, left) : left);
+    try {
+      upstream = await fetchImpl(NVIDIA_CHAT, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${env.NVIDIA_API_KEY}`,
+          "Content-Type": "application/json",
+          Accept: body.stream ? "text/event-stream" : "application/json",
+        },
+        body: JSON.stringify(body),
+        signal: abort.signal,
+      });
+      break;
+    } catch {
+      if (!abort.signal.aborted) return fail(502, DOWN);
+      if (attempt === tries) return fail(504, SLOW);
+    } finally {
+      clearTimeout(timer);
+    }
   }
   if (upstream.status === 429) return sayInChat(BUSY, body);
   if (!upstream.ok) return sayInChat(DOWN, body);

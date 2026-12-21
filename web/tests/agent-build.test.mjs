@@ -67,14 +67,15 @@ test("in CI the agent build never skips; it fetches the pinned runtime instead",
 });
 
 // Plan 8: each helper agent names its own site tools (website_<action> with a toolbox entry), so the
-// official Stage 1 check sees which agent holds a real tool. The front agent only hands over.
+// official Stage 1 check sees which agent holds a real tool. The front agent only hands over, except
+// that it starts a partner site's complete watch request itself (21 Dec 2026: two fewer AI calls).
 test("each helper agent names its site tools, and together they cover every action", { skip: skipReason(haveOffline) }, async () => {
   const dir = await buildTemp();
   const net = JSON.parse(readFileSync(join(dir, "public", "w3gent.network.json"), "utf8"));
   const manifest = JSON.parse(readFileSync(join(dir, "public", "agent-manifest.json"), "utf8"));
   const agent = (n) => net.tools.find((t) => t.name === n);
   const site = (n) => (agent(n).tools || []).filter((t) => String(t).startsWith("website_"));
-  assert.deepEqual(site("front_coordinator"), []);
+  assert.deepEqual(site("front_coordinator"), ["website_start_watch"]);
   assert.deepEqual(site("capability_specialist").sort(), ["website_list_capabilities", "website_prepare_share", "website_publish_share", "website_revoke_share"]);
   assert.ok(site("watch_specialist").includes("website_list_watches"));
   assert.ok(site("network_specialist").includes("website_get_partner_links"));

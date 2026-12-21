@@ -334,3 +334,15 @@ test("a tick that couldn't be set is said in the window", async () => {
   assert.equal(ui.done.notTold, "mendwell-agentic.vercel.app");
   await p;
 });
+
+// 21 Dec 2026: the chat waits at most 5 s after "Watch started" (was 15 s); the window says it closes itself.
+test("the result goes back to the chat 5 seconds after the watch starts", async () => {
+  const { HOLD_MS } = await import("../src/lib/agentic/start-watch.js");
+  assert.equal(HOLD_MS, 5000);
+});
+
+test("the done window says it closes by itself and the chat carries on", async () => {
+  const fs = await import("node:fs");
+  const src = fs.readFileSync(new URL("../public/bridge/start-watch-window.js", import.meta.url), "utf8");
+  assert.match(src, /This window closes by itself in a few seconds, and your chat carries on\./);
+});

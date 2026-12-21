@@ -4,7 +4,7 @@
 const object = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const KINDS = new Set(["form", "choice", "confirm", "info", "report", "table", "chart", "html", "action"]);
 const text = (v) => (v === undefined || v === null ? "" : String(v));
-const label = (o) => (object(o) ? text(o.label ?? o.title ?? o.name ?? o.value) : text(o));
+const label = (o) => (object(o) ? text(o.label ?? o.title ?? o.name ?? o.text ?? o.value) : text(o));
 
 function field(f) {
   const kind = text(f.type).toLowerCase();
@@ -24,6 +24,7 @@ export function shape(candidate) {
   const c = { ...candidate };
   if (!c.kind && KINDS.has(text(c.type).toLowerCase())) c.kind = text(c.type).toLowerCase();
   if (!c.kind && ["choices", "select", "buttons", "options"].includes(text(c.type).toLowerCase())) c.kind = "choice";
+  if (!c.options && Array.isArray(c.items ?? c.choices) && (c.kind === "choice" || ["choice", "choices", "select", "buttons", "options"].includes(text(c.type).toLowerCase()))) c.options = c.items ?? c.choices;
   if (!c.kind && Array.isArray(c.options)) c.kind = "choice";
   if (!c.kind && Array.isArray(c.fields)) c.kind = "form";
   if (!c.kind && Array.isArray(c.rows)) c.kind = "table";
@@ -35,7 +36,7 @@ export function shape(candidate) {
     delete c.fields;
   }
   if (c.kind === "choice" && Array.isArray(c.options)) {
-    c.options = c.options.map((o) => (object(o) ? { ...o, title: label(o), value: o.value ?? label(o) } : { title: text(o), value: text(o) }));
+    c.options = c.options.map((o) => (object(o) ? { ...o, title: label(o), value: o.value ?? o.id ?? label(o) } : { title: text(o), value: text(o) }));
   }
   if (c.kind === "table" && Array.isArray(c.columns) && Array.isArray(c.rows)) {
     c.columns = c.columns.map(label);
