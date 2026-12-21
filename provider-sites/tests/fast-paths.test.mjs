@@ -20,3 +20,15 @@ test("VoltParts answers stock from the compatible-parts lookup and checks again 
   assert.match(voltparts, /Use website_reserve_part only on an explicit request and after checking current stock\./);
   assert.doesNotMatch(voltparts, /then website_get_part_availability to verify stock/);
 });
+
+// 21 Dec 2026: a bare watch address ran off the chat bubble and wasn't clickable.
+const LINK_RULE = /Write a web address as a short link with words, such as \[Manage this watch on W3GENT\]\(address\), never as a bare address\./;
+test("both shops' agents write web addresses as short clickable links", () => {
+  assert.match(mendwell, LINK_RULE);
+  assert.match(voltparts, LINK_RULE);
+});
+
+test("long text wraps inside the shops' chat bubbles", () => {
+  const css = fs.readFileSync(new URL("../shared/public/agent.css", import.meta.url), "utf8");
+  assert.match(css, /\.ns-msg\{overflow-wrap:anywhere\}/);
+});

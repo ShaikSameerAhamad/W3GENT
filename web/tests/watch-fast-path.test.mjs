@@ -21,3 +21,13 @@ test("start_watch says it can be called directly when the details are known", as
   const src = fs.readFileSync(new URL("../public/bridge/bridge-actions.js", import.meta.url), "utf8");
   assert.match(src, /If you already have the provider, the item's key and a numeric field, call this directly; otherwise call list_public_watchable first/);
 });
+
+// 21 Dec 2026: a bare watch address ran off the chat bubble and wasn't clickable.
+test("W3GENT's front agent writes web addresses as short clickable links", () => {
+  assert.match(tool("front_coordinator").instructions, /Write a web address as a short link with words, such as \[Manage this watch on W3GENT\]\(address\), never as a bare address\./);
+});
+
+test("long text wraps inside W3GENT's chat bubbles", () => {
+  const css = fs.readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /\.ns-msg \{ overflow-wrap: anywhere; \}/);
+});
