@@ -27,6 +27,7 @@ export function shape(candidate) {
   if (!c.kind && Array.isArray(c.options)) c.kind = "choice";
   if (!c.kind && Array.isArray(c.fields)) c.kind = "form";
   if (!c.kind && Array.isArray(c.rows)) c.kind = "table";
+  if (!c.title && KINDS.has(c.kind) && (c.label ?? c.question ?? c.heading) !== undefined) c.title = text(c.label ?? c.question ?? c.heading);
   if (c.kind === "form" && !c.schema?.properties && Array.isArray(c.fields)) {
     const fields = c.fields.filter((f) => object(f) && text(f.name ?? f.id ?? f.label));
     const key = (f) => text(f.name ?? f.id ?? f.label);

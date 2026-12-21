@@ -6,6 +6,9 @@ fs.mkdirSync(v,{recursive:true});run('git',['init'],v);run('git',['remote','add'
 if(spawnSync('git',['rev-parse','HEAD'],{cwd:v,encoding:'utf8'}).stdout.trim()!==pin)throw Error('Official runtime mismatch');
 const skill=path.join(v,'skills','agentify-website');fs.cpSync(path.join(skill,'runtime'),f('runtime'),{recursive:true});
 const n=f('runtime/action-transport.js'),s=fs.readFileSync(n,'utf8'),needle='export function reviewActions(items, title = "Review actions") {';if(!s.includes(needle))throw Error('Approval hook missing');fs.writeFileSync(n,s.replace(needle,needle+'\n  if(globalThis.W3AgentUX?.reviewActions)return globalThis.W3AgentUX.reviewActions(items,title);'));
+// The free model often writes a widget as {type,label}; W3GENT's shape fix (community/runtime-fixes/shape.js) turns it into the runtime's {kind,title}.
+fs.copyFileSync(path.join(root,'fix-shape.js'),f('runtime/fix-shape.js'));{const c=f('runtime/cruse.js');let t=fs.readFileSync(c,'utf8');
+for(const [needle,to] of [['export function normalizePresentation(','import { shape } from "./fix-shape.js";\n\nexport function normalizePresentation('],['    const c = object(candidate) ? { ...candidate, kind: candidate.kind || (candidate.schema ? "form" : "info") } : null;\n','    const given = shape(candidate);\n    const c = object(given) ? { ...given, kind: given.kind || (given.schema ? "form" : "info") } : null;\n']]){if(t.split(needle).length!==2)throw Error('CRUSE shape hook changed');t=t.replace(needle,()=>to)}fs.writeFileSync(c,t)}
 const u=f('runtime/ui.js');let ui=fs.readFileSync(u,'utf8').replace(/const tokens = info\.est\?\.totalTokens \?[^\n]+/,'const tokens = "";');
 const entry='renderPresentation(msgs, result.presentation, runUserTurn, result.turnId);';
 if(!ui.includes(entry)||!ui.includes('export function renderPresentation('))throw Error('CRUSE fallback hook changed');
