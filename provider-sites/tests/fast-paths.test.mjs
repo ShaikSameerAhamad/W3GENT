@@ -49,3 +49,22 @@ test("Mendwell's service actions accept only its real service ids", async () => 
     assert.deepEqual(actions.get(name)?.inputSchema.properties.serviceId.enum, ids, name);
   }
 });
+
+// Owner's test 7 again: the card showed 2026-07-23 for "tomorrow". Only Mendwell's own booking
+// dates and times pass, so a wrong one is refused before any card is shown.
+test("Mendwell's booking accepts only its allowed dates and times", async () => {
+  globalThis.document = { body: { dataset: { type: "repair" } } };
+  const { registerActions } = await import(new URL("../shared/public/site-actions.js", import.meta.url));
+  const actions = new Map();
+  registerActions({ register: (a) => actions.set(a.name, a) });
+  delete globalThis.document;
+  const { allowedTimes } = await import(new URL("../backend-worker/src/catalog.js", import.meta.url));
+  const p = actions.get("book_appointment").inputSchema.properties;
+  assert.deepEqual(p.time.enum, allowedTimes);
+  const dates = actions.get("get_booking_dates").execute().validDates;
+  assert.deepEqual(p.date.enum, dates);
+});
+
+test("a visitor who asked to book gets the approval card right after picking a time, not a 'say yes' in chat", () => {
+  assert.match(mendwell, /When the visitor has asked to book and then picks a time, call website_book_appointment right away: its approval card is their consent, so never ask "shall I book it\?" in chat\./);
+});
