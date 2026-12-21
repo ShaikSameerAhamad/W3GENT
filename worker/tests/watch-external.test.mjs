@@ -184,3 +184,19 @@ test("one event can be read by id", async () => {
   assert.equal(r.json.watch.id, w.id);
   assert.equal((await call(e, "GET", `/watches/${w.id}/events/wev_${"0".repeat(12)}`)).status, 404);
 });
+
+test("an external watch with no cadence is checked as often as the provider allows", async () => {
+  const { e } = await fresh();
+  const { cadence: _omit, ...noCadence } = start();
+  const r = await call(e, "POST", "/watches/external/draft", { body: noCadence });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.draft.cadence, 60, "VoltParts allows every minute");
+  const made = await call(e, "POST", "/watches/external", { body: noCadence });
+  assert.equal(made.json.watch.cadence, 60, made.text);
+  const decl = structuredClone(VOLT_DECL);
+  for (const c of Object.values(decl.capabilities)) if (c.watch) c.watch.min_poll_interval_seconds = 600;
+  const slow = await fresh({ decl });
+  const r2 = await call(slow.e, "POST", "/watches/external/draft", { body: noCadence });
+  assert.equal(r2.json.draft.cadence, 900, "the first allowed cadence at or above the provider's minimum");
+  assert.equal((await call(e, "POST", "/watches/external/draft", { body: start({ cadence: 7 }) })).status, 422, "a wrong cadence is still refused");
+});

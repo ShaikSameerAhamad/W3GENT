@@ -101,7 +101,8 @@ test("agentTools has list_public_watchable and start_watch, and watch_specialist
   assert.match(specialist.instructions, /never send names, emails or chat text/);
   assert.match(specialist.instructions, /never claim a watch started without its id/);
   const front = network.tools.find((t) => t.name === "front_coordinator");
-  assert.match(front.instructions, /A request from another site to watch something goes to watch_specialist/);
+  assert.match(front.instructions, /call website_start_watch yourself with them/);
+  assert.match(front.instructions, /including any other request from another site to watch something/);
 });
 
 // Plan 5 Task 7: the capability specialist works with capabilities and shares.

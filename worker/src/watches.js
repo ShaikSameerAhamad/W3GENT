@@ -234,7 +234,9 @@ async function resolveSource({ origin, actionName, networkUrl = null, effect = "
   if (!entry?.watch) return err("not_watchable", 409);
   const cond = parseCondition({ field: b.field, op: b.op, value: b.value }, entry.watch);
   if (!cond.ok) return err(cond.reason, cond.reason === "invalid_watch" ? 400 : 422);
-  if (!validCadence(b.cadence, entry.watch.min_poll_interval_seconds)) return err("cadence_too_short", 422);
+  // No cadence asked for (a watch started from another site): as often as the provider allows.
+  const cadence = b.cadence ?? CADENCES.find((c) => c >= Number(entry.watch.min_poll_interval_seconds || 60)) ?? CADENCES[CADENCES.length - 1];
+  if (!validCadence(cadence, entry.watch.min_poll_interval_seconds)) return err("cadence_too_short", 422);
   const got = await fetchFeed(entry.watch.feed_url, env);
   if (!got.ok) return err("feed_unavailable", 502);
   const item = readFeedItem(got.text, entry.watch.item_key, b.itemValue, b.field);
@@ -249,13 +251,13 @@ async function resolveSource({ origin, actionName, networkUrl = null, effect = "
       field: cond.condition.field,
       op: cond.condition.op,
       value: cond.condition.value,
-      cadence: b.cadence,
+      cadence,
       current: { value: item.value, revision: item.revision, sourceTime: item.sourceTime },
       trueNow,
       followupAction: entry.watch.followup_action ?? null,
       describe: d,
     },
-    row: { entry, actionName: name, cond: cond.condition, item, trueNow, providerName, cadence: b.cadence, itemValue: b.itemValue, declarationHash: fetched.sha256 ?? null, networkUrl: networkUrl ?? fetched.declaration.provider.networkUrl ?? null },
+    row: { entry, actionName: name, cond: cond.condition, item, trueNow, providerName, cadence, itemValue: b.itemValue, declarationHash: fetched.sha256 ?? null, networkUrl: networkUrl ?? fetched.declaration.provider.networkUrl ?? null },
   };
 }
 
@@ -275,7 +277,7 @@ function externalBody(b, env) {
   // No requestedBy: the visitor followed a <w3gent-watch> link. No caller is claimed or told.
   if (b.requestedBy === undefined ? b.tell !== undefined : !exactOrigin(b.requestedBy, { allowLoopback })) return null;
   if (b.actionName !== undefined && !(typeof b.actionName === "string" && ACTION.test(b.actionName))) return null;
-  if (!validItem(b.item) || !Number.isInteger(b.cadence) || (b.tell !== undefined && typeof b.tell !== "boolean")) return null;
+  if (!validItem(b.item) || (b.cadence !== undefined && !Number.isInteger(b.cadence)) || (b.tell !== undefined && typeof b.tell !== "boolean")) return null;
   return { ...b, itemValue: b.item };
 }
 

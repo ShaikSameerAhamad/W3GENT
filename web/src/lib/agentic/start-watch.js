@@ -4,7 +4,7 @@
 import { pushState, subscribe } from "./push-client.js";
 import { reasonSentence } from "./reasons.js";
 
-export const HOLD_MS = 15000;
+export const HOLD_MS = 5000;
 export const CANCELLED = "The visitor cancelled in W3GENT's window. No watch was started.";
 export const UNKNOWN = "We couldn't confirm whether the watch started. Don't retry; open W3GENT's Watches page to check.";
 const CADENCE_WORDS = { 60: "every minute", 300: "every 5 minutes", 900: "every 15 minutes", 3600: "every hour" };

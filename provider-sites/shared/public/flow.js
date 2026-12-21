@@ -29,11 +29,22 @@ function fallback(text){const s=String(text||""),c=[],data=window.W3VerifiedData
  if(parts.length===1&&!/\b(?:reserved|reference|confirmation)\b/i.test(s)){const p=parts[0];c.push({kind:"info",id:"part-info",title:p.name,description:"Verified supplier catalogue",fields:{"SKU":p.sku,"Price":"₹"+p.price.toLocaleString("en-IN"),"Stock":p.stock+" available","Device":p.deviceName}});}
  if(/which (?:device|model)|exact device model/i.test(s))c.push({kind:"choice",id:"choose-device",title:"Select your exact device",options:(data.devices||DEVICE).map(x=>({title:x.name,value:x.name})).concat({title:"My model is not listed",value:"not-supported"})});
  if(/which (?:repair )?service|choose (?:a )?service/i.test(s)&&data.services?.length)c.push({kind:"choice",id:"choose-service",title:"Select a repair service",options:data.services.map(x=>({title:x.name,value:x.id,subtitle:"₹"+x.labor.toLocaleString("en-IN")+" · "+x.duration+" min"}))});
+ if(/\?|let me know|tell me/i.test(s)&&/\b(?:time|slot)s?\b/i.test(s)&&!/\b(?:reference|confirmed|booked)\b/i.test(s)){const times=[...new Set([...s.matchAll(/\b([01]?\d|2[0-3]):([0-5]\d)(?:\s*([ap])\.?m\b\.?)?/gi)].map(m=>{let h=+m[1]
+const ap=(m[3]||"").toLowerCase()
+if(ap&&(h<1||h>12))return""
+if(ap==="p"&&h<12)h+=12
+if(ap==="a"&&h===12)h=0
+return String(h).padStart(2,"0")+":"+m[2]}).filter(Boolean))].slice(0,8)
+const days=[...new Set(s.match(/\b20\d\d-\d\d-\d\d\b/g)||[])],on=days.length===1?" on "+days[0]:""
+if(times.length>=2)c.push({kind:"choice",id:"choose-time",title:"Pick a time"+(days.length===1?" for "+days[0]:""),options:times.map(t=>({title:t+" IST",value:t+on}))})
+}
  if(/(?:which|what|preferred) date|date would you/i.test(s)&&!c.length)c.push({kind:"form",id:"choose-date",title:"Choose a date",schema:{type:"object",properties:{date:{type:"string",format:"date",title:"Date (IST)"}},required:["date"]},submitLabel:"Check dates"});
  return c.length?{version:1,components:c}:null;}
 function link(){const p=new URLSearchParams({handoff:"voltparts"});if(state.device)p.set("device",state.device);if(state.service)p.set("service",state.service);if(state.date&&dates().includes(state.date))p.set("date",state.date);if(state.time)p.set("time",state.time);return"https://mendwell-agentic.vercel.app/?"+p.toString()+"#action";}
 function offer(text){if(document.body.dataset.type!=="parts"||!state.want||!/mendwell|repair|appointment|booking|technician/i.test(String(text||"")))return null;if(/\bMW-[0-9A-F]{8}\b/.test(String(text)))return null;const url=link();if(url===state.last)return null;state.last=url;const d=lookup(DEVICE,state.device)?.name,s=lookup(SERVICE,state.service)?.name;const context=[d,s,state.date,state.time?state.time+" IST":""].filter(Boolean).join(" · ");return{version:1,components:[{kind:"html",id:"repair-handoff",title:"Continue on Mendwell",description:"Your repair is not booked yet. Review and confirm there.",html:"<p>"+(context||"Repair appointment")+"</p><p><a href=\""+url+"\">Review booking on Mendwell ↗</a></p><p>Only selections are transferred; no contact details.</p>"}]};}
-function safeText(v){if(document.body.dataset.type!=="parts")return v;return String(v).replace(/\bYour repair details have been confirmed\b/gi,"Your repair preferences are ready (not booked)").replace(/\bYour (?:repair )?(?:appointment|booking) (?:is|was|has been) (?:booked|confirmed)\b/gi,"Your repair preferences are ready (not booked)");}
+function stripToolMarkup(v){return String(v??"").replace(/<render_cruse[\s\S]*?(?:<\/render_cruse>|$)/gi,"").replace(/```(?:json)?\s*\{[^`]*"(?:render_cruse|presentation|components)"[\s\S]*?(?:```|$)/gi,"").replace(/\n{3,}/g,"\n\n").trim()}
+function safeText(v){v=stripToolMarkup(v)
+if(document.body.dataset.type!=="parts")return v;return String(v).replace(/\bYour repair details have been confirmed\b/gi,"Your repair preferences are ready (not booked)").replace(/\bYour (?:repair )?(?:appointment|booking) (?:is|was|has been) (?:booked|confirmed)\b/gi,"Your repair preferences are ready (not booked)");}
 async function applyMendwell(loadSlots,status){if(document.body.dataset.type!=="repair")return;const p=new URL(location.href).searchParams;if(p.get("handoff")!=="voltparts")return;
  const d=lookup(DEVICE,p.get("device")),s=lookup(SERVICE,p.get("service"));const sel=x=>document.querySelector(x);
  if(d&&Array.from(sel("#device").options).some(o=>o.value===d.id))sel("#device").value=d.id;

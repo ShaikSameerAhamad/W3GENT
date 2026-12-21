@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const FILES = ["apply.mjs", "edits.mjs", "when.js", "shape.js"];
+export const FILES = ["apply.mjs", "edits.mjs", "visitor-time.mjs", "when.js", "shape.js"];
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const WEB_COPY = path.join(here, "..", "..", "web", "agent", "runtime-fixes");
 

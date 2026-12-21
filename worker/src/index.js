@@ -34,6 +34,7 @@ import { eventsAuthRoute, forgetEvents } from "./events-auth.js";
 import { oauthWorkspaceRoute } from "./oauth.js";
 import { sendWebhooks } from "./events-webhooks.js";
 import { runOwnerPass } from "./owner-pass.js";
+import { changedRoute } from "./watch-changed.js";
 import { packagesRoute, forgetPackages } from "./packages.js";
 import { importSigningKey, signIndex, buildIndexContent, publicKeyPem, keyFingerprint } from "./signed-index.js";
 
@@ -118,7 +119,7 @@ async function workspaceRoute(request, env, path, now) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
       const path = new URL(request.url).pathname;
       if (request.method === "GET" && path === "/health") return json({ ok: true, service: "w3gent-api" });
@@ -146,6 +147,7 @@ export default {
       }
       if (path.startsWith("/public/dashboards/")) return (await publicDashboardRoute(env.DB, request, path, env, new Date().toISOString())) ?? err("not_found", 404);
       if (path === "/public/calls" && request.method === "POST") return hookReportRoute(env.DB, request, env, new Date().toISOString());
+      if (path === "/public/changed" && request.method === "POST") return changedRoute(env.DB, request, env, new Date().toISOString(), ctx?.waitUntil ? { waitUntil: (p) => ctx.waitUntil(p) } : {});
       if (path === "/public/demand" && request.method === "GET") return publicDemandRoute(env.DB, request, env, new Date().toISOString());
       if (path === "/public/watchable" && request.method === "GET") return publicWatchableRoute(env.DB, request, env, new Date().toISOString());
       if (path === "/public/watchable-check" && request.method === "GET") return watchableCheckRoute(env.DB, request, env, new Date().toISOString());

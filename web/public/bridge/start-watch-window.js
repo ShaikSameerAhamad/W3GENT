@@ -105,6 +105,7 @@ export function renderStartWatch(spec, { onConfirm, onCancel, busy = () => false
         el("p", {}, alertsOn ? "You'll get one notification in this browser when it becomes true." : "When it becomes true, the alert shows on W3GENT's Watches page."),
         notTold ? el("p", { class: "sw-note" }, `${notTold} couldn't be set up to hear about this, so it won't be told.`) : null,
         el("p", {}, el("a", { href: manage, target: "_blank", rel: "noopener" }, "Manage on W3GENT")),
+        el("p", { class: "sw-note" }, "This window closes by itself in a few seconds, and your chat carries on."),
         el("div", { class: "sw-actions" }, close),
       );
       document.body.replaceChildren(el("main", { class: "sw" }, done));

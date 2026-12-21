@@ -38,7 +38,7 @@ export function startArgs(a) {
   if (typeof a.field !== "string" || !FIELD_RE.test(a.field) || !OPS.includes(a.op)) return null;
   if (typeof a.value !== "number" || !Number.isFinite(a.value)) return null;
   if (a.cadence !== undefined && !CADENCES.includes(a.cadence)) return null;
-  return { ...a, cadence: a.cadence ?? 300 };
+  return { ...a };
 }
 
 const PUBLIC_REASONS = {
@@ -66,7 +66,7 @@ export function registerActions(x) {
   x.register({
     name: "start_watch",
     description:
-      "Start a W3GENT watch on a public number a provider declares, such as a part's stock, in one call. Call list_public_watchable first and use its actionName, itemKey value, a numeric field and an allowed cadence. A W3GENT window opens where the visitor checks it and confirms, so never send names, emails or chat text. Returns only once the visitor confirms or cancels there: ok true gives the watch id and a summary; nothing is reserved. If your site declares an events endpoint and the visitor ticks it there, the answer also carries callbackRef: keep it, W3GENT's signed event will carry the same one.",
+      "Start a W3GENT watch on a public number a provider declares, such as a part's stock, in one call. If you already have the provider, the item's key and a numeric field, call this directly; otherwise call list_public_watchable first and use its actionName, itemKey value and a numeric field. A W3GENT window opens where the visitor checks it and confirms, so never send names, emails or chat text. Returns only once the visitor confirms or cancels there: ok true gives the watch id and a summary; nothing is reserved. If your site declares an events endpoint and the visitor ticks it there, the answer also carries callbackRef: keep it, W3GENT's signed event will carry the same one.",
     effect: "write",
     availability: "bridge",
     callerOrigins: PARTNER_WATCH_ORIGINS,
@@ -82,7 +82,7 @@ export function registerActions(x) {
         field: { type: "string", maxLength: 64, description: "A numeric field from list_public_watchable, such as stock." },
         op: { type: "string", enum: OPS, description: "gt, gte, equals, lte or lt." },
         value: { type: "number", description: "The number to compare with, such as 0." },
-        cadence: { type: "integer", enum: CADENCES, description: "How often W3GENT checks, in seconds. Default 300." },
+        cadence: { type: "integer", enum: CADENCES, description: "How often W3GENT checks, in seconds. Leave it out to check as often as the provider allows." },
       },
     },
     async execute(args, context = {}) {

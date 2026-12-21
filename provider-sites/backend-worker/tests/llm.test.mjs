@@ -189,3 +189,103 @@ test("one IP's refused requests never use up the site's daily quota (narrowest l
   const other = await handleChat(chatRequest({}, "198.51.100.77"), e, { fetchImpl: upstreamOk(), now });
   assert.equal(other.status, 200, "another visitor was locked out by one IP's refused requests");
 });
+
+// 21 Dec 2026: the free model sometimes stalls for close to a minute before answering; the
+// hidden reasoning it does before every answer adds seconds to each call.
+const hangThen = (calls, okAfter) => (url, init) => {
+  calls.push(JSON.parse(init.body));
+  if (calls.length > okAfter) return upstreamOk()(url, init);
+  return new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+};
+
+test("a streamed call that stalls is dropped after the first wait and tried once more", async () => {
+  const calls = [];
+  const r = await handleChat(chatRequest(), env(), { fetchImpl: hangThen(calls, 1), timeoutMs: 1000, firstWaitMs: 20 });
+  assert.equal(r.status, 200);
+  assert.equal(calls.length, 2);
+});
+
+test("two stalls in a row → 504, with no third try", async () => {
+  const calls = [];
+  const r = await handleChat(chatRequest(), env(), { fetchImpl: hangThen(calls, 9), timeoutMs: 80, firstWaitMs: 20 });
+  assert.equal(r.status, 504);
+  assert.equal(calls.length, 2);
+});
+
+test("a call that does not stream is never cut at the first wait", async () => {
+  const calls = [];
+  const r = await handleChat(chatRequest({ stream: false }), env(), { fetchImpl: hangThen(calls, 9), timeoutMs: 60, firstWaitMs: 20 });
+  assert.equal(r.status, 504);
+  assert.equal(calls.length, 1);
+});
+
+test("a retried call counts once against the limits", async () => {
+  const e = env({ LLM_IP_10MIN: "1" });
+  const now = () => Date.UTC(2026, 11, 21, 10);
+  assert.equal((await handleChat(chatRequest(), e, { fetchImpl: hangThen([], 1), timeoutMs: 1000, firstWaitMs: 20, now })).status, 200);
+  assert.equal(await said(await handleChat(chatRequest(), e, { fetchImpl: upstreamOk(), now })), BUSY);
+});
+
+test("LLM_THINKING off turns the model's hidden reasoning off, unless the caller set it", async () => {
+  const calls = [];
+  await handleChat(chatRequest(), env({ LLM_THINKING: "off" }), { fetchImpl: upstreamOk(calls) });
+  await handleChat(chatRequest({ chat_template_kwargs: { enable_thinking: true } }), env({ LLM_THINKING: "off" }), { fetchImpl: upstreamOk(calls) });
+  await handleChat(chatRequest(), env(), { fetchImpl: upstreamOk(calls) });
+  assert.deepEqual(calls[0].body.chat_template_kwargs, { enable_thinking: false });
+  assert.deepEqual(calls[1].body.chat_template_kwargs, { enable_thinking: true });
+  assert.equal(calls[2].body.chat_template_kwargs, undefined);
+});
+
+// 21 Dec 2026: a reply cut off mid-answer ("Labor cost: ₹5") looked complete in the chat.
+const sse = (...events) => events.map((e) => `data: ${typeof e === "string" ? e : JSON.stringify(e)}\n\n`).join("");
+const chunk = (content, finish = null) => ({ choices: [{ index: 0, delta: { content }, finish_reason: finish }] });
+const FULL = sse(chunk("Labor cost: ₹549."), chunk("", "stop"), "[DONE]");
+const AT_LIMIT = sse(chunk("Labor cost: ₹5"), chunk("", "length"), "[DONE]");
+const ENDED_EARLY = sse(chunk("Labor cost: ₹5"));
+const answers = (calls, ...bodies) => async (url, init) => {
+  calls.push(JSON.parse(init.body));
+  return new Response(bodies[Math.min(calls.length, bodies.length) - 1], { status: 200, headers: { "content-type": "text/event-stream" } });
+};
+
+test("a reply cut at the token limit is tried once more, and the full reply is sent", async () => {
+  const calls = [];
+  const r = await handleChat(chatRequest(), env(), { fetchImpl: answers(calls, AT_LIMIT, FULL) });
+  assert.equal(calls.length, 2);
+  assert.equal(await r.text(), FULL);
+});
+
+test("a stream that ends without its end marker is tried once more", async () => {
+  const calls = [];
+  const r = await handleChat(chatRequest(), env(), { fetchImpl: answers(calls, ENDED_EARLY, FULL) });
+  assert.equal(calls.length, 2);
+  assert.equal(await r.text(), FULL);
+});
+
+test("cut off twice → the chat is told plainly, and the half answer is never shown", async () => {
+  const calls = [];
+  const text = await said(await handleChat(chatRequest(), env(), { fetchImpl: answers(calls, AT_LIMIT, AT_LIMIT, FULL) }));
+  assert.equal(calls.length, 2);
+  assert.equal(text, "The free demo AI's answer was cut off before the end. Please ask again.");
+});
+
+test("a stream that goes quiet mid-answer is dropped after the wait and tried once more", async () => {
+  const calls = [];
+  const quiet = (url, init) => {
+    calls.push(1);
+    if (calls.length > 1) return new Response(FULL, { status: 200, headers: { "content-type": "text/event-stream" } });
+    const stream = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(sse(chunk("Labor cost: ₹5")))); init.signal.addEventListener("abort", () => c.error(new DOMException("aborted", "AbortError"))); } });
+    return new Response(stream, { status: 200, headers: { "content-type": "text/event-stream" } });
+  };
+  const r = await handleChat(chatRequest(), env(), { fetchImpl: quiet, firstWaitMs: 20, timeoutMs: 1000 });
+  assert.equal(calls.length, 2);
+  assert.equal(await r.text(), FULL);
+});
+
+test("a cut-off reply is not retried once the overall limit has passed", async () => {
+  const calls = [];
+  let t = 0;
+  const slow = async (url, init) => { calls.push(1); t += 60000; return new Response(AT_LIMIT, { status: 200, headers: { "content-type": "text/event-stream" } }); };
+  const text = await said(await handleChat(chatRequest(), env(), { fetchImpl: slow, now: () => t }));
+  assert.equal(calls.length, 1);
+  assert.match(text, /cut off before the end/);
+});
