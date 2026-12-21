@@ -29,7 +29,7 @@ function feedOf(text, env) {
   return u.protocol === "https:" || (u.protocol === "http:" && loopback(env)) ? b.feed : null;
 }
 
-export async function changedRoute(db, request, env, now, { fetchImpl } = {}) {
+export async function changedRoute(db, request, env, now, { fetchImpl, waitUntil } = {}) {
   const text = await request.text().catch(() => "");
   const feed = text.length <= MAX_BODY ? feedOf(text, env) : null;
   if (!feed) return err("invalid_ping", 400);
@@ -41,6 +41,13 @@ export async function changedRoute(db, request, env, now, { fetchImpl } = {}) {
   // One read per feed in each 10-second window; a later change is read by the next ping or minute.
   const windowS = limit(env, "CHANGE_WINDOW_S", 10);
   if (!(await hit(db, `chgfeed:${Math.floor(Date.parse(now) / (windowS * 1000))}`, feed, 1, day)).ok) return json({ ok: true, checked: 0, events: 0, pushed: 0 });
-  const r = await runWatches(db, env, now, { feed, ...(fetchImpl ? { fetchImpl } : {}) });
+  const run = runWatches(db, env, now, { feed, ...(fetchImpl ? { fetchImpl } : {}) });
+  // Answered at once; the read, the alert and its notification finish in the background. A caller
+  // that hangs up (a shop's own time limit) would otherwise stop the work before the notification.
+  if (waitUntil) {
+    waitUntil(run.catch((e) => console.error("change ping:", String(e?.message || e).slice(0, 200))));
+    return json({ ok: true, accepted: true }, 202);
+  }
+  const r = await run;
   return json({ ok: true, checked: r.checked, events: r.events, pushed: r.pushed });
 }

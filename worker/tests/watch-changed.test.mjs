@@ -79,3 +79,20 @@ test("pings are limited per address each day", async () => {
   assert.equal((await ping(e, { feed: FEED_URL })).status, 429);
   assert.equal((await ping(e, { feed: FEED_URL }, "198.51.100.2")).status, 200, "another address has its own allowance");
 });
+
+test("the ping is answered at once and the check finishes in the background, so a caller that hangs up can't stop it", async () => {
+  const { e, s, id } = await watching();
+  s.feed = feed(5, 5);
+  const waits = [];
+  const res = await worker.fetch(
+    new Request("https://worker.test/public/changed", { method: "POST", headers: { "x-demo-auth": (await import("./helpers.mjs")).KEY, "x-client-ip": "203.0.113.7", "content-type": "application/json" }, body: JSON.stringify({ feed: FEED_URL }) }),
+    e,
+    { waitUntil: (p) => waits.push(p) },
+  );
+  assert.equal(res.status, 202, await res.clone().text());
+  assert.deepEqual(await res.json(), { ok: true, accepted: true });
+  assert.equal(waits.length, 1, "the check runs in waitUntil");
+  await Promise.all(waits);
+  const w = (await call(e, "GET", "/watches")).json.watches.find((x) => x.id === id);
+  assert.equal(w.lastValue, 5, "and it completed");
+});
