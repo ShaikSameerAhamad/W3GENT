@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 
 const ROOT = new URL("../", import.meta.url);
 // Sent by the free model on Mendwell, 21 Dec 2026 (the live chat showed "Render Cruse could not complete").
-const SENT = { version: 1, components: [{ type: "choice", name: "selectAppointmentSlot", label: "Choose an available slot for your Pixel 7a battery replacement (22 December 2026)", options: [{ label: "09:30 AM", value: "09:30" }, { label: "11:00 AM", value: "11:00" }, { label: "02:00 PM", value: "14:00" }, { label: "04:30 PM", value: "16:30" }] }] };
+const SENT = { version: 1, components: [{ type: "choice", name: "selectAppointmentSlot", label: "Choose an available slot for your Zorvane 7A battery replacement (22 December 2026)", options: [{ label: "09:30 AM", value: "09:30" }, { label: "11:00 AM", value: "11:00" }, { label: "02:00 PM", value: "14:00" }, { label: "04:30 PM", value: "16:30" }] }] };
 
 test("the shops' shape module is W3GENT's, unchanged", () => {
   assert.equal(readFileSync(new URL("shared/fix-shape.js", ROOT), "utf8"), readFileSync(new URL("../community/runtime-fixes/shape.js", ROOT), "utf8"));
@@ -40,7 +40,7 @@ for (const site of ["voltparts", "mendwell"]) {
 }
 
 // Sent by the free model on Mendwell, 21 Dec 2026 ("Invalid choice component"): choices under "items" as { id, text }.
-const ITEMS = { version: 1, components: [{ type: "choice", name: "selectSlot", label: "Choose a time for your Pixel 7a battery replacement", items: [{ id: "2026-12-22T09:30:00", text: "Tuesday 22 Dec, 09:30 AM" }, { id: "2026-12-22T11:00:00", text: "Tuesday 22 Dec, 11:00 AM" }] }] };
+const ITEMS = { version: 1, components: [{ type: "choice", name: "selectSlot", label: "Choose a time for your Zorvane 7A battery replacement", items: [{ id: "2026-12-22T09:30:00", text: "Tuesday 22 Dec, 09:30 AM" }, { id: "2026-12-22T11:00:00", text: "Tuesday 22 Dec, 11:00 AM" }] }] };
 for (const site of ["voltparts", "mendwell"]) {
   test(`${site}: choices written as items with id and text become buttons`, async () => {
     const cruse = await import(pathToFileURL(new URL(`.build/${site}/public/runtime/cruse.js`, ROOT).pathname.replace(/^\/([A-Za-z]:)/, "$1")).href);

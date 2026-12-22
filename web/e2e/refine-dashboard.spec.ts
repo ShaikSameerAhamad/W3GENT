@@ -35,8 +35,8 @@ test("a new workspace sees the teaching Dashboard at once, with the example's re
   await expect(main.getByRole("heading", { name: "W3GENT never" })).toBeVisible();
   await expect(main.getByText("Nothing yet. Alerts, receipts and changes to your sites will show up here.")).toBeVisible();
   await expect(page.getByTestId("skeleton")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/app$/);
-  expect(urls.filter((u) => !u.endsWith("/app"))).toEqual([]);
+  await expect(page).toHaveURL(/:\d+\/$/);
+  expect(urls.filter((u) => !/:\d+\/$/.test(u))).toEqual([]);
 });
 
 test("without the example configured, the shop's side is not offered and nothing errors", async ({ page }) => {

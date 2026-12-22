@@ -1,5 +1,6 @@
 "use client";
-import Link from "next/link";
+// Plain links to the app: a full load gives it the app's own security policy, not this page's stricter one.
+import { HOME } from "@/lib/app/routes.js";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import TrustCard, { type Verification } from "@/components/app/TrustCard";
@@ -37,11 +38,11 @@ export default function SharedReport() {
   return (
     <div className="min-h-screen bg-charcoal text-ivory">
       <header className="flex items-center justify-between border-b border-divider px-5 py-3">
-        <Link href="/" className="flex items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-vermilion">
+        <a href={HOME} className="flex items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-vermilion">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/icon-colour-on-dark.svg" alt="" width={24} height={24} />
           <span className="font-semibold tracking-tight">W3GENT</span>
-        </Link>
+        </a>
         <span className="font-mono text-xs text-muted">Shared report · read only</span>
       </header>
       <main className="mx-auto max-w-3xl space-y-6 px-5 py-6">

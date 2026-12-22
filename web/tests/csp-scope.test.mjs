@@ -27,7 +27,8 @@ test("the bridge allows no frames and only self connections", () => {
 test("the middleware picks the scope by path", () => {
   assert.equal(cspScope("/app"), "app");
   assert.equal(cspScope("/app/sites/site_1"), "app");
-  assert.equal(cspScope("/"), "page");
+  assert.equal(cspScope("/"), "app");
+  assert.equal(cspScope("/about"), "page");
   assert.equal(cspScope("/apple"), "page");
   assert.equal(cspScope("/report/abc"), "page");
 });

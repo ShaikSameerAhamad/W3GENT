@@ -29,7 +29,7 @@ test("public agent files are served with CORS", async ({ request }) => {
 test("Launch Studio opens the app", async ({ page }) => {
   await page.goto("/about");
   await page.getByRole("link", { name: "Launch Studio" }).first().click();
-  await expect(page).toHaveURL(/\/app$/);
+  await expect(page).toHaveURL(/:\d+\/$/);
   await expect(page.getByRole("heading", { name: "Start in one click" })).toBeVisible();
 });
 

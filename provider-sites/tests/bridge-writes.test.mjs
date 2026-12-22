@@ -27,7 +27,7 @@ function routes(map) {
   return { calls, impl };
 }
 
-const quoteOk = { ok: true, sku: "BAT-PXL7A-01", name: "Pixel 7a replacement battery", quantity: 1, unitPrice: 1250, total: 1250, currency: "INR", expectedRevision: 3, available: 6 };
+const quoteOk = { ok: true, sku: "BAT-PXL7A-01", name: "Zorvane 7A replacement battery", quantity: 1, unitPrice: 1250, total: 1250, currency: "INR", expectedRevision: 3, available: 6 };
 const reserved = { ok: true, reference: "VP-1A2B3C4D", proof: "secretproof123", sku: "BAT-PXL7A-01", quantity: 1, total: 1250, currency: "INR", status: "reserved", demo: true };
 const details = { contactName: "Asha Rao", contactEmail: "asha@example.com" };
 
@@ -118,7 +118,7 @@ test("the form shows the part, quantity, total and that no payment is collected"
   await new Promise((r) => setTimeout(r, 0));
   const spec = seen.forms[0].spec;
   assert.equal(spec.confirmLabel, "Reserve part");
-  assert.deepEqual(spec.lines, ["Part: Pixel 7a replacement battery", "SKU: BAT-PXL7A-01", "Quantity: 1", "Total: ₹1,250", "No payment is collected."]);
+  assert.deepEqual(spec.lines, ["Part: Zorvane 7A replacement battery", "SKU: BAT-PXL7A-01", "Quantity: 1", "Total: ₹1,250", "No payment is collected."]);
   assert.match(spec.intro, /mendwell-agentic\.vercel\.app/);
 });
 
@@ -196,17 +196,17 @@ test("a network failure after sending reports an unknown outcome and never retri
 
 test("Mendwell: an unavailable slot is refused before any form; a booking returns only reference and summary", async () => {
   const slots = { ok: true, slots: [{ time: "11:00", available: false }, { time: "14:00", available: true }] };
-  const estimate = { ok: true, service: { id: "battery", name: "Battery replacement" }, device: { id: "PXL7A", name: "Google Pixel 7a" }, estimatedLabor: 549 };
+  const estimate = { ok: true, service: { id: "battery", name: "Battery replacement" }, device: { id: "PXL7A", name: "Zorvane 7A" }, estimatedLabor: 549 };
   const booked = { ok: true, reference: "MW-9F8E7D6C", proof: "mwproof456", status: "confirmed", serviceId: "battery", slotAt: "2026-12-01T14:00:00" };
   const f = routes({ "/api/slots": slots, "/api/estimate": estimate, "/api/appointments": booked });
   const { seen, render } = fakeRender();
-  const refused = await BookAppointment.start({ serviceId: "battery", device: "Google Pixel 7a", date: "2026-12-01", time: "11:00" }, {}, opts(f, render));
+  const refused = await BookAppointment.start({ serviceId: "battery", device: "Zorvane 7A", date: "2026-12-01", time: "11:00" }, {}, opts(f, render));
   assert.deepEqual(refused, { ok: false, reason: "That time is no longer available. Ask Mendwell for open slots." });
   assert.equal(seen.forms.length, 0);
-  const pending = BookAppointment.start({ serviceId: "battery", device: "Google Pixel 7a", date: "2026-12-01", time: "14:00" }, {}, opts(f, render));
+  const pending = BookAppointment.start({ serviceId: "battery", device: "Zorvane 7A", date: "2026-12-01", time: "14:00" }, {}, opts(f, render));
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(seen.forms[0].spec.confirmLabel, "Book appointment");
-  assert.deepEqual(seen.forms[0].spec.lines, ["Service: Battery replacement", "Device: Google Pixel 7a", "Date: 2026-12-01", "Time: 14:00 IST", "Labor: ₹549", "Parts are not included."]);
+  assert.deepEqual(seen.forms[0].spec.lines, ["Service: Battery replacement", "Device: Zorvane 7A", "Date: 2026-12-01", "Time: 14:00 IST", "Labor: ₹549", "Parts are not included."]);
   await seen.forms[0].handlers.onConfirm(details);
   const r = await pending;
   assert.equal(r.reference, "MW-9F8E7D6C");
@@ -257,10 +257,10 @@ test("each window is themed as its own site, and the receipt knows how long it s
   assert.equal(shown.holdMs, 15000);
   shown.close();
   const slots = { ok: true, slots: [{ time: "14:00", available: true }] };
-  const estimate = { ok: true, service: { id: "battery", name: "Battery replacement" }, device: { id: "PXL7A", name: "Google Pixel 7a" }, estimatedLabor: 549 };
+  const estimate = { ok: true, service: { id: "battery", name: "Battery replacement" }, device: { id: "PXL7A", name: "Zorvane 7A" }, estimatedLabor: 549 };
   const g = routes({ "/api/slots": slots, "/api/estimate": estimate });
   const m = fakeRender();
-  BookAppointment.start({ serviceId: "battery", device: "Google Pixel 7a", date: "2026-12-01", time: "14:00" }, { callerOrigin: "https://voltparts-agentic.vercel.app" }, opts(g, m.render));
+  BookAppointment.start({ serviceId: "battery", device: "Zorvane 7A", date: "2026-12-01", time: "14:00" }, { callerOrigin: "https://voltparts-agentic.vercel.app" }, opts(g, m.render));
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(m.seen.forms[0].spec.theme, "repair");
   assert.equal(m.seen.forms[0].spec.requestedBy, "voltparts-agentic.vercel.app");

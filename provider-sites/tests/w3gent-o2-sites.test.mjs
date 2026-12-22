@@ -35,16 +35,16 @@ async function run(Write, args, fetchMap) {
 
 test("the window's success result carries a same-origin verifyUrl, and never the proof", async () => {
   globalThis.location = { origin: "https://voltparts-agentic.vercel.app" };
-  const quoteOk = { ok: true, sku: "BAT-PXL7A-01", name: "Pixel 7a replacement battery", quantity: 1, unitPrice: 1250, total: 1250, currency: "INR", expectedRevision: 3, available: 6 };
+  const quoteOk = { ok: true, sku: "BAT-PXL7A-01", name: "Zorvane 7A replacement battery", quantity: 1, unitPrice: 1250, total: 1250, currency: "INR", expectedRevision: 3, available: 6 };
   const reserved = { ok: true, reference: "VP-1A2B3C4D", proof: "secretproof123", check: "0123456789abcdef0123456789abcdef", sku: "BAT-PXL7A-01", quantity: 1, total: 1250, currency: "INR", status: "reserved", demo: true };
   const r = await run(ReservePart, { sku: "BAT-PXL7A-01", quantity: 1 }, { "/api/quote": quoteOk, "/api/reservations": reserved });
   assert.equal(r.verifyUrl, "https://voltparts-agentic.vercel.app/api/receipts/check?reference=VP-1A2B3C4D&check=0123456789abcdef0123456789abcdef");
   assert.ok(!JSON.stringify(r).includes("secretproof123"));
   globalThis.location = { origin: "https://mendwell-agentic.vercel.app" };
   const slots = { ok: true, slots: [{ time: "14:00", available: true }] };
-  const estimate = { ok: true, service: { id: "battery", name: "Battery replacement" }, device: { id: "PXL7A", name: "Google Pixel 7a" }, estimatedLabor: 549 };
+  const estimate = { ok: true, service: { id: "battery", name: "Battery replacement" }, device: { id: "PXL7A", name: "Zorvane 7A" }, estimatedLabor: 549 };
   const booked = { ok: true, reference: "MW-9F8E7D6C", proof: "mwproof456", check: "fedcba9876543210fedcba9876543210", status: "confirmed", serviceId: "battery", slotAt: "2026-12-01T14:00:00" };
-  const b = await run(BookAppointment, { serviceId: "battery", device: "Google Pixel 7a", date: "2026-12-01", time: "14:00" }, { "/api/slots": slots, "/api/estimate": estimate, "/api/appointments": booked });
+  const b = await run(BookAppointment, { serviceId: "battery", device: "Zorvane 7A", date: "2026-12-01", time: "14:00" }, { "/api/slots": slots, "/api/estimate": estimate, "/api/appointments": booked });
   assert.equal(b.verifyUrl, "https://mendwell-agentic.vercel.app/api/receipts/check?reference=MW-9F8E7D6C&check=fedcba9876543210fedcba9876543210");
   assert.ok(!JSON.stringify(b).includes("mwproof456"));
 });

@@ -192,7 +192,7 @@ export function SiteProvider({ id, children }: { id: string; children: React.Rea
   const remove = useCallback(async () => {
     await fetch(`/api/sites/${id}`, { method: "DELETE" });
     await shell.reload();
-    router.push("/app");
+    router.push("/");
   }, [id, shell, router]);
 
   const workspaceSites = (shell.sites ?? []) as SiteRef[];

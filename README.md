@@ -149,7 +149,7 @@ Built for the Open Agentic Web Challenge.
 ## Repository
 
 ```
-web/            Next.js site + app: landing at /, app at /app, public agent files and the pinned runtime at the root
+web/            Next.js site + app: Dashboard at /, about page at /about, other app pages under /app, public agent files and the pinned runtime at the root
 worker/         Cloudflare Worker "w3gent-api" + D1: workspaces, activity, free demo AI, watches, push
 community/      Apache-2.0 building blocks for other sites (schemas, provider helper, embed snippet)
 provider-sites/ VoltParts and Mendwell, two demo shops we built, each on its own address

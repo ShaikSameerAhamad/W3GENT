@@ -106,7 +106,7 @@ test("block a free slot → slots show it unavailable and booking it is refused;
   let slots = await callWorker(worker, env, "GET", `/api/slots?date=${date}`);
   assert.equal(slots.json.slots.find((s) => s.time === "14:00").available, false);
   const booking = await callWorker(worker, env, "POST", "/api/appointments", {
-    body: { contactName: "Asha Rao", contactEmail: "asha@example.com", serviceId: "battery", device: "Google Pixel 7a", date, time: "14:00", idempotencyKey: "blocked-0001" },
+    body: { contactName: "Asha Rao", contactEmail: "asha@example.com", serviceId: "battery", device: "Zorvane 7A", date, time: "14:00", idempotencyKey: "blocked-0001" },
   });
   assert.deepEqual(booking.json, { ok: false, reason: "That slot isn't available." });
   await admin(env, "POST", "/admin/slots", { date, time: "14:00", blocked: false });
@@ -122,7 +122,7 @@ test("block a booked slot → 409", async () => {
   const env = mend();
   const date = tomorrowIST();
   await callWorker(worker, env, "POST", "/api/appointments", {
-    body: { contactName: "Asha Rao", contactEmail: "asha@example.com", serviceId: "battery", device: "Google Pixel 7a", date, time: "09:30", idempotencyKey: "booked-0001" },
+    body: { contactName: "Asha Rao", contactEmail: "asha@example.com", serviceId: "battery", device: "Zorvane 7A", date, time: "09:30", idempotencyKey: "booked-0001" },
   });
   const r = await admin(env, "POST", "/admin/slots", { date, time: "09:30", blocked: true });
   assert.equal(r.status, 409);

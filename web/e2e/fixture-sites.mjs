@@ -36,7 +36,7 @@ for (const [name, port] of Object.entries(SITES)) {
   const stock = { n: 0, rev: "1", fail: 0, at: "2026-11-25T00:00:00.000Z" };
   // O2: GET /__item?sku=X&n=2 adds an item to "shop"'s feed, so a test can watch an item no other test does.
   const extraItems = new Map();
-  // The waiting front door: "shop"'s real sold-out Pixel 7a battery, restocked only by the shop's
+  // The waiting front door: "shop"'s real sold-out Zorvane 7A battery, restocked only by the shop's
   // own admin (GET /__admin-restock stands in for it). W3GENT has no way to restock it.
   let partStock = 0;
   http

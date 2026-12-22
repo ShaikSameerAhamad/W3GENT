@@ -15,7 +15,7 @@ import { IconLayers, IconMenu, IconOverview, IconSignal, IconPlus } from "@/comp
 const SITE_PATH = /^\/app\/s\/(site_[0-9a-f]{12})(?:\/|$)/;
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const path = usePathname() || "/app";
+  const path = usePathname() || "/";
   const sites = useSitesState();
   const ask = useAsk();
   const [paletteSignal, setPaletteSignal] = useState(0);

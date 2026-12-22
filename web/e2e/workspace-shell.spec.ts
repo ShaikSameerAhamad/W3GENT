@@ -34,14 +34,14 @@ test("/app with nothing yet is the empty Dashboard, with the owner's way in", as
   await page.goto("/app");
   await expect(page.getByRole("heading", { name: "Start in one click" })).toBeVisible();
   await expect(page.locator("main").getByRole("link", { name: /Add a site you run/ })).toHaveAttribute("href", "/app/add-site");
-  await expect(page).toHaveURL(/\/app$/);
+  await expect(page).toHaveURL(/:\d+\/$/);
 });
 
 test("/app stays the Dashboard with a followed site, which sits under My sites", async ({ page }) => {
   await importSite(page, GOOD);
   await page.goto("/app");
   await expect(page.getByRole("heading", { name: "Dashboard", level: 1 })).toBeVisible();
-  await expect(page).toHaveURL(/\/app$/);
+  await expect(page).toHaveURL(/:\d+\/$/);
   await expect(page.getByRole("complementary", { name: "W3GENT" }).getByRole("button", { name: /Fixture good/ })).toBeVisible();
 });
 
@@ -119,7 +119,7 @@ test("old routes land in their new places", async ({ page }) => {
   await page.waitForURL(new RegExp(`/app/s/${site.id}$`));
   // The old sites list is the Dashboard now; the site itself sits under My sites.
   await page.goto("/app/sites");
-  await page.waitForURL(/\/app$/);
+  await page.waitForURL(/:\d+\/$/);
   await page.goto("/app/capabilities#shares");
   await page.waitForURL(new RegExp(`/app/s/${site.id}/actions#shares$`));
   await page.goto("/app/list");

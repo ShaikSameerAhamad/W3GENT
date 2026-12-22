@@ -5,6 +5,8 @@ import { recheck, prefillArgs } from "@/lib/agentic/watch-act.js";
 import { formFields, collectArgs } from "@/lib/agentic/schema-form.js";
 import { runWrite, viewerFields, type BridgeClientClass, type WriteResult } from "@/lib/agentic/embed-run.js";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
+import { fieldWords, nowWords } from "@/lib/app/wait-words.js";
+import { labelOf } from "@/lib/agentic/present-result.js";
 import { driftCheck, type DriftResult } from "@/lib/agentic/drift.js";
 import { loadRuntimeModules } from "@/lib/agentic/inspect.js";
 import { apiJson, loadWindowedBridgeClient, type Capability } from "@/components/app/reuse";
@@ -221,7 +223,7 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
         {state?.ok && !state.trueNow ? (
           <>
             <p data-testid="alert-changed">
-              This changed since the alert: {w.field} is now {state.value}.
+              This changed since the alert: {fieldWords(w.field)} is now {state.value}.
             </p>
             {onGone ? (
               <button type="button" onClick={onGone} className="ws-btn w-full py-3.5">
@@ -232,7 +234,7 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
         ) : null}
         {state?.ok && state.trueNow ? (
           <p data-testid="alert-still-true" className={simple ? "text-good" : undefined}>
-            {simple ? `Checked again just now: still ${state.value}.` : `Still true now: ${w.field} is ${state.value} (provider's update time ${when(state.sourceTime)}).`}
+            {simple ? `Checked again just now: ${nowWords(w.field, state.value)}.` : `Still true now: ${w.field} is ${state.value} (provider's update time ${when(state.sourceTime)}).`}
           </p>
         ) : null}
       </section>
@@ -276,7 +278,7 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
             >
               {fields.filter((f) => !simple || !prefilled[f.name]).map((f) => (
                 <label key={f.name} className="block text-xs">
-                  <span className="font-mono">{f.name}</span>
+                  {simple ? <span className="font-medium">{labelOf(f.name)}</span> : <span className="font-mono">{f.name}</span>}
                   {f.required ? " *" : ""}
                   {f.description ? <span className="text-muted"> · {f.description}</span> : null}
                   <input value={values[f.name] ?? ""} onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} className="mt-1 w-full rounded-md border border-divider bg-charcoal px-3 py-1.5 text-base" />

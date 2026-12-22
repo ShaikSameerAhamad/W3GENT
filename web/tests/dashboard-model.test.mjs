@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { dashboardModel } from "../src/lib/app/dashboard.js";
 
-const alert = (id, at, extra = {}) => ({ kind: "alert", id, watchId: "w_" + id, title: "Pixel 7a battery back in stock", provider: "VoltParts", field: "stock", observed: 3, startedFrom: null, createdAt: at, seen: false, waiting: false, url: `/app/waits/w_${id}/alert/${id}`, ...extra });
+const alert = (id, at, extra = {}) => ({ kind: "alert", id, watchId: "w_" + id, title: "Zorvane 7A battery back in stock", provider: "VoltParts", field: "stock", observed: 3, startedFrom: null, createdAt: at, seen: false, waiting: false, url: `/app/waits/w_${id}/alert/${id}`, ...extra });
 const receipt = (id, at) => ({ kind: "receipt", id, provider: "VoltParts", summary: "1 × battery", reference: "R-1", status: "confirmed", createdAt: at, url: "/app/receipts#" + id });
 const watch = (id, status) => ({ id, status });
 const site = (id, verified) => ({ id, verified, networkName: id, networkUrl: "https://x/" + id, origin: "https://x" });

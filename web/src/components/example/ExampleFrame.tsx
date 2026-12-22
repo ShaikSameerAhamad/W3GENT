@@ -16,7 +16,7 @@ export default function ExampleFrame({ page, children }: { page: string; childre
     return (
       <Empty
         action={
-          <Link href="/app" className="u-b" data-size="sm">
+          <Link href="/" className="u-b" data-size="sm">
             Go to the Dashboard
           </Link>
         }

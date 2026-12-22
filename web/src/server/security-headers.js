@@ -54,10 +54,10 @@ export function cspFrom({ scriptSrc, connect, frames, extra = [] }) {
 
 export const nonceScript = (nonce) => `'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'`;
 
-// Which CSP a page gets: only the app reads other sites (after consent), so only /app/* has the
-// https: wildcard. The landing, reports and other pages talk to W3GENT alone (Plan 2 minor).
+// Which CSP a page gets: only the app reads other sites (after consent), so only the home address
+// (the Dashboard) and /app/* have the https: wildcard. The landing (/about), reports and other pages talk to W3GENT alone (Plan 2 minor).
 export function cspScope(pathname) {
-  return pathname === "/app" || String(pathname).startsWith("/app/") ? "app" : "page";
+  return pathname === "/" || pathname === "/app" || String(pathname).startsWith("/app/") ? "app" : "page";
 }
 
 // 'wasm-unsafe-eval': the landing's gauntlet decodes its model with meshopt's WebAssembly decoder.

@@ -15,7 +15,7 @@ test("the examples point at the two demo providers unless the build says otherwi
   for (const x of d) assert.ok(x.title && x.field && x.op && Number.isFinite(x.value));
 });
 
-test("the part wait is the real sold-out Pixel 7a battery, never a practice part", () => {
+test("the part wait is the real sold-out Zorvane 7A battery, never a practice part", () => {
   const part = waitExamples({}).find((x) => x.id === "part");
   assert.equal(part.item, "BAT-PXL7A-01");
   assert.equal(part.demoItem, undefined);
@@ -24,8 +24,8 @@ test("the part wait is the real sold-out Pixel 7a battery, never a practice part
 });
 
 test("people see names, not item codes, for the parts the front door waits on", () => {
-  assert.equal(itemName("BAT-PXL7A-01"), "Pixel 7a battery");
-  assert.equal(itemName("SCR-PXL7A-01"), "Pixel 7a screen");
+  assert.equal(itemName("BAT-PXL7A-01"), "Zorvane 7A battery");
+  assert.equal(itemName("SCR-PXL7A-01"), "Zorvane 7A screen");
   assert.equal(itemName("BAT-OP11-01"), "BAT-OP11-01");
 });
 
@@ -76,8 +76,8 @@ test("the proxy passes the step route with the visitor's workspace, only as POST
 });
 
 test("the four Waits pages exist, and the Dashboard offers waiting to a new visitor", () => {
-  for (const p of ["waits/page.tsx", "waits/new/page.tsx", "waits/[id]/page.tsx", "waits/[id]/alert/[eid]/page.tsx"]) assert.ok(existsSync(new URL("../src/app/app/" + p, import.meta.url)), p);
-  assert.match(readFileSync(new URL("../src/app/app/page.tsx", import.meta.url), "utf8"), /<Dashboard \/>/);
+  for (const p of ["waits/page.tsx", "waits/new/page.tsx", "waits/[id]/page.tsx", "waits/[id]/alert/[eid]/page.tsx"]) assert.ok(existsSync(new URL("../src/app/(shell)/app/" + p, import.meta.url)), p);
+  assert.match(readFileSync(new URL("../src/app/(shell)/page.tsx", import.meta.url), "utf8"), /<Dashboard \/>/);
   assert.match(readFileSync(new URL("../src/components/dashboard/EmptyDashboard.tsx", import.meta.url), "utf8"), /`\/app\/waits\/new\?pick=\$\{PART\.id\}`/);
 });
 

@@ -38,6 +38,6 @@ test("the reply does not repeat what the buttons show, or print item codes", () 
   const card = { version: 1, components: [{ kind: "choice", id: "w3-offer", options: [{ title: "09:30" }, { title: "14:00" }] }] };
   const text = "Mendwell has these times:\n\n**09:30** — available\n- 14:00 (free)\n\nLabor is ₹549. The 16:30 slot is taken.";
   assert.equal(tidy(text, card), "Mendwell has these times:\n\nLabor is ₹549. The 16:30 slot is taken.");
-  assert.equal(tidy("Pixel 7a battery (SKU: BAT-PXL7A-01) is ₹1,250.\n\n**SKU:** BAT-OP11-01\n| SKU | BAT-OP11-01 |\nStock: 9", null), "Pixel 7a battery is ₹1,250.\n\nStock: 9");
+  assert.equal(tidy("Zorvane 7A battery (SKU: BAT-PXL7A-01) is ₹1,250.\n\n**SKU:** BAT-OP11-01\n| SKU | BAT-OP11-01 |\nStock: 9", null), "Zorvane 7A battery is ₹1,250.\n\nStock: 9");
   assert.equal(tidy("Your booking is at 09:30.", null), "Your booking is at 09:30.");
 });

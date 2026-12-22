@@ -72,7 +72,7 @@ test("out of stock is refused with available count", async () => {
 
 test("appointment succeeds; same slot again is refused", async () => {
   const env = mendEnv();
-  const body = { ...contact, serviceId: "battery", device: "Google Pixel 7a", date: tomorrowIST(), time: "11:00", idempotencyKey: "appt-00000001" };
+  const body = { ...contact, serviceId: "battery", device: "Zorvane 7A", date: tomorrowIST(), time: "11:00", idempotencyKey: "appt-00000001" };
   const first = await callWorker(worker, env, "POST", "/api/appointments", { body });
   assert.equal(first.json.ok, true);
   assert.match(first.json.reference, /^MW-/);

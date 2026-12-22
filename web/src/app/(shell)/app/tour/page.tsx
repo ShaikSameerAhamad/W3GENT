@@ -132,7 +132,7 @@ export default function Trip() {
     <div className="mx-auto max-w-2xl space-y-4">
       {dialog}
       {changeDialog}
-      <PageHeader title="Fix a Pixel 7a screen" intro="One trip across two separate websites: VoltParts sells the part, Mendwell does the repair. Everything you see happens for real." />
+      <PageHeader title="Fix a Zorvane 7A screen" intro="One trip across two separate websites: VoltParts sells the part, Mendwell does the repair. Everything you see happens for real." />
       <ol className="space-y-3">
         <Step n={1} title="Connect both shops" proves="Two independent agentic websites. Nothing is contacted until you press a button.">
           {connected ? (

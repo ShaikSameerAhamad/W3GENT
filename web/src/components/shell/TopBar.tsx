@@ -21,7 +21,7 @@ export default function TopBar({ path, unread, shortcut, onSearch, onAsk, askOpe
   const crumbs = crumbsFor(path);
   return (
     <header data-app-header className="sticky top-0 z-[35] flex h-[52px] items-center gap-2 border-b border-line bg-page/90 px-3 backdrop-blur tab:pr-5 tab:pl-4">
-      <Link href="/app" className="flex shrink-0 items-center tab:hidden" aria-label="W3GENT home">
+      <Link href="/" className="flex shrink-0 items-center tab:hidden" aria-label="W3GENT home">
         <img src="/brand/icon-colour-on-dark.svg" alt="" className="h-5 w-auto" />
       </Link>
       {/* Phones have no sidebar: the My sites switcher sits here instead. */}

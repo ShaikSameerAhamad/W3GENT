@@ -126,7 +126,7 @@ test("the Try chips are the real example items, and the pair chip opens the two-
   await expect(page.getByRole("group", { name: "Try" }).getByRole("button")).toHaveText([/.+/, /repair slot$/, "Part and slot together"]);
   await page.getByTestId("try-pair").filter({ visible: true }).click();
   await expect(page).toHaveURL(/pair=1/);
-  await expect(page.getByTestId("source-line")).toContainText("Two sites, one alert");
+  await expect(page.getByTestId("source-line")).toContainText("Two sites, one alert · checked as often as both sites allow");
   // Each site is asked about before W3GENT contacts it. (The test's second example site is a caller
   // fixture that shares no actions, so the wait stops there and says why; the Worker tests cover pairs.)
   const dialog = page.getByRole("dialog");

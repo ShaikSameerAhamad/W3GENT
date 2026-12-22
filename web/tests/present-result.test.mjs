@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { presentResult } from "../src/lib/agentic/present-result.js";
 
 const SLOTS = { ok: true, date: "2026-12-23", demo: true, timezone: "Asia/Kolkata", slots: [{ time: "09:30", at: "2026-12-23T09:30:00", available: true }, { time: "11:00", at: "2026-12-23T11:00:00", available: false }] };
-const QUOTE = { ok: true, sku: "BAT-PXL7A-01", name: "Pixel 7a replacement battery", quantity: 1, unitPrice: 1250, total: 1250, currency: "INR", expectedRevision: 15, available: 4 };
+const QUOTE = { ok: true, sku: "BAT-PXL7A-01", name: "Zorvane 7A replacement battery", quantity: 1, unitPrice: 1250, total: 1250, currency: "INR", expectedRevision: 15, available: 4 };
 const strings = (p) => [...p.facts.flat(), ...(p.table ? [...p.table.columns, ...p.table.rows.flatMap((r) => r.cells)] : []), p.note ?? ""];
 
 test("a list of slots becomes a table of times with ✓, without ok, demo or the ISO time", () => {
@@ -21,7 +21,7 @@ test("a list of slots becomes a table of times with ✓, without ok, demo or the
 
 test("money shows in the result's currency and bookkeeping fields are hidden", () => {
   const p = presentResult(QUOTE);
-  assert.deepEqual(p.facts, [["Sku", "BAT-PXL7A-01"], ["Name", "Pixel 7a replacement battery"], ["Quantity", "1"], ["Unit price", "₹1,250"], ["Total", "₹1,250"], ["Available", "4"]]);
+  assert.deepEqual(p.facts, [["Sku", "BAT-PXL7A-01"], ["Name", "Zorvane 7A replacement battery"], ["Quantity", "1"], ["Unit price", "₹1,250"], ["Total", "₹1,250"], ["Available", "4"]]);
   assert.equal(p.table, null);
 });
 

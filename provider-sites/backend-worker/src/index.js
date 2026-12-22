@@ -1,5 +1,5 @@
 import { json, err } from "./http.js";
-import { DEVICES, SERVICES, findDevice, asPart, validContact, proof, id, dates, allowedTimes, qPart, qRepair, slots } from "./catalog.js";
+import { publicDevices, SERVICES, findDevice, asPart, validContact, proof, id, dates, allowedTimes, qPart, qRepair, slots } from "./catalog.js";
 import { safeEqual, receiptCheckToken } from "./crypto.js";
 import { handleChat, handleModels } from "./llm.js";
 import { handleAdmin } from "./admin.js";
@@ -34,7 +34,7 @@ try{
  if(method==="GET"&&p==="/api/receipts/check"){const ref=u.searchParams.get("reference")||"",given=u.searchParams.get("check")||"";const row=mode==="a"?await db.prepare("SELECT id,proof,created_at FROM reservations WHERE id=?").bind(ref).first():await db.prepare("SELECT id,proof,created_at FROM appointments WHERE id=?").bind(ref).first();if(!row||!(await safeEqual(given,await receiptCheckToken(row.proof))))return json({ok:false,reason:"Receipt not found."});return json({ok:true,reference:row.id,kind:mode==="a"?"reservation":"appointment",status:mode==="a"?"reserved":"confirmed",createdAt:row.created_at,demo:true})}
  if(method==="GET"&&mode==="a"){
   if(p==="/api/catalog"||p==="/api/parts"||p==="/api/compatibility"){let rows=(await db.prepare("SELECT * FROM parts WHERE category<>'Demo' ORDER BY sku").all()).results.map(asPart);
-   if(p==="/api/catalog")return json({ok:true,devices:DEVICES,parts:rows,asOf:new Date().toISOString(),currency:"INR",demo:true,repairPartnerUrl:env.PARTNER});
+   if(p==="/api/catalog")return json({ok:true,devices:publicDevices(),parts:rows,asOf:new Date().toISOString(),currency:"INR",demo:true,repairPartnerUrl:env.PARTNER});
    const query=u.searchParams,dev=query.get("device")||"",cat=query.get("category")||"",search=query.get("search")||"";
    const found=findDevice(dev);if(p==="/api/compatibility"&&!found)return err("Device not in this verified demo catalogue. Please select one of the listed models.");
    rows=rows.filter(x=>(!dev||(found&&x.deviceId===found.id))&&(!cat||x.category.toLowerCase()===cat.toLowerCase())&&(!search||[x.name,x.description,x.deviceName,x.sku].some(v=>v.toLowerCase().includes(search.toLowerCase()))));
@@ -44,7 +44,7 @@ try{
   if(p==="/api/reservations/verify"){const row=await db.prepare("SELECT * FROM reservations WHERE id=? AND proof=?").bind(u.searchParams.get("reference"),u.searchParams.get("proof")).first();return json(row?{ok:true,reference:row.id,sku:row.sku,quantity:row.quantity,total:row.total,currency:"INR",createdAt:row.created_at,status:"reserved",demo:true}:{ok:false,reason:"Reservation not found or proof incorrect."})}
  }
  if(method==="GET"&&mode==="b"){
-  if(p==="/api/services")return json({ok:true,services:SERVICES,devices:DEVICES,partsPartnerUrl:env.PARTNER,demo:true});
+  if(p==="/api/services")return json({ok:true,services:SERVICES,devices:publicDevices(),partsPartnerUrl:env.PARTNER,demo:true});
   if(p==="/api/slots")return json(await slots(db,u.searchParams.get("date"),u.searchParams.get("serviceId")));
   if(p==="/api/estimate")return json(qRepair(u.searchParams.get("serviceId"),u.searchParams.get("device")));
   if(p==="/api/appointments/verify"){const row=await db.prepare("SELECT * FROM appointments WHERE id=? AND proof=?").bind(u.searchParams.get("reference"),u.searchParams.get("proof")).first();return json(row?{ok:true,reference:row.id,serviceId:row.service_id,deviceId:row.device_id,slotAt:row.slot_at,status:"confirmed",demo:true}:{ok:false,reason:"Appointment not found or proof incorrect."})}

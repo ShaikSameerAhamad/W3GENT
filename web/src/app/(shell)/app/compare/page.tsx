@@ -183,7 +183,7 @@ export default function Compare() {
           <div className="u-pn u-pad space-y-4">
             <label className="block">
               <span className="u-label">Your question</span>
-              <textarea value={question} onChange={(e) => setQuestion(e.target.value.slice(0, MAX_QUESTION))} rows={3} aria-label="Your question" placeholder="Do you have a Pixel 7a battery in stock, and at what price?" className="u-in !h-auto py-2" />
+              <textarea value={question} onChange={(e) => setQuestion(e.target.value.slice(0, MAX_QUESTION))} rows={3} aria-label="Your question" placeholder="Do you have a Zorvane 7A battery in stock, and at what price?" className="u-in !h-auto py-2" />
               <span className="mt-1 block text-right text-xs text-faint">
                 {question.length} / {MAX_QUESTION}
               </span>

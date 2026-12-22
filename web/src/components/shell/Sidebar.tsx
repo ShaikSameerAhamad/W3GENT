@@ -58,7 +58,7 @@ export function sitePages(shown: Shown, path: string): NavItem[] {
 export function mainItems(path: string, unread: number) {
   const on = (...p: string[]) => p.some((x) => path === x || path.startsWith(x + "/"));
   return {
-    dashboard: { href: "/app", label: "Dashboard", icon: <IconGrid size={16} />, active: path === "/app" || path === "/app/overview" },
+    dashboard: { href: "/", label: "Dashboard", icon: <IconGrid size={16} />, active: path === "/" },
     inbox: { href: "/app/inbox", label: "Inbox", icon: <IconInbox size={16} />, active: on("/app/inbox"), badge: unread || undefined },
     waits: { href: "/app/waits", label: "Waits", icon: <IconClock size={16} />, active: on("/app/waits", "/app/wait", "/app/watches") },
     receipts: { href: "/app/receipts", label: "Receipts", icon: <IconReceipt size={16} />, active: on("/app/receipts") },
@@ -76,7 +76,7 @@ export default function Sidebar({ path, unread, shown }: { path: string; unread:
   const pages = sitePages(shown, path);
   return (
     <aside aria-label="W3GENT" className="sticky top-0 hidden h-dvh w-[72px] shrink-0 flex-col border-r border-line bg-side tab:flex full:w-[244px]">
-      <Link href="/app" className="flex h-[52px] shrink-0 items-center justify-center border-b border-line">
+      <Link href="/" className="flex h-[52px] shrink-0 items-center justify-center border-b border-line">
         <img src="/brand/horizontal-colour-on-dark.svg" alt="W3GENT" className="hidden h-[22px] w-auto full:block" />
         <img src="/brand/icon-colour-on-dark.svg" alt="W3GENT" className="h-5 w-auto full:hidden" />
       </Link>

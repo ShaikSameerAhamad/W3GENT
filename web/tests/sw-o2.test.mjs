@@ -21,7 +21,7 @@ function loadSw({ network = "ok" } = {}) {
     keys: async () => [...stores.keys()],
     delete: async (name) => stores.delete(name),
     match: async (u) => {
-      for (const m of stores.values()) if (m.has(u)) return m.get(u);
+      for (const m of stores.values()) if (m.has(u)) return m.get(u).clone(); // a real cache gives a fresh copy each time
       return undefined;
     },
   };
@@ -55,15 +55,17 @@ test("the service worker caches only the shell", async () => {
   assert.deepEqual([...sw.stores.keys()], ["w3gent-shell-v1"], "activate deletes every other cache");
 });
 
-test("it answers only /app navigations and falls back to the offline page", async () => {
+test("it answers only Dashboard (/) and /app navigations, and falls back to the offline page", async () => {
   const sw = loadSw({ network: "down" });
   const install = ev({});
   sw.listeners.install(install.e);
   await install.done();
-  const page = ev(nav("/app/inbox"));
-  sw.listeners.fetch(page.e);
-  assert.equal(await (await page.responded()).text(), "cached /offline.html");
-  for (const other of [nav("/"), nav("/embed/abc"), nav("/app/inbox", "cors"), { request: { url: "https://elsewhere.example/app/x", mode: "navigate", method: "GET" } }]) {
+  for (const path of ["/app/inbox", "/"]) {
+    const page = ev(nav(path));
+    sw.listeners.fetch(page.e);
+    assert.equal(await (await page.responded()).text(), "cached /offline.html", path);
+  }
+  for (const other of [nav("/about"), nav("/embed/abc"), nav("/app/inbox", "cors"), { request: { url: "https://elsewhere.example/app/x", mode: "navigate", method: "GET" } }]) {
     const x = ev(other);
     sw.listeners.fetch(x.e);
     assert.equal(x.responded(), null, other.request.url + " " + other.request.mode);

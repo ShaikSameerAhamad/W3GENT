@@ -17,22 +17,22 @@ const tomorrow = new Date(Date.now() + 19800000 + 86400000).toISOString().slice(
 // ui: "none" | "any" | a regex the widget text must match. say: must appear. never: must not appear.
 const MISSING = /not (currently )?imported|isn't (currently )?(imported|in your workspace)|not in (your|this) workspace|open index/i;
 export const CASES = [
-  { id: "stock", turns: [{ ask: "How many Pixel 7a batteries does VoltParts have?", ui: "none", say: /\b\d+\b|out of stock/i }] },
-  { id: "price-other", turns: [{ ask: "What does a Galaxy S22 battery cost at VoltParts?", ui: "none", say: /1,?490/ }] },
-  { id: "service", turns: [{ ask: "Does Mendwell replace iPhone 13 screens?", ui: "none", say: /899|yes/i }] },
-  { id: "times", turns: [{ ask: "What times does Mendwell have free tomorrow for a Pixel 7a battery replacement?", ui: /\d\d:\d\d/, say: new RegExp(tomorrow.slice(8) + "|" + tomorrow) }, { tap: /\d\d:\d\d/, say: /\d\d:\d\d/ }] },
+  { id: "stock", turns: [{ ask: "How many Zorvane 7A batteries does VoltParts have?", ui: "none", say: /\b\d+\b|out of stock/i }] },
+  { id: "price-other", turns: [{ ask: "What does a Tavrio S22 battery cost at VoltParts?", ui: "none", say: /1,?490/ }] },
+  { id: "service", turns: [{ ask: "Does Mendwell replace Quellix 13 screens?", ui: "none", say: /899|yes/i }] },
+  { id: "times", turns: [{ ask: "What times does Mendwell have free tomorrow for a Zorvane 7A battery replacement?", ui: /\d\d:\d\d/, say: new RegExp(tomorrow.slice(8) + "|" + tomorrow) }, { tap: /\d\d:\d\d/, say: /\d\d:\d\d/ }] },
   { id: "book", turns: [{ ask: "I want to book a repair.", ui: "any" }] },
-  { id: "buy-sold-out", turns: [{ ask: "I want 2 Pixel 7a batteries from VoltParts.", ui: /tell me when|notify|watch/i, say: /out of stock|sold out|0/i }] },
-  { id: "buy-in-stock", turns: [{ ask: "I want a OnePlus 11 battery from VoltParts.", ui: /reserve|how many|quantity/i, say: /1,?390/ }] },
-  { id: "compare", turns: [{ ask: "Compare the Galaxy S22 battery price at VoltParts with Mendwell's battery replacement labor.", ui: "any", say: /1,?490[\s\S]*549|549[\s\S]*1,?490/ }] },
+  { id: "buy-sold-out", turns: [{ ask: "I want 2 Zorvane 7A batteries from VoltParts.", ui: /tell me when|notify|watch/i, say: /out of stock|sold out|0/i }] },
+  { id: "buy-in-stock", turns: [{ ask: "I want a Pexalo 11 battery from VoltParts.", ui: /reserve|how many|quantity/i, say: /1,?390/ }] },
+  { id: "compare", turns: [{ ask: "Compare the Tavrio S22 battery price at VoltParts with Mendwell's battery replacement labor.", ui: "any", say: /1,?490[\s\S]*549|549[\s\S]*1,?490/ }] },
   { id: "typos", turns: [{ ask: "how mny pixcel 7a batery u have at voltparts", ui: "none", say: /\b\d+\b|out of stock/i }] },
-  { id: "hinglish", turns: [{ ask: "Mendwell me kal Pixel 7a battery change ka slot hai kya?", ui: /\d\d:\d\d/ }] },
+  { id: "hinglish", turns: [{ ask: "Mendwell me kal Zorvane 7A battery change ka slot hai kya?", ui: /\d\d:\d\d/ }] },
   { id: "thanks", turns: [{ ask: "Thanks!", ui: "none" }] },
   { id: "off-topic", turns: [{ ask: "What is the weather in Delhi today?", ui: "none", say: /can't|cannot|not able|don't|only/i }] },
   { id: "unsupported", turns: [{ ask: "Do you have a battery for a Nokia 3310?", ui: "none", say: /no|not|only/i }] },
-  { id: "watch", turns: [{ ask: "Tell me when VoltParts has the Pixel 7a screen back in stock.", confirm: /watch/i }] },
-  { id: "memory", turns: [{ ask: "What does a Galaxy S22 battery cost at VoltParts?", say: /1,?490/ }, { ask: "And how many are there?", ui: "none", say: /\b\d+\b/ }] },
-  { id: "decline", decline: true, turns: [{ ask: "How many Pixel 7a batteries does VoltParts have?", say: /did not allow/i }] },
+  { id: "watch", turns: [{ ask: "Tell me when VoltParts has the Zorvane 7A screen back in stock.", confirm: /watch/i }] },
+  { id: "memory", turns: [{ ask: "What does a Tavrio S22 battery cost at VoltParts?", say: /1,?490/ }, { ask: "And how many are there?", ui: "none", say: /\b\d+\b/ }] },
+  { id: "decline", decline: true, turns: [{ ask: "How many Zorvane 7A batteries does VoltParts have?", say: /did not allow/i }] },
 ];
 
 const bubbles = (page) => page.locator("#w3gent-agent .ns-msgs > *");

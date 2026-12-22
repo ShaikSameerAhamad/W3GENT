@@ -278,7 +278,7 @@ test("removing a site in the browser really removes it", async ({ page }) => {
   await goHealth(page);
   await page.getByRole("button", { name: "Remove site from this workspace" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
-  await page.waitForURL(/\/app$/);
+  await page.waitForURL(/:\d+\/$/);
   await expect(page.getByRole("heading", { name: "Start in one click" })).toBeVisible();
   const api = await page.request.get("/api/sites");
   expect(((await api.json()).sites as { networkName: string }[]).some((s) => s.networkName === "fixture_nested")).toBe(false);

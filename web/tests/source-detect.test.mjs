@@ -24,7 +24,7 @@ test("a site that declares a feed is a feed, with its provider and items, read b
 });
 
 test("a product page on a shop with no W3GENT files is tried as a WooCommerce product", async () => {
-  const draft = { provider: { name: "Shop", origin: "https://shop.example" }, item: "pixel-7a-case", itemName: "Pixel 7a case", current: { value: 1 } };
+  const draft = { provider: { name: "Shop", origin: "https://shop.example" }, item: "pixel-7a-case", itemName: "Zorvane 7A case", current: { value: 1 } };
   const s = stub([
     ["/api/public/watchable", res({ ok: true, provider: null, feeds: [], basis: "none" })],
     ["/api/watches/shop/draft", res({ ok: true, draft })],

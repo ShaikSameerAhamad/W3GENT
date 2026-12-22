@@ -21,4 +21,8 @@ test("a pair alert shows both steps, asking about each site in turn", async ({ p
   await allow.click();
   await allow.click();
   await expect(page.getByTestId("alert-still-true")).toHaveCount(2);
+  // Plain words: no field names, operators or action names on the plan.
+  await expect(page.getByRole("heading", { name: "BAT-1 back in stock" })).toHaveCount(2);
+  await expect(page.getByRole("main")).toContainText("3 in stock when W3GENT's server checked");
+  await expect(page.getByRole("main")).not.toContainText("stock > 0");
 });

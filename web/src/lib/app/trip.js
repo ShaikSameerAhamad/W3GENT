@@ -5,9 +5,9 @@ const IST_MS = 5.5 * 3600000;
 export const visitDate = (now = Date.now()) => new Date(now + IST_MS + 3 * 86400000).toISOString().slice(0, 10);
 
 export const bothShopsQuestion = (date) =>
-  `My Pixel 7a screen is broken. Ask VoltParts whether the Pixel 7a screen is in stock and its price. Ask Mendwell for the labor cost of service "screen" on device PXL7A and the free slots on ${date}. Do not book or reserve anything.`;
+  `My Zorvane 7A screen is broken. Ask VoltParts whether the Zorvane 7A screen is in stock and its price. Ask Mendwell for the labor cost of service "screen" on device PXL7A and the free slots on ${date}. Do not book or reserve anything.`;
 
-export const bookingRequest = (date) => `Book a screen repair for my Pixel 7a at Mendwell on ${date}. Show me the free times first.`;
+export const bookingRequest = (date) => `Book a screen repair for my Zorvane 7A at Mendwell on ${date}. Show me the free times first.`;
 
 export function partFacts(items) {
   const item = (items || []).find((i) => i.key === SCREEN_SKU);
