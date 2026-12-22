@@ -93,6 +93,7 @@ export default function Compare() {
     }
     setAdding(null);
     await reload();
+    setChosen(null);
   }
 
   async function loadFeed(siteId: string) {

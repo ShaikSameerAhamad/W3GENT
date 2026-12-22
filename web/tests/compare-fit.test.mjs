@@ -52,3 +52,8 @@ test("Compare is reached from Discover, not the main menu", () => {
   const discover = fs.readFileSync(new URL("../src/app/app/discover/page.tsx", import.meta.url), "utf8");
   assert.match(discover, /Compare similar sites/);
 });
+
+test("after adding the example sites, Compare selects them instead of leaving none chosen", () => {
+  const page = fs.readFileSync(new URL("../src/app/app/compare/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /await reload\(\);\r?\n\s*setChosen\(null\);/);
+});
