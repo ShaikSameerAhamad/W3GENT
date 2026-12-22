@@ -21,7 +21,7 @@ function loadSw({ network = "ok" } = {}) {
     keys: async () => [...stores.keys()],
     delete: async (name) => stores.delete(name),
     match: async (u) => {
-      for (const m of stores.values()) if (m.has(u)) return m.get(u);
+      for (const m of stores.values()) if (m.has(u)) return m.get(u).clone(); // a real cache gives a fresh copy each time
       return undefined;
     },
   };
