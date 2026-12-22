@@ -55,6 +55,11 @@ export const ALLOWED_ROUTES = [
   { method: "POST", pattern: /^shares\/shr_[0-9a-f]{12}\/(pause|resume|revoke)$/ },
   { method: "GET", pattern: new RegExp(`^sites/${SITE}/site-shares$`) },
   { method: "POST", path: "action-attempts" },
+  // Live widgets: a bundle of shares under one token (served by the embed routes below).
+  { method: "GET", path: "widgets" },
+  { method: "GET", path: "widgets/options", slow: true },
+  { method: "POST", path: "widgets", slow: true },
+  { method: "POST", pattern: /^widgets\/wdg_[0-9a-f]{12}\/(pause|resume|revoke)$/ },
   { method: "GET", pattern: /^embeds\/[A-Za-z0-9_-]{43}$/, public: true },
   { method: "POST", pattern: /^embeds\/[A-Za-z0-9_-]{43}\/events$/, public: true },
   // Plan 6: watches and push.

@@ -30,12 +30,12 @@ async function ensure(fetchImpl) {
   return r.ok ? "ok" : r.data?.reason || "backend_unavailable";
 }
 
-export function startSpec(draft, callerHost, alerts) {
+export function startSpec(draft, callerHost, alerts, viaHost = null) {
   const every = CADENCE_WORDS[draft.cadence] || `every ${draft.cadence} seconds`;
   const when = draft.current.sourceTime ? ` (provider's update time ${new Date(draft.current.sourceTime).toLocaleString()})` : "";
   return {
     heading: "Watch with W3GENT",
-    intro: `The assistant on ${callerHost} asked W3GENT to watch this for you. W3GENT's server checks ${draft.provider.name}'s public feed ${every}, even when every tab is closed, and alerts you once when it becomes true. Nothing is reserved.`,
+    intro: `${viaHost ? `A live widget on ${viaHost}` : `The assistant on ${callerHost}`} asked W3GENT to watch this for you. W3GENT's server checks ${draft.provider.name}'s public feed ${every}, even when every tab is closed, and alerts you once when it becomes true. Nothing is reserved.`,
     title: draft.describe.title,
     current: `Now: ${draft.field} is ${draft.current.value}${when}.`,
     baseline: draft.trueNow ? `This is already true now (${draft.field} is ${draft.current.value}). You'll be alerted the next time it becomes true after being false.` : null,
@@ -73,7 +73,7 @@ export const StartWatch = {
     }
     const draft = drafted.data.draft;
     const state = await p.state().catch(() => "unsupported");
-    const spec = startSpec(draft, hostOf(context.callerOrigin), ALERTS[state] || "page");
+    const spec = startSpec(draft, hostOf(context.callerOrigin), ALERTS[state] || "page", args.via ? hostOf(args.via) : null);
 
     return new Promise((resolve) => {
       let busy = false;

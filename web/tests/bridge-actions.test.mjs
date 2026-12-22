@@ -93,3 +93,22 @@ test("start_watch leaves the cadence to the provider's fastest when the caller n
   assert.equal(startArgs(base).cadence, undefined, "W3GENT's server picks as often as VoltParts allows");
   assert.equal(startArgs({ ...base, cadence: 900 }).cadence, 900, "a caller's own choice stays");
 });
+
+test("W3GENT's own widgets may start a watch, naming the page they're on", async () => {
+  const { startArgs } = await import("../public/bridge/bridge-actions.js");
+  const savedLocation = globalThis.location;
+  globalThis.location = { origin: "https://w3gent.vercel.app" };
+  try {
+    const start = collect().get("start_watch");
+    assert.ok(start.callerOrigins.includes("https://w3gent.vercel.app"));
+    assert.ok(start.inputSchema.properties.via);
+    const base = { provider: "https://voltparts-agentic.vercel.app", item: "BAT-1", field: "stock", op: "gt", value: 0 };
+    assert.equal(startArgs({ ...base, via: "https://blog.example" }, { self: true }).via, "https://blog.example");
+    assert.equal(startArgs({ ...base, via: "https://blog.example" }, { self: false }), null, "only W3GENT's own pages may say where they are");
+    assert.equal(startArgs({ ...base, via: "not an origin" }, { self: true }), null);
+    const r = await start.execute({ ...base, via: "https://blog.example" }, { callerOrigin: MENDWELL });
+    assert.equal(r.code, "invalid_watch");
+  } finally {
+    globalThis.location = savedLocation;
+  }
+});
