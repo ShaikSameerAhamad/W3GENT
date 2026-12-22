@@ -35,7 +35,7 @@ test("three sites with mixed categories are named in one sentence", () => {
 });
 
 test("Compare shows sites by name, gives each 90 s, and warns when jobs differ", () => {
-  const page = fs.readFileSync(new URL("../src/app/app/compare/page.tsx", import.meta.url), "utf8");
+  const page = fs.readFileSync(new URL("../src/app/(shell)/app/compare/page.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(page, /\{s\.networkName\}|name: s\.networkName|siteName: s\.networkName/);
   assert.match(page, /deadlineMs: 90000/);
   assert.match(page, /differentJobs\(/);
@@ -49,11 +49,11 @@ test("Compare is reached from Discover, not the main menu", () => {
   assert.doesNotMatch(shell, /m\.compare/);
   assert.match(side, /discover: \{.*active: on\("\/app\/discover", "\/app\/compare"\)/);
   assert.doesNotMatch(side, /compare: \{ href/);
-  const discover = fs.readFileSync(new URL("../src/app/app/discover/page.tsx", import.meta.url), "utf8");
+  const discover = fs.readFileSync(new URL("../src/app/(shell)/app/discover/page.tsx", import.meta.url), "utf8");
   assert.match(discover, /Compare similar sites/);
 });
 
 test("after adding the example sites, Compare selects them instead of leaving none chosen", () => {
-  const page = fs.readFileSync(new URL("../src/app/app/compare/page.tsx", import.meta.url), "utf8");
+  const page = fs.readFileSync(new URL("../src/app/(shell)/app/compare/page.tsx", import.meta.url), "utf8");
   assert.match(page, /await reload\(\);\r?\n\s*setChosen\(null\);/);
 });

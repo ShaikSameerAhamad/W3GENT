@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { homePath } from "@/lib/app/routes.js";
 import { useAsk } from "@/components/shell/AskPanel";
 
 const KEY = "w3gent-tour";
@@ -18,7 +17,7 @@ const STEPS = [
 
 export default function Tutorial() {
   const [step, setStep] = useState<number | null>(null);
-  const path = homePath(usePathname());
+  const path = usePathname();
   const card = useRef<HTMLDivElement>(null);
   const ask = useAsk();
   const open = step !== null;

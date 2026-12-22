@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HOME, HOME_REWRITE, LEGACY_REDIRECTS, homePath, waitUrl, alertUrl } from "../src/lib/app/routes.js";
+import { existsSync, readFileSync } from "node:fs";
+import { HOME, LEGACY_REDIRECTS, waitUrl, alertUrl } from "../src/lib/app/routes.js";
 
 test("every old app route redirects permanently to its new home", () => {
   assert.deepEqual(
@@ -24,12 +25,14 @@ test("every old app route redirects permanently to its new home", () => {
   assert.deepEqual(LEGACY_REDIRECTS.at(-2).has, [{ type: "query", key: "add", value: "1" }]);
 });
 
-test("the Dashboard lives at the home address, whichever name the router reports", () => {
+test("the Dashboard is a real page at the home address, in the app's own layout", () => {
   assert.equal(HOME, "/");
-  assert.deepEqual(HOME_REWRITE, { source: "/", destination: "/app" });
-  for (const p of ["/", "/app", "/app/", "", null, undefined]) assert.equal(homePath(p), "/", String(p));
-  assert.equal(homePath("/app/waits"), "/app/waits");
-  assert.equal(homePath("/about"), "/about");
+  const at = (p) => new URL("../src/app/(shell)/" + p, import.meta.url);
+  assert.match(readFileSync(at("page.tsx"), "utf8"), /<Dashboard \/>/);
+  assert.match(readFileSync(at("layout.tsx"), "utf8"), /<AppShell>/);
+  assert.ok(existsSync(at("app/waits/page.tsx")));
+  // A rewrite at "/" works locally but gives "not found" on Vercel (seen on a preview, 23 Dec 2026).
+  assert.doesNotMatch(readFileSync(new URL("../next.config.ts", import.meta.url), "utf8"), /rewrites\(/);
 });
 
 test("canonical wait and alert addresses", () => {

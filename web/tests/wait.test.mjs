@@ -76,8 +76,8 @@ test("the proxy passes the step route with the visitor's workspace, only as POST
 });
 
 test("the four Waits pages exist, and the Dashboard offers waiting to a new visitor", () => {
-  for (const p of ["waits/page.tsx", "waits/new/page.tsx", "waits/[id]/page.tsx", "waits/[id]/alert/[eid]/page.tsx"]) assert.ok(existsSync(new URL("../src/app/app/" + p, import.meta.url)), p);
-  assert.match(readFileSync(new URL("../src/app/app/page.tsx", import.meta.url), "utf8"), /<Dashboard \/>/);
+  for (const p of ["waits/page.tsx", "waits/new/page.tsx", "waits/[id]/page.tsx", "waits/[id]/alert/[eid]/page.tsx"]) assert.ok(existsSync(new URL("../src/app/(shell)/app/" + p, import.meta.url)), p);
+  assert.match(readFileSync(new URL("../src/app/(shell)/page.tsx", import.meta.url), "utf8"), /<Dashboard \/>/);
   assert.match(readFileSync(new URL("../src/components/dashboard/EmptyDashboard.tsx", import.meta.url), "utf8"), /`\/app\/waits\/new\?pick=\$\{PART\.id\}`/);
 });
 

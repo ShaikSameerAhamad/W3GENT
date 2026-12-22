@@ -2,12 +2,10 @@
 // Push notifications, receipts and callbacks already sent point at old URLs, so these stay forever.
 // /app/list and /app/capabilities stay client pages (MovedTo) because they need the last-opened site.
 
-// The Dashboard's address is the home address (owner, 23 Dec 2026). Its page file stays in /app, inside the
-// app's layout, so "/" is served from there and an open chat survives moving between pages.
+// The Dashboard's address is the home address (owner, 23 Dec 2026). Its page and /app/* share one layout
+// (src/app/(shell)), so an open chat survives moving between pages. A real page, not a rewrite: Vercel
+// answers "/" with its own not-found page before it applies a rewrite there.
 export const HOME = "/";
-export const HOME_REWRITE = { source: HOME, destination: "/app" };
-// The router can report the rewritten page under either name; the app compares only this one.
-export const homePath = (path) => (!path || path === "/app" || path === "/app/" ? HOME : path);
 
 export const LEGACY_REDIRECTS = [
   { source: "/app/wait", destination: "/app/waits/new", permanent: true },
