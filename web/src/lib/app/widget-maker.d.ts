@@ -1,0 +1,21 @@
+import type { FormField } from "../agentic/schema-form.js";
+import type { WidgetPart } from "../agentic/widget-view.js";
+export type MakerField = Omit<FormField, "kind"> & { kind: FormField["kind"] | "day"; label: string };
+export type WidgetOption = {
+  capabilityId: string;
+  actionName: string;
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  bridgeUrl: string;
+  provider: { name: string; origin: string };
+  book: { capabilityId: string; actionName: string; name: string; inputSchema: Record<string, unknown>; bridgeUrl: string; origins: string[] | "*" } | null;
+  alert: { itemKey: string; fields: { name: string; type: string }[]; followup: string | null } | null;
+};
+export type Alert = { field: string; op: string; value: number };
+export type PartState = { values: Record<string, string>; book: boolean; alertOn: boolean; alert: Alert | null };
+export function makerFields(schema: unknown): MakerField[];
+export function defaultValues(fields: MakerField[]): Record<string, string>;
+export function defaultAlert(alert: WidgetOption["alert"]): Alert | null;
+export function partBody(option: WidgetOption, state: PartState): { capabilityId: string; args: Record<string, unknown>; book: boolean; alert: Alert | null };
+export function previewPart(option: WidgetOption, state: PartState): WidgetPart;

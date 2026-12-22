@@ -49,7 +49,7 @@ export function sitePages(shown: Shown, path: string): NavItem[] {
     { href: base, label: "Overview", icon: <IconOverview size={i} />, active: path === base },
     { href: base + "/waiting", label: "Who's waiting", icon: <IconUsers size={i} />, active: path === base + "/waiting" },
     { href: base + "/callers", label: "Callers", icon: <IconSignal size={i} />, active: path === base + "/callers" },
-    { href: base + "/actions", label: "Actions & kit", icon: <IconLayers size={i} />, active: path === base + "/actions" },
+    { href: base + "/actions", label: "Share & reuse", icon: <IconLayers size={i} />, active: path === base + "/actions" },
     { href: base + "/health", label: "Health", icon: <IconHeart size={i} />, active: path === base + "/health" },
   ];
   return all;

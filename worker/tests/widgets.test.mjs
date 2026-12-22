@@ -48,6 +48,8 @@ test("options list the reads a site lets others reuse, with booking and alerts f
   assert.equal(o.description, "Live price and stock for one VoltParts part.");
   assert.equal(o.provider.name, "VoltParts");
   assert.equal(o.book.actionName, "reserve_part");
+  assert.equal(o.bridgeUrl, "https://voltparts-agentic.vercel.app/bridge/action-bridge.html");
+  assert.equal(o.book.bridgeUrl, o.bridgeUrl);
   assert.deepEqual(o.book.origins, ["https://w3gent-embed-test.vercel.app", "https://w3gent.vercel.app"]);
   assert.equal(o.alert.itemKey, "sku");
   assert.deepEqual(o.alert.fields.map((f) => f.name), ["stock", "price", "revision"]);

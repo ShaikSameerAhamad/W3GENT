@@ -62,8 +62,9 @@ async function options(db, ws, siteId, env) {
       name: entry?.name ?? words(cap.action_name),
       description: entry?.description ?? cap.description,
       inputSchema: JSON.parse(cap.input_schema),
+      bridgeUrl: cap.bridge_url,
       provider,
-      book: book ? { capabilityId: book.row.id, actionName: book.row.action_name, name: book.entry.name ?? words(book.row.action_name), inputSchema: JSON.parse(book.row.input_schema), origins: book.origins } : null,
+      book: book ? { capabilityId: book.row.id, actionName: book.row.action_name, name: book.entry.name ?? words(book.row.action_name), inputSchema: JSON.parse(book.row.input_schema), bridgeUrl: book.row.bridge_url, origins: book.origins } : null,
       alert: allowed.basis === "declared" ? alertOf(entry) : null,
     });
   }

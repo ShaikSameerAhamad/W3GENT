@@ -47,11 +47,12 @@ type Ctx = {
 // A live widget: each site's card shows its live info; Book opens that site's own window; Alert me
 // opens W3GENT's own window to start a watch. `preview` is the maker's live preview: nothing is
 // counted, and Book and Alert me wait until it's published.
-export default function WidgetView({ view, token, preview = false }: { view: View; token: string | null; preview?: boolean }) {
+export default function WidgetView({ view, token, preview = false, client = null }: { view: View; token: string | null; preview?: boolean; client?: BridgeClientClass | null }) {
   const live = view.status === "active" && Array.isArray(view.parts);
   const { framed, env, root, status } = useEnvelope(view.frameAncestors ?? [], live ? "loaded" : view.status);
   const [problem, setProblem] = useState<string | null>(null);
-  const Client = useBridgeClient(live, setProblem);
+  const loaded = useBridgeClient(live && !client, setProblem);
+  const Client = client ?? loaded;
   const [facts, setFacts] = useState<Record<number, { price: number | null; when: string | null }>>({});
   const parts = view.parts ?? [];
   const names = [...new Set(parts.map((p) => p.provider.name))];
@@ -186,7 +187,7 @@ function PartCard({ part, index, ctx }: { part: WidgetPart; index: number; ctx: 
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-[15px] font-semibold">{part.read?.name ?? part.provider.name}</h2>
         <span className="text-xs text-muted">
-          {part.provider.name} · <span className="text-ok">live</span>
+          {part.provider.name} · <span className="text-good">live</span>
         </span>
       </div>
       {!active ? (
