@@ -1,5 +1,5 @@
 // What a live widget's card does, decided from the Worker's view and the page it's on.
-import { presentResult } from "./present-result.js";
+import { presentResult, labelOf } from "./present-result.js";
 import { resolveDays } from "./widget-args.js";
 
 const allows = (origins, origin) => origins === "*" || (Array.isArray(origins) && Boolean(origin) && origins.includes(origin));
@@ -46,4 +46,10 @@ export function whenOf(value) {
   const free = list?.find((x) => x && typeof x.time === "string" && x.available !== false);
   if (!free) return null;
   return [typeof value.date === "string" ? value.date : null, free.time].filter(Boolean).join(" ");
+}
+
+// Required inputs still empty, by label: the read waits for them instead of asking the site.
+export function missingInputs(schema, args) {
+  const required = Array.isArray(schema?.required) ? schema.required : [];
+  return required.filter((k) => args?.[k] === undefined || args[k] === null || (typeof args[k] === "string" && !args[k].trim())).map(labelOf);
 }

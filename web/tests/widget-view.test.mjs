@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bookMode, partState, alertWords, readArgsFor } from "../src/lib/agentic/widget-view.js";
+import { bookMode, partState, alertWords, readArgsFor, missingInputs } from "../src/lib/agentic/widget-view.js";
 
 const SELF = "https://w3gent.vercel.app";
 const part = (over = {}) => ({ status: "active", provider: { name: "Mendwell", origin: "https://mendwell-agentic.vercel.app" }, read: { capability: { inputSchema: {} }, args: {} }, book: { capability: {}, origins: ["https://w3gent-embed-test.vercel.app", SELF] }, alert: null, ...over });
@@ -50,4 +50,14 @@ test("the price and earliest time a card adds to the together line", async () =>
   assert.equal(whenOf(slots), "2026-12-23 11:00");
   assert.equal(whenOf({ ok: true, date: "2026-12-23", slots: [{ time: "09:30", available: false }] }), null);
   assert.equal(whenOf({ ok: true, stock: 4 }), null);
+});
+
+// Owner's test 9: with the SKU box empty the preview asked the shop anyway and showed an error.
+test("a read with an empty required input names what to fill in, and isn't run", () => {
+  const schema = { properties: { sku: { type: "string" }, quantity: { type: "integer" }, note: { type: "string" } }, required: ["sku", "quantity"] };
+  assert.deepEqual(missingInputs(schema, { quantity: 1 }), ["Sku"]);
+  assert.deepEqual(missingInputs(schema, { sku: "  ", quantity: 1 }), ["Sku"]);
+  assert.deepEqual(missingInputs(schema, { sku: "BAT-1", quantity: 1 }), []);
+  assert.deepEqual(missingInputs(schema, {}), ["Sku", "Quantity"]);
+  assert.deepEqual(missingInputs(undefined, {}), []);
 });

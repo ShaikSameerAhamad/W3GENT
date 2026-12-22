@@ -31,9 +31,11 @@ test("a maker publishes a live widget in plain words, and visitors see, reserve 
   await expect(maker.getByText("Live stock for one item.")).toBeVisible({ timeout: 20_000 });
   // The developer detail is there, closed.
   await expect(page.getByTestId("for-developers")).not.toHaveAttribute("open", "");
+  // Nothing is asked of the site until the required input is filled (owner's test 9).
+  const preview = maker.getByTestId("widget-preview");
+  await expect(preview.getByText("Fill in Sku to see it here.")).toBeVisible({ timeout: 20_000 });
   await maker.getByPlaceholder("Item SKU").fill("BAT-1");
   // The real widget, live, before publishing.
-  const preview = maker.getByTestId("widget-preview");
   await expect(preview.getByRole("definition").filter({ hasText: /^4$/ })).toBeVisible({ timeout: 20_000 });
   await expect(preview).not.toContainText("get_stock");
   await expect(preview).not.toContainText("sku.");

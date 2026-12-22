@@ -90,7 +90,13 @@ export default function WidgetMaker({ site, caps, ask, loadCaps, sites, onPublis
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [parts, title],
   );
-  const previewKey = JSON.stringify(previewView.parts.map((p) => [p.read?.capability.actionName, p.read?.args]));
+  // The preview asks the sites only once the maker stops typing (each change is a new card).
+  const [settled, setSettled] = useState(previewView);
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(previewView), 600);
+    return () => clearTimeout(t);
+  }, [previewView]);
+  const previewKey = JSON.stringify(settled.parts.map((p) => [p.read?.capability.actionName, p.read?.args]));
 
   const publish = async () => {
     setError(null);
@@ -198,7 +204,7 @@ export default function WidgetMaker({ site, caps, ask, loadCaps, sites, onPublis
         <div className="space-y-2">
           <p className="text-xs text-dim">Live preview: what visitors will see</p>
           <div className="rounded-lg border border-line bg-charcoal" data-testid="widget-preview">
-            {ready.length && Client ? <WidgetView key={previewKey} view={previewView} token={null} preview client={Client} /> : <p className="p-4 text-sm text-muted">Pick what to show to see it here.</p>}
+            {ready.length && Client ? <WidgetView key={previewKey} view={settled} token={null} preview client={Client} /> : <p className="p-4 text-sm text-muted">Pick what to show to see it here.</p>}
           </div>
         </div>
       </div>

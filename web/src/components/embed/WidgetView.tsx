@@ -5,7 +5,7 @@ import { formFields, collectArgs, type FormField } from "@/lib/agentic/schema-fo
 import { runRead, runWrite, eventBody, type BridgeClientClass, type ReadResult, type WriteResult } from "@/lib/agentic/embed-run.js";
 import { presentResult, labelOf, type PresentedRow } from "@/lib/agentic/present-result.js";
 import { bookArgs, togetherLine } from "@/lib/agentic/widget-args.js";
-import { bookMode, alertWords, readArgsFor, priceOf, whenOf, type WidgetPart } from "@/lib/agentic/widget-view.js";
+import { missingInputs, bookMode, alertWords, readArgsFor, priceOf, whenOf, type WidgetPart } from "@/lib/agentic/widget-view.js";
 import ResultView from "./ResultView";
 import { useBridgeClient, useEnvelope } from "./embed-hooks";
 
@@ -98,9 +98,9 @@ function PartCard({ part, index, ctx }: { part: WidgetPart; index: number; ctx: 
   const [alerted, setAlerted] = useState<{ ok: boolean; text: string; manage?: string } | null>(null);
   const [values, setValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const ran = useRef(false);
   const active = part.status === "active" && part.read;
   const readArgs = useMemo(() => (active ? readArgsFor(part) : {}), [active, part]);
+  const waitingFor = active ? missingInputs(part.read!.capability.inputSchema, readArgs) : [];
   const shown = read?.ok ? presentResult(read.value) : null;
   const selfOrigin = typeof window !== "undefined" ? window.location.origin : "";
   const mode = bookMode(part, { framed: ctx.framed, host: ctx.hostNow(), selfOrigin });
@@ -120,16 +120,19 @@ function PartCard({ part, index, ctx }: { part: WidgetPart; index: number; ctx: 
   };
 
   useEffect(() => {
-    if (!ctx.Client || !active || ran.current) return;
-    ran.current = true;
+    if (!ctx.Client || !active || waitingFor.length) return;
+    // A card that is replaced (the maker changed an input) stops its read and closes the connection.
+    const stop = new AbortController();
     void (async () => {
-      const r = await runRead({ bridgeUrl: part.read!.capability.bridgeUrl, actionName: part.read!.capability.actionName, effect: "read", args: readArgs, Client: ctx.Client! });
+      const r = await runRead({ bridgeUrl: part.read!.capability.bridgeUrl, actionName: part.read!.capability.actionName, effect: "read", args: readArgs, Client: ctx.Client!, signal: stop.signal });
+      if (stop.signal.aborted) return;
       setRead(r);
       if (r.ok) {
         ctx.onFacts(index, { price: priceOf(r.value), when: whenOf(r.value) });
         void event("read_ran");
       }
     })();
+    return () => stop.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx.Client, active]);
 
@@ -193,6 +196,8 @@ function PartCard({ part, index, ctx }: { part: WidgetPart; index: number; ctx: 
       </div>
       {!active ? (
         <p className="text-sm">{PART_MESSAGES[part.status] ?? PART_MESSAGES.unavailable}</p>
+      ) : waitingFor.length ? (
+        <p className="text-sm text-muted">Fill in {waitingFor.join(" and ")} to see it here.</p>
       ) : !read ? (
         <p className="text-sm text-muted">Checking {part.provider.name}…</p>
       ) : !read.ok ? (

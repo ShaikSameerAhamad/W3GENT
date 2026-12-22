@@ -11,3 +11,4 @@ export function alertWords(a: { field: string; op: string; value: number }): str
 export function readArgsFor(part: WidgetPart, now?: Date): Record<string, unknown>;
 export function priceOf(value: unknown): number | null;
 export function whenOf(value: unknown): string | null;
+export function missingInputs(schema: unknown, args: Record<string, unknown> | undefined): string[];
