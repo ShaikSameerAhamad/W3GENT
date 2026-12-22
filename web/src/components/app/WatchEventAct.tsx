@@ -367,7 +367,7 @@ function DeclaredEventAct({ watch: w, event: ev, followup, source, ask, simple, 
             {!w.siteId && onPrepare && w.followupAction ? (
               <span className="block space-y-2" data-testid="alert-prepare">
                 <span className="block">
-                  {provider} lets you {/^reserve/.test(w.followupAction) ? "reserve" : /^book/.test(w.followupAction) ? "book" : "act"} from here. W3GENT first reads its actions, in your browser; you allow each contact.
+                  {provider} lets you {/^reserve/.test(w.followupAction) ? "reserve" : /^book/.test(w.followupAction) ? "book" : "act"} from here. {simple ? "W3GENT first reads how, and asks you before it contacts the shop." : "W3GENT first reads its actions, in your browser; you allow each contact."}
                 </span>
                 <button
                   type="button"
@@ -380,7 +380,7 @@ function DeclaredEventAct({ watch: w, event: ev, followup, source, ask, simple, 
                     setPreparing(false);
                   }}
                 >
-                  {preparing ? `Reading ${provider}'s actions…` : `Set up ${/^reserve/.test(w.followupAction) ? "Reserve" : /^book/.test(w.followupAction) ? "Book" : "the action"} on ${provider}`}
+                  {preparing ? `Reading ${provider}'s actions…` : simple ? `Get ready to ${/^reserve/.test(w.followupAction) ? "reserve" : /^book/.test(w.followupAction) ? "book" : "continue"}` : `Set up ${/^reserve/.test(w.followupAction) ? "Reserve" : /^book/.test(w.followupAction) ? "Book" : "the action"} on ${provider}`}
                 </button>
                 {prepareProblem ? <span role="alert" className="block text-vermilion">{prepareProblem}</span> : null}
               </span>

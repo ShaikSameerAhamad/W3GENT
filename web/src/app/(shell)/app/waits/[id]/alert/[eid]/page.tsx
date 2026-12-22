@@ -11,7 +11,7 @@ import { useChangeReview } from "@/components/app/ChangeReview";
 import { prepareSite } from "@/components/wait/SentenceBuilder";
 import { followupFor } from "@/lib/app/followup.js";
 import { nowWords, waitTitle, watchTitle } from "@/lib/app/wait-words.js";
-import type { Watch, WatchEvent } from "@/components/app/watch";
+import { isShop, type Watch, type WatchEvent } from "@/components/app/watch";
 import { PageHead } from "@/components/ui/Panel";
 import { ButtonLink } from "@/components/ui/Button";
 import { Empty, LoadError } from "@/components/ui/Empty";
@@ -66,25 +66,27 @@ export default function AlertPage() {
       {data === null ? <Skeleton shape="lines" count={4} /> : null}
       {data && typeof data === "object"
         ? data.steps.map((s, i) => (
-            <section key={s.event.id} data-testid="alert-step" className={pair ? "u-pn mb-6 space-y-3 p-5" : "mb-6 space-y-3"}>
+            <section key={s.event.id} data-testid="alert-step" className={isShop(s.watch) ? "mb-6 space-y-3" : "u-pn mb-6 space-y-3 p-5"}>
               {pair ? (
                 <>
                   <h2 className="text-xs font-semibold tracking-wide text-faint uppercase">
                     Step {i + 1} of {data.steps.length} · {s.watch.provider.name}
                   </h2>
                   <h3 className="text-lg font-semibold">{waitTitle(s.watch)}</h3>
-                  <p className="text-sm text-dim">
-                    {nowWords(s.watch.field, s.event.observed)} when W3GENT&apos;s server checked at {new Date(s.event.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
-                  </p>
                 </>
               ) : null}
+              {isShop(s.watch) ? null : (
+                  <p data-testid="alert-evidence" className="text-sm text-dim">
+                    {nowWords(s.watch.field, s.event.observed)} when W3GENT&apos;s server checked at {new Date(s.event.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
+                  </p>
+              )}
               <WatchEventAct
                 watch={s.watch}
                 event={s.event}
                 followup={s.followup}
                 source={s.source}
                 ask={ask}
-                simple={pair}
+                simple
                 onPrepare={async () => {
                   const got = await prepareSite(s.watch.provider.origin, ask, review);
                   if ("problem" in got) return got.problem;

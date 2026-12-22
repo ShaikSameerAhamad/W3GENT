@@ -14,7 +14,7 @@ function itemWords(key) {
 
 export function waitTitle({ itemValue, field, op, value }) {
   const item = itemWords(itemValue);
-  if (field === "stock" && op === "gt" && value === 0) return `${item} back in stock`;
+  if (field === "stock" && ((op === "gt" && value === 0) || (op === "gte" && value === 1))) return `${item} back in stock`;
   if (isDays(field) && (op === "lte" || op === "lt")) {
     const n = op === "lt" ? value - 1 : value;
     return `${item}: a slot ${n <= 0 ? "today" : `within ${days(n)}`}`;

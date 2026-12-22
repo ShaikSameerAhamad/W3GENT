@@ -3,24 +3,24 @@ import { useCallback, useEffect, useState } from "react";
 import Skeleton from "@/components/app/Skeleton";
 import { apiJson } from "@/components/app/reuse";
 import { IconUsers } from "@/components/shell/icons";
+import { itemWords, whenWords } from "@/lib/app/wait-words.js";
 import type { Demand, DemandItem } from "@/components/app/o2-types";
 
-const OPS: Record<string, string> = { gt: ">", gte: "≥", equals: "=", lte: "≤", lt: "<" };
 const few = (n: number | null) => (n === null ? "fewer than 3" : String(n));
 const host = (h: string) => (h === "w3gent.vercel.app" ? "W3GENT" : h);
 
-// One item's row, in D1's exact copy. Used by the Waiting page and the public dashboard.
+// One item's row, in plain words. Used by the Waiting page and the public dashboard.
 export function DemandRow({ i }: { i: DemandItem }) {
   return (
     <li className="space-y-1.5 py-3.5">
       <p className="text-sm text-ink">
-        <span className="font-mono">{i.item}</span> · {i.watching} watching · {few(i.joinedToday)} joined today
+        <span className="font-medium" title={i.item}>{itemWords(i.item)}</span> · {i.watching} watching · {few(i.joinedToday)} joined today
       </p>
       {i.conditions.length || i.otherConditions ? (
         <ul className="flex flex-wrap gap-1.5 text-xs text-dim">
           {i.conditions.map((c) => (
-            <li key={c.field + c.op + c.value} className="rounded-full border border-line bg-well px-2.5 py-0.5 font-mono">
-              {c.field} {OPS[c.op] ?? c.op} {c.value} · {c.watching}
+            <li key={c.field + c.op + c.value} className="rounded-full border border-line bg-well px-2.5 py-0.5">
+              {whenWords(c)} · {c.watching}
             </li>
           ))}
           {i.otherConditions !== 0 ? <li className="rounded-full border border-line px-2.5 py-0.5">Other conditions · {few(i.otherConditions)}</li> : null}

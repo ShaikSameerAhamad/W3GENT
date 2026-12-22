@@ -15,13 +15,16 @@ export function itemWords(key) {
 
 export function waitTitle({ itemValue, field, op, value }) {
   const item = itemWords(itemValue);
-  if (field === "stock" && op === "gt" && value === 0) return `${item} back in stock`;
+  if (field === "stock" && ((op === "gt" && value === 0) || (op === "gte" && value === 1))) return `${item} back in stock`;
   if (isDays(field) && (op === "lte" || op === "lt")) {
     const n = op === "lt" ? value - 1 : value;
     return `${item}: a slot ${n <= 0 ? "today" : `within ${days(n)}`}`;
   }
   return `${item}: ${fieldWords(field)} ${OP_WORDS[op] ?? op} ${value}`;
 }
+
+// The condition alone, for a list that already names the item.
+export const whenWords = (c) => waitTitle({ ...c, itemValue: "" }).replace(/^:? /, "");
 
 export function nowWords(field, value) {
   if (field === "in_stock") return value ? "in stock" : "out of stock";

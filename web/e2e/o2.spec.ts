@@ -136,9 +136,8 @@ test("a reservation from an alert lands in Receipts, checks valid with the provi
   await openAlert(page, url);
   await expect(page.getByTestId("alert-still-true")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("drift-review")).toHaveCount(0);
-  const button = page.getByRole("button", { name: "Continue at 127.0.0.1:7802" });
+  const button = page.getByRole("button", { name: "Reserve on Fixture shop" });
   await expect(button).toBeEnabled({ timeout: 20_000 });
-  await page.getByRole("textbox").nth(1).fill("1");
   const popup = context.waitForEvent("page");
   await button.click();
   await (await popup).getByRole("button", { name: "Confirm" }).click();
@@ -283,7 +282,7 @@ test("an alert on a provider whose declaration changed keeps the provider's wind
     const review = page.getByTestId("drift-review");
     await expect(review).toContainText(/1 thing changed on this site since you set this watch|things changed on this site since you set this watch/, { timeout: 20_000 });
     await expect(review).toContainText("Changed its W3GENT declaration");
-    const button = page.getByRole("button", { name: "Continue at 127.0.0.1:7802" });
+    const button = page.getByRole("button", { name: "Reserve on Fixture shop" });
     await expect(button).toBeDisabled();
     await review.getByLabel("I've reviewed these changes").check();
     await expect(button).toBeEnabled();
