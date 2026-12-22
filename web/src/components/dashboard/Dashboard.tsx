@@ -148,7 +148,7 @@ export default function Dashboard() {
       />
 
       <div className={`mt-8 grid gap-7 ${m.getStarted.show ? "desk:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]" : ""}`}>
-        <div>
+        <div className="min-w-0">
           <SectionHead title="Since your last visit">{prefs.lastVisit ? <RelTime at={prefs.lastVisit} className="text-xs text-faint" /> : null}</SectionHead>
           {m.since.length ? (
             <ul className="u-pn u-rows" data-testid="since">

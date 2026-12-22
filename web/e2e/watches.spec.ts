@@ -113,8 +113,8 @@ test("closed tab: one push for a change, none on a replay, and the alert leads t
   expect(first.headers["content-encoding"]).toBe("aes128gcm");
   expect(first.headers.authorization).toMatch(/^vapid t=.+, k=.+$/);
   const payload = decrypt(first.body, r);
-  expect(payload.title).toBe("Fixture shop: BAT-1 stock > 0");
-  expect(payload.body).toMatch(/^stock is now 3 \(seen \d\d:\d\d UTC\)\. Nothing is reserved; open to recheck and decide\.$/);
+  expect(payload.title).toBe("BAT-1 back in stock · Fixture shop");
+  expect(payload.body).toMatch(/^Now: 3 in stock \(seen \d\d:\d\d UTC\)\. Nothing is reserved; open to recheck and decide\.$/);
   expect(payload.tag).toBe("watch-" + watch.id); // O2: one tag per watch, so a second alert renotifies
   expect(payload.url).toMatch(new RegExp(`^/app/waits/${watch.id}/alert/wev_[0-9a-f]{12}$`));
   // The same state seen again: no second alert.

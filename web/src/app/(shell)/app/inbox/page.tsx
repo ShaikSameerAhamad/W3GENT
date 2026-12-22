@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { nowWords, watchTitle } from "@/lib/app/wait-words.js";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Skeleton from "@/components/app/Skeleton";
 import { apiJson } from "@/components/app/reuse";
@@ -38,7 +39,7 @@ function Waiting({ a, onDismiss }: { a: InboxAlert; onDismiss: () => void }) {
       <div className="min-w-0 flex-1 basis-40">
         <div className="u-t truncate">{a.title}</div>
         <div className="u-sub truncate">
-          {a.provider} · {a.field} is {a.observed} · <RelTime at={a.createdAt} />
+          {a.provider} · {nowWords(a.field, a.observed)} · <RelTime at={a.createdAt} />
           {a.startedFrom ? ` · Started from ${a.startedFrom}` : ""}
         </div>
       </div>
@@ -61,7 +62,7 @@ function Waiting({ a, onDismiss }: { a: InboxAlert; onDismiss: () => void }) {
 function Row({ x }: { x: InboxAlert | InboxReceipt }) {
   const alert = x.kind === "alert";
   const title = alert ? x.title : x.summary || `${x.provider} receipt`;
-  const sub = alert ? `${x.provider} · ${x.field} became ${x.observed}${x.startedFrom ? ` · Started from ${x.startedFrom}` : ""}` : `${x.provider}${x.reference ? ` · ${x.reference}` : ""}`;
+  const sub = alert ? `${x.provider} · ${nowWords(x.field, x.observed)}${x.startedFrom ? ` · Started from ${x.startedFrom}` : ""}` : `${x.provider}${x.reference ? ` · ${x.reference}` : ""}`;
   return (
     <Link href={x.url} className="u-r">
       <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${alert ? "bg-ember/10 text-ember-ink" : "bg-good/10 text-good"}`} aria-hidden="true">
@@ -217,7 +218,7 @@ export default function InboxPage() {
                   {watches.slice(0, 3).map((w) => (
                     <li key={w.id}>
                       <Link href={`/app/waits/${w.id}`} className="u-r !min-h-[44px]">
-                        <span className="min-w-0 flex-1 truncate font-medium">{w.describe.title}</span>
+                        <span className="min-w-0 flex-1 truncate font-medium">{watchTitle(w)}</span>
                         <span className="u-end text-xs text-faint">{w.status !== "active" ? w.status : w.lastMatch ? "true now" : (CADENCE_WORDS[w.cadence] ?? "")}</span>
                       </Link>
                     </li>

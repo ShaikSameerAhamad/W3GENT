@@ -1,6 +1,7 @@
 "use client";
 // Waits: every wait in this browser's workspace, running, paused or stopped by its site.
 import Link from "next/link";
+import { watchTitle } from "@/lib/app/wait-words.js";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { apiJson } from "@/components/app/reuse";
@@ -94,9 +95,9 @@ function Waits() {
                     <Link href={`/app/waits/${w.id}`} data-testid="wait-row" className="u-r flex-wrap">
                       {w.siteId ? <SiteIcon id={w.siteId} name={w.provider.name} /> : null}
                       <div className="min-w-0 flex-1 basis-48">
-                        <div className="u-t truncate">{w.describe.title}</div>
+                        <div className="u-t truncate">{watchTitle(w)}</div>
                         <div className="u-sub truncate">
-                          {w.provider.name} · {w.describe.condition}
+                          {w.provider.name}
                           {partner ? ` · together with ${partner.provider.name}` : ""}
                           {w.requestedBy ? ` · started from ${w.requestedBy}` : ""}
                         </div>

@@ -1,7 +1,8 @@
 // Differentiator 4: watches across two sites. A pair is two ordinary watches that never alert on
 // their own. When both are true together each gets one event: the first is the alert (pushed and in
 // the Inbox), the second is linked to it and silent, so each step keeps its own outcome and receipt.
-import { isStale, describe } from "./watch-core.js";
+import { isStale } from "./watch-core.js";
+import { rowTitle } from "./plain-words.js";
 import { recordActivity } from "./activity.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -39,13 +40,13 @@ export async function checkPairs(db, pairIds, now) {
   return alerts;
 }
 
-const words = (w) => describe({ providerName: w.provider_name, itemValue: w.item_value, field: w.field, op: w.op, value: w.value }).title;
+const words = (w) => `${rowTitle(w)} (${w.provider_name})`;
 
 // The one push for a pair alert, from the first side's queued event.
 export async function pairPayload(db, w, ev) {
   const other = await db.prepare("SELECT * FROM watches WHERE pair_id=? AND id!=?").bind(w.pair_id, w.id).first();
   return {
-    title: "Both are true now",
+    title: "Both came true",
     body: `${words(w)} · ${other ? words(other) : "the other watch"}. Nothing is reserved; open to recheck and decide.`,
     url: `/app/waits/${w.id}/alert/${ev.id}`,
     tag: "watch-" + w.pair_id,

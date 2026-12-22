@@ -1,6 +1,7 @@
 "use client";
 // One wait: where it stands (waiting live, the alert, done), every detail and control, and its alerts.
 import Link from "next/link";
+import { watchTitle } from "@/lib/app/wait-words.js";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Progress from "@/components/wait/Progress";
@@ -111,7 +112,7 @@ export default function WaitPage() {
   const shop = isShop(watch);
   const example = matchExample(watch, EXAMPLES);
   const named = Boolean(example?.item) && itemName(watch.itemValue) !== watch.itemValue;
-  const title = example ? example.title : watch.describe.title;
+  const title = example ? example.title : watchTitle(watch);
   const done = at === "done" || reference !== null;
   const finished = data.events.find((e) => e.latestAttempt?.status === "confirmed");
   const confirmed = reference || finished?.latestAttempt?.providerReference || null;
@@ -130,7 +131,7 @@ export default function WaitPage() {
             <span>{title}</span>
           </span>
         }
-        meta={`${watch.provider.name} · ${watch.describe.condition} · ${every(watch.cadence)}`}
+        meta={`${watch.provider.name} · ${every(watch.cadence)}`}
       />
       <p aria-live="polite" className="sr-only">
         {done ? "Done." : at === "alert" ? "It's here. You can confirm now." : ""}

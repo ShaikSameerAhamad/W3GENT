@@ -24,10 +24,14 @@ export function waitTitle({ itemValue, field, op, value }) {
 }
 
 export function nowWords(field, value) {
+  if (field === "in_stock") return value ? "in stock" : "out of stock";
   if (field === "stock") return value === 0 ? "sold out" : `${value} in stock`;
   if (isDays(field)) return value === 0 ? "a slot today" : `next slot in ${days(value)}`;
   return `${fieldWords(field)} ${value}`;
 }
+
+// A watch's heading: a shop that published no W3GENT file already has its own plain words.
+export const watchTitle = (w) => (w.source === "woocommerce" ? w.describe.title : waitTitle(w));
 
 // The two-shop wait as it opens: the sold-out screen, and a screen repair slot. Null when either
 // site no longer shares that number, so the form is never half right.
