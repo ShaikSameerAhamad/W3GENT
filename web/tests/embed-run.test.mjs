@@ -31,7 +31,7 @@ const stock = { name: "get_stock", effect: "read", description: "", inputSchema:
 test("a read checks the live catalog first", async () => {
   const { Client, log } = fakeClient({ catalog: [stock], execute: async () => ({ sku: "A", stock: 4 }) });
   const r = await runRead({ bridgeUrl: BRIDGE, actionName: "get_stock", effect: "read", args: { sku: "A" }, Client });
-  assert.deepEqual(r, { ok: true, rows: [{ label: "sku", value: "A" }, { label: "stock", value: "4" }] });
+  assert.deepEqual(r, { ok: true, rows: [{ label: "sku", value: "A" }, { label: "stock", value: "4" }], value: { sku: "A", stock: 4 } });
   const requests = log.filter((l) => l.request).map((l) => l.request);
   assert.deepEqual(requests, ["catalog", "execute"]);
   const exec = log.find((l) => l.request === "execute").payload;
@@ -123,4 +123,39 @@ test("classifyWrite keeps verifyUrl and caps its length", async () => {
   assert.equal(classifyWrite({ ok: false, reason: "no", verifyUrl: url }).verifyUrl, undefined);
   assert.deepEqual(eventBody("read_ran", false), { kind: "read_ran", via: "link" });
   assert.deepEqual(eventBody("confirmed", true), { kind: "confirmed", via: "embed" });
+});
+
+// Owner's test 9, 22 Dec: the preview restarted per keystroke and every stale connection kept loading,
+// until the last one timed out and both parts said "couldn't be reached".
+test("a read whose bridge doesn't answer tries once more with a fresh connection", async () => {
+  let n = 0;
+  const log = [];
+  class Client {
+    constructor() { this.n = ++n; }
+    async connect() { log.push({ connect: this.n }); if (this.n === 1) throw new Error("Action bridge unavailable."); }
+    async request(type) { return type === "catalog" ? [stock] : { sku: "A", stock: 4 }; }
+    dispose() { log.push({ dispose: this.n }); }
+  }
+  const r = await runRead({ bridgeUrl: BRIDGE, actionName: "get_stock", effect: "read", args: { sku: "A" }, Client, retryMs: 0 });
+  assert.equal(r.ok, true);
+  assert.deepEqual(log, [{ connect: 1 }, { dispose: 1 }, { connect: 2 }, { dispose: 2 }]);
+});
+
+test("a read that is no longer wanted stops, closes its connection and runs nothing", async () => {
+  const ac = new AbortController();
+  const ran = [];
+  const log = [];
+  class Client {
+    async connect(_popup, signal) { log.push({ signal: signal === ac.signal }); ac.abort(); throw new Error("aborted"); }
+    async request(type) { ran.push(type); return []; }
+    dispose() { log.push({ dispose: true }); }
+  }
+  const r = await runRead({ bridgeUrl: BRIDGE, actionName: "get_stock", effect: "read", args: {}, Client, signal: ac.signal, retryMs: 0 });
+  assert.deepEqual(r, { ok: false, reason: "cancelled" });
+  assert.deepEqual(ran, []);
+  assert.deepEqual(log, [{ signal: true }, { dispose: true }], "no second try once cancelled");
+  // Already cancelled: no connection at all.
+  const before = log.length;
+  assert.equal((await runRead({ bridgeUrl: BRIDGE, actionName: "get_stock", effect: "read", args: {}, Client, signal: ac.signal })).reason, "cancelled");
+  assert.equal(log.length, before);
 });

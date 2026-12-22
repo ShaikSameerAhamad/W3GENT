@@ -346,3 +346,10 @@ test("the done window says it closes by itself and the chat carries on", async (
   const src = fs.readFileSync(new URL("../public/bridge/start-watch-window.js", import.meta.url), "utf8");
   assert.match(src, /This window closes by itself in a few seconds, and your chat carries on\./);
 });
+
+test("a watch asked for by a live widget names the page the widget is on", async () => {
+  const { startSpec } = await import("../src/lib/agentic/start-watch.js");
+  const spec = startSpec(DRAFT, "w3gent.vercel.app", "page", "blog.example");
+  assert.match(spec.intro, /^A live widget on blog\.example asked W3GENT to watch this for you\. /);
+  assert.match(startSpec(DRAFT, "w3gent.vercel.app", "page", null).intro, /^The assistant on w3gent\.vercel\.app/);
+});

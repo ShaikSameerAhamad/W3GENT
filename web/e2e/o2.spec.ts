@@ -55,7 +55,7 @@ test("the sidebar lists Who's waiting, Callers, Inbox and Receipts in order, and
   const all = (await nav.getByRole("link").allTextContents()).map((t) => t.replace(/\d+$/, "").trim());
   expect(all.slice(0, 4)).toEqual(["Dashboard", "Inbox", "Waits", "Receipts"]);
   const at = all.indexOf("Overview");
-  expect(all.slice(at, at + 5)).toEqual(["Overview", "Who's waiting", "Callers", "Actions & kit", "Health"]);
+  expect(all.slice(at, at + 5)).toEqual(["Overview", "Who's waiting", "Callers", "Share & reuse", "Health"]);
   await expect(nav.getByRole("link", { name: /^Inbox, \d+ new$/ })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Inbox" }).getByTestId("nav-unread")).toBeVisible();
 });

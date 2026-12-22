@@ -39,7 +39,7 @@ test("a browser whose first W3GENT page is Watches or Capabilities gets a worksp
 test("a developer watches a part from a declared feed", async ({ page }) => {
   const { stock } = await shopWithCapabilities(page);
   await page.request.get(SHOP + "/__stock?n=0&rev=1");
-  await page.goto("/app/capabilities");
+  await page.goto("/app/capabilities#developers");
   await page.getByTestId("capability-get_stock").getByRole("link", { name: "Watch this" }).click();
   await expect(page).toHaveURL(new RegExp(`/app/waits/new\\?capability=${stock.id}`));
   const composer = page.getByTestId("watch-composer");
@@ -244,13 +244,13 @@ test("the agent drafts a watch and activates it only after confirmation", async 
   const chat = page.locator('[data-ns-slot="chat"]');
   const review = page.locator("dialog[open]");
   await askAgent(page, "watch-test: tell me when BAT-1 is in stock");
-  await expect(review).toContainText("activate_watch", { timeout: 30_000 });
+  await expect(review).toContainText("Start this watch", { timeout: 30_000 });
   await review.getByRole("button", { name: "Cancel" }).click();
   await expect(chat).toContainText("The watch was not activated.", { timeout: 30_000 });
   expect((await (await page.request.get("/api/watches")).json()).watches).toEqual([]);
   await askAgent(page, "watch-test: tell me when BAT-1 is in stock, please");
-  await expect(review).toContainText("activate_watch", { timeout: 30_000 });
-  await review.getByRole("button", { name: "Confirm actions" }).click();
+  await expect(review).toContainText("Start this watch", { timeout: 30_000 });
+  await review.getByRole("button", { name: "Start watch", exact: true }).click();
   await expect(chat).toContainText(/Watch activated: wat_[0-9a-f]{12}/, { timeout: 30_000 });
   const watches = (await (await page.request.get("/api/watches")).json()).watches;
   expect(watches.length).toBe(1);

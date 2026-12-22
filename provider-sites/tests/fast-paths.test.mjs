@@ -20,3 +20,51 @@ test("VoltParts answers stock from the compatible-parts lookup and checks again 
   assert.match(voltparts, /Use website_reserve_part only on an explicit request and after checking current stock\./);
   assert.doesNotMatch(voltparts, /then website_get_part_availability to verify stock/);
 });
+
+// 21 Dec 2026: a bare watch address ran off the chat bubble and wasn't clickable.
+const LINK_RULE = /Write a web address as a short link with words, such as \[Manage this watch on W3GENT\]\(address\), never as a bare address\./;
+test("both shops' agents write web addresses as short clickable links", () => {
+  assert.match(mendwell, LINK_RULE);
+  assert.match(voltparts, LINK_RULE);
+});
+
+test("long text wraps inside the shops' chat bubbles", () => {
+  const css = fs.readFileSync(new URL("../shared/public/agent.css", import.meta.url), "utf8");
+  assert.match(css, /\.ns-msg\{overflow-wrap:anywhere\}/);
+});
+
+// Owner's test 7 (21 Dec 2026): the AI booked "pixel-battery-replace", the visitor approved it,
+// Mendwell refused it, and the visitor had to approve a second card. With the real service ids
+// listed, a made-up one is refused before any card is shown.
+test("Mendwell's service actions accept only its real service ids", async () => {
+  globalThis.document = { body: { dataset: { type: "repair" } } };
+  const { registerActions } = await import(new URL("../shared/public/site-actions.js", import.meta.url));
+  const actions = new Map();
+  registerActions({ register: (a) => actions.set(a.name, a) });
+  delete globalThis.document;
+  const { SERVICES } = await import(new URL("../backend-worker/src/catalog.js", import.meta.url));
+  const ids = SERVICES.map((x) => x.id);
+  assert.deepEqual(ids, ["screen", "battery", "charging", "diagnostic"]);
+  for (const name of ["book_appointment", "get_open_slots", "get_labor_quote"]) {
+    assert.deepEqual(actions.get(name)?.inputSchema.properties.serviceId.enum, ids, name);
+  }
+});
+
+// Owner's test 7 again: the card showed 2026-07-23 for "tomorrow". Only Mendwell's own booking
+// dates and times pass, so a wrong one is refused before any card is shown.
+test("Mendwell's booking accepts only its allowed dates and times", async () => {
+  globalThis.document = { body: { dataset: { type: "repair" } } };
+  const { registerActions } = await import(new URL("../shared/public/site-actions.js", import.meta.url));
+  const actions = new Map();
+  registerActions({ register: (a) => actions.set(a.name, a) });
+  delete globalThis.document;
+  const { allowedTimes } = await import(new URL("../backend-worker/src/catalog.js", import.meta.url));
+  const p = actions.get("book_appointment").inputSchema.properties;
+  assert.deepEqual(p.time.enum, allowedTimes);
+  const dates = actions.get("get_booking_dates").execute().validDates;
+  assert.deepEqual(p.date.enum, dates);
+});
+
+test("a visitor who asked to book gets the approval card right after picking a time, not a 'say yes' in chat", () => {
+  assert.match(mendwell, /When the visitor has asked to book and then picks a time, call website_book_appointment right away: its approval card is their consent, so never ask "shall I book it\?" in chat\./);
+});

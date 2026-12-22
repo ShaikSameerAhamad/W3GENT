@@ -7,7 +7,7 @@ const kitOf = async (page: import("@playwright/test").Page) => page.locator("#ki
 
 test("an unverified site previews the kit, without the hook", async ({ page }) => {
   const { site } = await addShop(page);
-  await page.goto(`/app/s/${site.id}/actions`);
+  await page.goto(`/app/s/${site.id}/actions#developers`);
   const kit = await kitOf(page);
   await kit.getByRole("button", { name: "Make the kit" }).click();
   await expect(kit.getByTestId("kit-file")).toContainText("name: fixture");
@@ -59,7 +59,7 @@ test("a verified owner copies and downloads the kit, checks a feed, and sees a h
 test("a w3gent.json W3GENT refuses can't be copied or downloaded", async ({ page }) => {
   const { site } = await addShop(page);
   await page.route("**/kit/validate", (r) => r.fulfill({ json: { ok: false, reason: "shape" } }));
-  await page.goto(`/app/s/${site.id}/actions`);
+  await page.goto(`/app/s/${site.id}/actions#developers`);
   const kit = await kitOf(page);
   await kit.getByRole("button", { name: "Make the kit" }).click();
   await kit.getByRole("tab", { name: "w3gent.json" }).click();
@@ -75,7 +75,7 @@ test.describe("on a phone", () => {
   test("the kit fits the screen", async ({ page }) => {
     const { site } = await addShop(page);
     await post(page.request, `/api/sites/${site.id}/kit`);
-    await page.goto(`/app/s/${site.id}/actions`);
+    await page.goto(`/app/s/${site.id}/actions#developers`);
     await expect((await kitOf(page)).getByTestId("kit-file")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
@@ -85,7 +85,7 @@ test("a kit made before verifying gets its hook once the site is verified", asyn
   const { site } = await addShop(page);
   await post(page.request, `/api/sites/${site.id}/kit`);
   await verifyShop(page, site.id);
-  await page.goto(`/app/s/${site.id}/actions`);
+  await page.goto(`/app/s/${site.id}/actions#developers`);
   const kit = await kitOf(page);
   await kit.getByRole("button", { name: "Add the call hook" }).click();
   await expect(kit.getByRole("tab", { name: "bridge/w3gent-calls.js" })).toBeVisible();

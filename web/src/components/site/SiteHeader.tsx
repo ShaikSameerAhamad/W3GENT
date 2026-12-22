@@ -27,7 +27,7 @@ export default function SiteHeader({ title, help, intro }: { title: string; help
     { href: `/app/s/${id}`, label: "Overview" },
     { href: `/app/s/${id}/waiting`, label: "Who's waiting" },
     { href: `/app/s/${id}/callers`, label: "Callers" },
-    { href: `/app/s/${id}/actions`, label: "Actions & kit" },
+    { href: `/app/s/${id}/actions`, label: "Share & reuse" },
     { href: `/app/s/${id}/health`, label: "Health" },
   ];
   return (

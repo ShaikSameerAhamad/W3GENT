@@ -20,6 +20,7 @@ import { directoryRoute, nandaSearchRoute } from "./discovery.js";
 import { listingsRoute, indexRoute, recheckListings, expireHiddenListings } from "./listings.js";
 import { capabilitiesRoute } from "./capabilities.js";
 import { capabilitySharesRoute, embedViewRoute, embedEventRoute } from "./shares.js";
+import { widgetsRoute, isWidgetToken, widgetViewRoute, widgetEventRoute } from "./widgets.js";
 import { pushRoute, pushKeyRoute } from "./push.js";
 import { watchesRoute, publicWatchableRoute } from "./watches.js";
 import { dashboardRoute, publicDashboardRoute } from "./dashboards.js";
@@ -111,6 +112,7 @@ async function workspaceRoute(request, env, path, now) {
     (await sharesRoute(db, ws, request, path, now, env)) ??
     (await capabilitiesRoute(db, ws, request, path, now, env)) ??
     (await capabilitySharesRoute(db, ws, request, path, now, env)) ??
+    (await widgetsRoute(db, ws, request, path, now, env)) ??
     (await pushRoute(db, ws, request, path, now, env)) ??
     (await watchesRoute(db, ws, request, path, now, env)) ??
     (await packagesRoute(db, ws, request, path, now, env)) ??
@@ -153,12 +155,12 @@ export default {
       if (path === "/public/watchable-check" && request.method === "GET") return watchableCheckRoute(env.DB, request, env, new Date().toISOString());
       if (path === "/public/feed-fields" && request.method === "GET") return feedFieldsRoute(env.DB, request, env, new Date().toISOString());
       const embed = path.match(/^\/embeds\/([^/]+)(\/events)?$/);
-      if (embed && !embed[2] && request.method === "GET") return embedViewRoute(env.DB, embed[1], new Date().toISOString(), env);
-      if (embed && embed[2] && request.method === "POST") return embedEventRoute(env.DB, embed[1], request, new Date().toISOString(), env);
+      if (embed && !embed[2] && request.method === "GET") return (await isWidgetToken(env.DB, embed[1])) ? widgetViewRoute(env.DB, embed[1], new Date().toISOString(), env) : embedViewRoute(env.DB, embed[1], new Date().toISOString(), env);
+      if (embed && embed[2] && request.method === "POST") return (await isWidgetToken(env.DB, embed[1])) ? widgetEventRoute(env.DB, embed[1], request, new Date().toISOString(), env) : embedEventRoute(env.DB, embed[1], request, new Date().toISOString(), env);
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path.startsWith("/events/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path === "/watch-pairs" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/") || path === "/receipts" || path.startsWith("/receipts/") || path === "/inbox" || path.startsWith("/inbox/") || path === "/stats/step") {
+      if (path.startsWith("/workspace/") || path.startsWith("/events/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/widgets" || path.startsWith("/widgets/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path === "/watch-pairs" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/") || path === "/receipts" || path.startsWith("/receipts/") || path === "/inbox" || path.startsWith("/inbox/") || path === "/stats/step") {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }

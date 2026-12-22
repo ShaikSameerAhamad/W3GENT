@@ -59,3 +59,13 @@ test("the view travels in a header only when small enough", () => {
   assert.equal(decodeView("%%%"), null);
   assert.equal(decodeView(null), null);
 });
+
+test("a widget's embed may talk to and frame both of its sites", async () => {
+  const { embedCsp } = await import("../src/server/embed-headers.js");
+  const csp = embedCsp("n0nce", { kind: "widget", status: "active", providers: ["https://a.example", "https://b.example"], frameAncestors: "*" });
+  const dir = (name) => csp.split(";").map((s) => s.trim()).find((s) => s.startsWith(name + " ")) ?? "";
+  for (const o of ["https://a.example", "https://b.example"]) {
+    assert.ok(dir("connect-src").includes(o), "connect " + o);
+    assert.ok(dir("frame-src").includes(o), "frame " + o);
+  }
+});

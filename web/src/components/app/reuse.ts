@@ -21,6 +21,17 @@ export type Capability = {
   shares: number;
 };
 
+export type Widget = {
+  id: string;
+  token: string;
+  title: string;
+  status: "active" | "paused" | "revoked";
+  origins: string[] | "*";
+  parts: { provider: { name: string; origin: string }; readShareId: string; writeShareId: string | null; actionName: string; args: Record<string, unknown>; alert: { field: string; op: string; value: number } | null }[];
+  counts: { opened: number; bookOpened: number; confirmed: number; alertsStarted: number };
+  createdAt: string;
+};
+
 export type Share = {
   id: string;
   token?: string;

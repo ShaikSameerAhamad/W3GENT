@@ -68,6 +68,17 @@ test("bridge registers book_appointment the same way on Mendwell", async () => {
   assert.deepEqual(write.inputSchema.properties.time.enum, ["09:30", "11:00", "14:00", "16:30"]);
 });
 
+// Live widgets, 22 Dec: a caller can only offer the services as a list if the bridge names them.
+test("Mendwell's bridge lists its four services on every action that takes one, with no network", async () => {
+  const SERVICES = ["screen", "battery", "charging", "diagnostic"];
+  const defs = await registered(mendBridge, {});
+  for (const name of ["get_labor_quote", "get_open_slots", "book_appointment"]) {
+    assert.deepEqual(defs.find((d) => d.name === name).inputSchema.properties.serviceId.enum, SERVICES, name);
+  }
+  const page = readFileSync(fileURLToPath(new URL("../mendwell/public/site-actions.js", import.meta.url)), "utf8");
+  assert.ok(page.includes("enum:['screen','battery','charging','diagnostic']"), "the page's own tools use the same list");
+});
+
 test("reads keep callerOrigins ['*'] and every bridge action is in agentTools", async () => {
   for (const [site, bridge, map] of [
     ["voltparts", voltBridge, { "/api/catalog": { ok: true, parts: [] } }],

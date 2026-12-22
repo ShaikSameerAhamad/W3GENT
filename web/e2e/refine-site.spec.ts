@@ -10,7 +10,7 @@ const example = (page: Page) =>
   );
 const noOwnerControls = async (page: Page) => {
   for (const name of [/Check again/, /Run the full test/, /Get my code/, /List publicly/]) await expect(page.getByRole("button", { name })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Actions & kit/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Share & reuse/ })).toHaveCount(0);
   await expect(page.getByRole("tablist", { name: "Period" })).toHaveCount(0);
 };
 

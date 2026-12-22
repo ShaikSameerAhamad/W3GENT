@@ -18,11 +18,13 @@ function ancestors(view, { localHost, selfOrigin }) {
 }
 
 export function embedCsp(nonce, view, { localHost = false, selfOrigin = "https://w3gent.vercel.app" } = {}) {
-  const provider = typeof view?.provider?.origin === "string" ? view.provider.origin : null;
+  // A share talks to its one provider; a widget to each of its sites.
+  const list = Array.isArray(view?.providers) ? view.providers : [view?.provider?.origin];
+  const providers = list.filter((o) => typeof o === "string" && /^https?:\/\/[^/\s;,'"]+$/.test(o));
   return cspFrom({
     scriptSrc: nonceScript(nonce),
-    connect: ["'self'", ...(provider ? [provider] : [])],
-    frames: provider ? [provider] : ["'none'"],
+    connect: ["'self'", ...providers],
+    frames: providers.length ? providers : ["'none'"],
     extra: [`frame-ancestors ${ancestors(view, { localHost, selfOrigin }).join(" ")}`],
   });
 }

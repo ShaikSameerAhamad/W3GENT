@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 const STORE = "w3g_consent_v1";
 
-function remembered(origin: string): boolean {
+// Whether this browser session already allowed contacting the origin (so asking is silent).
+export function remembered(origin: string): boolean {
   try {
     const list = JSON.parse(sessionStorage.getItem(STORE) || "[]");
     return Array.isArray(list) && list.includes(origin);

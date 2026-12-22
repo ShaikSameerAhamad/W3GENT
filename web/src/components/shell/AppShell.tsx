@@ -100,7 +100,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           m.inbox,
         ]
       : [m.dashboard, m.inbox, m.waits];
-  const sheetItems: NavItem[] = [m.dashboard, m.waits, m.receipts, m.discover, m.compare, m.tour, ...pages, m.docs, m.settings].filter((i) => !phoneBar.some((b) => b.href === i.href));
+  const sheetItems: NavItem[] = [m.dashboard, m.waits, m.receipts, m.discover, m.tour, ...pages, m.docs, m.settings].filter((i) => !phoneBar.some((b) => b.href === i.href));
 
   return (
     <SitesContext.Provider value={sites}>

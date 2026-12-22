@@ -8,6 +8,7 @@ const ACTION_RE = /^[a-z][a-z0-9_]{0,63}$/;
 const FIELD_RE = /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/;
 const OPS = ["gt", "gte", "equals", "lte", "lt"];
 const CADENCES = [60, 300, 900, 3600];
+const selfOrigin = () => (typeof globalThis.location?.origin === "string" && globalThis.location.origin !== "null" ? globalThis.location.origin : null);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 export function exactOrigin(raw) {
@@ -28,9 +29,10 @@ const host = (origin) => {
   }
 };
 
-const START_KEYS = ["provider", "actionName", "item", "field", "op", "value", "cadence"];
+const START_KEYS = ["provider", "actionName", "item", "field", "op", "value", "cadence", "via"];
 // The same rules as the input schema, checked again here: a refusal comes before any window.
-export function startArgs(a) {
+// `via` (the page a live widget is on) is taken only from W3GENT's own pages: `self`.
+export function startArgs(a, { self = false } = {}) {
   if (!isObj(a) || Object.keys(a).some((k) => !START_KEYS.includes(k))) return null;
   if (!exactOrigin(a.provider)) return null;
   if (a.actionName !== undefined && !(typeof a.actionName === "string" && ACTION_RE.test(a.actionName))) return null;
@@ -38,6 +40,7 @@ export function startArgs(a) {
   if (typeof a.field !== "string" || !FIELD_RE.test(a.field) || !OPS.includes(a.op)) return null;
   if (typeof a.value !== "number" || !Number.isFinite(a.value)) return null;
   if (a.cadence !== undefined && !CADENCES.includes(a.cadence)) return null;
+  if (a.via !== undefined && !(self && exactOrigin(a.via))) return null;
   return { ...a };
 }
 
@@ -69,7 +72,8 @@ export function registerActions(x) {
       "Start a W3GENT watch on a public number a provider declares, such as a part's stock, in one call. If you already have the provider, the item's key and a numeric field, call this directly; otherwise call list_public_watchable first and use its actionName, itemKey value and a numeric field. A W3GENT window opens where the visitor checks it and confirms, so never send names, emails or chat text. Returns only once the visitor confirms or cancels there: ok true gives the watch id and a summary; nothing is reserved. If your site declares an events endpoint and the visitor ticks it there, the answer also carries callbackRef: keep it, W3GENT's signed event will carry the same one.",
     effect: "write",
     availability: "bridge",
-    callerOrigins: PARTNER_WATCH_ORIGINS,
+    // W3GENT's own pages too: a live widget's "Alert me" runs on W3GENT's origin.
+    callerOrigins: selfOrigin() ? [...PARTNER_WATCH_ORIGINS, selfOrigin()] : PARTNER_WATCH_ORIGINS,
     confirmsInWindow: true,
     inputSchema: {
       type: "object",
@@ -82,14 +86,16 @@ export function registerActions(x) {
         field: { type: "string", maxLength: 64, description: "A numeric field from list_public_watchable, such as stock." },
         op: { type: "string", enum: OPS, description: "gt, gte, equals, lte or lt." },
         value: { type: "number", description: "The number to compare with, such as 0." },
+        via: { type: "string", maxLength: 200, description: "W3GENT's own live widgets only: the page the widget is on." },
         cadence: { type: "integer", enum: CADENCES, description: "How often W3GENT checks, in seconds. Leave it out to check as often as the provider allows." },
       },
     },
     async execute(args, context = {}) {
-      if (!PARTNER_WATCH_ORIGINS.includes(context.callerOrigin)) {
+      const self = Boolean(selfOrigin()) && context.callerOrigin === selfOrigin();
+      if (!self && !PARTNER_WATCH_ORIGINS.includes(context.callerOrigin)) {
         return { ok: false, code: "caller_not_allowed", reason: `${host(context.callerOrigin)} isn't allowed to start W3GENT watches.` };
       }
-      const a = startArgs(args);
+      const a = startArgs(args, { self });
       if (!a) return { ok: false, code: "invalid_watch", reason: "W3GENT couldn't start that watch: check the provider, item, number and condition." };
       // Loaded only in the window: the hidden read frame never fetches the window's code.
       const [{ StartWatch }, { renderStartWatch, showStartWatchReason }] = await Promise.all([import("../w3gent/start-watch.js"), import("./start-watch-window.js")]);

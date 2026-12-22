@@ -558,3 +558,6 @@ html:has([data-app-header]) {
 
 /* Ask agent: "New chat" lives in the drawer header (4 Dec UI note); the runtime's own button stays, hidden. */
 [data-testid="ask-panel"] #ns-newchat { display: none; }
+
+/* A long web address in an agent's reply wraps inside the bubble (21 Dec 2026). */
+.ns-msg { overflow-wrap: anywhere; }

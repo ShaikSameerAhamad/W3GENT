@@ -5,8 +5,8 @@ import { reasonSentence } from "@/lib/agentic/reasons.js";
 import { ShareComposer } from "@/components/app/ShareComposer";
 import { apiJson, basisSentence, effectLabel, loadBridgeClient, reuseLabel, type Capability } from "@/components/app/reuse";
 
-type SiteRef = { id: string; networkUrl: string; origin: string; networkName: string };
-type Ask = (origin: string, purpose: string) => Promise<boolean>;
+export type SiteRef = { id: string; networkUrl: string; origin: string; networkName: string };
+export type Ask = (origin: string, purpose: string) => Promise<boolean>;
 
 const DECLARATION_WORDS: Record<string, string> = {
   declared: "declared in the site's own /.well-known/w3gent.json",
@@ -15,6 +15,18 @@ const DECLARATION_WORDS: Record<string, string> = {
   unavailable: "couldn't be read just now, so reuse is off",
   other_network: "published for another network on this site",
 };
+
+// Ask the site's bridge (in this browser, after consent) which actions it shares, and keep them.
+export async function readSiteCapabilities(site: SiteRef, ask: Ask): Promise<{ error: string | null; mismatch: boolean }> {
+  const got = await captureCapabilities(site, { ask, Client: await loadBridgeClient() });
+  if (!got.ok) return { error: reasonSentence(got.reason), mismatch: false };
+  const r = await apiJson(`/api/sites/${site.id}/capabilities`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ bridgeUrl: got.bridgeUrl, providerName: got.providerName, catalog: got.catalog }),
+  });
+  return { error: r.ok ? null : reasonSentence(String(r.data?.reason || "backend_unavailable")), mismatch: got.declarationMismatch };
+}
 
 // One site's capabilities: read them from its bridge (after consent), see what the provider
 // allows, and make shares. "verified owner" or "not verified" sits next to every capability.
@@ -28,19 +40,10 @@ export default function CapabilityList({ site, caps, ask, onChanged }: { site: S
   const read = async () => {
     setBusy(true);
     setError(null);
-    const got = await captureCapabilities(site, { ask, Client: await loadBridgeClient() });
-    if (!got.ok) {
-      setBusy(false);
-      return setError(reasonSentence(got.reason));
-    }
-    setMismatch(got.declarationMismatch);
-    const r = await apiJson(`/api/sites/${site.id}/capabilities`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ bridgeUrl: got.bridgeUrl, providerName: got.providerName, catalog: got.catalog }),
-    });
+    const got = await readSiteCapabilities(site, ask);
     setBusy(false);
-    if (!r.ok) setError(reasonSentence(String(r.data?.reason || "backend_unavailable")));
+    if (got.error) setError(got.error);
+    setMismatch(got.mismatch);
     onChanged();
   };
 
@@ -75,8 +78,8 @@ export default function CapabilityList({ site, caps, ask, onChanged }: { site: S
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono">{c.actionName}</span>
                 <span className="text-xs text-muted">{effectLabel(c.effect)}</span>
-                <span className={c.reuse === "none" ? "text-xs text-muted" : "text-xs font-medium text-vermilion"}>{reuseLabel(c)}</span>
-                <span className="rounded border border-divider px-1.5 text-xs">{c.siteVerified ? "verified owner" : "not verified"}</span>
+                <span className={c.reuse === "none" ? "text-xs text-muted" : "text-xs font-medium text-good"}>{reuseLabel(c)}</span>
+                {c.siteVerified ? <span className="rounded border border-divider px-1.5 text-xs">you proved you run this site</span> : null}
               </div>
               {c.description ? <p className="text-xs">{c.description}</p> : null}
               <p className="text-xs text-muted">{basisSentence(c)}</p>

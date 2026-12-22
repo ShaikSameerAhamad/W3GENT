@@ -103,8 +103,9 @@ export default function Discover() {
       {dialog}
       {changeDialog}
       <PageHead title="Discover" meta="Agentic sites in W3GENT's open index, the official directory and NANDA Index. Add one to your workspace in a click.">
+        {/* Compare lives here, not in the main menu: it helps only when sites offer the same service. */}
         <Link href="/app/compare" className="u-b">
-          Compare sites
+          Compare similar sites
         </Link>
       </PageHead>
       {ws.status !== "ready" ? (

@@ -24,7 +24,7 @@ export function buildCommands({ sites, currentSiteId }) {
     { id: "waits", label: "Waits", hint: "Your waits", href: "/app/waits" },
     { id: "receipts", label: "Receipts", hint: "Provider receipts", href: "/app/receipts" },
     { id: "discover", label: "Discover", hint: "Find agentic sites", href: "/app/discover" },
-    { id: "compare", label: "Compare", hint: "Compare sites", href: "/app/compare" },
+    { id: "compare", label: "Compare", hint: "Compare similar sites", href: "/app/compare" },
     { id: "docs", label: "Help & docs", hint: "How W3GENT works", href: "/app/docs" },
     { id: "settings", label: "Settings", hint: "Workspace, activity, AI model", href: "/app/settings" },
   );

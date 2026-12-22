@@ -28,6 +28,12 @@ test("reuse routes need the workspace; embed routes are public", async () => {
     ["POST", "shares/shr_0123456789ab/resume"],
     ["POST", "shares/shr_0123456789ab/revoke"],
     ["GET", "sites/site_0123456789ab/site-shares"],
+    ["GET", "widgets"],
+    ["GET", "widgets/options"],
+    ["POST", "widgets"],
+    ["POST", "widgets/wdg_0123456789ab/pause"],
+    ["POST", "widgets/wdg_0123456789ab/resume"],
+    ["POST", "widgets/wdg_0123456789ab/revoke"],
     ["POST", "action-attempts"],
   ]) {
     const f = fakeFetch();

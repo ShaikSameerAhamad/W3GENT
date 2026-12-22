@@ -37,8 +37,9 @@ test("a new workspace: the fixed sidebar, with VoltParts as the read-only exampl
   await page.goto("/app/inbox");
   const s = sidebar(page);
   await expect(s.getByText("Example · read-only")).toBeVisible();
-  expect(await navNames(page)).toEqual(expect.arrayContaining(["Dashboard", "Inbox", "Waits", "Receipts", "Discover", "Compare", "Guided tour", "Overview", "Who's waiting", "Health", "Help & docs", "Settings"]));
-  await expect(s.getByRole("link", { name: "Actions & kit" })).toHaveCount(0);
+  expect(await navNames(page)).toEqual(expect.arrayContaining(["Dashboard", "Inbox", "Waits", "Receipts", "Discover", "Guided tour", "Overview", "Who's waiting", "Health", "Help & docs", "Settings"]));
+  await expect(s.getByRole("link", { name: "Share & reuse" })).toHaveCount(0);
+  await expect(s.getByRole("link", { name: "Compare", exact: true })).toHaveCount(0);
   await expect(s.getByRole("link", { name: "Overview" })).toHaveAttribute("href", "/app/example");
   await expect(s.getByRole("link", { name: "Inbox" })).toHaveAttribute("aria-current", "page");
   await expect(s.locator('[aria-current="page"]')).toHaveCount(1);
@@ -61,7 +62,7 @@ test("My sites groups verified and followed sites; a followed site keeps its pag
   const mine = await importSite(page, VERIFIED);
   await verifyByApi(page, mine.id, "http://127.0.0.1:7801");
   await page.goto(`/app/s/${mine.id}/callers`);
-  await expect(sidebar(page).getByRole("link", { name: "Actions & kit" })).toBeVisible();
+  await expect(sidebar(page).getByRole("link", { name: "Share & reuse" })).toBeVisible();
   const s = sidebar(page);
   await expect(s.getByRole("link", { name: "Callers" })).toHaveAttribute("aria-current", "page");
   await expect(s.locator('[aria-current="page"]')).toHaveCount(1);
@@ -84,7 +85,7 @@ test("My sites groups verified and followed sites; a followed site keeps its pag
   await expect(s.getByRole("link", { name: "Verify you run it" })).toBeVisible();
   await expect(s.getByRole("link", { name: "Who's waiting" })).toHaveAttribute("href", `/app/s/${followed.id}/waiting`);
   // A followed site keeps its public Actions & kit page (the alert page sends people there); shares stay owner-only.
-  await expect(s.getByRole("link", { name: "Actions & kit" })).toHaveAttribute("href", `/app/s/${followed.id}/actions`);
+  await expect(s.getByRole("link", { name: "Share & reuse" })).toHaveAttribute("href", `/app/s/${followed.id}/actions`);
   await expect(s.getByRole("link", { name: "Verify you run it" })).toBeVisible();
   // Nav is the same on every page.
   const onSite = await navNames(page);

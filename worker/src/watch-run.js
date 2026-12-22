@@ -68,6 +68,8 @@ async function checkWatch(db, w, item, now) {
   return 0;
 }
 
+// `max` bounds the sends (each is a subrequest). An alert with no browser to notify sends
+// nothing, so it doesn't count: three of them once held a real alert back 34 s (21 Dec 2026).
 async function sendQueued(db, env, now, max, fetchImpl) {
   if (max <= 0) return 0;
   const queued = (
@@ -77,12 +79,14 @@ async function sendQueued(db, env, now, max, fetchImpl) {
           "WHERE e.pushed_at IS NULL AND (e.next_push_at IS NULL OR e.next_push_at<=?) AND (e.push_claim IS NULL OR e.push_claim<?) " +
           "ORDER BY e.push_attempts, COALESCE(e.next_push_at, e.created_at) LIMIT ?",
       )
-      .bind(now, now, max)
+      .bind(now, now, limit(env, "PUSH_SCAN_PER_RUN", 100))
       .all()
   ).results;
   const claimUntil = new Date(Date.parse(now) + CLAIM_MS).toISOString();
   let pushed = 0;
+  let tried = 0;
   for (const q of queued) {
+    if (tried >= max) break;
     // Claim it first: another run that selected the same event finds it taken and skips it.
     const claim = await db.prepare("UPDATE watch_events SET push_claim=? WHERE id=? AND pushed_at IS NULL AND (push_claim IS NULL OR push_claim<?)").bind(claimUntil, q.e_id, now).run();
     if (claim.meta.changes !== 1) continue;
@@ -93,6 +97,7 @@ async function sendQueued(db, env, now, max, fetchImpl) {
       await done();
       continue;
     }
+    tried++;
     const r = await sendToWorkspace(db, env, q.workspace_id, q.pair_id ? await pairPayload(db, q, { id: q.e_id }) : pushPayload(q, { id: q.e_id, observed: q.observed, created_at: q.e_created }), now, fetchImpl ? { fetchImpl } : {});
     const left = r.sent ? 1 : (await subscriptionsFor(db, env, q.workspace_id)).length;
     if (r.sent) pushed++;

@@ -42,7 +42,7 @@ test("a read share embeds on another origin and shows the provider's live data",
   const embed = embedIn(page);
   await expect(embed.getByText("Live data from Fixture shop, read from its own site through W3GENT.")).toBeVisible({ timeout: 20_000 });
   await expect(embed.getByRole("definition").filter({ hasText: /^4$/ })).toBeVisible();
-  await expect(embed.getByText("stock", { exact: true })).toBeVisible();
+  await expect(embed.getByText("Stock", { exact: true })).toBeVisible();
   await expect(embed.getByText("via W3GENT")).toBeVisible();
   await expect(page.locator("#statuses")).toContainText("loaded");
   // The same share opened full-page works too.
@@ -115,14 +115,15 @@ test("a write opens the shop's own window with the host named; confirm shows the
 // Plan 5 Task 6: the same flows through the app.
 test("a developer reads a site's capabilities and publishes, previews and revokes a share in the app", async ({ page }) => {
   await importShop(page);
-  await page.goto("/app/capabilities");
+  await page.goto("/app/capabilities#developers");
   const section = page.getByTestId("capabilities-fixture_shop");
   await section.getByRole("button", { name: "Read capabilities" }).click();
   const consent = page.getByRole("dialog");
   if (await consent.isVisible().catch(() => false)) await consent.getByRole("button", { name: "Allow", exact: true }).click();
   const stock = section.getByTestId("capability-get_stock");
   await expect(stock).toContainText("Reusable: read, any site", { timeout: 20_000 });
-  await expect(stock).toContainText("not verified");
+  // Who proved they run a site shows only when it's true; nothing reads as the site failing.
+  await expect(stock).not.toContainText("not verified");
   await expect(section.getByTestId("capability-reserve_item")).toContainText("Reusable: write, on http://127.0.0.1:7803");
   await expect(section).toContainText("Reuse declaration: declared");
   await stock.getByRole("button", { name: "Create a share" }).click();
@@ -139,7 +140,7 @@ test("a developer reads a site's capabilities and publishes, previews and revoke
   const token = link.split("/embed/")[1];
   await page.goto(`${HOST}/?token=${token}`);
   await expect(embedIn(page).getByRole("definition").filter({ hasText: /^4$/ })).toBeVisible({ timeout: 20_000 });
-  await page.goto("/app/capabilities");
+  await page.goto("/app/capabilities#developers");
   await page.getByTestId("share-card").getByRole("button", { name: "Revoke…" }).click();
   await page.getByTestId("share-card").getByRole("button", { name: "Revoke", exact: true }).click();
   await expect(page.getByTestId("share-status")).toHaveText("Revoked");
@@ -155,7 +156,7 @@ test("a verified site owner pauses a share made by another workspace", async ({ 
   const code = (await (await post(op, `/api/sites/${site.id}/verify`)).json()).verification.code;
   await op.request.put(SHOP + "/.well-known/w3gent-verify.txt", { data: code + "\n" });
   expect((await (await post(op, `/api/sites/${site.id}/verify/check`)).json()).verification.status).toBe("verified");
-  await op.goto(`/app/s/${site.id}/actions`);
+  await op.goto(`/app/s/${site.id}/actions#developers`);
   // The panel lists every workspace's shares of this site; this test's share is one of them.
   const panel = op.getByTestId("site-shares").locator(`[data-share-id="${share.id}"]`);
   await expect(panel).toHaveCount(1);
@@ -184,13 +185,13 @@ test("the agent drafts a share and publishes it only after the runtime's confirm
   await page.goto("/app");
   await askAgent(page, "share-test: please share the stock read");
   const review = page.locator("dialog[open]");
-  await expect(review).toContainText("publish_share", { timeout: 30_000 });
+  await expect(review).toContainText("Publish a share link", { timeout: 30_000 });
   await review.getByRole("button", { name: "Cancel" }).click();
   await expect(page.locator('[data-ns-slot="chat"]')).toContainText("The share was not published.", { timeout: 30_000 });
   expect(await shares(page)).toEqual([]);
   await askAgent(page, "share-test: please share the stock read again");
-  await expect(review).toContainText("publish_share", { timeout: 30_000 });
-  await review.getByRole("button", { name: "Confirm actions" }).click();
+  await expect(review).toContainText("Publish a share link", { timeout: 30_000 });
+  await review.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.locator('[data-ns-slot="chat"]')).toContainText(/Published the share: http:\/\/localhost:4100\/embed\/[A-Za-z0-9_-]{43}/, { timeout: 30_000 });
   const made = await shares(page);
   expect(made.length).toBe(1);

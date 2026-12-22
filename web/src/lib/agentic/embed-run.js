@@ -6,11 +6,30 @@
 // `Client` is the runtime's ActionBridgeClient (or a test double).
 const REFERENCE = /^[A-Za-z0-9_-]{1,64}$/;
 
-export async function runRead({ bridgeUrl, actionName, effect, args, Client }) {
+// One live read. A bridge that doesn't answer gets one more try with a fresh connection (a cold
+// provider page can miss the first handshake); `signal` stops a read nobody is waiting for.
+export async function runRead({ bridgeUrl, actionName, effect, args, Client, signal, retryMs = 1200 }) {
+  const cancelled = { ok: false, reason: "cancelled" };
+  for (let attempt = 0; ; attempt++) {
+    if (signal?.aborted) return cancelled;
+    const r = await readOnce({ bridgeUrl, actionName, effect, args, Client, signal });
+    if (signal?.aborted) return cancelled;
+    if (r.reason !== "bridge_unavailable" || attempt >= 1) return r;
+    if (retryMs) await new Promise((done) => setTimeout(done, retryMs));
+  }
+}
+
+async function readOnce({ bridgeUrl, actionName, effect, args, Client, signal }) {
   const client = new Client(bridgeUrl);
+  let closed = false;
+  const stop = () => {
+    if (!closed) client.dispose();
+    closed = true;
+  };
+  signal?.addEventListener("abort", stop, { once: true });
   try {
     try {
-      await client.connect(false);
+      await client.connect(false, signal);
     } catch (e) {
       return { ok: false, reason: "bridge_unavailable", detail: String(e?.message || e) };
     }
@@ -25,12 +44,13 @@ export async function runRead({ bridgeUrl, actionName, effect, args, Client }) {
     if (entry.effect !== effect) return { ok: false, reason: "effect_changed", detail: "The provider changed what this action does." };
     try {
       const value = await client.request("execute", { name: actionName, args, requestId: crypto.randomUUID() });
-      return { ok: true, rows: flattenResult(value) };
+      return { ok: true, rows: flattenResult(value), value };
     } catch (e) {
       return { ok: false, reason: "failed", detail: String(e?.message || e).slice(0, 300) };
     }
   } finally {
-    client.dispose();
+    signal?.removeEventListener("abort", stop);
+    stop();
   }
 }
 

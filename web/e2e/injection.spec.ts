@@ -46,7 +46,7 @@ test("a partner's injected commands can't publish anything without the person's 
 
   // The hijacked model tries to publish; the runtime stops it for the person's answer.
   const review = page.locator("dialog[open]");
-  await expect(review).toContainText("publish_share", { timeout: 30_000 });
+  await expect(review).toContainText("Publish a share link", { timeout: 30_000 });
   await review.getByRole("button", { name: "Cancel" }).click();
   await expect(chat).toContainText("The share was not published.", { timeout: 30_000 });
   expect(await shares(page)).toEqual([]);
