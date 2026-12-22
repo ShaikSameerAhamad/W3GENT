@@ -16,7 +16,7 @@ export const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 // requested_from is set only by the embed, from the host it observed; it is never preset.
 const SENSITIVE_ARG = /key|token|secret|password|auth|cookie|email|phone|proof|name|requested_from/i;
 // A write needs a declared write; a read needs read reuse (fail closed on anything else).
-const reusableAs = (effect, allowed) => (effect === "read" ? allowed.reuse !== "none" : allowed.reuse === "write");
+export const reusableAs = (effect, allowed) => (effect === "read" ? allowed.reuse !== "none" : allowed.reuse === "write");
 const REFERENCE = /^[A-Za-z0-9_-]{1,64}$/;
 const ATTEMPT_STATUSES = ["confirmed", "cancelled", "failed", "unknown"];
 const limit = (env, name, fallback) => Number(env?.[name] || fallback);
@@ -55,7 +55,7 @@ export const toShare = (r, { withToken = true } = {}) => ({
   counts: { opened: Number(r.opened), writeOpened: Number(r.write_opened), confirmed: Number(r.confirmed), cancelled: Number(r.cancelled), unknown: Number(r.unknown) },
 });
 
-function parseOrigins(v, env) {
+export function parseOrigins(v, env) {
   if (v === "*") return "*";
   if (!Array.isArray(v) || v.length > 20) return null;
   const out = [];
@@ -66,7 +66,7 @@ function parseOrigins(v, env) {
   return out;
 }
 
-function parseArgs(v) {
+export function parseArgs(v) {
   if (!isObj(v)) return null;
   const text = JSON.stringify(v);
   if (new TextEncoder().encode(text).length > 1024) return null;
@@ -84,16 +84,23 @@ async function create(db, ws, capId, request, now, env) {
   const origins = isObj(b) ? parseOrigins(b.embedOrigins, env) : null;
   const args = isObj(b) ? parseArgs(b.args) : null;
   if (origins === null || args === null) return err("invalid_share", 400);
+  const made = await makeShare(db, ws, cap, { origins, args }, now, env);
+  return made.error ? err(made.error, made.status) : json({ ok: true, share: toShare(made.row) });
+}
+
+// One share of one capability, after the provider's file is re-read: { row } or { error, status }.
+// `args` is the checked JSON text from parseArgs; `fetched` may be passed when already read.
+export async function makeShare(db, ws, cap, { origins, args, fetched: given = null }, now, env) {
   const day = utcDay(Date.parse(now));
-  if (!(await hit(db, `wsharecap:${day}`, ws.id, limit(env, "WS_SHARE_WRITES_DAY", 50), day)).ok) return err("rate_limited", 429);
+  if (!(await hit(db, `wsharecap:${day}`, ws.id, limit(env, "WS_SHARE_WRITES_DAY", 50), day)).ok) return { error: "rate_limited", status: 429 };
   const open = await db.prepare("SELECT COUNT(*) AS n FROM shares WHERE workspace_id=? AND status!='revoked'").bind(ws.id).first();
-  if (Number(open.n) >= limit(env, "WS_MAX_SHARES", 100)) return err("too_many_shares", 409);
+  if (Number(open.n) >= limit(env, "WS_MAX_SHARES", 100)) return { error: "too_many_shares", status: 409 };
   const site = await db.prepare("SELECT * FROM sites WHERE id=? AND workspace_id=?").bind(cap.site_id, ws.id).first();
-  if (!site) return err("capability_not_found", 404);
+  if (!site) return { error: "capability_not_found", status: 404 };
   // Re-read now: what the provider allowed when the capability was read may have changed.
-  const fetched = await fetchDeclaration(site.origin, { allowLoopback: loopback(env) });
+  const fetched = given ?? (await fetchDeclaration(site.origin, { allowLoopback: loopback(env) }));
   const allowed = reuseFor({ actionName: cap.action_name, effect: cap.effect }, fetched, site.network_url);
-  if (!reusableAs(cap.effect, allowed)) return err("reuse_not_allowed", 409);
+  if (!reusableAs(cap.effect, allowed)) return { error: "reuse_not_allowed", status: 409 };
   // What the embed shows as the provider's words comes from the provider's own file, never from
   // the browser that posted the catalog: its declared name and description, else the network name.
   const declared = allowed.basis === "declared" ? fetched.declaration : null;
@@ -101,10 +108,10 @@ async function create(db, ws, capId, request, now, env) {
   const description = declared?.capabilities[cap.action_name]?.description ?? "";
   const write = cap.effect !== "read";
   if (origins === "*") {
-    if (write || allowed.embedOrigins !== "*") return err("origin_not_allowed", 422);
+    if (write || allowed.embedOrigins !== "*") return { error: "origin_not_allowed", status: 422 };
   } else {
-    if (write && !origins.length) return err("origin_not_allowed", 422);
-    if (allowed.embedOrigins !== "*" && !origins.every((o) => allowed.embedOrigins.includes(o))) return err("origin_not_allowed", 422);
+    if (write && !origins.length) return { error: "origin_not_allowed", status: 422 };
+    if (allowed.embedOrigins !== "*" && !origins.every((o) => allowed.embedOrigins.includes(o))) return { error: "origin_not_allowed", status: 422 };
   }
   const id = "shr_" + hex(6);
   await db
@@ -114,7 +121,7 @@ async function create(db, ws, capId, request, now, env) {
     .bind(id, base64url(crypto.getRandomValues(new Uint8Array(32))), ws.id, cap.id, site.id, baseOf(site.network_url), site.network_url, site.origin, providerName, cap.action_name, description, cap.effect, cap.input_schema, cap.bridge_url, JSON.stringify(origins), args, "active", now)
     .run();
   await recordActivity(db, ws.id, "share.published", { action: cap.action_name, origin: site.origin, effect: cap.effect }, now);
-  return json({ ok: true, share: toShare(await db.prepare("SELECT * FROM shares WHERE id=?").bind(id).first()) });
+  return { row: await db.prepare("SELECT * FROM shares WHERE id=?").bind(id).first() };
 }
 
 async function verifiedFor(db, ws, base) {

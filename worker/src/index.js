@@ -20,6 +20,7 @@ import { directoryRoute, nandaSearchRoute } from "./discovery.js";
 import { listingsRoute, indexRoute, recheckListings, expireHiddenListings } from "./listings.js";
 import { capabilitiesRoute } from "./capabilities.js";
 import { capabilitySharesRoute, embedViewRoute, embedEventRoute } from "./shares.js";
+import { widgetsRoute } from "./widgets.js";
 import { pushRoute, pushKeyRoute } from "./push.js";
 import { watchesRoute, publicWatchableRoute } from "./watches.js";
 import { dashboardRoute, publicDashboardRoute } from "./dashboards.js";
@@ -111,6 +112,7 @@ async function workspaceRoute(request, env, path, now) {
     (await sharesRoute(db, ws, request, path, now, env)) ??
     (await capabilitiesRoute(db, ws, request, path, now, env)) ??
     (await capabilitySharesRoute(db, ws, request, path, now, env)) ??
+    (await widgetsRoute(db, ws, request, path, now, env)) ??
     (await pushRoute(db, ws, request, path, now, env)) ??
     (await watchesRoute(db, ws, request, path, now, env)) ??
     (await packagesRoute(db, ws, request, path, now, env)) ??
@@ -158,7 +160,7 @@ export default {
       const report = request.method === "GET" && path.match(/^\/reports\/([^/]+)$/);
       if (report) return reportRoute(env.DB, report[1]);
       const now = new Date().toISOString();
-      if (path.startsWith("/workspace/") || path.startsWith("/events/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path === "/watch-pairs" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/") || path === "/receipts" || path.startsWith("/receipts/") || path === "/inbox" || path.startsWith("/inbox/") || path === "/stats/step") {
+      if (path.startsWith("/workspace/") || path.startsWith("/events/") || path === "/activity" || path.startsWith("/activity/") || path.startsWith("/sites") || path.startsWith("/connections") || path.startsWith("/tests/") || path === "/capabilities" || path.startsWith("/capabilities/") || path === "/shares" || path.startsWith("/shares/") || path === "/widgets" || path.startsWith("/widgets/") || path === "/action-attempts" || path.startsWith("/push/") || path === "/watches" || path === "/watch-pairs" || path.startsWith("/watches/") || path === "/packages" || path.startsWith("/packages/") || path === "/receipts" || path.startsWith("/receipts/") || path === "/inbox" || path.startsWith("/inbox/") || path === "/stats/step") {
         const res = await workspaceRoute(request, env, path, now);
         if (res) return res;
       }

@@ -7,6 +7,7 @@ import { verificationFor, removeTrust, forgetTrust } from "./trust.js";
 import { listingFor, unlistSite, forgetListings } from "./listings.js";
 import { removeCapabilities, forgetCapabilities } from "./capabilities.js";
 import { revokeSiteShares, forgetShares } from "./shares.js";
+import { forgetWidgets } from "./widgets.js";
 import { forgetPush } from "./push.js";
 import { removeSiteWatches, forgetWatches } from "./watches.js";
 import { checkSiteFiles } from "./site-check.js";
@@ -296,7 +297,7 @@ export async function siteCounts(db, ws) {
 }
 
 export async function forgetSites(db, ws) {
-  return [forgetDashboards(db, ws), forgetDemandKeys(db, ws), ...forgetKits(db, ws), forgetListings(db, ws), forgetCapabilities(db, ws), ...forgetShares(db, ws), forgetPush(db, ws), ...forgetWatches(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
+  return [forgetDashboards(db, ws), forgetDemandKeys(db, ws), ...forgetKits(db, ws), forgetListings(db, ws), forgetCapabilities(db, ws), ...forgetShares(db, ws), forgetWidgets(db, ws), forgetPush(db, ws), ...forgetWatches(db, ws), ...forgetTrust(db, ws), ...["connections", "tests", "sites"].map((table) => db.prepare(`DELETE FROM ${table} WHERE workspace_id=?`).bind(ws.id))];
 }
 
 // Returns a Response for a sites/connections route, or null when the path isn't one.
