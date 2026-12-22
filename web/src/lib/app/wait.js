@@ -5,7 +5,7 @@ export function waitExamples({ shop, repair } = {}) {
     {
       id: "part",
       provider: shop || "https://voltparts-agentic.vercel.app",
-      title: "Pixel 7a battery back in stock",
+      title: "Zorvane 7A battery back in stock",
       who: "VoltParts",
       about: "Alerts when the shop restocks it",
       field: "stock",
@@ -28,7 +28,7 @@ export function waitExamples({ shop, repair } = {}) {
     {
       id: "screen",
       provider: shop || "https://voltparts-agentic.vercel.app",
-      title: "Pixel 7a screen back in stock",
+      title: "Zorvane 7A screen back in stock",
       who: "VoltParts",
       about: "Alerts when the shop restocks it",
       field: "stock",
@@ -40,7 +40,7 @@ export function waitExamples({ shop, repair } = {}) {
   ];
 }
 
-const NAMES = { "BAT-PXL7A-01": "Pixel 7a battery", "SCR-PXL7A-01": "Pixel 7a screen" };
+const NAMES = { "BAT-PXL7A-01": "Zorvane 7A battery", "SCR-PXL7A-01": "Zorvane 7A screen" };
 export const itemName = (key) => NAMES[String(key)] ?? String(key);
 
 // The example a watch is, when it is exactly that wait; otherwise the watch speaks for itself.

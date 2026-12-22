@@ -42,7 +42,7 @@ test("a reservation tells W3GENT too", async () => {
 });
 
 test("a Mendwell booking tells W3GENT its slots feed changed", async () => {
-  const body = { contactName: "Test Person", contactEmail: "test@example.com", serviceId: "battery", device: "Google Pixel 7a", date: tomorrowIST(), time: "11:00", idempotencyKey: "appt-00000009" };
+  const body = { contactName: "Test Person", contactEmail: "test@example.com", serviceId: "battery", device: "Zorvane 7A", date: tomorrowIST(), time: "11:00", idempotencyKey: "appt-00000009" };
   const r = await send(mendEnv(MEND), "POST", "/api/appointments", body);
   assert.equal(r.json.ok, true, JSON.stringify(r.json));
   assert.deepEqual(r.pings.map((p) => p.body), ['{"feed":"https://mendwell-agentic.vercel.app/api/public/slots.json"}']);

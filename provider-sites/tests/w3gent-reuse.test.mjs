@@ -51,7 +51,7 @@ test("requested_from names the host only when it is a valid origin other than th
 
 const memStorage = () => ({ setItem() {}, getItem: () => null });
 const fetchFrom = (map) => async (url) => new Response(JSON.stringify(Object.entries(map).find(([k]) => String(url).startsWith(k))?.[1] ?? { ok: false }), { headers: { "content-type": "application/json" } });
-const quoteOk = { ok: true, sku: "BAT-PXL7A-01", name: "Pixel 7a replacement battery", quantity: 1, unitPrice: 1250, total: 1250, currency: "INR", expectedRevision: 3, available: 6 };
+const quoteOk = { ok: true, sku: "BAT-PXL7A-01", name: "Zorvane 7A replacement battery", quantity: 1, unitPrice: 1250, total: 1250, currency: "INR", expectedRevision: 3, available: 6 };
 
 async function introOf(start, args, callerOrigin, fetchMap) {
   let spec;
@@ -67,11 +67,11 @@ test("the window intro names the page when given", async () => {
   assert.equal(plain, "The assistant on mendwell-agentic.vercel.app asked VoltParts to reserve this part for you. Check it, then add your details here. The chat only receives the reservation reference.");
   const mend = await introOf(
     (a, c, o) => BookAppointment.start(a, c, o),
-    { serviceId: "battery", device: "Google Pixel 7a", date: "2026-12-01", time: "11:00", requested_from: "https://w3gent-embed-test.vercel.app" },
+    { serviceId: "battery", device: "Zorvane 7A", date: "2026-12-01", time: "11:00", requested_from: "https://w3gent-embed-test.vercel.app" },
     W3GENT,
     {
       "/api/slots": { ok: true, slots: [{ time: "11:00", available: true }] },
-      "/api/estimate": { ok: true, service: { name: "Battery replacement" }, device: { name: "Google Pixel 7a" }, estimatedLabor: 549 },
+      "/api/estimate": { ok: true, service: { name: "Battery replacement" }, device: { name: "Zorvane 7A" }, estimatedLabor: 549 },
     },
   );
   assert.match(mend, /^The assistant on w3gent\.vercel\.app asked Mendwell, for a page on w3gent-embed-test\.vercel\.app, to book this repair for you\./);

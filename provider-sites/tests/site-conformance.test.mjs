@@ -133,7 +133,7 @@ test("a composition cycle is stopped with a visible message and contacts no one"
 
 test("an over-budget request (a 25th agent call) is stopped with a visible message", async () => {
   const context = await siteContext("voltparts", async () => true);
-  const model = new ScriptedModel([{ tool: "compatibility_analyst", arguments: { request: "Pixel 7a battery?" } }, { text: "Done." }]);
+  const model = new ScriptedModel([{ tool: "compatibility_analyst", arguments: { request: "Zorvane 7A battery?" } }, { text: "Done." }]);
   const ctx = { ...context(model), composition: composition({ agentCalls: 23 }) }; // the front agent takes the 24th
   await runAgent(ctx, ctx.frontMan, "Which battery fits?", null, []);
   const toolMessages = model.calls[1].messages.filter((m) => m.role === "tool").map((m) => String(m.content));

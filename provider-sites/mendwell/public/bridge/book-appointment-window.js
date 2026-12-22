@@ -22,7 +22,7 @@ export const BookAppointment = {
         required: ["serviceId", "device", "date", "time"],
         properties: {
           serviceId: { type: "string", ...(serviceIds?.length ? { enum: serviceIds } : {}), description: "Service id from list_repair_services." },
-          device: { type: "string", maxLength: 60, description: "Exact device model, such as Google Pixel 7a." },
+          device: { type: "string", maxLength: 60, description: "Exact device model, such as Zorvane 7A." },
           date: { type: "string", maxLength: 10, description: "Date YYYY-MM-DD from get_open_slots." },
           time: { type: "string", enum: TIMES, description: "A free time from get_open_slots, IST." },
           requested_from: { type: "string", maxLength: 200, description: "Only for embeds: the page that asked, as reported by the calling site." },

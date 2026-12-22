@@ -21,11 +21,11 @@ function fakeFetch(responses) {
 test("VoltParts save sends {sku, stock, expectedRevision} from the row and re-renders the new revision", async () => {
   const f = fakeFetch([[200, { ok: true, sku: "SCR-PXL7A-01", stock: 3, revision: 5 }]]);
   const api = createApi(f.impl);
-  const out = await saveStockRow(api, { sku: "SCR-PXL7A-01", name: "Pixel 7a OLED screen", stock: 0, revision: 4 }, "3");
+  const out = await saveStockRow(api, { sku: "SCR-PXL7A-01", name: "Zorvane 7A OLED screen", stock: 0, revision: 4 }, "3");
   assert.equal(f.calls[0].url, "/api/admin/stock");
   assert.equal(f.calls[0].init.method, "POST");
   assert.deepEqual(f.calls[0].body, { sku: "SCR-PXL7A-01", stock: 3, expectedRevision: 4 });
-  assert.deepEqual(out.row, { sku: "SCR-PXL7A-01", name: "Pixel 7a OLED screen", stock: 3, revision: 5 });
+  assert.deepEqual(out.row, { sku: "SCR-PXL7A-01", name: "Zorvane 7A OLED screen", stock: 3, revision: 5 });
   const html = renderInventory({ parts: [out.row], events: [], reservations: [] }, { "SCR-PXL7A-01": out.message });
   assert.match(html, /data-sku="SCR-PXL7A-01"/);
   assert.match(html, /data-revision="5"/);
@@ -35,7 +35,7 @@ test("VoltParts save sends {sku, stock, expectedRevision} from the row and re-re
 test("a 409 shows the reason and keeps the typed value", async () => {
   const reason = "Stock changed since you loaded this page. Reload and try again.";
   const f = fakeFetch([[409, { ok: false, reason }]]);
-  const out = await saveStockRow(createApi(f.impl), { sku: "BAT-S22-01", name: "Galaxy S22 battery", stock: 11, revision: 2 }, "5");
+  const out = await saveStockRow(createApi(f.impl), { sku: "BAT-S22-01", name: "Tavrio S22 battery", stock: 11, revision: 2 }, "5");
   assert.equal(out.message, reason);
   assert.equal(out.typed, "5");
   assert.equal(out.row.revision, 2);

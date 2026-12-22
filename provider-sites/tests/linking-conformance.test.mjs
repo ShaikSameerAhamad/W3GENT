@@ -71,15 +71,15 @@ class LinkingTest {
       caller: "voltparts",
       partner: "mendwell",
       partnerUrl: "https://mendwell-agentic.vercel.app/repair_service",
-      message: "Can Mendwell replace my Google Pixel 7a battery tomorrow, and what does the labor cost?",
-      request: "What does a battery replacement for a Google Pixel 7a cost, and are there slots tomorrow?",
+      message: "Can Mendwell replace my Zorvane 7A battery tomorrow, and what does the labor cost?",
+      request: "What does a battery replacement for a Zorvane 7A cost, and are there slots tomorrow?",
     },
     "mend-to-volt": {
       caller: "mendwell",
       partner: "voltparts",
       partnerUrl: "https://voltparts-agentic.vercel.app/parts_supply",
-      message: "Can you ask VoltParts whether the Pixel 7a battery is in stock?",
-      request: "Is the Google Pixel 7a replacement battery in stock, and what does it cost?",
+      message: "Can you ask VoltParts whether the Zorvane 7A battery is in stock?",
+      request: "Is the Zorvane 7A replacement battery in stock, and what does it cost?",
     },
   };
 

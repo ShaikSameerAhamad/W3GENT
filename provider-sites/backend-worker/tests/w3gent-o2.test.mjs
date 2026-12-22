@@ -52,7 +52,7 @@ test("a wrong token and an unknown reference answer ok false without saying whic
 
 test("the appointment site answers kind appointment", async () => {
   const env = mendEnv();
-  const b = await callWorker(worker, env, "POST", "/api/appointments", { body: { ...contact, serviceId: "battery", device: "Google Pixel 7a", date: tomorrowIST(), time: "11:00", idempotencyKey: "key-0000000002" } });
+  const b = await callWorker(worker, env, "POST", "/api/appointments", { body: { ...contact, serviceId: "battery", device: "Zorvane 7A", date: tomorrowIST(), time: "11:00", idempotencyKey: "key-0000000002" } });
   assert.equal(b.json.ok, true, b.text);
   assert.equal(b.json.check, await receiptCheckToken(b.json.proof));
   const ok = await check(env, b.json.reference, b.json.check);

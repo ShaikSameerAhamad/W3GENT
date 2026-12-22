@@ -1,5 +1,5 @@
 (()=>{"use strict";
-const DEVICE=[{id:"PXL7A",name:"Google Pixel 7a",p:/\b(?:google )?pixel\s*7a\b/i},{id:"SGS22",name:"Samsung Galaxy S22",p:/\b(?:samsung )?galaxy\s*s22\b/i},{id:"IP13",name:"Apple iPhone 13",p:/\b(?:apple )?iphone\s*13\b/i},{id:"OP11",name:"OnePlus 11",p:/\bone\s*plus\s*11\b|\boneplus\s*11\b/i}];
+const DEVICE=[{id:"PXL7A",name:"Zorvane 7A",p:/\b(?:zorvane|(?:google )?pixel)\s*7a\b/i},{id:"SGS22",name:"Tavrio S22",p:/\b(?:tavrio|(?:samsung )?galaxy)\s*s22\b/i},{id:"IP13",name:"Quellix 13",p:/\b(?:quellix|(?:apple )?iphone)\s*13\b/i},{id:"OP11",name:"Pexalo 11",p:/\b(?:pexalo|one\s*plus)\s*11\b/i}];
 const SERVICE=[{id:"screen",name:"Display replacement",p:/\b(?:screen|display)\s*(?:replacement|repair)\b/i},{id:"battery",name:"Battery replacement",p:/\bbattery\s*(?:replacement|repair)\b/i},{id:"charging",name:"Charging port repair",p:/\bcharging\s*(?:port\s*)?(?:replacement|repair)\b/i},{id:"diagnostic",name:"Device health check",p:/\b(?:device\s*)?(?:health\s*)?check\b|\bdiagnostic\b/i}];
 const state={device:"",service:"",date:"",time:"",want:false,last:""};
 const lookup=(list,x)=>list.find(a=>a.id.toLowerCase()===String(x||"").trim().toLowerCase()||a.name.toLowerCase()===String(x||"").trim().toLowerCase());
@@ -14,9 +14,9 @@ function learn(text,interaction){const s=String(text||""),v=interaction?.values|
  const time=String(v.time||"")||(s.match(/\b(?:09:30|11:00|14:00|16:30)\b/)||[])[0]||"";
  if(["09:30","11:00","14:00","16:30"].includes(time))state.time=time;
 }
-function ambiguous(text){let q=String(text||"").trim().toLowerCase();if(!["samsung","oneplus","one plus","google","pixel","apple","iphone","android"].includes(q))return null;
+function ambiguous(text){let q=String(text||"").trim().toLowerCase();const BRANDS={zorvane:"zorvane",google:"zorvane",pixel:"zorvane",tavrio:"tavrio",samsung:"tavrio",quellix:"quellix",apple:"quellix",iphone:"quellix",pexalo:"pexalo",oneplus:"pexalo","one plus":"pexalo",android:""};if(!Object.hasOwn(BRANDS,q))return null;
  const ds=window.W3VerifiedData?.devices||DEVICE;
- const brand=q==="android"?"":q==="google"||q==="pixel"?"pixel":q==="apple"||q==="iphone"?"iphone":q.replace(/\s/g,"");
+ const brand=BRANDS[q];
  const candidates=ds.filter(x=>!brand||x.name.toLowerCase().replace(/\s/g,"").includes(brand)).map(x=>({title:x.name,value:x.name,subtitle:"Only select this if it is your exact device"}));
  candidates.push({title:"My model is not listed",value:"not-supported",subtitle:"Don't substitute a different device"});
  return{version:1,components:[{kind:"choice",id:"device-check",title:"Which exact device?",description:"Brand alone isn't enough for verified compatibility.",options:candidates}]};

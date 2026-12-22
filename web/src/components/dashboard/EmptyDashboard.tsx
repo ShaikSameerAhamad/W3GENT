@@ -23,7 +23,7 @@ export function exampleLine(x: ExampleSite): string {
 export default function EmptyDashboard({ example }: { example: ExampleSite | null | undefined }) {
   const starts = [
     { href: `/app/waits/new?pick=${PART.id}`, icon: <IconClock size={18} />, title: `Wait for a part`, sub: `${PART.title.replace(/ back in stock$/, "")} at ${PART.who}. W3GENT checks it every minute, even with this tab closed, and alerts you when it's in stock. To see an alert now, set it sold out and restock it as ${PART.who}'s shop owner (demo).`, time: "1 minute", primary: true },
-    { href: "/app/tour", icon: <IconSpark size={18} />, title: "Take the guided tour", sub: "Fix a Pixel 7a screen across two real shops: ask both, wait for the part, book the repair.", time: "5 minutes" },
+    { href: "/app/tour", icon: <IconSpark size={18} />, title: "Take the guided tour", sub: "Fix a Zorvane 7A screen across two real shops: ask both, wait for the part, book the repair.", time: "5 minutes" },
     { href: "/app/add-site", icon: <IconPlus size={18} />, title: "Add a site you run", sub: "See who waits for your items, which sites call your actions and whether your files still pass.", time: "3 minutes" },
   ];
   return (
