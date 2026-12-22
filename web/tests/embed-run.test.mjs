@@ -31,7 +31,7 @@ const stock = { name: "get_stock", effect: "read", description: "", inputSchema:
 test("a read checks the live catalog first", async () => {
   const { Client, log } = fakeClient({ catalog: [stock], execute: async () => ({ sku: "A", stock: 4 }) });
   const r = await runRead({ bridgeUrl: BRIDGE, actionName: "get_stock", effect: "read", args: { sku: "A" }, Client });
-  assert.deepEqual(r, { ok: true, rows: [{ label: "sku", value: "A" }, { label: "stock", value: "4" }] });
+  assert.deepEqual(r, { ok: true, rows: [{ label: "sku", value: "A" }, { label: "stock", value: "4" }], value: { sku: "A", stock: 4 } });
   const requests = log.filter((l) => l.request).map((l) => l.request);
   assert.deepEqual(requests, ["catalog", "execute"]);
   const exec = log.find((l) => l.request === "execute").payload;

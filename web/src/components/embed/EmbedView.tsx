@@ -2,7 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EmbedView as View } from "@/server/embed-headers.js";
 import { formFields, collectArgs, type FormField } from "@/lib/agentic/schema-form.js";
-import { runRead, runWrite, viewerFields, eventBody, type BridgeClientClass, type ResultRow, type WriteResult } from "@/lib/agentic/embed-run.js";
+import { runRead, runWrite, viewerFields, eventBody, type BridgeClientClass, type WriteResult } from "@/lib/agentic/embed-run.js";
+import { presentResult, type Presented } from "@/lib/agentic/present-result.js";
+import ResultView from "./ResultView";
 import { acceptHello, guessHost, post } from "@/lib/agentic/embed-envelope.js";
 
 // Exact copy (plan Global Constraints).
@@ -36,7 +38,7 @@ export default function EmbedView({ view, token }: { view: View; token: string }
   const env = useRef<Envelope>({ host: null, nonce: null });
   const root = useRef<HTMLDivElement>(null);
   const [Client, setClient] = useState<BridgeClientClass | null>(null);
-  const [rows, setRows] = useState<ResultRow[] | null>(null);
+  const [rows, setRows] = useState<Presented | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<WriteResult | null>(null);
@@ -120,7 +122,7 @@ export default function EmbedView({ view, token }: { view: View; token: string }
     const r = await runRead({ bridgeUrl: view.capability!.bridgeUrl, actionName: view.capability!.actionName, effect: view.capability!.effect, args: got.args, Client });
     setBusy(false);
     if (r.ok) {
-      setRows(r.rows);
+      setRows(presentResult(r.value));
       // One run of the provider's read through W3GENT: a call the site's owner sees (design 7.15).
       void event("read_ran");
     }
@@ -250,14 +252,7 @@ export default function EmbedView({ view, token }: { view: View; token: string }
 
           {!isWrite && rows ? (
             <section aria-label="Result" className="space-y-2">
-              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                {rows.map((r) => (
-                  <div key={r.label} className="contents">
-                    <dt className="font-mono text-xs text-muted">{r.label}</dt>
-                    <dd className="break-words">{r.value}</dd>
-                  </div>
-                ))}
-              </dl>
+              <ResultView shown={rows} />
               <p className="text-xs text-muted">Live data from {providerName}, read from its own site through W3GENT.</p>
             </section>
           ) : null}

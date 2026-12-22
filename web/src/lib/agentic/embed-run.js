@@ -25,7 +25,7 @@ export async function runRead({ bridgeUrl, actionName, effect, args, Client }) {
     if (entry.effect !== effect) return { ok: false, reason: "effect_changed", detail: "The provider changed what this action does." };
     try {
       const value = await client.request("execute", { name: actionName, args, requestId: crypto.randomUUID() });
-      return { ok: true, rows: flattenResult(value) };
+      return { ok: true, rows: flattenResult(value), value };
     } catch (e) {
       return { ok: false, reason: "failed", detail: String(e?.message || e).slice(0, 300) };
     }
