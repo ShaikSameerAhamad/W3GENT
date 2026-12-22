@@ -70,7 +70,7 @@ function SidePicker({ label, caps, side, ask, onChange }: { label: string; caps:
           ) : (
             <input aria-label={`${label}: item`} placeholder="Item" className={box} value={side.itemValue} onChange={(e) => onChange({ ...side, itemValue: e.target.value })} />
           )}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <select aria-label={`${label}: number`} className={box} value={side.field} onChange={(e) => onChange({ ...side, field: e.target.value })}>
               {numeric.map((f) => (
                 <option key={f.name} value={f.name}>
@@ -78,14 +78,14 @@ function SidePicker({ label, caps, side, ask, onChange }: { label: string; caps:
                 </option>
               ))}
             </select>
-            <select aria-label={`${label}: comparison`} className={box + " !w-28"} value={side.op} onChange={(e) => onChange({ ...side, op: e.target.value })}>
+            <select aria-label={`${label}: comparison`} className={box + " !w-auto min-w-0 flex-1"} value={side.op} onChange={(e) => onChange({ ...side, op: e.target.value })}>
               {Object.entries(OP_WORDS).map(([op, s]) => (
                 <option key={op} value={op}>
                   {s}
                 </option>
               ))}
             </select>
-            <input aria-label={`${label}: value`} inputMode="decimal" className={box + " !w-16"} value={side.value} onChange={(e) => onChange({ ...side, value: e.target.value })} />
+            <input aria-label={`${label}: value`} inputMode="decimal" className={box + " !w-20"} value={side.value} onChange={(e) => onChange({ ...side, value: e.target.value })} />
           </div>
           {item ? (
             <p className="text-xs text-muted">
