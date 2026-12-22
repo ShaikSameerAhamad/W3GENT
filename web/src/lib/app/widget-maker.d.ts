@@ -15,6 +15,7 @@ export type WidgetOption = {
 export type Alert = { field: string; op: string; value: number };
 export type PartState = { values: Record<string, string>; book: boolean; alertOn: boolean; alert: Alert | null };
 export function makerFields(schema: unknown): MakerField[];
+export function readSchemaOf(option: WidgetOption): unknown;
 export function defaultValues(fields: MakerField[]): Record<string, string>;
 export function defaultAlert(alert: WidgetOption["alert"]): Alert | null;
 export function partBody(option: WidgetOption, state: PartState): { capabilityId: string; args: Record<string, unknown>; book: boolean; alert: Alert | null };

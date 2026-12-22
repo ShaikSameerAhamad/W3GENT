@@ -7,7 +7,7 @@ import { reasonSentence } from "@/lib/agentic/reasons.js";
 import { labelOf } from "@/lib/agentic/present-result.js";
 import { alertWords } from "@/lib/agentic/widget-view.js";
 import type { BridgeClientClass } from "@/lib/agentic/embed-run.js";
-import { makerFields, defaultValues, defaultAlert, partBody, previewPart, type PartState, type WidgetOption } from "@/lib/app/widget-maker.js";
+import { makerFields, readSchemaOf, defaultValues, defaultAlert, partBody, previewPart, type PartState, type WidgetOption } from "@/lib/app/widget-maker.js";
 import { WidgetLinks } from "@/components/app/WidgetCard";
 import { remembered } from "@/components/app/useConsent";
 
@@ -27,7 +27,7 @@ const hostOf = (o: string) => {
 const input = "w-full rounded-md border border-divider bg-charcoal px-3 py-1.5 text-sm";
 
 type Part = { siteId: string; options: WidgetOption[] | null; error: string | null; chosen: string | null; state: PartState; needsRead?: boolean };
-const freshState = (o: WidgetOption): PartState => ({ values: defaultValues(makerFields(o.inputSchema)), book: Boolean(o.book), alertOn: false, alert: defaultAlert(o.alert) });
+const freshState = (o: WidgetOption): PartState => ({ values: defaultValues(makerFields(readSchemaOf(o))), book: Boolean(o.book), alertOn: false, alert: defaultAlert(o.alert) });
 
 // "Share live info": pick what to show in plain words, set it with lists, choose what visitors may
 // do, see the real widget live, publish, copy. The site's own file decides what's on offer.
@@ -215,7 +215,7 @@ const WIDGET_REASONS: Record<string, string> = {
 };
 
 function PartEditor({ part, index, option, onChoose, setState, onRemove, onRead }: { part: Part; index: number; option: WidgetOption | null; onChoose: (id: string) => void; setState: (c: Partial<PartState>) => void; onRemove?: () => void; onRead: () => void }) {
-  const fields = option ? makerFields(option.inputSchema) : [];
+  const fields = option ? makerFields(readSchemaOf(option)) : [];
   const v = part.state.values;
   const setValue = (name: string, value: string) => setState({ values: { ...v, [name]: value } });
   const itemKey = option?.alert?.itemKey;

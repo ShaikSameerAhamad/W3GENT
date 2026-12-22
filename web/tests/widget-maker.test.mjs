@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { makerFields, defaultValues, defaultAlert, previewPart, partBody } from "../src/lib/app/widget-maker.js";
+import { makerFields, readSchemaOf, defaultValues, defaultAlert, previewPart, partBody } from "../src/lib/app/widget-maker.js";
 
 const SLOTS = {
   capabilityId: "cap_000000000001", actionName: "get_open_slots", name: "Open repair slots", description: "Free slots.", bridgeUrl: "https://m.example/bridge/action-bridge.html",
@@ -48,4 +48,18 @@ test("the preview part looks like the server's view", () => {
   assert.deepEqual(p.read.args, { serviceId: "battery", date: "tomorrow" });
   assert.equal(p.book.capability.actionName, "book_appointment");
   assert.deepEqual(p.alert, { provider: "https://m.example", actionName: "get_open_slots", itemKey: "serviceId", item: "battery", field: "days_to_next_slot", op: "lte", value: 1, followup: "book_appointment" });
+});
+
+// Live check, 22 Dec: Mendwell's slots read takes a bare string serviceId; only its booking lists the ids.
+test("a read field with no list borrows the follow-up write's list for the same name", () => {
+  const live = { ...SLOTS, inputSchema: { type: "object", properties: { serviceId: { type: "string", description: "Service" }, date: { type: "string", description: "YYYY-MM-DD" } }, required: ["serviceId", "date"] },
+    book: { ...SLOTS.book, inputSchema: { properties: { serviceId: { type: "string", enum: ["screen", "battery"] }, date: { type: "string", maxLength: 10 }, time: { type: "string", enum: ["09:30"] } } } } };
+  const f = makerFields(readSchemaOf(live));
+  assert.deepEqual(f.map((x) => [x.name, x.kind]), [["serviceId", "enum"], ["date", "day"]]);
+  assert.deepEqual(f[0].options, ["screen", "battery"]);
+  // Only same-named fields are borrowed; the write's own extra fields never join the read.
+  assert.equal(f.some((x) => x.name === "time"), false);
+  assert.deepEqual(partBody(live, { values: { serviceId: "battery", date: "tomorrow" }, book: true, alertOn: false, alert: null }).args, { serviceId: "battery", date: "tomorrow" });
+  // A read with its own list keeps it.
+  assert.deepEqual(makerFields(readSchemaOf(SLOTS))[0].options, ["screen", "battery"]);
 });

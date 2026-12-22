@@ -15,6 +15,22 @@ export function makerFields(schema) {
     .map((f) => ({ ...f, kind: f.kind === "text" && isDateField(f.name, props[f.name]) ? "day" : f.kind, label: labelOf(f.name) }));
 }
 
+// The read's own inputs, where a bare text field takes the list its follow-up write gives the same
+// name (Mendwell's slots read takes any serviceId; its booking lists them).
+export function readSchemaOf(option) {
+  const schema = option?.inputSchema ?? {};
+  const own = schema.properties ?? {};
+  const theirs = option?.book?.inputSchema?.properties ?? {};
+  const properties = Object.fromEntries(
+    Object.entries(own).map(([name, p]) => {
+      const list = theirs[name]?.enum;
+      const bare = p && typeof p === "object" && p.type === "string" && !Array.isArray(p.enum);
+      return [name, bare && Array.isArray(list) && list.length && list.every((v) => typeof v === "string") ? { ...p, enum: list } : p];
+    }),
+  );
+  return { ...schema, properties };
+}
+
 export function defaultValues(fields) {
   return Object.fromEntries(fields.map((f) => [f.name, f.kind === "enum" ? f.options?.[0] ?? "" : f.kind === "day" ? "tomorrow" : f.kind === "integer" && typeof f.min === "number" ? String(f.min) : ""]));
 }
@@ -31,7 +47,7 @@ export function defaultAlert(alert) {
 }
 
 function argsOf(option, values) {
-  const fields = makerFields(option.inputSchema).map((f) => (f.kind === "day" ? { ...f, kind: "text" } : f));
+  const fields = makerFields(readSchemaOf(option)).map((f) => (f.kind === "day" ? { ...f, kind: "text" } : f));
   const got = collectArgs(fields.map((f) => ({ ...f, required: false })), values);
   return got.ok ? got.args : Object.fromEntries(Object.entries(values).filter(([, v]) => v !== ""));
 }
