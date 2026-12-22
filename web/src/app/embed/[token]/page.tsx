@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import EmbedView from "@/components/embed/EmbedView";
+import WidgetView from "@/components/embed/WidgetView";
 import { EMBED_HEADER, decodeView, type EmbedView as View } from "@/server/embed-headers.js";
 
 export const metadata: Metadata = { title: "Capability on W3GENT", robots: { index: false, follow: false } };
@@ -14,7 +15,7 @@ export default async function EmbedPage({ params }: { params: Promise<{ token: s
   const view: View = decodeView((await headers()).get(EMBED_HEADER)) ?? { status: "unavailable" };
   return (
     <main className="min-h-screen bg-charcoal">
-      <EmbedView view={view} token={token} />
+      {view.kind === "widget" ? <WidgetView view={view} token={token} /> : <EmbedView view={view} token={token} />}
     </main>
   );
 }

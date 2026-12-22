@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { EmbedView as View } from "@/server/embed-headers.js";
 import { formFields, collectArgs, type FormField } from "@/lib/agentic/schema-form.js";
-import { runRead, runWrite, viewerFields, eventBody, type BridgeClientClass, type WriteResult } from "@/lib/agentic/embed-run.js";
+import { runRead, runWrite, viewerFields, eventBody, type WriteResult } from "@/lib/agentic/embed-run.js";
 import { presentResult, type Presented } from "@/lib/agentic/present-result.js";
 import ResultView from "./ResultView";
-import { acceptHello, guessHost, post } from "@/lib/agentic/embed-envelope.js";
+import { useBridgeClient, useEnvelope } from "./embed-hooks";
+import { labelOf } from "@/lib/agentic/present-result.js";
+import { resolveDays } from "@/lib/agentic/widget-args.js";
 
 // Exact copy (plan Global Constraints).
 const MESSAGES: Record<string, string> = {
@@ -29,17 +31,12 @@ const hostOf = (origin: string) => {
 };
 const effectWord = (e: string) => (e === "read" ? "Reads data" : e === "irreversible" ? "Makes a change you can't undo (confirmed at the provider)" : "Makes a change (confirmed at the provider)");
 
-type Envelope = { host: string | null; nonce: string | null };
-
 export default function EmbedView({ view, token }: { view: View; token: string }) {
   const active = view.status === "active" && view.capability && view.provider;
-  const framed = typeof window !== "undefined" && window.top !== window;
-  const allowed = view.frameAncestors ?? [];
-  const env = useRef<Envelope>({ host: null, nonce: null });
-  const root = useRef<HTMLDivElement>(null);
-  const [Client, setClient] = useState<BridgeClientClass | null>(null);
+  const { framed, env, root, status } = useEnvelope(view.frameAncestors ?? [], active ? "loaded" : view.status);
   const [rows, setRows] = useState<Presented | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const Client = useBridgeClient(Boolean(active), setProblem);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<WriteResult | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -53,65 +50,6 @@ export default function EmbedView({ view, token }: { view: View; token: string }
   const providerName = view.provider?.name ?? "the provider";
   const providerHost = view.provider ? hostOf(view.provider.origin) : "";
 
-  const status = (s: string) => {
-    const e = env.current;
-    if (framed && e.host && e.nonce) post(window.parent, e.host, "status", e.nonce, { status: s });
-  };
-
-  // The host page's snippet says hello; until then the embed announces it is ready (no data).
-  useEffect(() => {
-    if (!framed) return;
-    const allowLoopback = /^(127\.0\.0\.1|localhost)$/.test(window.location.hostname);
-    env.current.host = guessHost(window.location as unknown as { ancestorOrigins?: ArrayLike<string> }, allowed, { allowLoopback });
-    const onMessage = (event: MessageEvent) => {
-      const host = acceptHello(event, { parent: window.parent, allowed, allowLoopback });
-      if (!host) return;
-      env.current = { host, nonce: event.data.nonce };
-      post(window.parent, host, "status", event.data.nonce, { status: active ? "loaded" : view.status });
-      if (root.current) post(window.parent, host, "resize", event.data.nonce, { height: root.current.scrollHeight });
-    };
-    window.addEventListener("message", onMessage);
-    let tries = 0;
-    const timer = setInterval(() => {
-      if (env.current.nonce || ++tries > 40) return clearInterval(timer);
-      post(window.parent, "*", "ready", "");
-    }, 250);
-    post(window.parent, "*", "ready", "");
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("message", onMessage);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Height follows the content.
-  useEffect(() => {
-    if (!framed || !root.current || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => {
-      const e = env.current;
-      if (e.host && e.nonce && root.current) post(window.parent, e.host, "resize", e.nonce, { height: root.current.scrollHeight + 2 });
-    });
-    ro.observe(root.current);
-    return () => ro.disconnect();
-  }, [framed]);
-
-  // The runtime's bridge client, loaded up front so a write's window opens inside the click.
-  useEffect(() => {
-    if (!active) return;
-    void (async () => {
-      try {
-        const mod = await import(/* webpackIgnore: true */ "/runtime/action-transport.js" as string);
-        mod.setActionWindowPrompt(({ url }: { url: string }) => {
-          const popup = window.open(url, "_blank", "popup,width=700,height=650");
-          return popup ? Promise.resolve(popup) : Promise.reject(new Error("Allow pop-ups for this page, then try again."));
-        });
-        setClient(() => mod.ActionBridgeClient as BridgeClientClass);
-      } catch {
-        setProblem("This embed couldn't load its runtime.");
-      }
-    })();
-  }, [active]);
-
   const read = async () => {
     if (!Client || !active) return;
     const got = collectArgs(fields, values);
@@ -119,7 +57,7 @@ export default function EmbedView({ view, token }: { view: View; token: string }
     setErrors({});
     setBusy(true);
     setProblem(null);
-    const r = await runRead({ bridgeUrl: view.capability!.bridgeUrl, actionName: view.capability!.actionName, effect: view.capability!.effect, args: got.args, Client });
+    const r = await runRead({ bridgeUrl: view.capability!.bridgeUrl, actionName: view.capability!.actionName, effect: view.capability!.effect, args: resolveDays(got.args, view.capability!.inputSchema), Client });
     setBusy(false);
     if (r.ok) {
       setRows(presentResult(r.value));
@@ -173,13 +111,13 @@ export default function EmbedView({ view, token }: { view: View; token: string }
         <p className="font-mono text-xs text-muted">
           {view.provider ? (
             <>
-              {providerName} · <span className="break-all">{view.provider.origin}</span> · via W3GENT
+              {providerName} · {providerHost} · via W3GENT
             </>
           ) : (
             "W3GENT"
           )}
         </p>
-        {active ? <h1 className="text-lg font-semibold">{view.capability!.description || view.capability!.actionName}</h1> : null}
+        {active ? <h1 className="text-lg font-semibold">{view.capability!.description || labelOf(view.capability!.actionName)}</h1> : null}
       </header>
 
       {!active ? (
@@ -190,9 +128,7 @@ export default function EmbedView({ view, token }: { view: View; token: string }
         <p role="alert" className="text-sm">This capability needs inputs W3GENT can&apos;t show yet.</p>
       ) : (
         <>
-          <p className="text-xs text-muted">
-            <span className="font-mono">{view.capability!.actionName}</span> · {effectWord(view.capability!.effect)}
-          </p>
+          <p className="text-xs text-muted">{effectWord(view.capability!.effect)}</p>
           <form
             className="space-y-3"
             onSubmit={(e) => {
@@ -204,7 +140,7 @@ export default function EmbedView({ view, token }: { view: View; token: string }
             {fields.map((f) => (
               <label key={f.name} className="block space-y-1 text-sm">
                 <span>
-                  {f.name}
+                  {labelOf(f.name)}
                   {f.required ? " *" : ""}
                   {f.description ? <span className="block text-xs text-muted">{f.description}</span> : null}
                 </span>

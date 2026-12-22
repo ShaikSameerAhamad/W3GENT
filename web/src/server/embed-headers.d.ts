@@ -5,6 +5,11 @@ export type EmbedView = {
   args?: Record<string, string | number | boolean | null>;
   frameAncestors?: string[] | "*";
   reuseBasis?: string | null;
+  // A live widget (a bundle of shares under one token).
+  kind?: "widget";
+  title?: string;
+  providers?: string[];
+  parts?: import("@/lib/agentic/widget-view.js").WidgetPart[];
 };
 export const EMBED_HEADER: string;
 export function embedCsp(nonce: string, view: EmbedView | null, opts?: { localHost?: boolean; selfOrigin?: string }): string;
