@@ -92,6 +92,7 @@ export default function WidgetView({ view, token, preview = false, client = null
 
 function PartCard({ part, index, ctx }: { part: WidgetPart; index: number; ctx: Ctx }) {
   const [read, setRead] = useState<ReadResult | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [writing, setWriting] = useState(false);
   const [wrote, setWrote] = useState<WriteResult | null>(null);
   const [alerting, setAlerting] = useState(false);
@@ -126,6 +127,8 @@ function PartCard({ part, index, ctx }: { part: WidgetPart; index: number; ctx: 
     void (async () => {
       const r = await runRead({ bridgeUrl: part.read!.capability.bridgeUrl, actionName: part.read!.capability.actionName, effect: "read", args: readArgs, Client: ctx.Client!, signal: stop.signal });
       if (stop.signal.aborted) return;
+      // The reason stays in the console for whoever is looking into it; the card says it plainly.
+      if (!r.ok) console.warn(`W3GENT widget: ${part.provider.name} read ${r.reason}`, r.detail ?? "");
       setRead(r);
       if (r.ok) {
         ctx.onFacts(index, { price: priceOf(r.value), when: whenOf(r.value) });
@@ -134,7 +137,7 @@ function PartCard({ part, index, ctx }: { part: WidgetPart; index: number; ctx: 
     })();
     return () => stop.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx.Client, active]);
+  }, [ctx.Client, active, attempt]);
 
   // In the visitor's click: the site's window opens before anything awaits.
   const book = (row: PresentedRow | null) => {
@@ -201,7 +204,17 @@ function PartCard({ part, index, ctx }: { part: WidgetPart; index: number; ctx: 
       ) : !read ? (
         <p className="text-sm text-muted">Checking {part.provider.name}…</p>
       ) : !read.ok ? (
-        <p className="text-sm">{READ_PROBLEMS[read.reason] ?? `${part.provider.name} didn't answer just now.`}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm">{READ_PROBLEMS[read.reason] ?? `${part.provider.name} didn't answer just now.`}</p>
+          {read.reason === "bridge_unavailable" || read.reason === "failed" ? (
+            <button type="button" className="rounded-md border border-line px-3 py-1.5 text-sm" onClick={() => {
+              setRead(null);
+              setAttempt((n) => n + 1);
+            }}>
+              Try again
+            </button>
+          ) : null}
+        </div>
       ) : (
         <>
           {mode === "here" && need.length ? (

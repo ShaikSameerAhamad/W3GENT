@@ -78,6 +78,14 @@ test("a maker publishes a live widget in plain words, and visitors see, reserve 
   await win.getByRole("button", { name: "Cancel" }).click();
   await expect(embed.getByText(/No watch was started|cancelled/i)).toBeVisible({ timeout: 20_000 });
 
+  // A site that can't be reached (owner's test 9: Mendwell on a slow first load) offers Try again.
+  await page.route("http://127.0.0.1:7802/bridge/**", (route) => route.abort());
+  await page.goto(link);
+  await expect(view.getByText("This site couldn't be reached from this page.")).toBeVisible({ timeout: 60_000 });
+  await page.unroute("http://127.0.0.1:7802/bridge/**");
+  await view.getByRole("button", { name: "Try again" }).click();
+  await expect(view.getByRole("definition").filter({ hasText: /^4$/ })).toBeVisible({ timeout: 20_000 });
+
   // Turned off: the link says so.
   await page.goto(`/app/s/${site.id}/actions`);
   const card = page.getByTestId("widget-card");
