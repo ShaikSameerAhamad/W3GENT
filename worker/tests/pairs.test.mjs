@@ -69,7 +69,7 @@ test("both true together makes one push, two linked events, and once only until 
   assert.deepEqual([p.pair_secondary, s.pair_secondary, p.pair_event === s.id, s.pair_event === p.id], [0, 1, true, true]);
   assert.ok(s.seen_at && s.pushed_at);
   const note = JSON.parse(decryptAes128gcm(Buffer.from(x.s.pushes[0].body), x.keys).toString());
-  assert.match(note.title, /Both are true/);
+  assert.match(note.title, /Both came true/);
   assert.match(note.body, /VoltParts.*Mendwell/);
   await x.run(2);
   assert.equal(x.rows().length, 2);

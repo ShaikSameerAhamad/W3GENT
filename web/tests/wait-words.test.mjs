@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { waitTitle, nowWords, fieldWords, itemWords, pairStart } from "../src/lib/app/wait-words.js";
+import { waitTitle, whenWords, nowWords, fieldWords, itemWords, pairStart } from "../src/lib/app/wait-words.js";
 import { waitExamples } from "../src/lib/app/wait.js";
 
 test("a wait's title is in plain words, never the feed's field names", () => {
@@ -10,10 +10,17 @@ test("a wait's title is in plain words, never the feed's field names", () => {
   assert.equal(waitTitle({ itemValue: "screen", field: "days_to_next_slot", op: "lte", value: 0 }), "Screen: a slot today");
   assert.equal(waitTitle({ itemValue: "BAT-1", field: "unit_price", op: "lt", value: 900 }), "BAT-1: unit price less than 900");
   assert.equal(waitTitle({ itemValue: "BAT-1", field: "stock", op: "gte", value: 5 }), "BAT-1: stock at least 5");
+  assert.equal(waitTitle({ itemValue: "SCR-PXL7A-01", field: "stock", op: "gte", value: 1 }), "Zorvane 7A screen back in stock");
 });
 
 test("the days wording is only for a deadline: more days away is said as a number", () => {
   assert.equal(waitTitle({ itemValue: "screen", field: "days_to_next_slot", op: "gt", value: 3 }), "Screen: days to next slot more than 3");
+});
+
+test("the condition alone, for a list that names the item", () => {
+  assert.equal(whenWords({ field: "stock", op: "gt", value: 0 }), "back in stock");
+  assert.equal(whenWords({ field: "stock", op: "gte", value: 5 }), "stock at least 5");
+  assert.equal(whenWords({ field: "days_to_next_slot", op: "lte", value: 2 }), "a slot within 2 days");
 });
 
 test("the value now, in words", () => {

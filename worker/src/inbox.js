@@ -1,7 +1,8 @@
 // One inbox (design 7.15): what W3GENT's background agents found — alerts, the alerts still waiting
 // on the person, and provider receipts — in one read. "Not now" only takes an alert out of waiting.
 import { json, err } from "./http.js";
-import { describe } from "./watch-core.js";
+import { rowTitle } from "./plain-words.js";
+import { watchDescribe } from "./watches.js";
 import { listReceipts } from "./receipts.js";
 import { bump } from "./stats.js";
 
@@ -19,7 +20,7 @@ export async function inboxFor(db, ws, nowIso) {
   const rows = (
     await db
       .prepare(
-        "SELECT e.id, e.watch_id, e.observed, e.created_at, e.seen_at, e.dismissed_at, w.provider_name, w.item_value, w.field, w.op, w.value, w.followup_action, w.requested_by, " +
+        "SELECT e.id, e.watch_id, e.observed, e.created_at, e.seen_at, e.dismissed_at, w.provider_name, w.item_value, w.field, w.op, w.value, w.source, w.item_name, w.currency, w.minor_unit, w.followup_action, w.requested_by, " +
           "(SELECT COUNT(DISTINCT a.watch_event_id) FROM action_attempts a WHERE a.watch_event_id IN (e.id, e.pair_event) AND a.workspace_id=e.workspace_id AND a.status IN ('confirmed','unknown')) >= (CASE WHEN e.pair_event IS NULL THEN 1 ELSE 2 END) AS acted " +
           "FROM watch_events e JOIN watches w ON w.id=e.watch_id WHERE e.workspace_id=? AND w.workspace_id=? AND e.pair_secondary=0 ORDER BY e.created_at DESC, e.rowid DESC LIMIT 60",
       )
@@ -30,7 +31,7 @@ export async function inboxFor(db, ws, nowIso) {
     kind: "alert",
     id: r.id,
     watchId: r.watch_id,
-    title: describe({ providerName: r.provider_name, itemValue: r.item_value, field: r.field, op: r.op, value: r.value }).title,
+    title: r.source === "woocommerce" ? watchDescribe(r).title : rowTitle(r),
     provider: r.provider_name,
     field: r.field,
     observed: r.observed,

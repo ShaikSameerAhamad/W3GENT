@@ -41,7 +41,7 @@ export function waitExamples({ shop, repair } = {}) {
 }
 
 const NAMES = { "BAT-PXL7A-01": "Zorvane 7A battery", "SCR-PXL7A-01": "Zorvane 7A screen" };
-export const itemName = (key) => NAMES[String(key)] ?? String(key);
+export const itemName = (key) => (Object.hasOwn(NAMES, String(key)) ? NAMES[String(key)] : String(key));
 
 // The example a watch is, when it is exactly that wait; otherwise the watch speaks for itself.
 export function matchExample(watch, examples) {

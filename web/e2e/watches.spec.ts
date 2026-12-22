@@ -113,8 +113,8 @@ test("closed tab: one push for a change, none on a replay, and the alert leads t
   expect(first.headers["content-encoding"]).toBe("aes128gcm");
   expect(first.headers.authorization).toMatch(/^vapid t=.+, k=.+$/);
   const payload = decrypt(first.body, r);
-  expect(payload.title).toBe("Fixture shop: BAT-1 stock > 0");
-  expect(payload.body).toMatch(/^stock is now 3 \(seen \d\d:\d\d UTC\)\. Nothing is reserved; open to recheck and decide\.$/);
+  expect(payload.title).toBe("BAT-1 back in stock · Fixture shop");
+  expect(payload.body).toMatch(/^Now: 3 in stock \(seen \d\d:\d\d UTC\)\. Nothing is reserved; open to recheck and decide\.$/);
   expect(payload.tag).toBe("watch-" + watch.id); // O2: one tag per watch, so a second alert renotifies
   expect(payload.url).toMatch(new RegExp(`^/app/waits/${watch.id}/alert/wev_[0-9a-f]{12}$`));
   // The same state seen again: no second alert.
@@ -124,18 +124,18 @@ test("closed tab: one push for a change, none on a replay, and the alert leads t
   // Opening the notification: recheck, then the shop's own window.
   const fresh = await context.newPage();
   await openAlert(fresh, payload.url);
-  await expect(fresh.getByTestId("alert-still-true")).toContainText("stock is 3", { timeout: 20_000 });
-  const button = fresh.getByRole("button", { name: "Continue at 127.0.0.1:7802" });
+  await expect(fresh.getByTestId("alert-still-true")).toContainText("3 in stock", { timeout: 20_000 });
+  const button = fresh.getByRole("button", { name: "Reserve on Fixture shop" });
   await expect(button).toBeEnabled({ timeout: 20_000 });
-  await expect(fresh.getByRole("textbox").first()).toHaveValue("BAT-1");
-  await fresh.getByRole("textbox").nth(1).fill("1");
+  // One button: the item and the quantity are already known, and the shop's window shows them.
+  await expect(fresh.getByRole("main").getByRole("textbox")).toHaveCount(0);
   const popupPromise = context.waitForEvent("page");
   await button.click();
   const popup = await popupPromise;
   await expect(popup.getByText("Caller: localhost:4100")).toBeVisible({ timeout: 20_000 });
   await popup.getByRole("button", { name: "Confirm" }).click();
   await expect(fresh.getByTestId("alert-outcome")).toContainText("SHOP-0001", { timeout: 20_000 });
-  await expect(button).toBeDisabled();
+  await expect(button).toHaveCount(0); // the receipt takes its place
   expect(await attemptStatuses(api)).toEqual(["confirmed"]);
   const detail = await (await api.get(`/api/watches/${watch.id}`)).json();
   expect(detail.events.length).toBe(1);
@@ -150,7 +150,7 @@ test("the alert says it changed and offers nothing when the stock is gone again"
   await page.request.get(SHOP + "/__stock?n=0&rev=8");
   await openAlert(page, await alertUrl(page.request, watch.id));
   await expect(page.getByTestId("alert-changed")).toHaveText("This changed since the alert: stock is now 0.", { timeout: 20_000 });
-  await expect(page.getByRole("button", { name: /Continue at/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Reserve on/ })).toHaveCount(0);
 });
 
 test("cancel stores the cancel and nothing else; a window closed without an answer is unknown and can't be retried", async ({ page, context }) => {
@@ -159,9 +159,8 @@ test("cancel stores the cancel and nothing else; a window closed without an answ
   await runCron(page.request, watch.id);
   await expect.poll(async () => (await pushesOf(page.request)).length, { timeout: 20_000 }).toBe(1);
   await openAlert(page, await alertUrl(page.request, watch.id));
-  const button = page.getByRole("button", { name: "Continue at 127.0.0.1:7802" });
+  const button = page.getByRole("button", { name: "Reserve on Fixture shop" });
   await expect(button).toBeEnabled({ timeout: 20_000 });
-  await page.getByRole("textbox").nth(1).fill("1");
   let popupPromise = context.waitForEvent("page");
   await button.click();
   let popup = await popupPromise;
@@ -181,7 +180,7 @@ test("cancel stores the cancel and nothing else; a window closed without an answ
   // A reload (or a second click on the notification) doesn't offer the action again.
   await openAlert(page, page.url().replace(/^https?:\/\/[^/]+/, ""));
   await expect(page.getByTestId("alert-outcome")).toContainText("We couldn't confirm the result. Don't retry; check with Fixture shop.", { timeout: 20_000 });
-  await expect(page.getByRole("button", { name: "Continue at 127.0.0.1:7802" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Reserve on Fixture shop" })).toBeDisabled();
 });
 
 // Live test, 19 Dec: the provider answers only when its window closes, so a reload before then lost the
@@ -192,10 +191,8 @@ test("leaving the page while the provider's window is open warns, then locks the
   await runCron(page.request, watch.id);
   await expect.poll(async () => (await pushesOf(page.request)).length, { timeout: 20_000 }).toBe(1);
   await openAlert(page, await alertUrl(page.request, watch.id));
-  const button = page.getByRole("button", { name: "Continue at 127.0.0.1:7802" });
+  const button = page.getByRole("button", { name: "Reserve on Fixture shop" });
   await expect(button).toBeEnabled({ timeout: 20_000 });
-  // One unit to start with; the provider's window shows it before anything is done.
-  await expect(page.getByRole("textbox").nth(1)).toHaveValue("1");
   const popupPromise = context.waitForEvent("page");
   await button.click();
   const popup = await popupPromise;
@@ -286,12 +283,12 @@ test("an unlinked watch's alert sets up the provider's action, after the person 
   await runCron(page.request, w.id);
   await expect.poll(async () => (await (await page.request.get(`/api/watches/${w.id}`)).json()).events.length, { timeout: 20_000 }).toBe(1);
   await openAlert(page, await alertUrl(page.request, w.id));
-  await expect(page.getByTestId("alert-still-true")).toContainText("stock is 3", { timeout: 20_000 });
+  await expect(page.getByTestId("alert-still-true")).toContainText("3 in stock", { timeout: 20_000 });
   const prep = page.getByTestId("alert-prepare");
   await expect(prep).toContainText("Fixture shop lets you reserve from here");
-  await expect(page.getByRole("button", { name: /Continue at/ })).toHaveCount(0);
-  await prep.getByRole("button", { name: "Set up Reserve on Fixture shop" }).click();
-  const action = page.getByRole("button", { name: /Continue at 127\.0\.0\.1:7802|Reserve on Fixture shop/ });
+  await expect(page.getByRole("button", { name: /^Reserve on/ })).toHaveCount(0);
+  await prep.getByRole("button", { name: "Get ready to reserve" }).click();
+  const action = page.getByRole("button", { name: "Reserve on Fixture shop" });
   // Every contact with the shop is asked first.
   for (let i = 0; i < 6 && !(await action.isVisible()); i++) {
     const allow = page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true });

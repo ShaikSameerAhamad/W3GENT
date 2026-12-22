@@ -51,7 +51,7 @@ test("an alert with a follow-up and no confirmed or unknown attempt waits for 7 
   assert.deepEqual(Object.keys(a).sort(), ["createdAt", "field", "id", "kind", "observed", "provider", "seen", "startedFrom", "title", "url", "waiting", "watchId"]);
   assert.equal(a.kind, "alert");
   assert.equal(a.url, `/app/waits/${w.id}/alert/${fresh}`);
-  assert.equal(a.title, "VoltParts: BAT-PXL7A-01 stock > 0");
+  assert.equal(a.title, "Zorvane 7A battery back in stock");
   assert.equal(a.waiting, true);
   assert.equal(i.latest.find((x) => x.id === old).waiting, false);
   // No follow-up action: never waiting.

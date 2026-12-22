@@ -3,15 +3,17 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { recheck, prefillArgs } from "@/lib/agentic/watch-act.js";
 import { formFields, collectArgs } from "@/lib/agentic/schema-form.js";
-import { runWrite, viewerFields, type BridgeClientClass, type WriteResult } from "@/lib/agentic/embed-run.js";
+import { runRead, runWrite, viewerFields, type BridgeClientClass, type WriteResult } from "@/lib/agentic/embed-run.js";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
 import { fieldWords, nowWords } from "@/lib/app/wait-words.js";
+import { isDateField, isTimeField, dayIn, freeTimes, plainHint } from "@/lib/app/slot-fields.js";
 import { labelOf } from "@/lib/agentic/present-result.js";
 import { driftCheck, type DriftResult } from "@/lib/agentic/drift.js";
 import { loadRuntimeModules } from "@/lib/agentic/inspect.js";
 import { apiJson, loadWindowedBridgeClient, type Capability } from "@/components/app/reuse";
 import { SHOP_LABEL, SHOP_RECEIPT, isShop, shopValue, when, type Watch, type WatchEvent } from "@/components/app/watch";
 
+const INPUT = "mt-1 w-full rounded-md border border-divider bg-charcoal px-3 py-1.5 text-base";
 type Ask = (origin: string, purpose: string) => Promise<boolean>;
 const hostOf = (origin: string) => {
   try {
@@ -48,7 +50,7 @@ const setMark = (k: string, on: boolean) => {
 
 // onPrepare: for a watch started in the chat (no site record), read the provider's actions here;
 // it resolves to a problem sentence, or null once the action is ready.
-type Props = { watch: Watch; event: WatchEvent; followup: Capability | null; ask: Ask; simple?: boolean; onDone?: (r: WriteResult) => void; onGone?: () => void; onPrepare?: () => Promise<string | null> };
+type Props = { watch: Watch; event: WatchEvent; followup: Capability | null; source?: Capability | null; ask: Ask; simple?: boolean; onDone?: (r: WriteResult) => void; onGone?: () => void; onPrepare?: () => Promise<string | null> };
 
 export default function WatchEventAct(props: Props) {
   return isShop(props.watch) ? <ShopEventAct watch={props.watch} event={props.event} /> : <DeclaredEventAct {...props} />;
@@ -80,7 +82,7 @@ function ShopEventAct({ watch: w, event: ev }: { watch: Watch; event: WatchEvent
   );
 }
 
-function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, onGone, onPrepare }: Props) {
+function DeclaredEventAct({ watch: w, event: ev, followup, source, ask, simple, onDone, onGone, onPrepare }: Props) {
   const [preparing, setPreparing] = useState(false);
   const [prepareProblem, setPrepareProblem] = useState<string | null>(null);
   const [state, setState] = useState<{ ok: true; value: number; trueNow: boolean; sourceTime: string | null; revision: string | null } | { ok: false; reason: string } | null>(null);
@@ -106,6 +108,41 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
   }, [followup, w]);
   const [values, setValues] = useState<Record<string, string>>(() => prefilled);
   const [elsewhere, setElsewhere] = useState(false);
+  // The two-shop view offers the site's own free times for a day (null while reading; "unread" when
+  // the site gave no list, so its declared times are shown and its own window decides).
+  const dateField = simple ? fields.find(isDateField)?.name : undefined;
+  const timeField = simple ? fields.find(isTimeField) : undefined;
+  const timeName = timeField?.name;
+  const timeOptions = timeField?.options?.join(" ") ?? "";
+  const [times, setTimes] = useState<string[] | "unread" | null>(null);
+  const [zone, setZone] = useState<string | undefined>(undefined);
+  const [picked, setPicked] = useState(false);
+  const daysAway = state?.ok && state.trueNow && /^days_(to|until)/i.test(w.field) ? state.value : null;
+  const day = dateField ? (picked ? (values[dateField] ?? "") : daysAway === null ? "" : dayIn(daysAway, zone)) : "";
+  useEffect(() => {
+    if (!dateField || !day) return;
+    setValues((v) => (v[dateField] === day ? v : { ...v, [dateField]: day }));
+  }, [dateField, day]);
+  useEffect(() => {
+    if (!dateField || !timeName || !day || !Client) return;
+    const props = (source?.inputSchema as { properties?: Record<string, unknown> } | undefined)?.properties;
+    if (!source || source.effect !== "read" || !props?.[dateField] || !props[w.itemKey]) return setTimes("unread");
+    const stop = new AbortController();
+    setTimes(null);
+    setValues((v) => ({ ...v, [timeName]: "" }));
+    void (async () => {
+      if (!(await ask(w.provider.origin, "read its free times"))) return setTimes("unread");
+      const r = await runRead({ bridgeUrl: source.bridgeUrl, actionName: source.actionName, effect: "read", args: { [w.itemKey]: w.itemValue, [dateField]: day }, Client, signal: stop.signal });
+      if (stop.signal.aborted) return;
+      const answer = r.ok ? (r.value as { timezone?: unknown }) : null;
+      // The shop's own day, when it isn't the visitor's: the day is worked out again there.
+      if (typeof answer?.timezone === "string") setZone(answer.timezone);
+      const free = freeTimes(answer, timeOptions.split(" "));
+      setTimes(free ?? "unread");
+      if (free?.length) setValues((v) => ({ ...v, [timeName]: free[0] }));
+    })();
+    return () => stop.abort();
+  }, [Client, source, ask, day, dateField, timeName, timeOptions, w.itemKey, w.itemValue, w.provider.origin]);
   const locked = elsewhere || result?.outcome === "confirmed" || result?.outcome === "unknown";
 
   const run = () => {
@@ -269,6 +306,8 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
                 {followup.description ? <p className="text-xs text-muted">{followup.description}</p> : null}
               </>
             )}
+            {/* Confirmed in the two-shop view: the receipt takes the form's place. */}
+            {simple && result?.outcome === "confirmed" ? null : (
             <form
               className="space-y-2"
               onSubmit={(e) => {
@@ -280,16 +319,35 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
                 <label key={f.name} className="block text-xs">
                   {simple ? <span className="font-medium">{labelOf(f.name)}</span> : <span className="font-mono">{f.name}</span>}
                   {f.required ? " *" : ""}
-                  {f.description ? <span className="text-muted"> · {f.description}</span> : null}
-                  <input value={values[f.name] ?? ""} onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} className="mt-1 w-full rounded-md border border-divider bg-charcoal px-3 py-1.5 text-base" />
+                  {(simple ? plainHint(f.description) : f.description) ? <span className="text-muted"> · {f.description}</span> : null}
+                  {simple && f.name === timeName ? (
+                    <select value={values[f.name] ?? ""} disabled={times === null || times.length === 0} onChange={(e) => setValues({ ...values, [f.name]: e.target.value })} className={INPUT}>
+                      {times === null ? <option value="">Reading {provider}&apos;s free times…</option> : times.length === 0 ? <option value="">No free times that day. Pick another date.</option> : times === "unread" ? <option value="">Choose a time</option> : null}
+                      {(times === "unread" ? (f.options ?? []) : (times ?? [])).map((t) => (
+                        <option key={t}>{t}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type={simple && f.name === dateField ? "date" : "text"}
+                      value={values[f.name] ?? ""}
+                      onChange={(e) => {
+                        if (f.name === dateField) setPicked(true);
+                        setValues({ ...values, [f.name]: e.target.value });
+                      }}
+                      className={INPUT}
+                    />
+                  )}
+                  {simple && f.name === timeName && zone ? <span className="mt-1 block text-muted">Times in {zone}</span> : null}
                   {errors[f.name] ? <span className="block text-vermilion">{errors[f.name]}</span> : null}
                 </label>
               ))}
               <button type="submit" disabled={!Client || busy || locked || !driftOk} className={simple ? "ws-btn w-full py-3.5 text-[15px]" : "rounded-md bg-vermilion px-4 py-2 font-medium text-charcoal disabled:opacity-60"}>
                 {simple ? `${/^reserve/.test(followup.actionName) ? "Reserve" : /^book/.test(followup.actionName) ? "Book" : "Continue"} on ${provider}` : `Continue at ${hostOf(w.provider.origin)}`}
               </button>
-              <p className="text-xs text-muted">{provider} opens its own window, where you check it and confirm. W3GENT never sees what you type there.{simple ? " For this demo, any test name and email will do." : ""}</p>
+              <p className="text-xs text-muted">{simple ? "Nothing is reserved yet. " : ""}{provider} opens its own window, where you check it and confirm. W3GENT never sees what you type there.{simple ? " For this demo, any test name and email will do." : ""}</p>
             </form>
+            )}
             <div role="status" data-testid="alert-outcome">
               {busy || elsewhere ? <p>Waiting for you to confirm in {provider}&apos;s window…</p> : null}
               {result?.outcome === "confirmed" ? (
@@ -309,7 +367,7 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
             {!w.siteId && onPrepare && w.followupAction ? (
               <span className="block space-y-2" data-testid="alert-prepare">
                 <span className="block">
-                  {provider} lets you {/^reserve/.test(w.followupAction) ? "reserve" : /^book/.test(w.followupAction) ? "book" : "act"} from here. W3GENT first reads its actions, in your browser; you allow each contact.
+                  {provider} lets you {/^reserve/.test(w.followupAction) ? "reserve" : /^book/.test(w.followupAction) ? "book" : "act"} from here. {simple ? "W3GENT first reads how, and asks you before it contacts the shop." : "W3GENT first reads its actions, in your browser; you allow each contact."}
                 </span>
                 <button
                   type="button"
@@ -322,7 +380,7 @@ function DeclaredEventAct({ watch: w, event: ev, followup, ask, simple, onDone, 
                     setPreparing(false);
                   }}
                 >
-                  {preparing ? `Reading ${provider}'s actions…` : `Set up ${/^reserve/.test(w.followupAction) ? "Reserve" : /^book/.test(w.followupAction) ? "Book" : "the action"} on ${provider}`}
+                  {preparing ? `Reading ${provider}'s actions…` : simple ? `Get ready to ${/^reserve/.test(w.followupAction) ? "reserve" : /^book/.test(w.followupAction) ? "book" : "continue"}` : `Set up ${/^reserve/.test(w.followupAction) ? "Reserve" : /^book/.test(w.followupAction) ? "Book" : "the action"} on ${provider}`}
                 </button>
                 {prepareProblem ? <span role="alert" className="block text-vermilion">{prepareProblem}</span> : null}
               </span>

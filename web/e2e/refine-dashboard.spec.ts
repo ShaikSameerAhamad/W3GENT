@@ -80,3 +80,19 @@ test("Not now hides the callout, and brings it back with a message when the serv
   await expect(page.getByTestId("toast")).toContainText("It's back in the list");
   await expect(page.getByTestId("dashboard-callout")).toBeVisible();
 });
+
+test("on a phone, a long line in Since your last visit is cut short, not wider than the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const receipt = { kind: "receipt", id: "rcp_1", provider: "VoltParts", summary: "Reserved 1 × Zorvane 7A OLED screen (SCR-PXL7A-01), total ₹2,490. No payment collected.", reference: "VP-1", createdAt: "2026-12-15T11:00:00.000Z", url: "/app/receipts#rcp_1" };
+  await page.route("**/api/inbox", (r) => r.fulfill(json({ ok: true, unread: 0, waiting: [], latest: [receipt] })));
+  await page.route("**/api/watches", (r) => r.fulfill(json({ ok: true, unread: 0, watches: [{ id: "wat_000000000001", status: "active" }] })));
+  await page.route("**/api/receipts", (r) => r.fulfill(json({ ok: true, receipts: [{ id: "rcp_1" }] })));
+  await page.goto("/");
+  const list = page.getByTestId("since");
+  await expect(list).toBeVisible();
+  const box = (await list.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await page.goto("/app/inbox");
+  const row = (await page.getByRole("link", { name: /Reserved 1 × Zorvane/ }).boundingBox())!;
+  expect(row.x + row.width).toBeLessThanOrEqual(390);
+});

@@ -140,7 +140,7 @@ function NewWait() {
       {dialog}
       {changeDialog}
       <PageHead title="New wait" meta="Tell W3GENT what you're waiting for. It keeps checking with this tab closed and alerts you once." />
-      <div className="grid items-start gap-8 desk:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 desk:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           <SourceDetect source={source} onSource={choose} />
           {initial?.kind === "capability" ? <CapabilityWait id={initial.id} ask={ask} onStarted={started} /> : null}

@@ -5,5 +5,7 @@ export const OP_WORDS: Record<Op, string>;
 export function fieldWords(field: string): string;
 export function itemWords(key: string): string;
 export function waitTitle(w: { itemValue: string; field: string; op: string; value: number }): string;
+export function whenWords(c: { field: string; op: string; value: number }): string;
+export function watchTitle(w: { itemValue: string; field: string; op: string; value: number; source?: string; describe: { title: string } }): string;
 export function nowWords(field: string, value: number): string;
 export function pairStart(caps: { id: string; bridgeUrl: string; watch: Record<string, unknown> | null }[], examples: WaitExample[]): [PairSide, PairSide] | null;
