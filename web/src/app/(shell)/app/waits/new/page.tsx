@@ -14,6 +14,7 @@ import { useChangeReview } from "@/components/app/ChangeReview";
 import { apiJson, type Capability } from "@/components/app/reuse";
 import { isShop, type Watch } from "@/components/app/watch";
 import { EXAMPLES } from "@/lib/app/wait.js";
+import { pairStart } from "@/lib/app/wait-words.js";
 import { PageHead, SectionHead } from "@/components/ui/Panel";
 import { Button } from "@/components/ui/Button";
 import Skeleton from "@/components/app/Skeleton";
@@ -95,7 +96,7 @@ function PairWait({ ask, review, onDone }: { ask: Parameters<typeof prepareSite>
   return (
     <div className="u-pn p-5">
       <p className="mb-3 text-xs text-faint">Alert me when both are true</p>
-      <PairComposer caps={caps} ask={ask} onActivated={onDone} />
+      <PairComposer caps={caps} ask={ask} start={pairStart(caps, EXAMPLES)} onActivated={onDone} />
     </div>
   );
 }

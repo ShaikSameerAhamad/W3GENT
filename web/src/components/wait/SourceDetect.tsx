@@ -22,7 +22,7 @@ const host = (u: string) => {
 // What the line under the box says about the chosen source.
 export function sourceLine(s: Source | null): { ok: string; more: string } | null {
   if (!s) return null;
-  if (s.kind === "pair") return { ok: "Two sites, one alert", more: "both checked every minute" };
+  if (s.kind === "pair") return { ok: "Two sites, one alert", more: "checked as often as both sites allow" };
   if (s.kind === "woo") return { ok: "WooCommerce product found", more: "no W3GENT files, read from public product data · checked every 15 minutes or hourly" };
   if (s.kind === "site") return { ok: `${s.name} publishes live ${s.fields?.length ? s.fields.map((f) => f.replace(/_/g, " ")).join(" and ") : "data"}`, more: s.every ? `checked ${EVERY[s.every] ?? "regularly"}` : "checked by W3GENT's server" };
   const x = EXAMPLES.find((e) => e.id === s.id);

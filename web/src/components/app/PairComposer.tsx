@@ -3,14 +3,22 @@ import { useEffect, useState } from "react";
 import { previewFeed, type WatchDecl } from "@/lib/agentic/watch-preview.js";
 import { reasonSentence } from "@/lib/agentic/reasons.js";
 import { apiJson, type Capability } from "@/components/app/reuse";
-import { CADENCE_WORDS, OP_SYMBOLS } from "@/components/app/watch";
+import { CADENCE_WORDS } from "@/components/app/watch";
+import { defaultAlert } from "@/lib/app/widget-maker.js";
+import { OP_WORDS, fieldWords, itemWords, nowWords, waitTitle, type PairSide } from "@/lib/app/wait-words.js";
 
 type Ask = (origin: string, purpose: string) => Promise<boolean>;
-type Side = { capabilityId: string; itemValue: string; field: string; op: string; value: string };
+type Side = PairSide;
 const empty: Side = { capabilityId: "", itemValue: "", field: "", op: "gt", value: "0" };
 const CADENCES = [60, 300, 900, 3600];
 const box = "w-full rounded-md border border-divider bg-charcoal px-2 py-1.5";
 const declOf = (c: Capability | undefined) => c?.watch as unknown as WatchDecl | undefined;
+
+// A site just chosen, with the condition its feed suggests: back in stock, or a slot soon.
+function sideFor(cap: Capability | undefined): Side {
+  const d = defaultAlert({ itemKey: "", followup: null, fields: declOf(cap)?.safe_fields?.filter((f) => f.type !== "string") ?? [] });
+  return { ...empty, capabilityId: cap?.id ?? "", ...(d ? { field: d.field, op: d.op, value: String(d.value) } : {}) };
+}
 
 // One side of a pair: which site, which item, which number.
 function SidePicker({ label, caps, side, ask, onChange }: { label: string; caps: Capability[]; side: Side; ask: Ask; onChange: (s: Side) => void }) {
@@ -29,7 +37,8 @@ function SidePicker({ label, caps, side, ask, onChange }: { label: string; caps:
       if (stale) return;
       if (!r.ok) return setProblem("This site's items couldn't be shown. Type the item yourself.");
       setItems(r.items);
-      onChange({ ...side, itemValue: r.items[0]?.key ?? "" });
+      const kept = r.items.some((i) => i.key === side.itemValue);
+      if (!kept) onChange({ ...side, itemValue: r.items[0]?.key ?? "" });
     });
     return () => {
       stale = true;
@@ -40,11 +49,11 @@ function SidePicker({ label, caps, side, ask, onChange }: { label: string; caps:
   return (
     <fieldset className="space-y-2 rounded-md border border-divider p-3">
       <legend className="px-1 font-semibold">{label}</legend>
-      <select aria-label={`${label}: site`} className={box} value={side.capabilityId} onChange={(e) => onChange({ ...empty, capabilityId: e.target.value, field: (declOf(caps.find((c) => c.id === e.target.value))?.safe_fields || []).find((f) => f.type !== "string")?.name ?? "" })}>
+      <select aria-label={`${label}: site`} className={box} value={side.capabilityId} onChange={(e) => onChange(sideFor(caps.find((c) => c.id === e.target.value)))}>
         <option value="">Choose a site</option>
         {caps.map((c) => (
           <option key={c.id} value={c.id}>
-            {c.providerName} · {c.actionName}
+            {caps.filter((x) => x.providerName === c.providerName).length > 1 ? `${c.providerName} · ${fieldWords(c.actionName)}` : c.providerName}
           </option>
         ))}
       </select>
@@ -53,7 +62,9 @@ function SidePicker({ label, caps, side, ask, onChange }: { label: string; caps:
           {items?.length ? (
             <select aria-label={`${label}: item`} className={box} value={side.itemValue} onChange={(e) => onChange({ ...side, itemValue: e.target.value })}>
               {items.map((i) => (
-                <option key={i.key}>{i.key}</option>
+                <option key={i.key} value={i.key}>
+                  {itemWords(i.key)}
+                </option>
               ))}
             </select>
           ) : (
@@ -62,24 +73,24 @@ function SidePicker({ label, caps, side, ask, onChange }: { label: string; caps:
           <div className="flex gap-2">
             <select aria-label={`${label}: number`} className={box} value={side.field} onChange={(e) => onChange({ ...side, field: e.target.value })}>
               {numeric.map((f) => (
-                <option key={f.name}>{f.name}</option>
+                <option key={f.name} value={f.name}>
+                  {fieldWords(f.name)}
+                </option>
               ))}
             </select>
-            <select aria-label={`${label}: comparison`} className={box + " !w-20"} value={side.op} onChange={(e) => onChange({ ...side, op: e.target.value })}>
-              {Object.entries(OP_SYMBOLS).map(([op, s]) => (
+            <select aria-label={`${label}: comparison`} className={box + " !w-28"} value={side.op} onChange={(e) => onChange({ ...side, op: e.target.value })}>
+              {Object.entries(OP_WORDS).map(([op, s]) => (
                 <option key={op} value={op}>
                   {s}
                 </option>
               ))}
             </select>
-            <input aria-label={`${label}: value`} inputMode="decimal" className={box + " !w-24"} value={side.value} onChange={(e) => onChange({ ...side, value: e.target.value })} />
+            <input aria-label={`${label}: value`} inputMode="decimal" className={box + " !w-16"} value={side.value} onChange={(e) => onChange({ ...side, value: e.target.value })} />
           </div>
           {item ? (
             <p className="text-xs text-muted">
               Now:{" "}
-              {Object.entries(item.values)
-                .map(([k, v]) => `${k} ${v}`)
-                .join(", ")}
+              {typeof item.values[side.field] === "number" ? nowWords(side.field, item.values[side.field] as number) : String(item.values[side.field] ?? "not given")}
             </p>
           ) : null}
         </>
@@ -90,9 +101,9 @@ function SidePicker({ label, caps, side, ask, onChange }: { label: string; caps:
 }
 
 // "Watch two things together" (differentiator 4): one alert only when both are true.
-export default function PairComposer({ caps, ask, onActivated }: { caps: Capability[]; ask: Ask; onActivated: () => void }) {
-  const [a, setA] = useState<Side>(empty);
-  const [b, setB] = useState<Side>(empty);
+export default function PairComposer({ caps, ask, start, onActivated }: { caps: Capability[]; ask: Ask; start?: [Side, Side] | null; onActivated: () => void }) {
+  const [a, setA] = useState<Side>(start?.[0] ?? empty);
+  const [b, setB] = useState<Side>(start?.[1] ?? empty);
   const [cadence, setCadence] = useState(300);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -122,6 +133,11 @@ export default function PairComposer({ caps, ask, onActivated }: { caps: Capabil
         <SidePicker label="First" caps={caps} side={a} ask={ask} onChange={setA} />
         <SidePicker label="And" caps={caps} side={b} ask={ask} onChange={setB} />
       </div>
+      {ready(a) && ready(b) && !same ? (
+        <p data-testid="pair-summary" className="font-medium">
+          {waitTitle({ ...a, value: Number(a.value) })} + {waitTitle({ ...b, value: Number(b.value) })}
+        </p>
+      ) : null}
       {same ? <p className="text-vermilion">Pick two different sites.</p> : null}
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2">
