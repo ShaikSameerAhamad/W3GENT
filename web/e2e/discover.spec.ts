@@ -405,7 +405,7 @@ test("compare asks two sites and shows both answers; a declined one is marked", 
   await page.evaluate(() => sessionStorage.removeItem("w3g_consent_v1"));
   await page.goto("/app/compare");
   // The first two sites are chosen to start with.
-  await expect(page.getByRole("group", { name: "Sites to compare" })).toContainText("fixture_good");
+  await expect(page.getByRole("group", { name: "Sites to compare" })).toContainText("Fixture good");
   await page.getByLabel("Your question").fill("What can you help with?");
   await page.getByRole("button", { name: "Compare", exact: true }).click();
   // Each site is asked about in turn: allow the good one, decline the nested one.
@@ -418,7 +418,7 @@ test("compare asks two sites and shows both answers; a declined one is marked", 
   }
   const answers = page.getByTestId("compare-answer");
   await expect(answers).toHaveCount(2);
-  await expect(answers.filter({ hasText: "Fixture site reply." })).toContainText("Answer from fixture_good's own agents, run in your browser", { timeout: 75_000 });
+  await expect(answers.filter({ hasText: "Fixture site reply." })).toContainText("Answer from Fixture good's own agents, run in your browser", { timeout: 75_000 });
   await expect(answers.filter({ hasText: "You chose not to contact it." })).toHaveCount(1);
   const kinds = (await (await page.request.get("/api/activity")).json()).items.map((i: { kind: string }) => i.kind);
   expect(kinds).toContain("compare.run");

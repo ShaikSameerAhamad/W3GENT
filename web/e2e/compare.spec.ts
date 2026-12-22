@@ -45,16 +45,16 @@ test("a picked feed item shows only what the feed declares, and the pair check s
   await add(page, SHOP);
   await add(page, GOOD);
   await page.goto("/app/compare");
-  await expect(page.getByRole("group", { name: "Sites to compare" })).toContainText("fixture_shop");
-  await expect(page.getByTestId("pair-check")).toContainText("Not as one wait: fixture_good publishes no live data W3GENT can wait on.");
+  await expect(page.getByRole("group", { name: "Sites to compare" })).toContainText("Fixture shop");
+  await expect(page.getByTestId("pair-check")).toContainText("Not as one wait: Fixture good publishes no live data W3GENT can wait on.");
   await page.getByRole("button", { name: "Pick an item" }).click();
   const allow = page.getByRole("dialog").getByRole("button", { name: "Allow", exact: true });
-  const select = page.getByLabel("Item from fixture_shop");
+  const select = page.getByLabel("Item from Fixture shop");
   await expect(allow.or(select).first()).toBeVisible({ timeout: 30_000 });
   if (await allow.isVisible()) await allow.click();
   await select.selectOption("BAT-1");
   // The fixture feed declares stock only: no Price or When row is invented, and no Together line.
-  await expect(page.getByTestId("compare-no-rows")).toContainText("fixture_shop's feed gives no price or time for BAT-1.");
+  await expect(page.getByTestId("compare-no-rows")).toContainText("Fixture shop's feed gives no price or time for BAT-1.");
   await expect(page.getByTestId("compare-rows")).toHaveCount(0);
   await expect(page.getByTestId("compare-together")).toHaveCount(0);
 });

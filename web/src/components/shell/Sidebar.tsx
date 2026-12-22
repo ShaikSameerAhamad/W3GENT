@@ -2,7 +2,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import MySites, { type Shown } from "@/components/shell/MySites";
-import { IconOverview, IconLayers, IconHeart, IconCompass, IconHelp, IconCog, IconColumns, IconUsers, IconSignal, IconInbox, IconReceipt, IconClock, IconSpark, IconGrid, IconPlus } from "@/components/shell/icons";
+import { IconOverview, IconLayers, IconHeart, IconCompass, IconHelp, IconCog, IconUsers, IconSignal, IconInbox, IconReceipt, IconClock, IconSpark, IconGrid, IconPlus } from "@/components/shell/icons";
 
 export type NavItem = { href: string; label: string; icon: ReactNode; active: boolean; badge?: number };
 
@@ -62,8 +62,7 @@ export function mainItems(path: string, unread: number) {
     inbox: { href: "/app/inbox", label: "Inbox", icon: <IconInbox size={16} />, active: on("/app/inbox"), badge: unread || undefined },
     waits: { href: "/app/waits", label: "Waits", icon: <IconClock size={16} />, active: on("/app/waits", "/app/wait", "/app/watches") },
     receipts: { href: "/app/receipts", label: "Receipts", icon: <IconReceipt size={16} />, active: on("/app/receipts") },
-    discover: { href: "/app/discover", label: "Discover", icon: <IconCompass size={16} />, active: on("/app/discover") },
-    compare: { href: "/app/compare", label: "Compare", icon: <IconColumns size={16} />, active: on("/app/compare") },
+    discover: { href: "/app/discover", label: "Discover", icon: <IconCompass size={16} />, active: on("/app/discover", "/app/compare") },
     tour: { href: "/app/tour", label: "Guided tour", icon: <IconSpark size={16} />, active: on("/app/tour", "/app/trip") },
     docs: { href: "/app/docs", label: "Help & docs", icon: <IconHelp size={16} />, active: on("/app/docs") },
     settings: { href: "/app/settings", label: "Settings", icon: <IconCog size={16} />, active: on("/app/settings") },
@@ -88,7 +87,6 @@ export default function Sidebar({ path, unread, shown }: { path: string; unread:
         <NavLink item={m.receipts} />
         {group("Explore")}
         <NavLink item={m.discover} />
-        <NavLink item={m.compare} />
         <NavLink item={m.tour} />
         {group("My sites")}
         <div className="mt-1 hidden tab:block">

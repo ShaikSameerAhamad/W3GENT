@@ -14,14 +14,16 @@ test("the header holds search, agent files, alerts and Ask agent; the sidebar ho
   const side = page.getByRole("complementary", { name: "W3GENT" });
   await expect(side.getByRole("button")).toHaveCount(1);
   await expect(side.getByRole("button", { name: /Switch site/ })).toBeVisible();
-  await expect(side.getByRole("link", { name: "Compare", exact: true })).toHaveAttribute("href", "/app/compare");
+  // Compare lives in Discover, not the main menu (owner's test 8, 22 Dec 2026).
+  await expect(side.getByRole("link", { name: "Compare", exact: true })).toHaveCount(0);
 });
 
-test("Compare is marked as the open page, not Discover", async ({ page }) => {
+test("on Compare, Discover is marked as the open place, and Discover links to Compare", async ({ page }) => {
   await page.goto("/app/compare");
   const side = page.getByRole("complementary", { name: "W3GENT" });
-  await expect(side.getByRole("link", { name: "Compare", exact: true })).toHaveAttribute("aria-current", "page");
-  await expect(side.getByRole("link", { name: "Discover", exact: true })).not.toHaveAttribute("aria-current", "page");
+  await expect(side.getByRole("link", { name: "Discover", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.goto("/app/discover");
+  await expect(page.locator("main").getByRole("link", { name: "Compare similar sites" })).toHaveAttribute("href", "/app/compare");
 });
 
 test("Agent files opens the links a judge needs, and Esc closes it", async ({ page, request }) => {

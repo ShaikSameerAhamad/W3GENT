@@ -14,6 +14,8 @@ import { reasonSentence } from "@/lib/agentic/reasons.js";
 import { previewFeed, type WatchDecl } from "@/lib/agentic/watch-preview.js";
 import { prepareSite } from "@/components/wait/SentenceBuilder";
 import { pickFields, compareRows, type Pick } from "@/lib/app/compare-rows.js";
+import { categoryOf, differentJobs } from "@/lib/app/compare-fit.js";
+import { siteDisplayName } from "@/lib/app/site-name.js";
 import { waitExamples, pairWaitHref } from "@/lib/app/wait.js";
 import { PageHead, SectionHead } from "@/components/ui/Panel";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -42,6 +44,14 @@ export default function Compare() {
   const [feeds, setFeeds] = useState<Record<string, Feed>>({});
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [adding, setAdding] = useState<string | null>(null);
+  // Owner-set categories from W3GENT's open index: Compare says when the picked sites do different jobs.
+  const [index, setIndex] = useState<{ url: string; category?: string | null }[] | null>(null);
+  useEffect(() => {
+    void fetch("/index.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setIndex(Array.isArray(d?.entries) ? d.entries : null))
+      .catch(() => setIndex(null));
+  }, []);
 
   useEffect(() => {
     if (ws.status !== "ready") return;
@@ -103,9 +113,9 @@ export default function Compare() {
     setRunning(true);
     setResults(null);
     const out = await runCompare(
-      picks.map((s) => ({ networkUrl: s.networkUrl, name: s.networkName, origin: s.origin })),
+      picks.map((s) => ({ networkUrl: s.networkUrl, name: siteDisplayName(s), origin: s.origin })),
       question,
-      { ask, runOne: (networkUrl, q) => runLiveTest(networkUrl, { createEngine: createBrowserEngine, ask, question: q, replyMax: 2000 }) },
+      { ask, runOne: (networkUrl, q) => runLiveTest(networkUrl, { createEngine: createBrowserEngine, ask, question: q, replyMax: 2000, deadlineMs: 90000 }) },
     );
     setResults(out);
     setRunning(false);
@@ -127,12 +137,13 @@ export default function Compare() {
       const cap = capOf(s.id);
       if (!item || !cap) continue;
       const top = f.top as { updatedAt?: unknown; generated_at?: unknown };
-      ps.push({ siteName: s.networkName, item: key, fields: pickFields(item.values, cap.watch as never, f.top), sourceTime: typeof top.updatedAt === "string" ? top.updatedAt : typeof top.generated_at === "string" ? top.generated_at : null });
+      ps.push({ siteName: siteDisplayName(s), item: key, fields: pickFields(item.values, cap.watch as never, f.top), sourceTime: typeof top.updatedAt === "string" ? top.updatedAt : typeof top.generated_at === "string" ? top.generated_at : null });
     }
     return ps.length ? { ps, ...compareRows(ps) } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feeds, picked, chosen, caps]);
 
+  const mismatch = differentJobs(picks.map((s) => ({ name: siteDisplayName(s), category: categoryOf(index, s.origin) })));
   const canRun = picks.length >= 2 && picks.length <= 4 && question.trim().length > 0 && question.length <= MAX_QUESTION && !running;
   // Known only once W3GENT's server has answered for both sites.
   const pairHref = pairWaitHref(picks.map((s) => s.origin));
@@ -142,7 +153,7 @@ export default function Compare() {
     <div>
       {dialog}
       {changeDialog}
-      <PageHead title="Compare" meta="Ask several sites the same question and see their answers side by side. Each answer comes from that site's own agents, run in your browser; W3GENT doesn't store your question." />
+      <PageHead title="Compare" meta="Choosing between sites that offer the same service? Ask them one question and see their answers side by side. Each answer comes from that site's own agents, run in your browser; W3GENT doesn't store your question." />
       {ws.status !== "ready" ? <p role="status" className="u-pn u-pad mb-4 text-sm text-dim">{STATUS_MESSAGES[ws.status]}</p> : null}
       {sites === null ? (
         <Skeleton shape="rows" count={2} />
@@ -171,7 +182,7 @@ export default function Compare() {
           <div className="u-pn u-pad space-y-4">
             <label className="block">
               <span className="u-label">Your question</span>
-              <textarea value={question} onChange={(e) => setQuestion(e.target.value.slice(0, MAX_QUESTION))} rows={3} aria-label="Your question" placeholder="Do you have a Pixel 7a battery, and how soon can it be fitted?" className="u-in !h-auto py-2" />
+              <textarea value={question} onChange={(e) => setQuestion(e.target.value.slice(0, MAX_QUESTION))} rows={3} aria-label="Your question" placeholder="Do you have a Pixel 7a battery in stock, and at what price?" className="u-in !h-auto py-2" />
               <span className="mt-1 block text-right text-xs text-faint">
                 {question.length} / {MAX_QUESTION}
               </span>
@@ -181,8 +192,8 @@ export default function Compare() {
               <div className="flex flex-wrap gap-2" role="group" aria-label="Sites to compare">
                 {picks.map((s) => (
                   <span key={s.id} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line2 bg-raised pr-1 pl-2.5 text-[13px]">
-                    {s.networkName}
-                    <button type="button" aria-label={`Remove ${s.networkName}`} onClick={() => setChosen((c) => (c ?? []).filter((x) => x !== s.id))} className="grid size-6 place-items-center rounded text-faint hover:bg-hover hover:text-ink">
+                    {siteDisplayName(s)}
+                    <button type="button" aria-label={`Remove ${siteDisplayName(s)}`} onClick={() => setChosen((c) => (c ?? []).filter((x) => x !== s.id))} className="grid size-6 place-items-center rounded text-faint hover:bg-hover hover:text-ink">
                       <IconClose size={13} />
                     </button>
                   </span>
@@ -192,12 +203,31 @@ export default function Compare() {
                       .filter((s) => !(chosen ?? []).includes(s.id))
                       .map((s) => (
                         <button key={s.id} type="button" onClick={() => setChosen((c) => [...(c ?? []), s.id])} className="inline-flex h-8 items-center rounded-lg border border-dashed border-line2 px-2.5 text-[13px] text-dim hover:text-ink">
-                          + {s.networkName}
+                          + {siteDisplayName(s)}
                         </button>
                       ))
                   : null}
               </div>
             </div>
+            {mismatch ? (
+              <p role="note" data-testid="compare-mismatch" className="u-callout px-4 py-3 text-[13.5px]">
+                {mismatch} Compare works best for sites that offer the same service, such as two parts shops.
+                {pairHref ? (
+                  <>
+                    {" "}
+                    To use these together,{" "}
+                    <Link href={pairHref} className="underline underline-offset-4">
+                      start a two-site wait
+                    </Link>{" "}
+                    or{" "}
+                    <Link href="/app/tour" className="underline underline-offset-4">
+                      take the guided tour
+                    </Link>
+                    .
+                  </>
+                ) : null}
+              </p>
+            ) : null}
             <p data-testid="limits-line" className="text-xs text-faint">
               {limitsLine()} Each site you compare runs as its own message.
             </p>
@@ -240,7 +270,7 @@ export default function Compare() {
                   const f = feeds[s.id];
                   return (
                     <div key={s.id} className="u-r flex-wrap">
-                      <span className="w-40 shrink-0 font-medium">{s.networkName}</span>
+                      <span className="w-40 shrink-0 font-medium">{siteDisplayName(s)}</span>
                       {!cap && declares[s.id] !== true ? (
                         <span className="text-[13px] text-faint">{declares[s.id] === false ? "Publishes no live feed." : "—"}</span>
                       ) : !f ? (
@@ -250,7 +280,7 @@ export default function Compare() {
                       ) : "error" in f ? (
                         <span className="text-[13px] text-warn">{f.error}</span>
                       ) : (
-                        <select aria-label={`Item from ${s.networkName}`} className="u-in !h-8 !w-auto max-w-full" value={picked[s.id] ?? ""} onChange={(e) => setPicked((p) => ({ ...p, [s.id]: e.target.value }))}>
+                        <select aria-label={`Item from ${siteDisplayName(s)}`} className="u-in !h-8 !w-auto max-w-full" value={picked[s.id] ?? ""} onChange={(e) => setPicked((p) => ({ ...p, [s.id]: e.target.value }))}>
                           <option value="">Choose an item</option>
                           {f.items.map((i) => (
                             <option key={i.key} value={i.key}>
@@ -335,7 +365,7 @@ export default function Compare() {
                     )}
                   </>
                 ) : (
-                  `Not as one wait: ${picks.filter((s) => !hasFeed(s.id)).map((s) => s.networkName).join(" and ")} ${pairCaps.filter((c) => !c).length > 1 ? "publish" : "publishes"} no live data W3GENT can wait on.`
+                  `Not as one wait: ${picks.filter((s) => !hasFeed(s.id)).map((s) => siteDisplayName(s)).join(" and ")} ${pairCaps.filter((c) => !c).length > 1 ? "publish" : "publishes"} no live data W3GENT can wait on.`
                 )}
               </p>
             </section>

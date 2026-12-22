@@ -46,10 +46,27 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
     return { outcome, reason, reply, steps: steps.slice(), startedAt, endedAt: new Date().toISOString() };
   };
 
+  // The deadline is the site's time: it stops while the person decides on a consent card
+  // (owner's test 8: Mendwell timed out in Compare while the person read the card).
   let timer;
+  let left = deadlineMs;
+  let since = Date.now();
+  let fire;
+  let deciding = 0;
   const deadline = new Promise((resolve) => {
-    timer = setTimeout(() => resolve({ timeout: true }), deadlineMs);
+    fire = () => resolve({ timeout: true });
+    timer = setTimeout(fire, left);
   });
+  const pause = () => {
+    if (deciding++) return;
+    clearTimeout(timer);
+    left = Math.max(0, left - (Date.now() - since));
+  };
+  const resume = () => {
+    if (--deciding) return;
+    since = Date.now();
+    timer = setTimeout(fire, left);
+  };
   try {
     const run = (async () => {
       const engine = await createEngine();
@@ -71,7 +88,13 @@ export async function runLiveTest(networkUrl, { createEngine, deadlineMs = 60000
         if (done || !ask) return "decline";
         const label = info.peerLabel && info.peerLabel !== info.peerOrigin ? `${String(info.peerLabel).slice(0, 80)} (${info.peerOrigin})` : info.peerOrigin;
         const asking = info.requestText ? ` It will be asked: "${String(info.requestText).slice(0, 200)}"` : "";
-        const ok = await ask(info.peerOrigin, `let ${label} run its agents in your browser for this live test.${asking}`);
+        pause();
+        let ok;
+        try {
+          ok = await ask(info.peerOrigin, `let ${label} run its agents in your browser for this live test.${asking}`);
+        } finally {
+          if (!done) resume();
+        }
         return ok && !done ? "allow" : "decline";
       };
       await engine.loadTop();

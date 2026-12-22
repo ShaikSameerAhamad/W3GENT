@@ -209,3 +209,23 @@ test("the newer runtime's reply shape passes, and its thrown peer error is class
 test("the newer runtime's step-limit error is over_budget", () => {
   assert.equal(classifyError(new Error("Error from peer.example: Agent loop_front used all 12 of its steps on tool calls and gave no answer.")), "over_budget");
 });
+
+// Owner's test 8 (22 Dec 2026): Mendwell timed out in Compare while the person read the
+// "Contact another site?" card. Time spent deciding is the person's, not the site's.
+test("time on the consent card doesn't count toward the deadline", async () => {
+  let engine;
+  const r = await runLiveTest(URL_GOOD, {
+    createEngine: async () =>
+      (engine = fakeEngine({
+        invoke: async () => {
+          await engine.onConsent({ kind: "network", peerLabel: "Partner", peerOrigin: "partner.example" });
+          await new Promise((ok) => setTimeout(ok, 30));
+          return { text: "done" };
+        },
+      })),
+    deadlineMs: 120,
+    ask: () => new Promise((ok) => setTimeout(() => ok(true), 250)),
+  });
+  assert.equal(r.outcome, "passed", r.reason);
+  assert.equal(r.reply, "done");
+});
