@@ -313,15 +313,21 @@ export async function embedEventRoute(db, token, request, now, env = {}) {
   const day = utcDay(Date.parse(now));
   const ip = await hashId(env.BACKEND_KEY ?? "", request.headers.get("x-client-ip") || "unknown");
   if (!(await hit(db, `embedev:${day}`, `${row.id}:${ip}`, limit(env, "EMBED_EVENTS_IP_DAY", 100), day)).ok) return err("rate_limited", 429);
-  if (row.status === "active") {
-    if (column) await db.prepare(`UPDATE shares SET ${column}=${column}+1 WHERE id=?`).bind(row.id).run();
-    // A call through W3GENT (design 7.15): a read run or a write outcome; opening the window isn't one.
-    // Anyone holding a share link can send these, so counted calls are capped per share and per site
-    // each day; past a cap the event is still accepted, and not counted.
-    if (kind !== "write_opened") {
-      const counted = (await hit(db, `embedcall:${day}`, row.id, limit(env, "EMBED_CALLS_SHARE_DAY", 200), day)).ok && (await hit(db, `basecall:${day}`, row.site_base, limit(env, "CALLS_BASE_DAY", 2000), day)).ok;
-      if (counted) await countCall(db, { base: row.site_base, caller: W3GENT_CALLER, actionName: row.action_name, channel: via, outcome: kind === "read_ran" ? "ok" : kind }, now);
-    }
-  }
+  await countShareEvent(db, row, kind, via, now, env);
   return json({ ok: true });
+}
+
+// One embed event on an active share (row: id, status, site_base, action_name). Also used by widgets.
+export async function countShareEvent(db, row, kind, via, now, env = {}) {
+  if (row.status !== "active") return;
+  const day = utcDay(Date.parse(now));
+  const column = Object.hasOwn(EVENT_COLUMNS, kind) ? EVENT_COLUMNS[kind] : null;
+  if (column) await db.prepare(`UPDATE shares SET ${column}=${column}+1 WHERE id=?`).bind(row.id).run();
+  // A call through W3GENT (design 7.15): a read run or a write outcome; opening the window isn't one.
+  // Anyone holding a share link can send these, so counted calls are capped per share and per site
+  // each day; past a cap the event is still accepted, and not counted.
+  if (kind !== "write_opened") {
+    const counted = (await hit(db, `embedcall:${day}`, row.id, limit(env, "EMBED_CALLS_SHARE_DAY", 200), day)).ok && (await hit(db, `basecall:${day}`, row.site_base, limit(env, "CALLS_BASE_DAY", 2000), day)).ok;
+    if (counted) await countCall(db, { base: row.site_base, caller: W3GENT_CALLER, actionName: row.action_name, channel: via, outcome: kind === "read_ran" ? "ok" : kind }, now);
+  }
 }

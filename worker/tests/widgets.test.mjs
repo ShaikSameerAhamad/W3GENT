@@ -213,3 +213,118 @@ test("forgetting the workspace deletes its widgets", async () => {
   assert.equal(f.status, 200, f.text);
   assert.equal(Number((await e.DB.prepare("SELECT COUNT(*) AS n FROM widgets").first()).n), 0);
 });
+
+// ---- The public view (/embeds/:token) ----
+const view = (e, token) => callWorker(worker, e, "GET", `/embeds/${token}`);
+const event = (e, token, body, ip = "203.0.113.5") => callWorker(worker, e, "POST", `/embeds/${token}/events`, { body, headers: { "x-client-ip": ip } });
+async function pixelWidget(e) {
+  const { volt, mend } = await twoSites(e);
+  const w = (await make(e, { origins: "*", parts: [
+    { capabilityId: volt.caps.get_part_availability.id, args: PART, book: true, alert: { field: "stock", op: "gt", value: 0 } },
+    { capabilityId: mend.caps.get_open_slots.id, args: { serviceId: "battery", date: "tomorrow" }, book: true, alert: null },
+  ] })).json.widget;
+  return { volt, mend, w };
+}
+
+test("a widget's view lists both parts with booking and the alert", async () => {
+  serveBoth();
+  const e = env();
+  const { w } = await pixelWidget(e);
+  const r = await view(e, w.token);
+  assert.equal(r.status, 200, r.text);
+  const v = r.json.embed;
+  assert.equal(v.kind, "widget");
+  assert.equal(v.status, "active");
+  assert.equal(v.title, w.title);
+  assert.deepEqual(v.providers, ["https://voltparts-agentic.vercel.app", MW]);
+  assert.equal(v.frameAncestors, "*");
+  const [a, b] = v.parts;
+  assert.equal(a.status, "active");
+  assert.equal(a.provider.name, "VoltParts");
+  assert.equal(a.read.capability.actionName, "get_part_availability");
+  assert.equal(a.read.name, "Live part availability");
+  assert.deepEqual(a.read.args, PART);
+  assert.equal(a.book.capability.actionName, "reserve_part");
+  assert.deepEqual(a.book.origins, ["https://w3gent-embed-test.vercel.app", "https://w3gent.vercel.app"]);
+  assert.deepEqual(a.alert, { provider: "https://voltparts-agentic.vercel.app", actionName: "get_part_availability", itemKey: "sku", item: "BAT-PXL7A-01", field: "stock", op: "gt", value: 0, followup: "reserve_part" });
+  assert.equal(b.book.capability.actionName, "book_appointment");
+  assert.equal(b.alert, null);
+  assert.equal((await call(e, "GET", "/widgets")).json.widgets[0].counts.opened, 1);
+});
+
+test("a site withdrawing booking drops only its Book; withdrawing the read drops the part", async () => {
+  serveBoth();
+  const e = env();
+  const { w } = await pixelWidget(e);
+  serveBoth({ volt: { ...VOLT_DECL, capabilities: VOLT_DECL.capabilities.filter((c) => c.effect === "read") }, mend: null });
+  const v = (await view(e, w.token)).json.embed;
+  assert.equal(v.status, "active");
+  assert.equal(v.parts[0].status, "active");
+  assert.equal(v.parts[0].book, null);
+  assert.ok(v.parts[0].read);
+  // No file at all: a read falls back to the default (reads are reusable), but booking is off.
+  assert.equal(v.parts[1].book, null);
+  serveBoth({ volt: { ...VOLT_DECL, capabilities: VOLT_DECL.capabilities.map((c) => ({ ...c, reuse: "none" })) } });
+  const v2 = (await view(e, w.token)).json.embed;
+  assert.equal(v2.parts[0].status, "withdrawn");
+  assert.equal(v2.parts[0].read, null);
+  assert.equal(v2.parts[1].status, "active");
+});
+
+test("frame hosts are what every part allows", async () => {
+  serveBoth({ mend: { ...MW_DECL, capabilities: MW_DECL.capabilities.map((c) => (c.effect === "read" ? { ...c, embed_origins: ["https://blog.example", "https://shop.example"] } : c)) } });
+  const e = env();
+  const { volt, mend } = await twoSites(e);
+  const w = (await make(e, { origins: ["https://blog.example"], parts: [
+    { capabilityId: volt.caps.get_part_availability.id, args: PART, book: false, alert: null },
+    { capabilityId: mend.caps.get_open_slots.id, args: { serviceId: "battery", date: "tomorrow" }, book: false, alert: null },
+  ] })).json.widget;
+  assert.deepEqual((await view(e, w.token)).json.embed.frameAncestors, ["https://blog.example"]);
+});
+
+test("a paused or revoked widget says so and shows no parts", async () => {
+  serveBoth();
+  const e = env();
+  const { w } = await pixelWidget(e);
+  await call(e, "POST", `/widgets/${w.id}/pause`);
+  const p = (await view(e, w.token)).json.embed;
+  assert.equal(p.status, "paused");
+  assert.deepEqual(p.parts, []);
+  await call(e, "POST", `/widgets/${w.id}/revoke`);
+  assert.equal((await view(e, w.token)).json.embed.status, "revoked");
+});
+
+test("a widget's events count on its parts' shares and on the widget", async () => {
+  serveBoth();
+  const e = env();
+  const { w } = await pixelWidget(e);
+  for (const body of [{ kind: "read_ran", part: 0, via: "link" }, { kind: "write_opened", part: 1, via: "link" }, { kind: "confirmed", part: 1, via: "link" }, { kind: "alert_started", part: 0, via: "embed" }]) {
+    const r = await event(e, w.token, body);
+    assert.equal(r.status, 200, JSON.stringify(body) + r.text);
+  }
+  const got = (await call(e, "GET", "/widgets")).json.widgets[0].counts;
+  assert.deepEqual(got, { opened: 0, bookOpened: 1, confirmed: 1, alertsStarted: 1 });
+  const shares = (await call(e, "GET", "/shares")).json.shares;
+  const write = shares.find((s) => s.id === w.parts[1].writeShareId);
+  assert.equal(write.counts.writeOpened, 1);
+  assert.equal(write.counts.confirmed, 1);
+});
+
+test("made-up widget events are refused", async () => {
+  serveBoth();
+  const e = env();
+  const { w } = await pixelWidget(e);
+  for (const body of [{ kind: "read_ran", part: 2 }, { kind: "nope", part: 0 }, { kind: "alert_started", part: 1 }, { kind: "read_ran" }]) {
+    assert.equal((await event(e, w.token, body)).status, 400, JSON.stringify(body));
+  }
+});
+
+test("a share token still returns the share's view", async () => {
+  serveBoth();
+  const e = env();
+  const { volt } = await twoSites(e);
+  const s = (await call(e, "POST", `/capabilities/${volt.caps.get_part_availability.id}/shares`, { body: { embedOrigins: "*", args: PART } })).json.share;
+  const v = (await view(e, s.token)).json.embed;
+  assert.equal(v.kind, undefined);
+  assert.equal(v.capability.actionName, "get_part_availability");
+});

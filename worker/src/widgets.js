@@ -5,9 +5,11 @@
 import { json, err } from "./http.js";
 import { recordActivity } from "./activity.js";
 import { base64url } from "./crypto.js";
-import { fetchDeclaration, reuseFor } from "./declaration.js";
+import { fetchDeclaration, reuseFor, frameAncestorsFor } from "./declaration.js";
 import { loopback } from "./capabilities.js";
-import { makeShare, parseArgs, parseOrigins, reusableAs } from "./shares.js";
+import { makeShare, parseArgs, parseOrigins, reusableAs, countShareEvent, TOKEN } from "./shares.js";
+import { hit, utcDay } from "./limits.js";
+import { hashId } from "./crypto.js";
 import { OPS } from "./watch-core.js";
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -193,4 +195,90 @@ export async function widgetsRoute(db, ws, request, path, now, env = {}) {
   const a = path.match(/^\/widgets\/(wdg_[0-9a-f]{12})\/(pause|resume|revoke)$/);
   if (a && m === "POST") return act(db, ws, a[1], a[2], now);
   return null;
+}
+
+// ---- Public view (/embeds/:token for a widget token) ----
+
+export async function isWidgetToken(db, token) {
+  return TOKEN.test(String(token)) && Boolean(await db.prepare("SELECT 1 AS x FROM widgets WHERE token=?").bind(token).first());
+}
+
+const capabilityOf = (share) => ({ actionName: share.action_name, description: share.description, effect: share.effect, inputSchema: JSON.parse(share.input_schema), bridgeUrl: share.bridge_url });
+
+// What the widget may show right now. Each part is re-checked against its site's file, as a share is.
+export async function widgetViewRoute(db, token, now, env = {}) {
+  const row = await db.prepare("SELECT * FROM widgets WHERE token=?").bind(token).first();
+  if (!row) return err("share_not_found", 404);
+  const day = utcDay(Date.parse(now));
+  if (!(await hit(db, `embedload:${day}`, row.id, limit(env, "EMBED_LOADS_TOKEN_DAY", 5000), day)).ok) return err("rate_limited", 429);
+  await db.prepare("UPDATE widgets SET opened=opened+1 WHERE id=?").bind(row.id).run();
+  const stored = JSON.parse(row.parts);
+  const widgetOrigins = JSON.parse(row.origins);
+  const base = { kind: "widget", title: row.title, providers: stored.map((p) => p.origin) };
+  if (row.status !== "active") return json({ ok: true, embed: { ...base, status: row.status, frameAncestors: widgetOrigins, parts: [] } });
+  const files = new Map();
+  const fileOf = async (origin) => {
+    if (!files.has(origin)) files.set(origin, await fetchDeclaration(origin, { allowLoopback: loopback(env) }));
+    return files.get(origin);
+  };
+  let frame = widgetOrigins;
+  const parts = [];
+  for (const p of stored) {
+    const readShare = await db.prepare("SELECT * FROM shares WHERE id=?").bind(p.readShareId).first();
+    const provider = { name: p.providerName, origin: p.origin, networkUrl: readShare?.network_url ?? null };
+    const off = (status) => ({ status, provider, read: null, book: null, alert: null });
+    if (!readShare || readShare.status === "revoked") { parts.push(off("revoked")); continue; }
+    if (readShare.status === "paused") { parts.push(off("paused")); continue; }
+    const fetched = await fileOf(p.origin);
+    if (fetched.status === "unavailable") { parts.push(off("unavailable")); continue; }
+    const allowed = reuseFor({ actionName: readShare.action_name, effect: "read" }, fetched, readShare.network_url);
+    if (!reusableAs("read", allowed)) { parts.push(off("withdrawn")); continue; }
+    frame = frameAncestorsFor(frame, allowed.embedOrigins);
+    const entry = declaredEntry(fetched, readShare.action_name);
+    let book = null;
+    if (p.writeShareId) {
+      const ws = await db.prepare("SELECT * FROM shares WHERE id=?").bind(p.writeShareId).first();
+      const wAllowed = ws && ws.status === "active" ? reuseFor({ actionName: ws.action_name, effect: ws.effect }, fetched, ws.network_url) : null;
+      if (wAllowed && reusableAs(ws.effect, wAllowed)) {
+        const wEntry = declaredEntry(fetched, ws.action_name);
+        book = { capability: capabilityOf(ws), name: wEntry?.name ?? words(ws.action_name), origins: frameAncestorsFor(JSON.parse(ws.embed_origins), wAllowed.embedOrigins) };
+      }
+    }
+    let alert = null;
+    const watch = entry?.watch;
+    if (p.alert && watch && watch.safe_fields.some((f) => f.name === p.alert.field) && typeof p.args[watch.item_key] === "string") {
+      alert = { provider: p.origin, actionName: readShare.action_name, itemKey: watch.item_key, item: p.args[watch.item_key], field: p.alert.field, op: p.alert.op, value: p.alert.value, followup: watch.followup_action ?? null };
+    }
+    parts.push({ status: "active", provider, read: { capability: capabilityOf(readShare), name: entry?.name ?? words(readShare.action_name), args: JSON.parse(readShare.args) }, book, alert });
+  }
+  const live = parts.some((x) => x.status === "active");
+  return json({ ok: true, embed: { ...base, status: live ? "active" : parts.every((x) => x.status === "unavailable") ? "unavailable" : "withdrawn", frameAncestors: frame, parts } });
+}
+
+const WIDGET_KINDS = ["read_ran", "write_opened", "confirmed", "cancelled", "unknown", "alert_started"];
+
+export async function widgetEventRoute(db, token, request, now, env = {}) {
+  const b = await request.json().catch(() => null);
+  const kind = typeof b?.kind === "string" ? b.kind : null;
+  const via = b?.via === undefined ? "embed" : b.via;
+  if (!WIDGET_KINDS.includes(kind) || !Number.isInteger(b?.part) || !["embed", "link"].includes(via)) return err("invalid_event", 400);
+  const row = await db.prepare("SELECT id, status, parts FROM widgets WHERE token=?").bind(token).first();
+  if (!row) return err("share_not_found", 404);
+  const part = JSON.parse(row.parts)[b.part];
+  if (!part) return err("invalid_event", 400);
+  // Booking events need a booking; an alert needs an alert: anything else can only be made up.
+  const write = !["read_ran", "alert_started"].includes(kind);
+  if ((write && !part.writeShareId) || (kind === "alert_started" && !part.alert)) return err("invalid_event", 400);
+  const day = utcDay(Date.parse(now));
+  const ip = await hashId(env.BACKEND_KEY ?? "", request.headers.get("x-client-ip") || "unknown");
+  if (!(await hit(db, `embedev:${day}`, `${row.id}:${ip}`, limit(env, "EMBED_EVENTS_IP_DAY", 100), day)).ok) return err("rate_limited", 429);
+  if (row.status !== "active") return json({ ok: true });
+  if (kind === "alert_started") await db.prepare("UPDATE widgets SET alerts_started=alerts_started+1 WHERE id=?").bind(row.id).run();
+  if (kind === "write_opened") await db.prepare("UPDATE widgets SET book_opened=book_opened+1 WHERE id=?").bind(row.id).run();
+  if (kind === "confirmed") await db.prepare("UPDATE widgets SET confirmed=confirmed+1 WHERE id=?").bind(row.id).run();
+  if (kind !== "alert_started") {
+    const share = await db.prepare("SELECT id, status, effect, site_base, action_name FROM shares WHERE id=?").bind(write ? part.writeShareId : part.readShareId).first();
+    if (share) await countShareEvent(db, share, kind, via, now, env);
+  }
+  return json({ ok: true });
 }
