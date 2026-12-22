@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+// Plain links to the app: a full load gives it the app's own security policy, not this page's stricter one.
+import { HOME } from "@/lib/app/routes.js";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { Inter } from "next/font/google";
@@ -20,10 +21,10 @@ function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className={`${inter.variable} min-h-dvh bg-page font-ui text-ink [background-image:radial-gradient(900px_500px_at_80%_-10%,rgba(232,89,44,.08),transparent_60%)]`}>
       <header className="mx-auto flex max-w-5xl items-center gap-3 px-5 pt-6">
-        <Link href="/" className="flex items-center gap-2.5">
+        <a href={HOME} className="flex items-center gap-2.5">
           <span className="ws-mark size-7 rounded-lg" aria-hidden="true" />
           <span className="text-sm font-semibold tracking-wide">W3GENT</span>
-        </Link>
+        </a>
       </header>
       <main className="mx-auto max-w-5xl px-5 py-8">{children}</main>
     </div>
@@ -115,9 +116,9 @@ export default async function PublicDashboard({ params }: { params: Promise<{ to
       ) : null}
       <p className="mt-5 text-xs text-faint">Checked by W3GENT&apos;s server on {dateTime(health.checkedAt)}. W3GENT checks files; it doesn&apos;t vouch for the site.</p>
       <p className="mt-6 text-sm">
-        <Link href="/app" className="text-ember hover:text-[#ffb08f]">
+        <a href={HOME} className="text-ember hover:text-[#ffb08f]">
           See your own site on W3GENT
-        </Link>
+        </a>
       </p>
     </Frame>
   );

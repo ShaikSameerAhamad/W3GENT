@@ -6,13 +6,28 @@ import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 
 test("the home address opens the app, and the landing page lives at /about", async ({ page, request }) => {
-  const r = await request.get("/", { maxRedirects: 0 });
-  expect([307, 308]).toContain(r.status());
-  expect(r.headers()["location"]).toMatch(/\/app$/);
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/app$/);
-  await expect(page.getByRole("heading", { level: 1, name: /Dashboard/ })).toBeVisible();
+  // The Dashboard is served at the clean home address itself; the old /app address moves there.
+  expect((await request.get("/", { maxRedirects: 0 })).status()).toBe(200);
+  const old = await request.get("/app", { maxRedirects: 0 });
+  expect(old.status()).toBe(307);
+  expect(old.headers()["location"]).toMatch(/^(https?:\/\/[^/]+)?\/$/);
   await page.setViewportSize({ width: 1440, height: 900 });
+  const errors: string[] = [];
+  page.on("console", (m) => m.type() === "error" && /hydrat|Content Security/i.test(m.text()) && errors.push(m.text()));
+  await page.goto("/app");
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: /Dashboard/ })).toBeVisible();
+  // Moving away and back keeps the clean address and the same page (no reload, so an open chat stays).
+  const side = page.getByRole("complementary", { name: "W3GENT" });
+  await expect(side.getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
+  await page.evaluate(() => ((window as unknown as { kept: boolean }).kept = true));
+  await side.getByRole("link", { name: "Waits" }).click();
+  await expect(page).toHaveURL(/\/app\/waits$/);
+  await side.getByRole("link", { name: "Dashboard" }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page.getByRole("heading", { level: 1, name: /Dashboard/ })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true);
+  expect(errors).toEqual([]);
   await page.getByRole("complementary", { name: "W3GENT" }).getByRole("link", { name: "About W3GENT" }).click();
   await expect(page).toHaveURL(/\/about$/);
   const about = await request.get("/about");

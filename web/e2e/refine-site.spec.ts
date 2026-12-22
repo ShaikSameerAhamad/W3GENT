@@ -45,7 +45,7 @@ test("without an example configured, the example pages say so and link to the Da
   await page.route("**/api/example", (r) => r.fulfill(json({ ok: false })));
   await page.goto("/app/example");
   await expect(page.locator("main").getByText("The example isn't available right now.")).toBeVisible();
-  await expect(page.locator("main").getByRole("link", { name: "Go to the Dashboard" })).toHaveAttribute("href", "/app");
+  await expect(page.locator("main").getByRole("link", { name: "Go to the Dashboard" })).toHaveAttribute("href", "/");
 });
 
 test("Health puts a failing section first", async ({ page }) => {

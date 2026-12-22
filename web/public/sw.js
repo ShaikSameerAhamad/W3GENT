@@ -1,6 +1,6 @@
 /* W3GENT's service worker (design 7.15): shows alerts and opens them, and keeps exactly two files
-   for when the phone is offline: the offline page and one icon. It answers only navigations to /app
-   pages (network first, the offline page when there is no network), never an API request or any
+   for when the phone is offline: the offline page and one icon. It answers only navigations to the
+   Dashboard (/) and /app pages (network first, the offline page when there is no network), never an API request or any
    other page, and runs no agents. A notification only ever opens a W3GENT page on this origin. */
 "use strict";
 
@@ -61,7 +61,7 @@ self.addEventListener("fetch", (event) => {
   } catch {
     return;
   }
-  if (u.origin !== self.location.origin || !(u.pathname === "/app" || u.pathname.startsWith("/app/"))) return;
+  if (u.origin !== self.location.origin || !(u.pathname === "/" || u.pathname === "/app" || u.pathname.startsWith("/app/"))) return;
   event.respondWith(fetch(req).catch(() => caches.match("/offline.html")));
 });
 

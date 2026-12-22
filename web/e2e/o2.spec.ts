@@ -97,6 +97,9 @@ test.describe("on a phone", () => {
     await page.reload();
     await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
     await expect(page.getByText("Your watches keep running on W3GENT's server")).toBeVisible();
+    // The home address (the Dashboard) gets the offline page too.
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
     await context.setOffline(false);
     await page.goto("/app/inbox");
     await expect(page.getByRole("heading", { name: "Inbox", level: 1 })).toBeVisible();

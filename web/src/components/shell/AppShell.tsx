@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { homePath } from "@/lib/app/routes.js";
 import { useEffect, useRef, useState } from "react";
 import { SitesContext, useSitesState } from "@/components/shell/useSites";
 import { AskProvider, useAsk } from "@/components/shell/AskPanel";
@@ -15,7 +16,7 @@ import { IconLayers, IconMenu, IconOverview, IconSignal, IconPlus } from "@/comp
 const SITE_PATH = /^\/app\/s\/(site_[0-9a-f]{12})(?:\/|$)/;
 
 function Shell({ children }: { children: React.ReactNode }) {
-  const path = usePathname() || "/app";
+  const path = homePath(usePathname());
   const sites = useSitesState();
   const ask = useAsk();
   const [paletteSignal, setPaletteSignal] = useState(0);

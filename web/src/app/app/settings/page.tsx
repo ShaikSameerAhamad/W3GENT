@@ -196,7 +196,7 @@ export default function Settings() {
         localStorage.removeItem("w3g_inbox_cache");
         for (const k of Object.keys(localStorage)) if (k.startsWith("w3g_seen:")) localStorage.removeItem(k);
       } catch {}
-      location.assign("/app");
+      location.assign("/");
     } catch {
       setError("The workspace couldn't be cleared. Try again later.");
       setBusy(false);
