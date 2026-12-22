@@ -136,7 +136,7 @@ export default function WaitPage() {
       <p aria-live="polite" className="sr-only">
         {done ? "Done." : at === "alert" ? "It's here. You can confirm now." : ""}
       </p>
-      <div className="grid items-start gap-8 desk:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 desk:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         <div className="space-y-8">
           <Progress at={done ? 3 : at === "waiting" ? 0 : 1} />
           {done ? (

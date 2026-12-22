@@ -177,7 +177,7 @@ export default function InboxPage() {
           Nothing here yet. When a wait finds what you&apos;re waiting for, the alert lands here. The receipt follows once you confirm on the site.
         </Empty>
       ) : (
-        <div className="grid items-start gap-7 desk:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-7 desk:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <div>
             <Tabs
               label="Show"

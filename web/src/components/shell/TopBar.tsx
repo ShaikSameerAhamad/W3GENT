@@ -24,13 +24,14 @@ export default function TopBar({ path, unread, shortcut, onSearch, onAsk, askOpe
       <Link href="/" className="flex shrink-0 items-center tab:hidden" aria-label="W3GENT home">
         <img src="/brand/icon-colour-on-dark.svg" alt="" className="h-5 w-auto" />
       </Link>
-      {/* Phones have no sidebar: the My sites switcher sits here instead. */}
-      <div className="min-w-0 flex-1 tab:hidden">{phoneSites}</div>
+      {/* Phones have no sidebar: the My sites switcher sits here instead, except on a page inside
+          another, where the way back needs the room. */}
+      {crumbs.length ? null : <div className="min-w-0 flex-1 tab:hidden">{phoneSites}</div>}
       <button type="button" onClick={onToggleSide} aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={expanded} title={expanded ? "Collapse sidebar" : "Expand sidebar"} className="hidden size-8 shrink-0 items-center justify-center rounded-lg text-faint hover:bg-hover hover:text-ink tab:flex">
         <IconMenu size={16} />
       </button>
       {crumbs.length ? (
-        <nav aria-label="Breadcrumb" className="min-w-0">
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-1 tab:flex-none">
           <ol className="flex min-w-0 items-center gap-1.5 text-[13.5px] text-faint">
             {crumbs.map((c, i) => (
               <li key={i} className="flex min-w-0 items-center gap-1.5">

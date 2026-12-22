@@ -1,6 +1,15 @@
 // W3GENT's own "check before it happens" card, in place of the runtime's raw review box
 // (JSON, "irreversible", "Confirm actionsCancel"; owner's test 6, 21 Dec 2026).
 const SIGN = { gt: ">", gte: "≥", equals: "=", lte: "≤", lt: "<" };
+// The demo shop's part names, as the app's pages say them (src/lib/app/wait.js); any other code as the site writes it.
+const ITEMS = { "BAT-PXL7A-01": "Zorvane 7A battery", "SCR-PXL7A-01": "Zorvane 7A screen" };
+const itemName = (key) => (Object.hasOwn(ITEMS, String(key)) ? `${ITEMS[String(key)]} (${key})` : shown(key));
+// "stock ≥ 1" as people say it; any other condition keeps its sign.
+function condition({ field, op, value }) {
+  if (field === "stock" && ((op === "gt" && value === 0) || (op === "gte" && value === 1))) return "It's back in stock";
+  if (field === "stock" && op === "gte" && value > 1) return `${value} or more are in stock`;
+  return `${shown(field).replace(/_/g, " ")} ${SIGN[op] || shown(op)} ${shown(value)}`;
+}
 const ACTIONS = {
   watch_provider: { title: "Start a watch", confirm: "Start watch" },
   activate_watch: { title: "Start this watch", confirm: "Start watch" },
@@ -23,7 +32,7 @@ export function describe(items) {
   if (first.action === "watch_provider" && items.length === 1) {
     return {
       ...known,
-      rows: [["Shop", shown(args.provider)], ["Item", shown(args.item)], ["Tell you when", `${shown(args.field)} ${SIGN[args.op] || shown(args.op)} ${shown(args.value)}`]],
+      rows: [["Shop", shown(args.provider)], ["Item", itemName(args.item)], ["Tell you when", condition(args)]],
       note: "W3GENT's server checks it, even with W3GENT closed, and alerts you once. Nothing is reserved, and you can pause it any time.",
     };
   }

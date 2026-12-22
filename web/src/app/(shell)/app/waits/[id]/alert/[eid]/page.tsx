@@ -74,7 +74,7 @@ export default function AlertPage() {
                   </h2>
                   <h3 className="text-lg font-semibold">{waitTitle(s.watch)}</h3>
                   <p className="text-sm text-dim">
-                    {nowWords(s.watch.field, s.event.observed)} when W3GENT&apos;s server checked at {new Date(s.event.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Nothing is reserved yet.
+                    {nowWords(s.watch.field, s.event.observed)} when W3GENT&apos;s server checked at {new Date(s.event.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
                   </p>
                 </>
               ) : null}

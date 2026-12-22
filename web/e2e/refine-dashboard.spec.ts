@@ -92,4 +92,7 @@ test("on a phone, a long line in Since your last visit is cut short, not wider t
   await expect(list).toBeVisible();
   const box = (await list.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await page.goto("/app/inbox");
+  const row = (await page.getByRole("link", { name: /Reserved 1 × Zorvane/ }).boundingBox())!;
+  expect(row.x + row.width).toBeLessThanOrEqual(390);
 });

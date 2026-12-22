@@ -306,6 +306,8 @@ function DeclaredEventAct({ watch: w, event: ev, followup, source, ask, simple, 
                 {followup.description ? <p className="text-xs text-muted">{followup.description}</p> : null}
               </>
             )}
+            {/* Confirmed in the two-shop view: the receipt takes the form's place. */}
+            {simple && result?.outcome === "confirmed" ? null : (
             <form
               className="space-y-2"
               onSubmit={(e) => {
@@ -343,8 +345,9 @@ function DeclaredEventAct({ watch: w, event: ev, followup, source, ask, simple, 
               <button type="submit" disabled={!Client || busy || locked || !driftOk} className={simple ? "ws-btn w-full py-3.5 text-[15px]" : "rounded-md bg-vermilion px-4 py-2 font-medium text-charcoal disabled:opacity-60"}>
                 {simple ? `${/^reserve/.test(followup.actionName) ? "Reserve" : /^book/.test(followup.actionName) ? "Book" : "Continue"} on ${provider}` : `Continue at ${hostOf(w.provider.origin)}`}
               </button>
-              <p className="text-xs text-muted">{provider} opens its own window, where you check it and confirm. W3GENT never sees what you type there.{simple ? " For this demo, any test name and email will do." : ""}</p>
+              <p className="text-xs text-muted">{simple ? "Nothing is reserved yet. " : ""}{provider} opens its own window, where you check it and confirm. W3GENT never sees what you type there.{simple ? " For this demo, any test name and email will do." : ""}</p>
             </form>
+            )}
             <div role="status" data-testid="alert-outcome">
               {busy || elsewhere ? <p>Waiting for you to confirm in {provider}&apos;s window…</p> : null}
               {result?.outcome === "confirmed" ? (
