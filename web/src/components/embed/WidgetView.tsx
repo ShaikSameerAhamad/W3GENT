@@ -85,7 +85,7 @@ export default function WidgetView({ view, token, preview = false, client = null
           ) : null}
         </>
       )}
-      <p className="text-xs text-muted">Live from {names.join(" and ") || "the site"} · via W3GENT</p>
+      {names.length ? <p className="text-xs text-muted">Live from {names.join(" and ")} · via W3GENT</p> : null}
     </div>
   );
 }
@@ -157,7 +157,8 @@ function PartCard({ part, index, ctx }: { part: WidgetPart; index: number; ctx: 
   const alertMe = () => {
     if (!ctx.Client || !part.alert || alerting || ctx.preview) return;
     const a = part.alert;
-    const host = ctx.framed ? ctx.hostNow() : null;
+    // The page the widget is on: the host page when embedded, else W3GENT's own link page.
+    const host = ctx.framed ? ctx.hostNow() : selfOrigin;
     const client = new ctx.Client(`${selfOrigin}/bridge/action-bridge.html`);
     setAlerting(true);
     void (async () => {

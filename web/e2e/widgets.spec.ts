@@ -56,6 +56,13 @@ test("a maker publishes a live widget in plain words, and visitors see, reserve 
   await expect(view.getByRole("button", { name: "Alert me when it's back in stock" })).toBeEnabled();
   await expect(view.getByRole("link", { name: "Reserve on Fixture shop's own site" })).toBeVisible();
   await expect(view).not.toContainText("get_stock");
+  // On the link too, Alert me says a live widget asked (live check, 22 Dec: it said "The assistant").
+  const linkPopup = page.waitForEvent("popup");
+  await view.getByRole("button", { name: "Alert me when it's back in stock" }).click();
+  const linkWin = await linkPopup;
+  await expect(linkWin.getByText(/A live widget on localhost:4100 asked W3GENT to watch this for you/)).toBeVisible({ timeout: 20_000 });
+  await linkWin.getByRole("button", { name: "Cancel" }).click();
+  await expect(view.getByText(/No watch was started/)).toBeVisible({ timeout: 20_000 });
 
   // Embedded on a host the shop allows: Reserve opens here, and Alert me names the page.
   await page.goto(`${HOST}/?token=${token}`);
@@ -77,4 +84,5 @@ test("a maker publishes a live widget in plain words, and visitors see, reserve 
   await expect(card.getByTestId("widget-status")).toHaveText("Turned off");
   await page.goto(link);
   await expect(page.getByText("This live widget was turned off by the person who made it.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Live from the site")).toHaveCount(0);
 });
