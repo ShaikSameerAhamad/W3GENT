@@ -22,8 +22,14 @@ It covers the whole life of a capability on the [Open Agentic Web](https://githu
 
 1. Open [New wait](https://w3gent.vercel.app/app/waits/new?pick=screen) and press **Start waiting** for the sold-out screen.
 2. In another tab, open VoltParts as the [Shop owner (demo)](https://voltparts-agentic.vercel.app/owner-demo) and press **Restock +5** on that screen. If it already shows stock, press **Set sold out** before step 1.
-3. Within about a minute, W3GENT alerts you. Open the alert and press **Reserve on VoltParts**.
+3. Within about a minute, W3GENT alerts you. Open the alert and press **Reserve on VoltParts**. If you see **Get ready to reserve** first, press that; W3GENT asks before it contacts the shop.
 4. Confirm in VoltParts' own window. Any test name and email will do; no payment is taken. The receipt lands in **Receipts**.
+
+**Or just ask.** Open [W3GENT](https://w3gent.vercel.app), press **Ask agent** and send:
+
+> Find me a Zorvane 7A screen at VoltParts, and a screen repair slot at Mendwell for tomorrow.
+
+It asks each shop's own agent after you allow it, shows the free times, and offers to watch the screen if it's sold out. Say yes, press **Start watch**, and you can close the tab. The free AI usually takes about a minute.
 
 The [guided tour](https://w3gent.vercel.app/app/tour) covers the whole trip across both shops.
 
@@ -35,19 +41,19 @@ The [guided tour](https://w3gent.vercel.app/app/tour) covers the whole trip acro
 
 **Connect.** Ask several sites one question. Each site's own agent answers, after you allow it.
 
-![One question answered by the VoltParts and Mendwell agents](.github/screenshots/ask-both-shops.webp)
+![One message answered by both shops: the screen is sold out, with an offer to watch it, and Mendwell's free times to pick from](.github/screenshots/ask-both-shops.webp)
 
 **Reuse.** Turn a site's live info into a link or a widget for any page, even combining two sites. The site decides what may be reused and where, in one public file.
 
 ![The widget maker with a live preview from two shops](.github/screenshots/live-widget.webp)
 
-**Wait.** A page's agents stop when the tab closes. W3GENT's waits don't: its server keeps checking the site's public feed and alerts you once. A wait can cover two sites, such as the part in stock *and* a repair slot within two days.
+**Wait.** A page's agents stop when the tab closes. W3GENT's waits don't: its server keeps checking the site's public feed and alerts you once. Start one from the chat or from a page. A wait can cover two sites, such as the part in stock *and* a repair slot within two days.
 
 **Approve, act, receipt.** W3GENT rechecks the live value, then the site opens its own window. W3GENT never sees the name or email you type there. The site's receipt comes back, and W3GENT can check it with that site again.
 
 | Confirm on the site itself | Keep the site's receipt |
 |---|---|
-| ![VoltParts' own confirmation window](.github/screenshots/confirm.webp) | ![A finished wait with VoltParts' reference](.github/screenshots/receipt.webp) |
+| ![VoltParts' own confirmation window](.github/screenshots/confirm.webp) | ![The alert after reserving, with VoltParts' reference](.github/screenshots/receipt.webp) |
 
 **For site owners.** See how many people are waiting for each item, which sites call your actions, and alerts when a check starts failing or your files change. Export files for coding agents, WebMCP and MCP.
 
