@@ -1,6 +1,7 @@
 // Checked edits to the official agentic-web runtime (skills/agentify-website/runtime) at the commit
 // named in README.md. Each needle must occur exactly once; apply.mjs refuses the whole set otherwise.
 // Nothing here knows any site, shop or picker.
+import { OTARI_SIGN_IN } from "./otari-sign-in.mjs";
 import { VISITOR_TIME } from "./visitor-time.mjs";
 
 export const MODULES = { "when.js": "fix-when.js", "shape.js": "fix-shape.js" };
@@ -71,3 +72,5 @@ export const EDITS = {
 
 // The time a visitor spends in a partner's window, or on a dialog, is not counted against the agents.
 for (const [file, edits] of Object.entries(VISITOR_TIME)) (EDITS[file] ||= []).push(...edits);
+// "Connect with Otari" uses the address Otari moved its sign-in to, one per region.
+for (const [file, edits] of Object.entries(OTARI_SIGN_IN)) (EDITS[file] ||= []).push(...edits);

@@ -9,6 +9,7 @@ Small, checked edits to the browser runtime from `cognizant-ai-labs/agentic-web`
 - **Loose UI from small models is repaired.** When a model writes a form or a choice in a common but different shape (`type` for `kind`, a `fields` list, `label` for `title`), it is translated so the visitor gets the form, not plain text.
 - **"Tomorrow" becomes a date.** Date arguments such as "today", "tomorrow", "friday" or "kal" become `YYYY-MM-DD` before a site is called, and tools that take a date are told today's date. The time zone is a setting.
 - **Your own writes are shown first.** An action of your site with `effect: "write"` is shown to the visitor on your page before it runs, as `irreversible` ones already are. Today it runs without being shown, which the skill lists as a limit. A partner's write is unchanged: the partner's own window confirms it.
+- **"Connect with Otari" works again.** Otari moved its sign-in to one address per region without a redirect, so the button in a runtime from before 20 Dec 2026 ends on an error page. It now has a US and an EU button, each using its own region.
 
 ## Use
 
@@ -17,7 +18,7 @@ node apply.mjs <path to your copy of skills/agentify-website/runtime> [--utc-off
 ```
 
 - `--utc-offset` is minutes east of UTC (330 is India). Without it, dates use the visitor's own clock.
-- It adds `fix-when.js`, `fix-shape.js` and `runtime-fixes.json` to the folder and edits `actions.js`, `cruse.js`, `engine.js` and `runner.js`.
+- It adds `fix-when.js`, `fix-shape.js` and `runtime-fixes.json` to the folder and edits `actions.js`, `cruse.js`, `engine.js`, `otari-connect.js`, `runner.js` and `ui.js`.
 - If any edit doesn't match exactly once, or an edited file wouldn't parse, it stops and changes nothing.
 - A second run on the same folder says "Already applied" and changes nothing.
 - From code: `import { applyFixes } from "./apply.mjs"; applyFixes(dir, { utcOffsetMinutes: 330 })`.
