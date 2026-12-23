@@ -4,6 +4,8 @@
 
 It covers the whole life of a capability on the [Open Agentic Web](https://github.com/cognizant-ai-labs/agentic-web): **discover → verify → connect → reuse → wait → approve → act → receipt**.
 
+**Watch the 2-minute demo:** https://youtu.be/8yUo_jr8lTI
+
 **Live:** https://w3gent.vercel.app · no sign-up · works without an API key, or bring your own
 
 ![An alert in W3GENT: the part is back in stock, rechecked just now, with a button to reserve it on VoltParts](.github/screenshots/alert.webp)
